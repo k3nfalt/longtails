@@ -1,0 +1,41 @@
+\begin{table}[tp]
+\centering
+\caption{Strict training separation on \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/LogisticDefectCloud.lean}{translated defect clouds}.}\label{tab:LogisticDefectCloud}
+\parbox{\linewidth}{\footnotesize In $\mathbb R^d$, $d\ge3$, the data are $n\ge1$ copies of a positive reference $b$ and $n$ negatives $b_i$. For orthonormal $e,u,v$, $(Sb,Tb)=(Le,0)$, $Sb_i=L[(1+\mu a)e-\mu\sqrt{1-a^2}\,u+z_i]$, and $Tb_i=L(-\mu v+y_i)$. The residuals in each family sum to zero, have norm at most one and are orthogonal to $e,u,v$. Here $L>0$, $0<\mu\le1/10$, $0<a\le1/16$, and $0<\rho<1$. The setup requires full-batch logistic GD on the score $h\langle Sx,w\rangle+t\langle Tx,w\rangle$, starting uniformly on the radius-$r$ sphere with $0<R=r\sqrt L\le[a\mu\rho/(2^{20}(d+2))]^4$. One query returns an indexed signed margin and its gradient. The target is strictly positive margins on all $2n$ observations with probability at least $1-\rho$.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Upper bounds (sufficient budgets)}} \\
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/LogisticDefectCloudGradientDescent.lean}{Logistic\allowbreak{}Defect\allowbreak{}Cloud\allowbreak{}Gradient\allowbreak{}Descent} \textbf{(Ours)} \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/LogisticDefectCloudGradientDescent.md}{(review)}
+& $\mathcal{O}\bigl(n(1+a/\mu)\log(1/R)\bigr)$ calls, including certification and padding. & & \\
+\midrule[1.2pt]
+\textbf{(2)} One-pass readout (derived bound) \citep{ldcOnePass}
+& $n+1=\mathcal{O}(n)$ calls. Query $(h,t,w)=(1,0,0)$ for the reference and each negative.
+& \textbf{(1)} gives a finite-step guarantee for jointly trained taps and readout. It gives no established classification-cost improvement.
+& \textbf{(1)} pays a large constant times $(1+a/\mu)\log(1/R)$, where $\log(1/R)\gtrsim\log(d/(a\mu\rho))$. \textbf{(2)} separates deterministically with the same oracle and needs no initialization. \\
+\midrule
+\textbf{(3)} Linear logistic GD \citep{ldcLinear}
+& $\mathcal{O}(n)$ calls for two full passes from zero, with step $16/L^2$ on the raw inputs.
+& \textbf{(1)} analyzes the bilinear GD trajectory.
+& \textbf{(1)} needs a radius-dependent budget. \textbf{(3)} separates deterministically in two updates with fixed taps. \\
+\midrule
+\textbf{(4)} Single-site two-tap GD \citep{ldcSingleSite}
+& $\mathcal{O}\bigl((\sqrt d/\delta)\log(1/r)\bigr)$ calls for $b=\mathbf1$, $b_1=\mathbf1+\delta e_j$, $0<\delta\le1/10$.
+& \textbf{(1)} uses $\mathcal{O}(\delta^{-1}\log(1/R))$ calls on the pair in \textbf{(4)}, saving a factor of order $\sqrt d$ for $\sqrt d\gtrsim 64$ at common admissible radii. Its GD guarantee extends to centered residual clouds.
+& On the pair in \textbf{(4)}, \textbf{(1)} needs $d\ge512$ and a smaller radius. \textbf{(4)} allows $d\ge3$ and $0<r\le 2^{-24}\sqrt{\delta}\,\rho^{3/2}/d^2$. \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Lower bound for a fixed method (necessary budget)}} \\
+\textbf{(5)} Batch perceptron \citep[Thm.~5.2]{tqpTyurin2026v2}
+& $\Omega(d/\delta)$ batch steps on the single-site pair of \textbf{(4)}, even from zero with any positive constant step.
+& On the pair in \textbf{(4)}, \textbf{(1)} guarantees $o(d/\delta)$ calls when $\log(1/R)=o(d)$. The lower bound in \textbf{(5)} is specific to batch perceptron. & \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} GD = gradient descent. $S=(I+P)/\sqrt2$ and $T=(I-P)/\sqrt2$, with $P$ the cyclic shift. $e_j$ is a coordinate unit vector. On the single-site pair, $n=1$, $L=\sqrt{2d}$, $a=\sqrt{2/d}$, and $\mu=\delta/\sqrt{2d}$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

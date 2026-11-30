@@ -1,0 +1,143 @@
+{
+  "setup": "LongTails.Setups.HighDimensionalHeavyTailedNcsc",
+  "searched_at": "2026-11-30T14:22:36.835805+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\left\\lfloor \\frac{A \\cdot \\left(1 + \\left(\\frac{\\sqrt{\\kappa} \\cdot u}{2^{14}}\\right)^{r}\\right) + \\left(\\frac{\\kappa \\cdot u}{2^{5}}\\right)^{r}}{2^{61}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad \\kappa = \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} A = \\frac{L \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} u = \\frac{\\sigma}{\\varepsilon} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{p}{p - 1}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.HighDimensionalHeavyTailedNcsc.spec.Params → ℕ",
+        "value": "fun q =>\n  have κ := q.L / q.μ;\n  have A := q.L * q.Δ / q.ε ^ 2;\n  have u := q.σ / q.ε;\n  have r := q.p / (q.p - 1);\n  ⌊(A * (1 + (√κ * u / 2 ^ 14) ^ r) + (κ * u / 2 ^ 5) ^ r) / 2 ^ 61⌋₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\left\\lfloor \\frac{A \\cdot \\left(1 + \\left(\\frac{\\sqrt{\\kappa} \\cdot u}{2^{14}}\\right)^{r}\\right) + \\left(\\frac{\\kappa \\cdot u}{2^{5}}\\right)^{r}}{2^{61}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad \\kappa = \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} A = \\frac{L \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} u = \\frac{\\sigma}{\\varepsilon} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{p}{p - 1}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.HighDimensionalHeavyTailedNcsc.spec.Params → ℕ",
+          "value": "fun q =>\n  have κ := q.L / q.μ;\n  have A := q.L * q.Δ / q.ε ^ 2;\n  have u := q.σ / q.ε;\n  have r := q.p / (q.p - 1);\n  ⌊(A * (1 + (√κ * u / 2 ^ 14) ^ r) + (κ * u / 2 ^ 5) ^ r) / 2 ^ 61⌋₊"
+        }
+      ],
+      "kind": "lower",
+      "module": "LongTails.Theorems.HeavyTailedNcscLowerBound",
+      "namespace": "LongTails.Setups.HighDimensionalHeavyTailedNcsc",
+      "setup": "LongTails.Setups.HighDimensionalHeavyTailedNcsc",
+      "statement": "OracleTemplate.NonConvergence LongTails.Setups.HighDimensionalHeavyTailedNcsc.spec\n  LongTails.Theorems.HeavyTailedNcscLowerBound.budget",
+      "theorem": "LongTails.Theorems.HeavyTailedNcscLowerBound.result"
+    },
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\left\\lceil \\left(2^{80} \\cdot r\\right)^{r + 2} \\cdot \\Lambda^{2 \\cdot r + 3} \\cdot \\left(\\sqrt{\\kappa} \\cdot \\left(1 + A + Q\\right) + \\left(A \\cdot \\kappa^{\\frac{r}{2}} + \\kappa^{r}\\right) \\cdot u^{r}\\right) \\right\\rceil_{+} \\\\ &\\text{where}\\quad \\kappa = \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{p}{p - 1} \\\\ &\\phantom{\\text{where}\\quad} A = \\frac{L \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} u = \\frac{\\sigma}{\\varepsilon} \\\\ &\\phantom{\\text{where}\\quad} Q = \\log\\left(2 + \\frac{\\kappa^{3} \\cdot L \\cdot \\left(\\Delta + \\frac{G^{2}}{\\mu}\\right)}{\\varepsilon^{2}}\\right) \\\\ &\\phantom{\\text{where}\\quad} \\Lambda = 1 + \\log\\left(2 + \\kappa + \\frac{1}{\\delta} + A + \\left(\\kappa \\cdot u\\right)^{r} + Q\\right)\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.HighDimensionalHeavyTailedNcsc.spec.Params → ℕ",
+        "value": "fun q =>\n  have κ := q.L / q.μ;\n  have r := q.p / (q.p - 1);\n  have A := q.L * q.Δ / q.ε ^ 2;\n  have u := q.σ / q.ε;\n  have Q := Real.log (2 + κ ^ 3 * q.L * (q.Δ + q.G ^ 2 / q.μ) / q.ε ^ 2);\n  have Λ := 1 + Real.log (2 + κ + q.δ⁻¹ + A + (κ * u) ^ r + Q);\n  ⌈(2 ^ 80 * r) ^ (r + 2) * Λ ^ (2 * r + 3) * (√κ * (1 + A + Q) + (A * κ ^ (r / 2) + κ ^ r) * u ^ r)⌉₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\left\\lceil \\left(2^{80} \\cdot r\\right)^{r + 2} \\cdot \\Lambda^{2 \\cdot r + 3} \\cdot \\left(\\sqrt{\\kappa} \\cdot \\left(1 + A + Q\\right) + \\left(A \\cdot \\kappa^{\\frac{r}{2}} + \\kappa^{r}\\right) \\cdot u^{r}\\right) \\right\\rceil_{+} \\\\ &\\text{where}\\quad \\kappa = \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{p}{p - 1} \\\\ &\\phantom{\\text{where}\\quad} A = \\frac{L \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} u = \\frac{\\sigma}{\\varepsilon} \\\\ &\\phantom{\\text{where}\\quad} Q = \\log\\left(2 + \\frac{\\kappa^{3} \\cdot L \\cdot \\left(\\Delta + \\frac{G^{2}}{\\mu}\\right)}{\\varepsilon^{2}}\\right) \\\\ &\\phantom{\\text{where}\\quad} \\Lambda = 1 + \\log\\left(2 + \\kappa + \\frac{1}{\\delta} + A + \\left(\\kappa \\cdot u\\right)^{r} + Q\\right)\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.HighDimensionalHeavyTailedNcsc.spec.Params → ℕ",
+          "value": "fun q =>\n  have κ := q.L / q.μ;\n  have r := q.p / (q.p - 1);\n  have A := q.L * q.Δ / q.ε ^ 2;\n  have u := q.σ / q.ε;\n  have Q := Real.log (2 + κ ^ 3 * q.L * (q.Δ + q.G ^ 2 / q.μ) / q.ε ^ 2);\n  have Λ := 1 + Real.log (2 + κ + q.δ⁻¹ + A + (κ * u) ^ r + Q);\n  ⌈(2 ^ 80 * r) ^ (r + 2) * Λ ^ (2 * r + 3) * (√κ * (1 + A + Q) + (A * κ ^ (r / 2) + κ ^ r) * u ^ r)⌉₊"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.HighDimensionalHeavyTailedNcscUpperBound",
+      "namespace": "LongTails.Setups.HighDimensionalHeavyTailedNcsc",
+      "setup": "LongTails.Setups.HighDimensionalHeavyTailedNcsc",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.HighDimensionalHeavyTailedNcsc.spec\n  LongTails.Theorems.HighDimensionalHeavyTailedNcscUpperBound.budget",
+      "theorem": "LongTails.Theorems.HighDimensionalHeavyTailedNcscUpperBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.HeavyTailedNcscLowerBound",
+      "theorem": "LongTails.Theorems.HeavyTailedNcscLowerBound.result",
+      "references": "None",
+      "match_status": "none"
+    },
+    {
+      "module": "LongTails.Theorems.HighDimensionalHeavyTailedNcscUpperBound",
+      "theorem": "LongTails.Theorems.HighDimensionalHeavyTailedNcscUpperBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "nonconvex",
+        "details": "The setup permits nonconvex dependence on x. The primal objective is Φ(x) = max_y f(x,y), and the joint gradient of f is L-Lipschitz in the Euclidean product norm.",
+        "evidence": "LongTails/Setups/HeavyTailedNcsc.lean, spec.admissible and spec.successful"
+      },
+      {
+        "label": "saddle_point",
+        "details": "The problem is unconstrained minimax optimization over x,y ∈ ℝᵈ. For every x, f(x,·) is μ-strongly concave and has a unique maximizer.",
+        "evidence": "LongTails/Setups/HighDimensionalHeavyTailedNcsc.lean, toGeneral and spec.Instance. LongTails/Setups/HeavyTailedNcsc.lean, spec.admissible"
+      }
+    ],
+    "oracle": [
+      {
+        "label": "stochastic_gradient",
+        "details": "One call at (x,y) returns an unbiased pair estimating (∇ₓf,∇ᵧf). Both components use the same fresh real-valued seed. Seeds are independent and identically distributed across calls, and the reply depends only on the query and its seed. The algorithm knows d,L,μ,p,σ,Δ,G,ε,δ. It accesses the hidden objective through oracle replies.",
+        "evidence": "LongTails/Setups/HighDimensionalHeavyTailedNcsc.lean, Params, toGeneral and spec.publicInput. LongTails/Setups/HeavyTailedNcsc.lean, spec.admissible. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean, IID"
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "heavy_tailed_noise",
+        "details": "At every query z, the joint error e = (eₓ,eᵧ) satisfies E[(‖eₓ‖² + ‖eᵧ‖²)^(p/2)] ≤ σᵖ, where 1 < p ≤ 2 and σ ≥ 0. This permits infinite variance for p < 2.",
+        "evidence": "LongTails/Setups/HeavyTailedNcsc.lean, spec.valid and spec.admissible"
+      },
+      {
+        "label": "finite_dimensional",
+        "details": "Both variables lie in ℝᵈ with the Euclidean norm. Writing κ = L/μ, A = LΔ/ε², u = σ/ε and r = p/(p−1), the valid regime requires d ≥ 2⁴⁰[1 + A(1 + (√κ·u)ʳ)]⁴.",
+        "evidence": "LongTails/Setups/HighDimensionalHeavyTailedNcsc.lean, toGeneral and spec.valid"
+      },
+      {
+        "label": "other",
+        "details": "The reference points are x₀ = y₀ = 0. The initial primal gap satisfies Φ(0) − inf_x Φ(x) ≤ Δ, and the initial dual gradient satisfies ‖∇ᵧf(0,0)‖ ≤ G. The parameter regime requires μ > 0, κ ≥ 8, ε > 0, A ≥ 2³² and G√κ ≥ 4176ε. The oracle template permits adaptive randomized algorithms.",
+        "evidence": "LongTails/Setups/HighDimensionalHeavyTailedNcsc.lean, toGeneral and spec.valid. LongTails/Setups/HeavyTailedNcsc.lean, spec.valid and spec.admissible. LongTails/Template.lean, Algorithm and Setup.allowedAlgorithm"
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "gradient_norm",
+        "details": "The algorithm returns one measurable primal point X ∈ ℝᵈ. The criterion is ‖∇Φ(X)‖ ≤ ε. The success predicate requires a global maximizing selector y*(·) to exist and applies to every such selector, with Φ(x) = f(x,y*(x)).",
+        "evidence": "LongTails/Setups/HighDimensionalHeavyTailedNcsc.lean, spec.Output and spec.successful. LongTails/Setups/HeavyTailedNcsc.lean, spec.successful"
+      },
+      {
+        "label": "high_probability",
+        "details": "Under the product law of algorithm and oracle randomness, P(‖∇Φ(X)‖ > ε) ≤ δ for public 0 < δ ≤ 1/4. The oracle-call budget is fixed.",
+        "evidence": "LongTails/Setups/HeavyTailedNcsc.lean, spec.valid and spec.successful. LongTails/Setups/HighDimensionalHeavyTailedNcsc.lean, spec.valid. LongTails/Template.lean, Convergence and executeWithTrace"
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "This minimax formulation combines a joint p-th moment noise bound that permits infinite variance, high-probability stationarity of a single primal output, and an explicit dimension threshold that scales with conditioning, noise and accuracy."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.HeavyTailedNcscLowerBound.result",
+        "LongTails.Theorems.HighDimensionalHeavyTailedNcscUpperBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.HeavyTailedNcscLowerBound",
+          "theorem": "LongTails.Theorems.HeavyTailedNcscLowerBound.result",
+          "match_status": "none"
+        },
+        {
+          "module": "LongTails.Theorems.HighDimensionalHeavyTailedNcscUpperBound",
+          "theorem": "LongTails.Theorems.HighDimensionalHeavyTailedNcscUpperBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

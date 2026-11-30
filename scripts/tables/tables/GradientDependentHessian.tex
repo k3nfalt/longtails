@@ -29,6 +29,33 @@ Special case: $L_1=0$, globally $L_0$-Lipschitz Hessian.
 Special case: globally $H$-Lipschitz Hessian; $H=L_0$ when $L_1=0$.
 & \textbf{(1)}: Scope beyond globally Lipschitz Hessians. On the intersection, smaller accuracy term if $H\gg m^{1/3}(L_0+L_1\varepsilon)$; initialization can mask this gain.
 & \textbf{(1)} has $m^{1/2}$ instead of $m^{1/3}$: an $m^{1/6}$ loss in the accuracy term when $L_1=0$ and $H=L_0$. \\
+\midrule
+\textbf{(5)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/HessianReuseModelFlow.lean}{Hessian\allowbreak{}Reuse\allowbreak{}Model\allowbreak{}Flow} \textbf{(Ours)} $(\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/HessianReuseModelFlow.md}{(review)}
+& Sufficient budget $\mathcal{O}(m+\sqrt m\,A)$.\newline
+$N_g=\mathcal{O}(1+\sqrt m\,A)$, $N_H=\mathcal{O}(1+A/\sqrt m)$.
+& & \\
+\midrule[1.2pt]
+\textbf{(6)} Earlier bound \textbf{(1)} \citep{gdhEnergyReuse2026}
+& $\mathcal{O}(m\ell+\sqrt m\,A)$.\newline
+$N_g=\mathcal{O}(m+\ell+\sqrt m\,A)$, $N_H=\mathcal{O}(\ell+A/\sqrt m)$.
+& \textbf{(5)}: capping model-flow energy removes $G_0$ from tuning and reduces $m\ell$ to $m$, with smaller constants. Total order improves when $\ell\gg1+A/\sqrt m$. For $m\ge A^2$, Hessians fall from $\mathcal{O}(\ell)$ to $\mathcal{O}(1)$.
+& \\
+\midrule
+\textbf{(7)} Parameter-free CRN \citep{gdhFang2026v1}, Cor.~1
+& $\mathcal{O}\!\left(m\left[A+J+\Delta\left(\frac{L_0^2}{\delta^3}+\frac{L_1}{\delta}\right)\right]\right)$.\newline
+Includes function values and rejected trials. At $\sigma_{\rm init}=L_0+L_1^{3/2}\Delta$, $J\asymp 1+\log(1+L_1G_0/\sigma_{\rm init})$.
+& \textbf{(5)}: for gradient accuracy, $\sqrt m\,A$ replaces $mA$ without function values. At $m=1$, removing $J$ improves total order when $J\gg1+A$, even with the displayed initialization.
+& \textbf{(5)} needs $L_0,L_1,\varepsilon$ for updates and $\Delta$ for the horizon. \textbf{(7)} permits arbitrary $\sigma_{\rm init}>0$ and also certifies $\nabla^2 f(x_{\rm out})\succeq-\delta I$. \\
+\midrule
+\textbf{(8)} LazyCRN \citep{gdhDoikov2023}, Thm.~3.1, Cor.~3.7
+& $\mathcal{O}(m+\sqrt{mL_0}\,\Delta\varepsilon^{-3/2})$ for a globally $L_0$-Lipschitz Hessian, including rounding to a full block.
+& \textbf{(5)}: matches the weighted rate at $L_1=0$ and extends Hessian reuse to gradient-dependent third derivatives.
+& \textbf{(5)} requires $C^3$ instead of $C^2$ and lacks the separate guarantee $\min_i[-\lambda_{\min}(\nabla^2 f(x_i))]_+$ $=\mathcal{O}(\sqrt{mL_0\varepsilon})$. \\
+\midrule
+\textbf{(9)} NALEN \citep{CompositeLHChen2026}, Thm.~4.1
+& $\mathcal{O}(m+m^{1/3}\sqrt H\,\Delta\varepsilon^{-3/2})$ for a globally $H$-Lipschitz Hessian.
+& \textbf{(5)} allows unbounded Hessian variation. On the overlap, its accuracy term is smaller when $H\gg m^{1/3}(L_0+L_1\varepsilon)$. The additive $m$ can mask the gain.
+& \textbf{(5)} pays $m^{1/2}$ instead of $m^{1/3}$ in the accuracy term, a factor $m^{1/6}$ at $L_1=0$, $H=L_0$. \\
 \bottomrule
 \end{tabularx}
 \begin{tablenotes}[flushleft]\footnotesize

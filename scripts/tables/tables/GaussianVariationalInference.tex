@@ -16,6 +16,30 @@
 \textbf{(3)} Price estimator \citep{gviKim2026v2}, Thm.~3.3 & $\mathcal{O}\!\left(1+\frac{d\kappa}{\varepsilon}+\frac{\sqrt d\kappa^{3/2}}{\sqrt\varepsilon}(1+\log_+(\kappa\mu R^2))+\kappa^2\ell\right)$ gradient--Hessian evaluations; $\mu\mathbb E W_2^2\le\varepsilon$. & \textbf{(1)}: Gradient-only access replaces $C^\top\nabla^2V$, requiring a Hessian or $d$ Hessian-vector products per step; expected KL instead of Wasserstein distance. & \textbf{(1)}: Leading iteration cost is about $d$ times larger when statistical terms dominate and $\log\kappa\lesssim d$. Different oracles and accuracy criteria preclude total-cost dominance. \\
 \midrule
 \textbf{(4)} \citep{gviPark2026v1}, Thm.~4.1 & $\mathcal{O}\!\left(\left(d\sqrt\kappa+\frac{\lambda_H^2d^3}{\varepsilon}\right)(1+\log(\Delta_0/\varepsilon))\right)$ gradient calls, including calibration and batches. & \textbf{(1)}: Scope: no Lipschitz Hessian required. On overlap, smaller statistical term when $\lambda_H^2d\gg\kappa(1+\log\kappa/d)$, subject to initialization and logarithms. & \textbf{(1)}: Loses accelerated cost on nearly constant Hessians, especially Gaussian targets. \textbf{(4)} requires Lipschitz Hessian, $\|C_0\|_F^2\le d/\mu$, and $\varepsilon\le\Delta_0$. \\
+\midrule
+\textbf{(5)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/TwoPhaseGaussianVI.lean}{Two\allowbreak{}Phase\allowbreak{}Gaussian\allowbreak{}VI} \textbf{(Ours)} \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/TwoPhaseGaussianVI.md}{(review)}
+& $\mathcal{O}\!\left(1+u\left[\min\{\sqrt{x},\ell\}+d/\varepsilon\right]\right)$ gradient calls suffice, where $x=\mu R^2/\varepsilon$ and $u=\kappa(1+d+\log\kappa)$.
+& & \\
+\midrule[1.2pt]
+\textbf{(6)} Decreasing-step bound of \textbf{(1)} \citep{sgviRepository2026Verified}
+& $\mathcal{O}\!\left(1+u[\sqrt{x}+d/\varepsilon]\right)$ gradient calls.
+& \textbf{(5)} cuts startup from $\sqrt{x}$ to $\ell$ for large $x$. At fixed $d,\kappa,\varepsilon$, total cost falls from $\mathcal{O}(\sqrt{x})$ to $\mathcal{O}(\log x)$ as $R\to\infty$. Rates match for $\mu R^2\varepsilon\lesssim d^2$.
+&  \\
+\midrule
+\textbf{(7)} Derived bound: halving restarts \citep{gviGhadimiLan2013II} applied to the block estimate of \textbf{(1)}
+& $\mathcal{O}\!\left(u[\ell+d/\varepsilon]\right)$ gradient calls.
+& \textbf{(5)}: matches the restart rate with smaller startup and noise constants and at most one step-size switch.
+& \\
+\midrule
+\textbf{(8)} Fixed-step proximal SGD \citep{gviKim2023v4}, Thm.~7
+& $\mathcal{O}\!\left(1+d\kappa^2[1+\mu D_*/\varepsilon]\ell\right)$ gradient calls for expected squared distance $\le 2\varepsilon/\mu$, where $D_*=\|\bar z-m_*\|^2+\operatorname{tr}\Sigma_*$.
+& \textbf{(5)} retains logarithmic startup. At $D_*\asymp d/\mu$, the noise term drops from $d^2\kappa^2\ell/\varepsilon$ to $ud/\varepsilon$, as in \textbf{(1)}. Expected KL accuracy implies distance accuracy.
+& \textbf{(5)} bounds distance for a weighted average and \textbf{(8)} for the last iterate. \\
+\midrule
+\textbf{(9)} Cholesky acceleration \citep{gviPark2026v1}, Thm.~4.1
+& $\mathcal{O}\bigl((d\sqrt\kappa+\lambda_H^2d^3/\varepsilon)\allowbreak[1+\log(\Delta_0/\varepsilon)]\bigr)$ gradient calls including calibration and batches.
+& \textbf{(5)} allows any Cholesky start without a Lipschitz Hessian. On the overlap, $\lambda_H^2d^2\gg u$ reduces the noise term even before counting the logarithm in \textbf{(9)}.
+& \textbf{(5)}: loses acceleration on Gaussian targets. \textbf{(9)} then costs $\mathcal{O}(d\sqrt\kappa[1+\log(\Delta_0/\varepsilon)])$ for $\|C_0\|_F^2\le d/\mu$ and $\varepsilon\le\Delta_0$. \\
 \bottomrule
 \end{tabularx}
 \begin{tablenotes}[flushleft]\footnotesize

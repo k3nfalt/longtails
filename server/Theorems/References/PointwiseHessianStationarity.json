@@ -1,8 +1,30 @@
 {
   "setup": "LongTails.Setups.PointwiseHessianStationarity",
-  "searched_at": "2026-11-18T15:53:25.253687+00:00",
+  "searched_at": "2026-11-30T14:26:12.793004+00:00",
   "none_means": "No qualifying prior reference verified; not a proof of novelty.",
   "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\left\\lfloor \\frac{32 \\cdot S}{3} \\right\\rfloor_{+} + 1 \\\\ &\\text{where}\\quad S = \\frac{\\Delta \\cdot \\sqrt{L_0 + L_1 \\cdot \\varepsilon}}{\\varepsilon \\cdot \\sqrt{\\varepsilon}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.PointwiseHessianStationarity.spec.Params → ℕ",
+        "value": "fun p =>\n  have S := p.Δ * √(p.L₀ + p.L₁ * p.ε) / (p.ε * √p.ε);\n  ⌊32 * S / 3⌋₊ + 1"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\left\\lfloor \\frac{32 \\cdot S}{3} \\right\\rfloor_{+} + 1 \\\\ &\\text{where}\\quad S = \\frac{\\Delta \\cdot \\sqrt{L_0 + L_1 \\cdot \\varepsilon}}{\\varepsilon \\cdot \\sqrt{\\varepsilon}}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.PointwiseHessianStationarity.spec.Params → ℕ",
+          "value": "fun p =>\n  have S := p.Δ * √(p.L₀ + p.L₁ * p.ε) / (p.ε * √p.ε);\n  ⌊32 * S / 3⌋₊ + 1"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.PointwiseHessianModelFlow",
+      "namespace": "LongTails.Setups.PointwiseHessianStationarity",
+      "setup": "LongTails.Setups.PointwiseHessianStationarity",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.PointwiseHessianStationarity.spec\n  LongTails.Theorems.PointwiseHessianModelFlow.budget",
+      "theorem": "LongTails.Theorems.PointwiseHessianModelFlow.result"
+    },
     {
       "budget": {
         "latex": "\\left\\lceil \\frac{100000 \\cdot \\Delta \\cdot \\sqrt{L_0 + L_1 \\cdot \\varepsilon}}{\\varepsilon \\cdot \\sqrt{\\varepsilon}} \\right\\rceil_{+} + 2 \\cdot \\left\\lceil \\frac{\\log\\left(1 + \\frac{L_1 \\cdot G}{L_0 + L_1 \\cdot \\varepsilon}\\right)}{\\log\\left(\\frac{4}{3}\\right)} \\right\\rceil_{+} + 200",
@@ -50,9 +72,15 @@
   ],
   "results": [
     {
+      "module": "LongTails.Theorems.PointwiseHessianModelFlow",
+      "theorem": "LongTails.Theorems.PointwiseHessianModelFlow.result",
+      "references": "None",
+      "match_status": "none"
+    },
+    {
       "module": "LongTails.Theorems.PointwiseHessianStationarity",
       "theorem": "LongTails.Theorems.PointwiseHessianStationarity.result",
-      "references": "- Shaoying Fang, Naoki Marumo, Akiko Takeda. [Parameter-Free Cubic-Regularized Newton Method: Sharp Complexity and Generalized Smoothness](https://arxiv.org/html/2607.10741v1). 2026, preprint v1. Complexity: $O(1+\\Delta\\sqrt{M}\\,\\varepsilon^{-3/2}+\\Delta\\sqrt{L_1}\\,\\varepsilon^{-1}+\\log(1+L_1G/A))$ exact function-value/gradient/Hessian oracle calls, including initialization and rejected trials, for deterministic $\\|\\nabla f(x)\\|\\le\\varepsilon$, using backtracking cubic-regularized Newton; $M=L_0+L_1\\varepsilon$, $A=M+L_1^{3/2}\\Delta$, and initial regularization $\\sigma_{\\mathrm{init}}=A$.",
+      "references": "- Shaoying Fang, Naoki Marumo, and Akiko Takeda. [Parameter-Free Cubic-Regularized Newton Method: Sharp Complexity and Generalized Smoothness](https://arxiv.org/pdf/2607.10741v1). 2026 (arXiv v1). Complexity: $O(1+D\\sqrt{M}/\\varepsilon^{3/2}+\\log(B/M)+\\log(1+L_1\\|\\nabla f(0)\\|/B))$ joint value–gradient–Hessian oracle calls, including rejected trials, to obtain $\\|\\nabla f(x)\\|\\le\\varepsilon$. Here $D=f(0)-\\inf f$, $M=L_0+L_1\\varepsilon$ is a valid positive smoothness intercept and the chosen initial cubic regularization parameter, and $B=M+L_1^{3/2}D$.",
       "match_status": "match"
     },
     {
@@ -66,64 +94,65 @@
     "problem_class": [
       {
         "label": "nonconvex",
-        "details": "Unconstrained optimization of a C³ function f: ℝᵈ → ℝ. Nonconvex objectives are permitted; f(0)−inf f≤Δ.",
-        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean: Point, broadSpec.Instance, broadSpec.admissible."
+        "details": "Unconstrained minimization of a possibly nonconvex C³ function f on ℝᵈ. The initial objective gap satisfies f(0) − inf f ≤ Δ.",
+        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean, Point and broadSpec.Instance, broadSpec.admissible"
       }
     ],
     "oracle": [
       {
         "label": "exact_gradient",
-        "details": "The gradient is exact at every queried point, independently of history and oracle seed.",
-        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean: broadSpec.admissible oracle-answer equality."
+        "details": "The same query returns the full Euclidean gradient ∇f(x). The reply is identical for every history and oracle seed.",
+        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean, Reply and broadSpec.admissible"
       },
       {
         "label": "function_value",
-        "details": "Each query returns the exact function value together with the gradient and full Hessian.",
-        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean: Reply and broadSpec.admissible oracle-answer equality."
+        "details": "A query at any x returns the exact scalar f(x) as part of one joint reply.",
+        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean, Reply and broadSpec.admissible"
       },
       {
         "label": "other",
-        "details": "Exact full-Hessian oracle: one bundled call returns (f(x),∇f(x),∇²f(x)); there is no oracle error.",
-        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean: Reply and broadSpec.admissible; LongTails/Template.lean: executeWithTrace."
+        "details": "The joint reply includes the full exact Hessian ∇²f(x) as a linear operator. One call supplies all three quantities.",
+        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean, Reply and broadSpec.admissible"
       }
     ],
     "distinctive_assumptions": [
       {
         "label": "generalized_smoothness",
-        "details": "Pointwise third-derivative bound ‖D²(∇f)(x)‖≤L₀+L₁‖∇f(x)‖ for every x, using induced operator norms. L₀,L₁≥0 and L₀+L₁>0; no global Hessian-norm bound is imposed.",
-        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean: broadSpec.valid and broadSpec.admissible."
+        "details": "At every x, the derivative of the Hessian satisfies ‖D(∇²f)(x)‖ ≤ L₀ + L₁‖∇f(x)‖ in operator norm. L₀ and L₁ are nonnegative and at least one is positive.",
+        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean, broadSpec.admissible and broadSpec.valid"
       },
       {
         "label": "finite_dimensional",
-        "details": "Euclidean space ℝᵈ. Writing Q=Δ√(L₀+L₁ε)/ε^(3/2), validity requires Q≥2³⁹ and d≥2¹⁴⁰(1+⌈Q⌉₊)⁴.",
-        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean: Point and spec.valid."
+        "details": "The space is Euclidean ℝᵈ. Writing S = Δ√(L₀ + L₁ε)/ε^(3/2), validity requires S ≥ 2³⁹ and d ≥ 2¹⁴⁰(1 + ⌈S⌉)⁴.",
+        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean, Point and spec.valid"
       },
       {
         "label": "other",
-        "details": "All parameters d,L₀,L₁,Δ,G,ε are public. The unknown objective satisfies f(0)−f(x)≤Δ for every x and ‖∇f(0)‖≤G, with Δ,ε>0 and G≥16ε. Algorithms have no additional structural restriction.",
-        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean: Params, broadSpec.Public, broadSpec.publicInput, broadSpec.admissible, spec.valid; LongTails/Template.lean: Setup.allowedAlgorithm."
+        "details": "All six parameters d, L₀, L₁, Δ, G, ε are public. The objective is the hidden instance. The origin satisfies ‖∇f(0)‖ ≤ G, with Δ > 0, ε > 0, and G ≥ 16ε.",
+        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean, Params, broadSpec.publicInput, broadSpec.Instance, broadSpec.valid, broadSpec.admissible, and spec.valid"
       }
     ],
     "accuracy": [
       {
         "label": "gradient_norm",
-        "details": "The output is a point X satisfying E[‖∇f(X)‖]≤ε, with the norm to the first power. The output must be measurable and its gradient norm integrable.",
-        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean: broadSpec.Output and broadSpec.successful."
+        "details": "The returned point X must satisfy E‖∇f(X)‖ ≤ ε. The criterion uses the first power of the Euclidean norm and applies to the algorithm’s output, which may be any point in ℝᵈ.",
+        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean, broadSpec.Output and broadSpec.successful"
       },
       {
         "label": "expected",
-        "details": "Expectation is over the algorithm and oracle seed laws. Exact oracle replies leave algorithmic randomization possible; oracle execution uses a fixed call budget.",
-        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean: broadSpec.successful; LongTails/Template.lean: Algorithm.law, Convergence, executeWithTrace."
+        "details": "X must be measurable and ‖∇f(X)‖ integrable. The expectation uses the product of the algorithm and oracle seed laws. The algorithm may randomize under a fixed oracle-call budget.",
+        "evidence": "LongTails/Setups/PointwiseHessianStationarity.lean, broadSpec.successful and broadSpec.admissible. LongTails/Template.lean, Algorithm.law, executeWithTrace, and Convergence"
       }
     ],
     "setup_category": {
       "label": "non_standard",
-      "reason": "The formulation uses a gradient-dependent pointwise third-derivative bound and explicit large-dimension parameter restrictions within an exact second-order oracle stationarity problem."
+      "reason": "The pointwise bound allows Hessian variation to grow with the local gradient norm. The setup also ties the minimum ambient dimension to the accuracy, initial gap, and smoothness parameters."
     },
     "schema_version": 2,
     "proof_status": {
       "status": "exported_theorem",
       "theorems": [
+        "LongTails.Theorems.PointwiseHessianModelFlow.result",
         "LongTails.Theorems.PointwiseHessianStationarity.result",
         "LongTails.Theorems.PointwiseHessianStationarityLowerBound.result"
       ],
@@ -132,6 +161,11 @@
     "literature_status": {
       "status": "related",
       "results": [
+        {
+          "module": "LongTails.Theorems.PointwiseHessianModelFlow",
+          "theorem": "LongTails.Theorems.PointwiseHessianModelFlow.result",
+          "match_status": "none"
+        },
         {
           "module": "LongTails.Theorems.PointwiseHessianStationarity",
           "theorem": "LongTails.Theorems.PointwiseHessianStationarity.result",

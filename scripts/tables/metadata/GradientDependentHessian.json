@@ -1,6 +1,7 @@
 {
   "contribution": 3,
   "theorems": {
-    "EnergyHessianReuse": 3
+    "EnergyHessianReuse": 3,
+    "HessianReuseModelFlow": 2
   }
 }

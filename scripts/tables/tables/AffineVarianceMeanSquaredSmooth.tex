@@ -26,6 +26,21 @@
 & $\mathcal{O}\!\left(\begin{gathered}1+\Gamma^2+\Lambda^2/\varepsilon^2\\ +(\Gamma^2L+\Gamma\bar L)\Delta/\varepsilon^2\\ +(\Gamma L+\bar L)\Lambda\Delta/\varepsilon^3\end{gathered}\right)$ primitive pair calls, counting every batch; same specialization and small-$\varepsilon$ regime as \textbf{(3)}.
 & \textbf{(1)}: for $L\le\bar L$, $\varepsilon^{-3}$ coefficient gains $(\Gamma L+\bar L)/\bar L$. At $\Lambda=0$, speedup $\asymp\Gamma L/\bar L$ if $\Gamma L\gg\bar L$ and $\Gamma^3\varepsilon^2\lesssim\bar L\Delta$; no $\varepsilon^{-2}$ gain when $\Gamma L\lesssim\bar L$.
 & \textbf{(1)} pays $\Gamma^4$ instead of $\Gamma^2$ initialization. \\
+\midrule
+\textbf{(5)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/RecursiveMomentumGapBatch.lean}{Recursive\allowbreak{}Momentum\allowbreak{}Gap\allowbreak{}Batch} \textbf{(Ours)} $(\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/RecursiveMomentumGapBatch.md}{(review)}
+& $\mathcal{O}\bigl(1+\Lambda^2/\varepsilon^2+S(1+\Gamma+\Lambda/\varepsilon)\Delta/\varepsilon^2\bigr)$ pair calls, including initialization, with $S=L+\bar L$.
+& 
+&  \\
+\midrule[1.2pt]
+\textbf{(6)} SGD \citep{avmKhaledRichtarik2020v3}, Cor.~1, $A=0$, $B=1+\Gamma^2$, $C=\Lambda^2$.
+& $\mathcal{O}\!\left(1+\dfrac{(1+\Gamma^2)L\Delta}{\varepsilon^2}+\dfrac{L\Lambda^2\Delta}{\varepsilon^4}\right)$ gradient calls suffice in Euclidean space.
+& \textbf{(5)} saves $\asymp\Gamma L/S$ on the gap coefficient at every accuracy if $\Lambda=0$, $\Gamma\gg1$, $\bar L\ll\Gamma L$. For $L=\bar L=1$, $\Delta/\varepsilon^2=\Gamma$ there, \textbf{(5)}, \textbf{(6)}, \textbf{(1)} cost $\mathcal{O}(\Gamma^2),\mathcal{O}(\Gamma^3),\mathcal{O}(\Gamma^4)$. At fixed $\Lambda,\Delta>0$, noise drops from $\varepsilon^{-4}$ to $\varepsilon^{-3}$ as $\varepsilon\downarrow0$, crossing at $\varepsilon\asymp L\Lambda/S$.
+& \textbf{(5)} needs MSS, $\bar L$ and same-sample pairs. At $\Lambda=0$, its gap coefficient is larger if $(1+\Gamma)S\gg(1+\Gamma^2)L$. \\
+\midrule
+\textbf{(7)} Minibatched SPIDER \citep{avmChenEtAl2023v2}, Thm.~4. Derived bound for $L_1\to0$, $\Gamma\ge1$, $b\asymp\Gamma^2$.
+& $\mathcal{O}\!\left(\begin{gathered}1+\Gamma^2+\Lambda^2/\varepsilon^2\\ +(\Gamma L+\bar L)(\Gamma+\Lambda/\varepsilon)\Delta/\varepsilon^2\end{gathered}\right)$ primitive pair calls suffice, counting all batches. Euclidean sample gradients, sufficiently small $\varepsilon$ at fixed parameters.
+& \textbf{(5)} saves $\asymp(\Gamma L+\bar L)/S$ on the $\Delta/\varepsilon^2$ and $\Lambda\Delta/\varepsilon^3$ coefficients if $\Gamma L\gg S$. Removing the $\Gamma^4$ startup of \textbf{(1)} improves order when it dominates \textbf{(5)}.
+&  \\
 \bottomrule
 \end{tabularx}
 \begin{tablenotes}[flushleft]\footnotesize

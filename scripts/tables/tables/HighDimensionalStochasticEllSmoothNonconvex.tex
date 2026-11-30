@@ -1,0 +1,40 @@
+\begin{table}[tp]
+\centering
+\caption{Necessary stochastic-gradient budgets for \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/HighDimensionalStochasticEllSmoothNonconvex.lean}{high-dimensional $\ell$-smooth nonconvex optimization}.}\label{tab:HighDimensionalStochasticEllSmoothNonconvex}
+\parbox{\linewidth}{\footnotesize On $\mathbb R^d$, $f(x_0)-\inf f\le\Delta$ and $\|\nabla^2 f(x)\|\le\ell(\|\nabla f(x)\|)$ everywhere. The profile is nondecreasing on $[0,\infty)$, $\ell(0)>0$, and $\ell(u)/u^\rho$ is nonincreasing for $u>0$, with $0\le\rho<2$. Each call returns a jointly measurable $g(x,\xi)$ from a fresh IID real sample, with $\mathbb E g(x,\xi)=\nabla f(x)$ and $\mathbb E\|g(x,\xi)-\nabla f(x)\|^p\le\sigma^p$ for $1<p\le2$, $\sigma\ge0$. The target for arbitrary randomized algorithms is $\mathbb E\|\nabla f(\hat x)\|\le\varepsilon$, $\varepsilon>0$. The setup requires $(2-\rho)T\ge2^{28}$ and $d\ge2^{56}\bigl(1+2^{-27}(2-\rho)T\max\{1,(s/2^{13})^r\}\bigr)^6\bigl(\ell(\varepsilon)/\ell(0)\bigr)^4$.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.18\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/StochasticEllSmoothLowerBound.lean}{Stochastic\allowbreak{}Ell\allowbreak{}Smooth\allowbreak{}Lower\allowbreak{}Bound} \textbf{(Ours)} $(\star\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/StochasticEllSmoothLowerBound.md}{(review)}
+& $\Omega\!\left((2-\rho)T\max\{1,(s/2^{13})^r\}\right)$ & & \\
+\midrule[1.2pt]
+\textbf{(2)} \citep[Thm.~4.5]{hdellLiangLuo2026v2}\par Power profile with linear minorant
+& $\Omega_p\!\left(T_0(1+Q^{1/\rho})(1+s^r)\right)$\par For $1<\rho<2$ and $T_0(1+Q^{1/\rho})\ge C_p$.
+& \textbf{(1)}: for fixed $p$ and $\rho\in(1,2)$, with $Q\gg1$, the necessary budget increases by a factor of order $Q^{1-1/\rho}$. No established gain for $\rho\le1$.
+& \textbf{(1)} loses a factor $2-\rho$ and has noise prefactor $2^{-13r}$. Its dimension grows as the sixth power of the budget. In \textbf{(2)}, noise enters the dimension only logarithmically. \\
+\midrule
+\textbf{(3)} Derived bound \citep{hdellExactNov2026,hdellLiangLuo2026v2}\par Noiseless value-and-gradient bound combined with \textbf{(2)} on its valid range
+& $\Omega_p\!\bigl(\max\{(2-\rho)T,$ $\;T_0(1+Q^{1/\rho})(1+s^r)\}\bigr)$
+& \textbf{(1)}: for fixed $p$ and $\rho\in(1,2)$, with $s,Q\gg1$, the gain scales as $\min\{s^r,Q^{1-1/\rho}\}$. At $\rho=3/2$, $p=2$, $s=Q=10^6$, the necessary budgets scale as $10^{18}T_0$ versus $10^{16}T_0$, up to constants.
+& \textbf{(1)} gains a noise factor only for $s>2^{13}$. \\
+\midrule
+\textbf{(4)} \citep[Thm.~3, Eq.~(23)]{hnnlArjevani2023V2}\par Bounded variance
+& $\Omega(T_0s^2)$
+& \textbf{(1)} couples noise to $\ell(\varepsilon)$ and covers $1<p<2$. For $p=2$, constant $\ell=L_0$ and $s\ge1$, the rates match at fixed $\rho$.
+& \textbf{(1)} gives only gradients. \textbf{(4)} also gives exact values at each query, for $L=L_0$, $\sigma>0$ and $\varepsilon\le c\sqrt{L_0\Delta}$. \\
+\midrule
+\textbf{(5)} \citep[Thm.~3.1, $q=1$]{mshFradin2026v2}\par Zero-respecting algorithms
+& $\Omega_p\!\left(T_0(1+s^r)\right)$
+& \textbf{(1)} covers arbitrary randomized algorithms and gradient-dependent curvature. At constant $\ell=L_0$, the rate matches in order for fixed $p,\rho$ in the gradient-only model.
+& \textbf{(5)} establishes hardness even with exact values and $\mathbb E\|g(x,\xi)-g(y,\xi)\|\le L_0\|x-y\|$, for $\varepsilon\le c\sqrt{L_0\Delta}$. \textbf{(1)} gives no hardness guarantee under this oracle restriction. \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $T=\Delta\ell(\varepsilon)/\varepsilon^2$, $s=\sigma/\varepsilon$, $r=p/(p-1)$, $L_0=\ell(0)$, $T_0=\Delta L_0/\varepsilon^2$. For $\ell(u)=L_0+L_\rho u^\rho$, $Q=L_\rho\varepsilon^\rho/L_0$. $C_p$ is sufficiently large for fixed $p$, $c>0$ sufficiently small and universal. $\Omega$ denotes necessary single-point queries. Constants in $\Omega_p$ may depend on $p$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

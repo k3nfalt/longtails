@@ -1,21 +1,46 @@
 {
   "setup": "LongTails.Setups.RelativeErrorSmoothConvex",
-  "searched_at": "2026-10-04T17:49:06.240092+00:00",
+  "searched_at": "2026-11-30T14:26:11.347980+00:00",
   "none_means": "No qualifying prior reference verified; not a proof of novelty.",
   "proved_results": [
     {
       "budget": {
+        "latex": "\\begin{aligned} &\\begin{cases} \\min\\left\\{ N, K \\cdot m \\right\\} & 0 < \\alpha \\land \\alpha \\leq \\frac{1}{32} \\land 1 \\leq T \\\\ N & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad T = \\frac{L \\cdot R^{2}}{\\varepsilon} \\\\ &\\phantom{\\text{where}\\quad} U = \\frac{T}{1 - \\alpha} \\\\ &\\phantom{\\text{where}\\quad} N = \\left\\lceil 7 \\cdot \\sqrt{U} + 11 \\cdot \\alpha^{2} \\cdot U \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} s = \\frac{1}{\\alpha^{4}} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{1 + s}{1 - 2 \\cdot \\alpha} \\\\ &\\phantom{\\text{where}\\quad} H = 8 \\cdot \\sqrt{r} + 128 \\cdot \\alpha^{2} \\cdot r \\\\ &\\phantom{\\text{where}\\quad} m = \\left\\lceil H \\cdot \\log\\left(\\frac{1 + s}{32 \\cdot \\alpha^{2}}\\right) \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} K = \\left\\lceil \\sqrt{12 \\cdot \\exp\\left(1\\right) \\cdot \\alpha^{4} \\cdot T} + 1536 \\cdot \\exp\\left(1\\right) \\cdot \\alpha^{6} \\cdot T \\right\\rceil_{+}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.RelativeErrorSmoothConvex.spec.Params → ℕ",
+        "value": "fun p =>\n  have T := p.L * p.R ^ 2 / p.ε;\n  have U := T / (1 - p.α);\n  have N := ⌈7 * √U + 11 * p.α ^ 2 * U⌉₊;\n  have s := (p.α ^ 4)⁻¹;\n  have r := (1 + s) / (1 - 2 * p.α);\n  have H := 8 * √r + 128 * p.α ^ 2 * r;\n  have m := ⌈H * Real.log ((1 + s) / (32 * p.α ^ 2))⌉₊;\n  have K := ⌈√(12 * Real.exp 1 * p.α ^ 4 * T) + 1536 * Real.exp 1 * p.α ^ 6 * T⌉₊;\n  if 0 < p.α ∧ p.α ≤ 32⁻¹ ∧ 1 ≤ T then min N (K * m) else N"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\begin{cases} \\min\\left\\{ N, K \\cdot m \\right\\} & 0 < \\alpha \\land \\alpha \\leq \\frac{1}{32} \\land 1 \\leq T \\\\ N & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad T = \\frac{L \\cdot R^{2}}{\\varepsilon} \\\\ &\\phantom{\\text{where}\\quad} U = \\frac{T}{1 - \\alpha} \\\\ &\\phantom{\\text{where}\\quad} N = \\left\\lceil 7 \\cdot \\sqrt{U} + 11 \\cdot \\alpha^{2} \\cdot U \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} s = \\frac{1}{\\alpha^{4}} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{1 + s}{1 - 2 \\cdot \\alpha} \\\\ &\\phantom{\\text{where}\\quad} H = 8 \\cdot \\sqrt{r} + 128 \\cdot \\alpha^{2} \\cdot r \\\\ &\\phantom{\\text{where}\\quad} m = \\left\\lceil H \\cdot \\log\\left(\\frac{1 + s}{32 \\cdot \\alpha^{2}}\\right) \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} K = \\left\\lceil \\sqrt{12 \\cdot \\exp\\left(1\\right) \\cdot \\alpha^{4} \\cdot T} + 1536 \\cdot \\exp\\left(1\\right) \\cdot \\alpha^{6} \\cdot T \\right\\rceil_{+}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.RelativeErrorSmoothConvex.spec.Params → ℕ",
+          "value": "fun p =>\n  have T := p.L * p.R ^ 2 / p.ε;\n  have U := T / (1 - p.α);\n  have N := ⌈7 * √U + 11 * p.α ^ 2 * U⌉₊;\n  have s := (p.α ^ 4)⁻¹;\n  have r := (1 + s) / (1 - 2 * p.α);\n  have H := 8 * √r + 128 * p.α ^ 2 * r;\n  have m := ⌈H * Real.log ((1 + s) / (32 * p.α ^ 2))⌉₊;\n  have K := ⌈√(12 * Real.exp 1 * p.α ^ 4 * T) + 1536 * Real.exp 1 * p.α ^ 6 * T⌉₊;\n  if 0 < p.α ∧ p.α ≤ 32⁻¹ ∧ 1 ≤ T then min N (K * m) else N"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.TwoLevelRelativeErrorConvex",
+      "namespace": "LongTails.Setups.RelativeErrorSmoothConvex",
+      "setup": "LongTails.Setups.RelativeErrorSmoothConvex",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.RelativeErrorSmoothConvex.spec\n  LongTails.Theorems.TwoLevelRelativeErrorConvex.budget",
+      "theorem": "LongTails.Theorems.TwoLevelRelativeErrorConvex.result"
+    },
+    {
+      "budget": {
         "latex": "\\left\\lceil 7 \\cdot \\sqrt{\\frac{L \\cdot R^{2}}{\\left(1 - \\alpha\\right) \\cdot \\varepsilon}} + \\frac{11 \\cdot \\alpha^{2} \\cdot L \\cdot R^{2}}{\\left(1 - \\alpha\\right) \\cdot \\varepsilon} \\right\\rceil_{+}",
+        "oracle": 0,
         "type": "LongTails.Setups.RelativeErrorSmoothConvex.spec.Params → ℕ",
         "value": "fun p => ⌈7 * √(p.L * p.R ^ 2 / ((1 - p.α) * p.ε)) + 11 * p.α ^ 2 * p.L * p.R ^ 2 / ((1 - p.α) * p.ε)⌉₊"
       },
       "budgets": [
         {
           "latex": "\\left\\lceil 7 \\cdot \\sqrt{\\frac{L \\cdot R^{2}}{\\left(1 - \\alpha\\right) \\cdot \\varepsilon}} + \\frac{11 \\cdot \\alpha^{2} \\cdot L \\cdot R^{2}}{\\left(1 - \\alpha\\right) \\cdot \\varepsilon} \\right\\rceil_{+}",
+          "oracle": 0,
           "type": "LongTails.Setups.RelativeErrorSmoothConvex.spec.Params → ℕ",
           "value": "fun p => ⌈7 * √(p.L * p.R ^ 2 / ((1 - p.α) * p.ε)) + 11 * p.α ^ 2 * p.L * p.R ^ 2 / ((1 - p.α) * p.ε)⌉₊"
         }
       ],
+      "kind": "upper",
       "module": "LongTails.Theorems.AcceleratedRelativeErrorConvex",
       "namespace": "LongTails.Setups.RelativeErrorSmoothConvex",
       "setup": "LongTails.Setups.RelativeErrorSmoothConvex",
@@ -25,75 +50,82 @@
   ],
   "results": [
     {
+      "module": "LongTails.Theorems.TwoLevelRelativeErrorConvex",
+      "theorem": "LongTails.Theorems.TwoLevelRelativeErrorConvex.result",
+      "references": "None",
+      "match_status": "none"
+    },
+    {
       "module": "LongTails.Theorems.AcceleratedRelativeErrorConvex",
       "theorem": "OracleTemplate.RelativeErrorConvex.result",
-      "references": "- Nikita Kornilov, Eduard Gorbunov, Mohammad Alkousa, Fedor Stonyakin, Pavel Dvurechensky, Alexander Gasnikov. [Intermediate Gradient Methods with Relative Inexactness](https://arxiv.org/html/2310.00506v1). 2023 (preprint v1; published 2025). Complexity: $O(1+\\max\\{\\sqrt{LR^2/\\varepsilon},\\alpha^{1/3}(LR^2/\\varepsilon)^{2/3},\\alpha LR^2/\\varepsilon\\})$ fixed relative-error gradient oracle calls for $f(y^N)-f^*\\le\\varepsilon$, provided $\\varepsilon\\ge C\\alpha^2LR^2$, with sufficiently large universal $C$; Intermediate Similar Triangle Method with $p=2$.",
-      "match_status": "related"
+      "references": "None",
+      "match_status": "none"
     }
   ],
   "catalog": {
     "problem_class": [
       {
         "label": "convex",
-        "details": "Unconstrained differentiable convex minimization of f:E→ℝ. The objective satisfies the global quadratic smoothness inequality with public L>0 and has a minimizer xstar satisfying ‖x0−xstar‖≤R, where R≥0 is public.",
-        "evidence": "LongTails/Setups/RelativeErrorSmoothConvex.lean: spec.admissible, spec.valid, Public."
+        "details": "Unconstrained minimization of a differentiable function on a real Hilbert space. At every point, the gradient defines a global affine lower bound and a quadratic upper bound with public curvature parameter L > 0.",
+        "evidence": "LongTails/Setups/RelativeErrorSmoothConvex.lean, spec.Instance, spec.valid and spec.admissible. LongTails/Setups/SmoothAndConvex.lean, Public.E, Public.linearE and Public.completeE."
       }
     ],
     "oracle": [
       {
         "label": "inexact_gradient",
-        "details": "A query x∈E returns g∈E satisfying ‖g−∇f(x)‖≤α‖∇f(x)‖ for every call index and seed. Only gradient information is supplied; function values are unavailable. The public error parameter satisfies 0≤α<1.",
-        "evidence": "LongTails/Setups/RelativeErrorSmoothConvex.lean: spec.Query, spec.Reply, spec.admissible, spec.valid."
+        "details": "A query at x returns one vector g satisfying ‖g − ∇f(x)‖ ≤ α‖∇f(x)‖. The reply contains no function value. It may depend on the full query history and the current oracle seed.",
+        "evidence": "LongTails/Setups/RelativeErrorSmoothConvex.lean, spec.Query, spec.Reply and spec.admissible. LongTails/Template.lean, Oracle.answer."
       }
     ],
     "distinctive_assumptions": [
       {
-        "label": "biased_oracle",
-        "details": "Arbitrary bias and dependence between oracle calls are permitted; no unbiasedness, independence, or distributional noise restriction is imposed beyond the uniform relative-error bound.",
-        "evidence": "LongTails/Setups/RelativeErrorSmoothConvex.lean: spec.admissible; LongTails/Template.lean: Oracle.answer and Oracle.law."
-      },
-      {
         "label": "relative_error",
-        "details": "The error bound is pointwise relative to the true gradient norm, uniformly over all x, call indices k, and seeds. Errors vanish at stationary points.",
-        "evidence": "LongTails/Setups/RelativeErrorSmoothConvex.lean: spec.admissible oracle-error conjunct."
+        "details": "The public error level satisfies 0 ≤ α < 1. The norm bound holds for every history, query point and seed, so it forces an exact zero reply at a stationary point. Errors may be biased and dependent across calls.",
+        "evidence": "LongTails/Setups/RelativeErrorSmoothConvex.lean, Public.α, spec.valid and spec.admissible. LongTails/Template.lean, Oracle.law and Oracle.answer."
       },
       {
         "label": "other",
-        "details": "E is an arbitrary real Hilbert space, with no finite-dimensional restriction. E, x0, L, α, R, and ε are public because Params=Public and publicInput is the identity; f and its minimizer are hidden.",
-        "evidence": "LongTails/Setups/SmoothAndConvex.lean: Gradient.Public; LongTails/Setups/RelativeErrorSmoothConvex.lean: Public, spec.Params, spec.Public, spec.publicInput."
+        "details": "The starting point x₀ and radius R ≥ 0 are public. At least one global minimizer lies within distance R of x₀. The minimizer and objective are hidden, and the domain is the entire Hilbert space.",
+        "evidence": "LongTails/Setups/RelativeErrorSmoothConvex.lean, Public.R, spec.publicInput, spec.Instance and the minimizer clause of spec.admissible. LongTails/Setups/SmoothAndConvex.lean, Public.x0."
       }
     ],
     "accuracy": [
       {
         "label": "objective_gap",
-        "details": "Return one point output∈E satisfying f(output)−f(xstar)≤ε for a global minimizer xstar, with public ε>0.",
-        "evidence": "LongTails/Setups/RelativeErrorSmoothConvex.lean: spec.Output, spec.successful, spec.valid."
+        "details": "For public ε > 0, the returned point x must satisfy f(x) − f(x⋆) ≤ ε for a global minimizer x⋆.",
+        "evidence": "LongTails/Setups/RelativeErrorSmoothConvex.lean, Public.ε, spec.valid, spec.Output and spec.successful."
       },
       {
         "label": "almost_sure",
-        "details": "The objective-gap guarantee holds almost surely under the joint algorithm and oracle seed law. The oracle-call budget is fixed and must hold for every seed.",
-        "evidence": "LongTails/Setups/RelativeErrorSmoothConvex.lean: spec.successful; LongTails/Template.lean: Convergence."
+        "details": "Under the fixed oracle-call budget, the output gap must meet the tolerance almost surely under the joint law of the algorithm and oracle seeds.",
+        "evidence": "LongTails/Setups/RelativeErrorSmoothConvex.lean, spec.successful. LongTails/Template.lean, Convergence and executeWithTrace."
       }
     ],
     "setup_category": {
       "label": "non_standard",
-      "reason": "Smooth convex minimization is classical, but this formulation uses a uniformly bounded relative-error gradient oracle permitting arbitrary bias and dependence, with an almost-sure guarantee in an arbitrary Hilbert space."
+      "reason": "The defining variant of smooth convex minimization is a gradient-only oracle with pointwise relative error that can depend on the query history. The objective-gap guarantee must hold almost surely for every admissible oracle."
     },
     "schema_version": 2,
     "proof_status": {
       "status": "exported_theorem",
       "theorems": [
+        "LongTails.Theorems.TwoLevelRelativeErrorConvex.result",
         "OracleTemplate.RelativeErrorConvex.result"
       ],
       "verification": "not_checked_by_catalog"
     },
     "literature_status": {
-      "status": "related",
+      "status": "unresolved_comparison",
       "results": [
+        {
+          "module": "LongTails.Theorems.TwoLevelRelativeErrorConvex",
+          "theorem": "LongTails.Theorems.TwoLevelRelativeErrorConvex.result",
+          "match_status": "none"
+        },
         {
           "module": "LongTails.Theorems.AcceleratedRelativeErrorConvex",
           "theorem": "OracleTemplate.RelativeErrorConvex.result",
-          "match_status": "related"
+          "match_status": "none"
         }
       ]
     }

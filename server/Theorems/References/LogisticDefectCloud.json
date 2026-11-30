@@ -1,0 +1,109 @@
+{
+  "setup": "LongTails.Setups.LogisticDefectCloud",
+  "searched_at": "2026-11-30T14:24:41.277035+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "2 \\cdot n \\cdot \\left(\\left\\lceil 2^{58} \\cdot \\left(1 + \\frac{a}{\\mu}\\right) \\cdot \\log\\left(\\frac{1}{\\sqrt{L}} \\cdot \\frac{1}{r}\\right) \\right\\rceil_{+} + 1\\right)",
+        "oracle": 0,
+        "type": "LongTails.Setups.LogisticDefectCloud.spec.Params → ℕ",
+        "value": "fun p => 2 * ↑p.n * (⌈2 ^ 58 * (1 + p.a / p.μ) * Real.log ((√p.L)⁻¹ * p.r⁻¹)⌉₊ + 1)"
+      },
+      "budgets": [
+        {
+          "latex": "2 \\cdot n \\cdot \\left(\\left\\lceil 2^{58} \\cdot \\left(1 + \\frac{a}{\\mu}\\right) \\cdot \\log\\left(\\frac{1}{\\sqrt{L}} \\cdot \\frac{1}{r}\\right) \\right\\rceil_{+} + 1\\right)",
+          "oracle": 0,
+          "type": "LongTails.Setups.LogisticDefectCloud.spec.Params → ℕ",
+          "value": "fun p => 2 * ↑p.n * (⌈2 ^ 58 * (1 + p.a / p.μ) * Real.log ((√p.L)⁻¹ * p.r⁻¹)⌉₊ + 1)"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.LogisticDefectCloudGradientDescent",
+      "namespace": "LongTails.Setups.LogisticDefectCloud",
+      "setup": "LongTails.Setups.LogisticDefectCloud",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.LogisticDefectCloud.spec\n  OracleTemplate.LogisticDefectCloudGradientDescent.budget",
+      "theorem": "OracleTemplate.LogisticDefectCloudGradientDescent.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.LogisticDefectCloudGradientDescent",
+      "theorem": "OracleTemplate.LogisticDefectCloudGradientDescent.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "nonconvex",
+        "details": "The logistic loss is jointly nonconvex in the two filter coefficients and the shared readout. Each signed margin is bilinear in these two parameter blocks.",
+        "evidence": "LongTails/Setups/LogisticDefectCloud.lean: margin, readout, loss, Geometry.negative_diff"
+      },
+      {
+        "label": "finite_sum",
+        "details": "The empirical loss averages 2n logistic terms. The first n use the same reference example, and the remaining n use the sign-reversed negative examples.",
+        "evidence": "LongTails/Setups/LogisticDefectCloud.lean: Index, input, loss"
+      }
+    ],
+    "oracle": [
+      {
+        "label": "component_gradient",
+        "details": "One indexed call at weights x returns the exact signed margin mᵢ(x) and its gradient ∇mᵢ(x). Together they give the logistic component gradient −sigmoid(−mᵢ(x))∇mᵢ(x). Replies are independent of the query history and oracle seed. A full scan costs 2n calls, including the repeated reference queries.",
+        "evidence": "LongTails/Setups/LogisticDefectCloud.lean: Query, Reply, margin, direction, answer, advance, spec.admissible"
+      },
+      {
+        "label": "function_value",
+        "details": "The returned margin also determines the exact component loss log(1 + exp(−mᵢ(x))) in the same call.",
+        "evidence": "LongTails/Setups/LogisticDefectCloud.lean: Reply.margin, answer, loss"
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "finite_dimensional",
+        "details": "Features lie in Euclidean ℝᵈ with d ≥ 3, and weights lie in ℝᵈ⁺². The filter's two feature maps are the normalized sum and difference of an input and its cyclic shift.",
+        "evidence": "LongTails/Setups/TwoSampleQuadraticPerceptron.lean: Features, shift. LongTails/Setups/LogisticDefectCloud.lean: Weights, sumFeature, diffFeature, spec.valid"
+      },
+      {
+        "label": "other",
+        "details": "The public parameters are d, n ≥ 1, L > 0, 0 < μ ≤ 1/10, 0 < a ≤ 1/16, r > 0 and 0 < ρ < 1. The data and geometry witnesses are hidden. For an orthonormal triple e,u,v, the reference sum and difference features are Le and 0. Before sign reversal, negative example i has sum feature L((1+μa)e − μ√(1−a²)u + zᵢ) and difference feature L(−μv + yᵢ). Each defect family sums to zero, and every defect has norm at most one and is orthogonal to e,u,v. The allowed family initializes at rG/‖G‖ for standard Gaussian G, with r√L ≤ (aμρ/(2²⁰(d+2)))⁴. It uses a fixed positive step after each unsuccessful full scan and freezes the point after a scan certifies separation.",
+        "evidence": "LongTails/Setups/LogisticDefectCloud.lean: Params, Data, Geometry, start, advance, family, spec.publicInput, spec.valid, spec.admissible, spec.allowedAlgorithm"
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "feasibility",
+        "details": "The returned scan point must have strictly positive signed margin on every one of the 2n indices simultaneously. A zero margin counts as failure.",
+        "evidence": "LongTails/Setups/LogisticDefectCloud.lean: Separates, family, spec.successful"
+      },
+      {
+        "label": "high_probability",
+        "details": "For every admissible instance, the probability that any output margin is nonpositive is at most ρ under the fixed call budget. The oracle replies are exact, and the scan's randomness comes from its normalized Gaussian initialization.",
+        "evidence": "LongTails/Setups/LogisticDefectCloud.lean: start, family, spec.admissible, spec.successful. LongTails/Template.lean: Convergence"
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The formulation couples a two-coefficient cyclic convolutional classifier to a specific geometry of repeated and perturbed examples. It asks when full scans from a prescribed small random initialization produce strict separation of the entire training set."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "OracleTemplate.LogisticDefectCloudGradientDescent.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.LogisticDefectCloudGradientDescent",
+          "theorem": "OracleTemplate.LogisticDefectCloudGradientDescent.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

@@ -1,6 +1,7 @@
 {
   "contribution": 3,
   "theorems": {
-    "RecursiveMomentumAffineVariance": 3
+    "RecursiveMomentumAffineVariance": 3,
+    "RecursiveMomentumGapBatch": 2
   }
 }

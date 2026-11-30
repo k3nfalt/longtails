@@ -1,0 +1,104 @@
+{
+  "setup": "LongTails.Setups.FiniteLogisticTwoTap",
+  "searched_at": "2026-11-30T14:21:41.618582+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "2 \\cdot \\left\\lceil -\\left(\\frac{2^{53} \\cdot \\sqrt{d}}{\\mu} \\cdot \\log\\left(r\\right)\\right) \\right\\rceil_{+}",
+        "oracle": 0,
+        "type": "LongTails.Setups.FiniteLogisticTwoTap.spec.Params → ℕ",
+        "value": "fun p => 2 * ⌈-(2 ^ 53 * √↑p.d / p.μ * Real.log p.r)⌉₊"
+      },
+      "budgets": [
+        {
+          "latex": "2 \\cdot \\left\\lceil -\\left(\\frac{2^{53} \\cdot \\sqrt{d}}{\\mu} \\cdot \\log\\left(r\\right)\\right) \\right\\rceil_{+}",
+          "oracle": 0,
+          "type": "LongTails.Setups.FiniteLogisticTwoTap.spec.Params → ℕ",
+          "value": "fun p => 2 * ⌈-(2 ^ 53 * √↑p.d / p.μ * Real.log p.r)⌉₊"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.FiniteLogisticTwoTapGradientDescent",
+      "namespace": "LongTails.Setups.FiniteLogisticTwoTap",
+      "setup": "LongTails.Setups.FiniteLogisticTwoTap",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.FiniteLogisticTwoTap.spec\n  OracleTemplate.FiniteLogisticTwoTapGradientDescent.budget",
+      "theorem": "OracleTemplate.FiniteLogisticTwoTapGradientDescent.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.FiniteLogisticTwoTapGradientDescent",
+      "theorem": "OracleTemplate.FiniteLogisticTwoTapGradientDescent.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "nonconvex",
+        "details": "The signed margin is bilinear in the two filter coefficients and the readout vector. The logistic objective has an indefinite Hessian at the origin because the sum of the two signed sample matrices has a nonzero off-diagonal block and zero diagonal blocks.",
+        "evidence": "LongTails/Setups/FiniteLogisticTwoTap.lean: signedInput, sampleMatrix, answer, loss."
+      },
+      {
+        "label": "finite_sum",
+        "details": "The objective is the equally weighted mean of two component losses, each of the form log(1 + exp(−m)) for its signed margin m.",
+        "evidence": "LongTails/Setups/FiniteLogisticTwoTap.lean: answer, loss."
+      }
+    ],
+    "oracle": [
+      {
+        "label": "component_gradient",
+        "details": "One call selects a sample by a Boolean and returns its exact signed margin m = ⟨M_b x,x⟩/2 and margin gradient M_b x. These determine both the component loss and its gradient −sigmoid(−m) M_b x. Replies are independent of history and oracle seed. Each full gradient uses two calls at the same point.",
+        "evidence": "LongTails/Setups/FiniteLogisticTwoTap.lean: Reply, answer, loss, family, spec.admissible."
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "finite_dimensional",
+        "details": "Weights lie in Euclidean space ℝ² × ℝᵈ with d ≥ 3. For filter coefficients (a₁,a₂), readout w, and cyclic coordinate shift S, the signed margin on b is a₁⟨b,w⟩ + a₂⟨Sb,w⟩.",
+        "evidence": "LongTails/Setups/FiniteLogisticTwoTap.lean: Weights, liftReadout, sampleMatrix, answer, spec.valid. LongTails/Setups/TwoSampleQuadraticPerceptron.lean: Features, shift."
+      },
+      {
+        "label": "other",
+        "details": "The public parameters are d, μ, r, and ρ. A single hidden coordinate i determines the signed inputs 1 and −(1 + μeᵢ), where 1 is the all-ones vector. The restrictions are 0 < μ ≤ 1/10, 0 < ρ < 1, and 0 < r ≤ √(μρ)ρ/(2²⁴d²). The prescribed family starts at rG/‖G‖ for standard Gaussian G, queries both samples in fixed order, and takes a full logistic gradient step with a fixed positive step size whenever either margin is nonpositive. Once both margins are positive, the point stays fixed.",
+        "evidence": "LongTails/Setups/FiniteLogisticTwoTap.lean: Params, signedInput, start, update, family, spec.publicInput, spec.Instance, spec.valid, spec.allowedAlgorithm. LongTails/Setups/TwoSampleQuadraticPerceptron.lean: ones."
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "feasibility",
+        "details": "The output point must have strictly positive signed margins on both examples. A zero margin on either example counts as failure.",
+        "evidence": "LongTails/Setups/FiniteLogisticTwoTap.lean: Separates, family, spec.successful."
+      },
+      {
+        "label": "high_probability",
+        "details": "For each hidden coordinate i, the output after the fixed oracle budget must separate the two examples with probability at least 1 − ρ over the random initialization. The supplied budget counts 2⌈(2⁵³√d/μ) log(1/r)⌉ component calls, including both calls in every pair.",
+        "evidence": "LongTails/Setups/FiniteLogisticTwoTap.lean: start, family, spec.admissible, spec.successful. LongTails/Template.lean: executeWithTrace, Convergence. Supplied extracted budget for OracleTemplate.FiniteLogisticTwoTapGradientDescent.result."
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The benchmark couples a two-tap cyclic filter to a pair of examples differing at one hidden coordinate. It asks when a prescribed iteration from a small random initialization first produces strict separation, with a fixed call budget and a specified failure probability."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "OracleTemplate.FiniteLogisticTwoTapGradientDescent.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.FiniteLogisticTwoTapGradientDescent",
+          "theorem": "OracleTemplate.FiniteLogisticTwoTapGradientDescent.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

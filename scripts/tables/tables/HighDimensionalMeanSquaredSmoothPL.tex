@@ -1,0 +1,40 @@
+\begin{table}[tp]
+\centering
+\caption{\href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/HighDimensionalMeanSquaredSmoothPL.lean}{Lower bounds for high-dimensional Polyak--\L{}ojasiewicz optimization with a mean-squared smooth stochastic oracle}}\label{tab:HighDimensionalMeanSquaredSmoothPL}
+\parbox{\linewidth}{\footnotesize On $\mathbb{R}^d$, $f$ attains $f_\star$, has $L$-Lipschitz gradient, and satisfies $2\mu(f-f_\star)\le\|\nabla f\|^2$ globally, with $f(x_0)-f_\star\le\Delta$. Each call returns $(g(x,\xi),g(y,\xi))$ for one fresh IID draw. The jointly measurable field is unbiased, with $\mathbb{E}\|g(x,\xi)-\nabla f(x)\|^2\le\sigma^2$ and $\mathbb{E}\|g(x,\xi)-g(y,\xi)\|^2\le\bar L^2\|x-y\|^2$. Here $0<\mu\le L\le\bar L$, $\sigma\ge0$, $\kappa\ge2^{73}$, $0<64\varepsilon\le\Delta$, and $d\ge\kappa^4(1+s^2)$. For arbitrary randomized adaptive queries and output $X$, the target is $\mathbb{E}[f(X)-f_\star]\le\varepsilon$.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/MeanSquaredSmoothPLLowerBound.lean}{Mean\allowbreak{}Squared\allowbreak{}Smooth\allowbreak{}PL\allowbreak{}Lower\allowbreak{}Bound} \textbf{(Ours)} $(\star\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/MeanSquaredSmoothPLLowerBound.md}{(review)}
+& $\Omega\bigl(\kappa+s^2+\min\{\kappa s^2,\bar\kappa s\}\bigr)$ necessary pair calls & & \\
+\midrule[1.2pt]
+\textbf{(2)} \citep[Thm.~3]{smoothPLYue2023v2}
+& $\Omega(\kappa\ell)$ exact gradient evaluations for deterministic methods in sufficiently large dimension
+& \textbf{(1)} proves the $\kappa$ term even for randomized methods. Its stochastic cross term exceeds the combined lower bounds of \textbf{(2)}, \textbf{(3)} when $\min\{\kappa s^2,\bar\kappa s\}\gg\kappa\ell+s^2$.
+& At $\sigma=0$, \textbf{(1)} loses the factor $\ell$ in \textbf{(2)}. \textbf{(2)} needs sufficiently large $\kappa$ and $\varepsilon\le\Delta/16$. \\
+\midrule
+\textbf{(3)} Derived bound \citep[Lem.~D.25]{plhkMasiha2026v3}
+& $\Omega(s^2)$ pair calls on quadratics with additive Gaussian noise, $\varepsilon\le\Delta/8$. The pair difference equals $\mu(x-y)$ in one dimension.
+& \textbf{(1)} strengthens the worst-case bound. For $\bar L=L$, $\sigma^2=L\varepsilon$, and fixed $\Delta/\varepsilon\ge64$, \textbf{(1)} gives $\Omega(\kappa^{3/2})$ versus $\Omega(\kappa)$ from \textbf{(2)}, \textbf{(3)}.
+& \textbf{(1)} requires high dimension and $\kappa\ge2^{73}$. Its lower-bound prefactor is $2^{-200}$. \\
+\midrule
+\textbf{(4)} \citep[Thm.~4.3]{plhkMasiha2026v3}
+& $\Omega(\kappa s^2)$ single-point gradient calls with bounded variance and no mean-squared smoothness assumption, $\sigma>0$, $\varepsilon\le\Delta/10$
+& \textbf{(1)} proves $\kappa s^2$ remains necessary with mean-squared smooth pair access when $\bar L/L\ge s$. Below that threshold its cross term is $\bar\kappa s$. The oracle models differ.
+& \\
+\midrule
+\textbf{(5)} \citep[Cor.~3.6]{pmlr-v235-bai24c}
+& $\Omega(n+\bar\kappa\sqrt n\,\ell)$ chosen-component value-and-gradient calls for finite-sum linear-span methods, $\varepsilon<\Delta/200$
+& \textbf{(1)} covers all randomized adaptive methods with fresh samples. The hard chain in \textbf{(5)} lacks a uniform component-variance bound, so the rates are not comparable.
+& The hard oracle in \textbf{(1)} is a vector field. \textbf{(5)} uses gradients of component losses. \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $\kappa=L/\mu$, $\bar\kappa=\bar L/\mu$, $s=\sigma/\sqrt{\mu\varepsilon}$, $\ell=\log(\Delta/\varepsilon)$, $n$ counts components. $\Omega$ denotes a necessary worst-case budget.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

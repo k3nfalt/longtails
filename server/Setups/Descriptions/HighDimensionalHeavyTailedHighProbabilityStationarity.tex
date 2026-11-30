@@ -1,0 +1,47 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{High-Dimensional Stationarity Under Heavy-Tailed Noise}
+We seek a stationary point to prescribed accuracy for a possibly nonconvex objective $f:\mathbb{R}^d\to\mathbb{R}$ in high dimension $d$. The gradient is Lipschitz, and the objective gap at a given starting point is bounded relative to the finite infimum. At each query, the oracle uses a fresh independent sample to return an unbiased gradient estimate whose error has uniformly bounded $p$th moment for a given $1<p\leq 2$. Given a tolerance $\varepsilon>0$ and a failure probability $0<\delta\leq 1/4$, the goal is a measurable output $\bar{x}\in\mathbb{R}^d$ satisfying $\|\nabla f(\bar{x})\|\leq\varepsilon$ with probability at least $1-\delta$.
+
+Write $f_\star$ for the value of the optimization problem
+\[
+\inf_{x\in\mathbb{R}^d} f(x),
+\]
+and let $\|\cdot\|$ denote the Euclidean norm. The algorithm receives the dimension $d\in\mathbb{N}$, the gradient Lipschitz bound $L>0$, the moment order $p$ and noise scale $\sigma\geq 0$, the initial gap bound $\Delta$, the starting point $x^0\in\mathbb{R}^d$, and the parameters $\varepsilon$ and $\delta$. With $r=L\Delta/\varepsilon^2$, the parameter regime is
+\[
+\begin{aligned}
+r &\geq 2^{54},\\
+d &\geq 2^{130}\left(1+r\left[1+(\sigma/\varepsilon)^{p/(p-1)}\right]\right)^4.
+\end{aligned}
+\]
+
+Our assumptions:
+\begin{assumption}[Smoothness and initial gap]
+The function $f$ is differentiable on $\mathbb{R}^d$, and for all $x,y\in\mathbb{R}^d$,
+\[
+\|\nabla f(x)-\nabla f(y)\|\leq L\|x-y\|.
+\]
+Its infimum $f_\star$ is finite and satisfies $f(x^0)-f_\star\leq\Delta$.
+\end{assumption}
+
+\begin{assumption}[Stochastic gradient oracle]
+At call $k$, a query $x\in\mathbb{R}^d$ receives the reply $g(x,\xi_k)$, where $g:\mathbb{R}^d\times\mathbb{R}\to\mathbb{R}^d$ is jointly measurable. The real-valued random variables $(\xi_k)_{k\geq 0}$ are independent with common law $\mu$, and the sequence is independent of the algorithm's randomness. For every $x\in\mathbb{R}^d$, the map $g(x,\cdot)$ is Bochner integrable under $\mu$, the function $\|g(x,\cdot)-\nabla f(x)\|^p$ is integrable under $\mu$, and
+\[
+\begin{aligned}
+\mathbb{E}_{\xi\sim\mu}[g(x,\xi)] &= \nabla f(x),\\
+\mathbb{E}_{\xi\sim\mu}\bigl[\|g(x,\xi)-\nabla f(x)\|^p\bigr] &\leq \sigma^p.
+\end{aligned}
+\]
+\end{assumption}
+
+After the allotted oracle calls, the algorithm must return a measurable point $\bar{x}\in\mathbb{R}^d$ satisfying
+\[
+P\bigl(\|\nabla f(\bar{x})\|\leq\varepsilon\bigr)\geq 1-\delta,
+\]
+where $P$ is the joint law of the algorithm's randomness and the oracle samples.
+\end{document}

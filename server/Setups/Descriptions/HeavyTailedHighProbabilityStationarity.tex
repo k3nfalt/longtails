@@ -1,0 +1,42 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{High-Probability Stationarity Under Heavy-Tailed Noise}
+We seek a stationary point of a possibly nonconvex function $f:E\to\mathbb{R}$ on a separable real Hilbert space $E$. Its gradient is Lipschitz, and the objective gap at a given starting point is bounded relative to the finite infimum. At each query, the oracle returns an unbiased gradient estimate using a fresh independent sample. The noise has uniformly bounded $p$th moment for a given $1<p\leq 2$. For tolerance $\varepsilon>0$ and failure probability $0<\delta\leq 1/4$, the goal is a measurable output $\bar{x}\in E$ satisfying $\|\nabla f(\bar{x})\|\leq\varepsilon$ with probability at least $1-\delta$.
+
+The underlying optimization problem is
+\[
+\inf_{x\in E} f(x).
+\]
+Write $f_\star$ for its value and equip $E$ with its Borel $\sigma$-algebra. The algorithm receives $E$, the measurable sample space $\Omega$, the starting point $x^0\in E$, the gradient Lipschitz constant $L>0$, the moment parameters $p$ and $\sigma\geq 0$, the initial gap bound $\Delta\geq 0$, and the accuracy parameters $\varepsilon$ and $\delta$.
+
+Our assumptions:
+\begin{assumption}[Smoothness and initial gap]
+The function $f$ is Fr\'echet differentiable everywhere on $E$, and
+\[
+\|\nabla f(x)-\nabla f(y)\|\leq L\|x-y\|,
+\qquad x,y\in E.
+\]
+Its infimum $f_\star$ is finite and satisfies $f(x^0)-f_\star\leq\Delta$.
+\end{assumption}
+
+\begin{assumption}[Stochastic gradient oracle]
+At query $x\in E$ on call $k$, the oracle returns $g(x,\xi_k)$, where $g:E\times\Omega\to E$ is jointly measurable. The samples $(\xi_k)_{k\geq 0}$ are independent random variables with common law $\mu$ on $\Omega$, and the sample sequence is independent of the algorithm's randomness. For each $x\in E$ and $\xi\sim\mu$, the vector $g(x,\xi)$ is Bochner integrable, the scalar $\|g(x,\xi)-\nabla f(x)\|^p$ is integrable, and
+\[
+\begin{aligned}
+\mathbb{E}_{\xi\sim\mu}[g(x,\xi)] &= \nabla f(x),\\
+\mathbb{E}_{\xi\sim\mu}\bigl[\|g(x,\xi)-\nabla f(x)\|^p\bigr] &\leq \sigma^p.
+\end{aligned}
+\]
+\end{assumption}
+
+After the allotted oracle calls, the output $\bar{x}$ must be a measurable $E$-valued random variable satisfying
+\[
+\mathbb{P}\bigl(\|\nabla f(\bar{x})\|\leq\varepsilon\bigr)\geq 1-\delta,
+\]
+where the probability is over the oracle samples and the algorithm's randomness.
+\end{document}

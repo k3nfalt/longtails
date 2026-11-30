@@ -17,6 +17,20 @@
 & $\mathcal{O}\!\left(\left[1+\frac{G^2R^2(\rho B+\varepsilon\log(B/\varepsilon))}{\varepsilon^3}\right]\Gamma^2\right)$ sampled loss/subgradient calls; $0<\varepsilon<B$. Call bound holds with probability $\ge1-\varepsilon/B$.
 & \textbf{(1)}: at $\rho\ge1$, $GR=B$, costs $\mathcal{O}(\rho B^2\varepsilon^{-2}\Lambda^2)$ versus $\mathcal{O}(\rho B^3\varepsilon^{-3}\Gamma^2)$ for $\varepsilon\ll B$. Scope: initial-distance bound replaces diameter bound. Deterministic budget includes selection.
 & \textbf{(1)} loses for $\rho\ll\min\{B^2/(G^2R^2),\allowbreak\sqrt{\varepsilon B}/(GR)\}$ through $B^2/(\rho\varepsilon^2)$. For $\rho\ge1$, gain requires $\varepsilon\lesssim G^2R^2B/(G^2R^2+B^2)$, up to logarithms. \\
+\midrule
+\textbf{(3)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/ChiSquareBoundedCentreDro.lean}{Chi\allowbreak{}Square\allowbreak{}Bounded\allowbreak{}Centre\allowbreak{}Dro} \textbf{(Ours)} $(\star\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/ChiSquareBoundedCentreDro.md}{(review)}
+& $\mathcal{O}\bigl((1+\rho)(t^2+b^2)L_b\bigr)$ IID calls suffice deterministically, including selection, where $t=GR/\varepsilon$, $b=B/\varepsilon$, $L_b=\log(2+b)$. Budget $0$ if $\min(t,b)\le1$.
+& & \\
+\midrule[1.2pt]
+\textbf{(4)} \citep{chiLevy2020v2}, Thm.~4 with selection
+& $\mathcal{O}\bigl([1+t^2(\rho b+\log b)]\Gamma^2+\rho b^3\bigr)$ sampled calls, including the selection batches. The budget holds with probability $\ge 1-1/b$ for $b>1$, $X\subset\mathbb R^d$, $\operatorname{diam}X\le R$.
+& \textbf{(3)}: for $\rho\ge1$, $t=b\gg1$, $\mathcal{O}(\rho b^2L_b)$ versus $\mathcal{O}(\rho b^3\Gamma^2)$. For $t\ge b$, $\rho b\ge1$, the gain up to logarithms is $\rho b/(1+\rho)$. The budget is deterministic and needs only initial distance. Compared with \textbf{(1)}, it removes $B^2/\rho$ and replaces $\Lambda^2$ by $L_b$.
+& \textbf{(3)}: for $\rho b\le1$ and $1<t\ll b$, the $b^2$ term can exceed \textbf{(4)}'s stated gradient cost by a factor $(B/(GR))^2$ up to logarithms. \\
+\midrule
+\textbf{(5)} \citep{chiCarmonHausler2022v1}, Thm.~3 and Cor.~1. Derived bound for a uniform empirical law on $N\ge2$ indexed losses.
+& $\mathcal{O}\bigl((Nt^{2/3}h^{11/3}+t^2 h^2)s\log(2+s)\bigr)$ expected indexed loss/subgradient calls, with $h=\log(2+Nt)$ and $s=\log(2+b\max\{1,N^2/\rho\})$ since empirical density ratios are at most $N$. For $t,b>1$ and Euclidean diameter $\le R$, success probability is $\ge0.99$.
+& \textbf{(3)} covers arbitrary population laws using fresh IID samples. \textbf{(5)} re-evaluates stored losses by index. The oracle models give no direct rate comparison.
+& \\
 \bottomrule
 \end{tabularx}
 \begin{tablenotes}[flushleft]\footnotesize

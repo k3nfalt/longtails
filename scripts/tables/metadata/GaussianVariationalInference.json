@@ -1,6 +1,7 @@
 {
   "contribution": 3,
   "theorems": {
-    "ReparameterizedGaussianVI": 3
+    "ReparameterizedGaussianVI": 3,
+    "TwoPhaseGaussianVI": 0
   }
 }

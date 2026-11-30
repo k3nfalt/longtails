@@ -1,6 +1,6 @@
 {
   "setup": "LongTails.Setups.GaussianVariationalInference",
-  "searched_at": "2026-11-12T08:39:25.666987+00:00",
+  "searched_at": "2026-11-30T14:24:02.637568+00:00",
   "none_means": "No qualifying prior reference verified; not a proof of novelty.",
   "proved_results": [
     {
@@ -18,11 +18,34 @@
           "value": "fun q =>\n  max 1\n    ⌈(2 + 3 * ↑q.d + 8 * Real.log (48 * q.L / q.μ)) * (26 * q.L * q.R / √(q.μ * q.ε) + 32 * ↑q.d * q.L / (q.μ * q.ε))⌉₊"
         }
       ],
+      "kind": "upper",
       "module": "LongTails.Theorems.ReparameterizedGaussianVI",
       "namespace": "LongTails.Setups.GaussianVariationalInference",
       "setup": "LongTails.Setups.GaussianVariationalInference",
       "statement": "OracleTemplate.Convergence LongTails.Setups.GaussianVariationalInference.spec\n  OracleTemplate.GaussianVariational.ReparameterizedGaussianVI.budget",
       "theorem": "OracleTemplate.GaussianVariational.ReparameterizedGaussianVI.result"
+    },
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\min\\left\\{ \\left\\lceil \\frac{a}{2} \\cdot \\log\\left(\\max\\left\\{ 1, x \\right\\}\\right) \\right\\rceil_{+} + \\left\\lceil 2 \\cdot a \\cdot \\left(1 + \\frac{d}{\\varepsilon}\\right) \\right\\rceil_{+}, \\max\\left\\{ 1, \\left\\lceil u \\cdot \\left(26 \\cdot \\sqrt{x} + \\frac{32 \\cdot d}{\\varepsilon}\\right) \\right\\rceil_{+} \\right\\} \\right\\} \\\\ &\\text{where}\\quad \\tau = 3 \\cdot d + 8 \\cdot \\log\\left(\\frac{48 \\cdot L}{\\mu}\\right) \\\\ &\\phantom{\\text{where}\\quad} u = \\left(2 + \\tau\\right) \\cdot \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} a = 16 \\cdot u + 2 \\\\ &\\phantom{\\text{where}\\quad} x = \\frac{\\mu \\cdot R^{2}}{\\varepsilon}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.GaussianVariationalInference.spec.Params → ℕ",
+        "value": "fun q =>\n  have τ := 3 * ↑q.d + 8 * Real.log (48 * q.L / q.μ);\n  have u := (2 + τ) * (q.L / q.μ);\n  have a := 16 * u + 2;\n  have x := q.μ * q.R ^ 2 / q.ε;\n  min (⌈a / 2 * Real.log (max 1 x)⌉₊ + ⌈2 * a * (1 + ↑q.d / q.ε)⌉₊) (max 1 ⌈u * (26 * √x + 32 * ↑q.d / q.ε)⌉₊)"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\min\\left\\{ \\left\\lceil \\frac{a}{2} \\cdot \\log\\left(\\max\\left\\{ 1, x \\right\\}\\right) \\right\\rceil_{+} + \\left\\lceil 2 \\cdot a \\cdot \\left(1 + \\frac{d}{\\varepsilon}\\right) \\right\\rceil_{+}, \\max\\left\\{ 1, \\left\\lceil u \\cdot \\left(26 \\cdot \\sqrt{x} + \\frac{32 \\cdot d}{\\varepsilon}\\right) \\right\\rceil_{+} \\right\\} \\right\\} \\\\ &\\text{where}\\quad \\tau = 3 \\cdot d + 8 \\cdot \\log\\left(\\frac{48 \\cdot L}{\\mu}\\right) \\\\ &\\phantom{\\text{where}\\quad} u = \\left(2 + \\tau\\right) \\cdot \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} a = 16 \\cdot u + 2 \\\\ &\\phantom{\\text{where}\\quad} x = \\frac{\\mu \\cdot R^{2}}{\\varepsilon}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.GaussianVariationalInference.spec.Params → ℕ",
+          "value": "fun q =>\n  have τ := 3 * ↑q.d + 8 * Real.log (48 * q.L / q.μ);\n  have u := (2 + τ) * (q.L / q.μ);\n  have a := 16 * u + 2;\n  have x := q.μ * q.R ^ 2 / q.ε;\n  min (⌈a / 2 * Real.log (max 1 x)⌉₊ + ⌈2 * a * (1 + ↑q.d / q.ε)⌉₊) (max 1 ⌈u * (26 * √x + 32 * ↑q.d / q.ε)⌉₊)"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.TwoPhaseGaussianVI",
+      "namespace": "LongTails.Setups.GaussianVariationalInference",
+      "setup": "LongTails.Setups.GaussianVariationalInference",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.GaussianVariationalInference.spec\n  OracleTemplate.GaussianVariational.TwoPhaseGaussianVI.budget",
+      "theorem": "OracleTemplate.GaussianVariational.TwoPhaseGaussianVI.result"
     }
   ],
   "results": [
@@ -31,66 +54,73 @@
       "theorem": "OracleTemplate.GaussianVariational.ReparameterizedGaussianVI.result",
       "references": "None",
       "match_status": "none"
+    },
+    {
+      "module": "LongTails.Theorems.TwoPhaseGaussianVI",
+      "theorem": "OracleTemplate.GaussianVariational.TwoPhaseGaussianVI.result",
+      "references": "None",
+      "match_status": "none"
     }
   ],
   "catalog": {
     "problem_class": [
       {
-        "label": "convex",
-        "details": "Minimize F(m,C)=E[V(m+Cξ)]−Σᵢlog Cᵢᵢ over lower-triangular C with positive diagonal, with ξ∼N(0,I_d).",
-        "evidence": "LongTails/Setups/GaussianVariationalInference.lean: objective, sample, noiseLaw, IsCholesky, spec.admissible"
-      },
-      {
         "label": "strongly_convex",
-        "details": "V has L-Lipschitz gradient and μ-strongly monotone gradient, with 0<μ≤L; the Gaussian location–Cholesky objective is μ-strongly convex in the Euclidean/Frobenius product geometry.",
-        "evidence": "LongTails/Setups/GaussianVariationalInference.lean: spec.valid, spec.admissible, sqDist"
+        "details": "The potential V has an L-Lipschitz gradient and is μ-strongly convex, with 0 < μ ≤ L. The variational objective is also μ-strongly convex in (m,C) on the convex Cholesky domain. For ξ ∼ N(0,I_d), the identity E‖Δm + ΔCξ‖² = ‖Δm‖² + ‖ΔC‖²_F transfers the curvature of V to its expected value.",
+        "evidence": "LongTails/Setups/GaussianVariationalInference.lean: spec.valid, spec.admissible, noiseLaw, sample, objective, IsCholesky, sqDist"
       },
       {
         "label": "composite",
-        "details": "The objective combines the smooth expected potential with the convex negative-log-diagonal entropy term on the Cholesky domain.",
-        "evidence": "LongTails/Setups/GaussianVariationalInference.lean: objective, IsCholesky"
+        "details": "The objective F(m,C) is the sum of the smooth expected potential E[V(m+Cξ)] and the convex negative-entropy term −∑ᵢ log Cᵢᵢ. The latter has unbounded curvature as a diagonal entry approaches zero.",
+        "evidence": "LongTails/Setups/GaussianVariationalInference.lean: objective, sample, noiseLaw, IsCholesky, spec.admissible"
       }
     ],
     "oracle": [
       {
         "label": "exact_gradient",
-        "details": "A query x∈ℝ^d returns ∇V(x) exactly. Gaussian expectations and gradients of the variational objective are not supplied by the oracle.",
-        "evidence": "LongTails/Setups/GaussianVariationalInference.lean: spec.Query, spec.Reply, spec.admissible"
+        "details": "One query at a chosen x ∈ ℝᵈ returns the full vector ∇V(x), independently of history and seed. The Gaussian expectation is part of the objective. An algorithm that samples ξ can evaluate ∇V(m+Cξ) at a cost of one call per sample.",
+        "evidence": "LongTails/Setups/GaussianVariationalInference.lean: spec.Query, spec.Reply, spec.admissible, noiseLaw, sample, objective"
       }
     ],
     "distinctive_assumptions": [
       {
         "label": "finite_dimensional",
-        "details": "Full-covariance Gaussian family in ℝ^d, represented by a mean and a lower-triangular scale matrix with strictly positive diagonal.",
-        "evidence": "LongTails/Setups/GaussianVariationalInference.lean: Point, Location, Scale, IsCholesky"
+        "details": "The variational family consists of all nondegenerate Gaussians N(m,CCᵀ) in ℝᵈ. The lower-triangular factor C has strictly positive diagonal. The parameter distance combines the Euclidean norm for m with the Frobenius norm for C.",
+        "evidence": "LongTails/Setups/GaussianVariationalInference.lean: Point, Location, Scale, IsCholesky, noiseLaw, sample, sqDist"
       },
       {
         "label": "other",
-        "details": "Public parameters are d,L,μ,R,ε,m₀,C₀, with R≥0 and ε>0. The hidden potential admits a Cholesky minimizer satisfying ‖m₀−m*‖²+‖C₀−C*‖_F²≤R²; no initial objective-gap bound is required.",
-        "evidence": "LongTails/Setups/GaussianVariationalInference.lean: Params, spec.Public, spec.publicInput, spec.valid, spec.admissible"
+        "details": "The algorithm knows d, L, μ, R ≥ 0, ε > 0, and the feasible initial pair (m₀,C₀). A global minimizer (m*,C*) exists with ‖m₀−m*‖² + ‖C₀−C*‖²_F ≤ R². The potential and minimizer are hidden.",
+        "evidence": "LongTails/Setups/GaussianVariationalInference.lean: Params, spec.Public, spec.publicInput, spec.Instance, spec.valid, spec.admissible, sqDist"
       }
     ],
     "accuracy": [
       {
         "label": "objective_gap",
-        "details": "Return measurable Gaussian parameters with positive-diagonal lower-triangular scale for every outcome; the objective gap must be integrable and at most ε in expectation.",
-        "evidence": "LongTails/Setups/GaussianVariationalInference.lean: spec.successful"
+        "details": "The output is a measurable pair (m,C) with an integrable gap F(m,C)−F*, where F* is the minimum over the full Cholesky family.",
+        "evidence": "LongTails/Setups/GaussianVariationalInference.lean: objective, spec.Output, spec.successful"
+      },
+      {
+        "label": "feasibility",
+        "details": "For every outcome, the returned factor C must be lower triangular with strictly positive diagonal.",
+        "evidence": "LongTails/Setups/GaussianVariationalInference.lean: IsCholesky, spec.successful"
       },
       {
         "label": "expected",
-        "details": "E[F(m_out,C_out)−F(m*,C*)]≤ε under the execution probability law; no pointwise objective-gap guarantee is required.",
-        "evidence": "LongTails/Setups/GaussianVariationalInference.lean: spec.successful; LongTails/Template.lean: Convergence"
+        "details": "The required bound is E[F(m,C)−F*] ≤ ε under the output law after execution with the specified gradient-call budget.",
+        "evidence": "LongTails/Setups/GaussianVariationalInference.lean: spec.successful. LongTails/Template.lean: executeWithTrace, Convergence"
       }
     ],
     "setup_category": {
       "label": "classical",
-      "reason": "Full-covariance Gaussian variational inference for a smooth strongly log-concave target, using pointwise potential gradients and expected variational objective accuracy, is an established formulation."
+      "reason": "This is full-covariance Gaussian variational inference for a smooth, strongly log-concave target. Cholesky coordinates represent every nondegenerate Gaussian, and the objective gap is the excess reverse KL divergence over the best Gaussian approximation."
     },
     "schema_version": 2,
     "proof_status": {
       "status": "exported_theorem",
       "theorems": [
-        "OracleTemplate.GaussianVariational.ReparameterizedGaussianVI.result"
+        "OracleTemplate.GaussianVariational.ReparameterizedGaussianVI.result",
+        "OracleTemplate.GaussianVariational.TwoPhaseGaussianVI.result"
       ],
       "verification": "not_checked_by_catalog"
     },
@@ -100,6 +130,11 @@
         {
           "module": "LongTails.Theorems.ReparameterizedGaussianVI",
           "theorem": "OracleTemplate.GaussianVariational.ReparameterizedGaussianVI.result",
+          "match_status": "none"
+        },
+        {
+          "module": "LongTails.Theorems.TwoPhaseGaussianVI",
+          "theorem": "OracleTemplate.GaussianVariational.TwoPhaseGaussianVI.result",
           "match_status": "none"
         }
       ]

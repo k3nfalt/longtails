@@ -32,6 +32,25 @@
 & $\mathcal{O}\bigl(\ell+\widetilde R\sqrt{H_0/\varepsilon}+\widetilde R\sqrt{H_1}\,\ell\bigr)$ gradient, value, and exact segment-minimization calls, counting each segment solve once. Requires $Q=E=\mathbb{R}^d$, $\psi=0$, finite $\widetilde R$, and $\varepsilon\le F(x_0)-F(x_\star)$.
 & \textbf{(1)}: Extends to composite constraints; needs only initial-distance radius $R$, no exact line search or function values. On this smooth restriction, prox updates are closed form.
 & \textbf{(1)}: Extra logarithmic factors when $\widetilde R=\mathcal{O}(R)$. \\
+\midrule
+\textbf{(6)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/CompositeGapQuadraticWeights.lean}{Composite\allowbreak{}Gap\allowbreak{}Quadratic\allowbreak{}Weights} \textbf{(Ours)} $(\star\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/CompositeGapQuadraticWeights.md}{(review)}
+& $\mathcal{O}\bigl(R\sqrt{H_0/\varepsilon}+(1+R\sqrt{H_1})\ell\bigr)$ gradient plus prox calls suffice.
+& & \\
+\midrule[1.2pt]
+\textbf{(7)} Repository bound \textbf{(1)} \citep{cgAccelerated2026}
+& Gradient and prox calls as in \textbf{(1)} on the full composite setup.
+& \textbf{(6)} removes the curvature logarithm and drops $\ell$ from the accuracy term. At fixed $H_0,R,\Delta>0$ and $H_1$, $\mathcal{O}(\varepsilon^{-1/2}\log^2(1/\varepsilon))$ falls to $\mathcal{O}(\varepsilon^{-1/2})$ as $\varepsilon\downarrow0$.
+&  \\
+\midrule
+\textbf{(8)} Derived bound: RCSAG \citep{gssgLobanov2026}, Thms.~8--9
+& $\mathcal{O}\bigl(R\sqrt{H_0/\varepsilon}+(1+R\sqrt{H_1})\ell\bigr)$ exact gradients, with closed-form projections onto $B(x_0,R)$. Zero noise, confidence $1/2$ per phase, $\psi=0$, $Q=E=\mathbb{R}^d$, $\varepsilon\le\Delta$.
+& \textbf{(6)} retains the smooth rate with nonsmooth $\psi$, convex constraints and possibly $\nabla f(x_\star)\ne0$. On the stated family, $0<\delta\le0.3$, its cost is $\mathcal{O}(\delta^{-1}(\varepsilon^{-1/2}+\ell))$.
+& \textbf{(6)} requires exact gradients. The stochastic form of \textbf{(8)} also permits heavy-tailed gradient noise. \\
+\midrule
+\textbf{(9)} \citep{cgLobanov2026v1}, Thm.~5
+& $\mathcal{O}\bigl(\widetilde R\sqrt{H_0/\varepsilon}+(1+\widetilde R\sqrt{H_1})\ell_0\bigr)$ gradient, value and exact segment-minimization calls, counting each solve once. Here $d_0=f(x_0)-f(x_\star)$ and $\ell_0=1+\log(d_0/\varepsilon)$. Requires $\psi=0$, $Q=E=\mathbb{R}^d$, $\widetilde R<\infty$, $\varepsilon\le d_0$.
+& \textbf{(6)} allows composite constraints. On the overlap, prox is closed form and a bound on $d_0$ suffices without values or segment searches. For $\Delta=d_0$, $R\ll\widetilde R$ reduces radius-dependent terms.
+&  \\
 \bottomrule
 \end{tabularx}
 \begin{tablenotes}[flushleft]\footnotesize

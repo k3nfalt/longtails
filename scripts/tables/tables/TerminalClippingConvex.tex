@@ -54,6 +54,29 @@
 & $\mathcal{O}\!\left(1+\dfrac{LR^2\ell_s^2}{\varepsilon}+\dfrac{D^3\ell_s^6}{\varepsilon^3}\right)$\par Special case: $X=\mathbb R^d$, $L$-smooth, uniform variance $\sigma^2$; $L,R,\sigma>0$.
 & \textbf{(1)}: With $B=\sqrt2L$, $G^2=2L^2R^2+\sigma^2$, costs $\mathcal{O}\!\left(1+\dfrac{(LR^2+\sigma^2/L)^2\ell^2}{\varepsilon^2}\right)$; improves the accuracy dependence when $\varepsilon\le\min\{\sigma^3/(L^2R),L^2R^3/\sigma\}$. Scope: no smoothness needed. Updates can use supplied $G^2\ge2\|\nabla f(x_0)\|^2+\sigma^2$ instead of $R$.
 & \textbf{(1)} loses anytime tuning and coverage of $\alpha<2$; worse deterministic term: $L^2R^4/\varepsilon^2$ instead of $LR^2/\varepsilon$, apart from logarithms. \\
+\midrule
+\textbf{(7)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/TerminalClippingSingleLog.lean}{Terminal\allowbreak Clipping\allowbreak Single\allowbreak Log} \textbf{(Ours)} \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/TerminalClippingSingleLog.md}{(review)}
+& $\mathcal{O}\!\left(\dfrac{R^2(G^2+B^2R^2)\ell}{\varepsilon^2}\right)$ sufficient calls. & & \\
+\midrule[1.2pt]
+\textbf{(8)} Derived bound \citep[Thm.~2]{tcJBL2026v1}
+& $\mathcal{O}\!\left(\dfrac{R^2(G^2+B^2R^2)\ell}{\varepsilon^2}\right)$ for $\varepsilon<GR$, $p=2$. On the success event, localization to $\|x-x_0\|\le4R$ recovers the projected trajectory.
+& \textbf{(7)} formalizes the last-iterate rate with at most $1/75$ of the budget coefficient in \textbf{(8)} (about $1/114$ as $\delta\to0$).
+& \\
+\midrule
+\textbf{(9)} Derived bound \citep[Thm.~1]{tcLiu2026v1}
+& $\mathcal{O}\!\left(\dfrac{R^2(G^2+B^2R^2)\ell}{\varepsilon^2}\right)$ for $\varepsilon<GR$ and $p=2$ with equal directional and norm noise bounds.
+& \textbf{(7)} matches the localized last-iterate rate of \textbf{(9)}.
+& \textbf{(7)} uses one full-moment bound. \textbf{(9)} can exploit tighter separate Lipschitz and noise bounds. \\
+\midrule
+\textbf{(10)} Derived bound \citep[Thm.~2(iii), Cor.~1]{dgsParletta2024}
+& $\mathcal{O}\!\left(\dfrac{R^2(G^2+B^2R^2)\ell}{\varepsilon^2}\right)$ for $\varepsilon<GR$. Localize to $X\cap\{\|x-x_0\|\le R\}$ and use $\min\{\delta,2/e\}$.
+& \textbf{(7)} matches the high-probability gap rate of \textbf{(10)} at the last iterate instead of the uniform average.
+& \\
+\midrule
+\textbf{(11)} Repository result \textbf{(1)}
+& $\mathcal{O}\!\left(1+\dfrac{(BR^2+G^2/B)^2\ell^2}{\varepsilon^2}\right)$
+& \textbf{(7)} reduces $\ell^2$ to $\ell$ and removes $G^4/B^2$ from the numerator of \textbf{(1)} at the same last-iterate accuracy.
+& \textbf{(7)} needs $R$ for updates and $\varepsilon$ to set the horizon. With a given horizon, \textbf{(1)} needs neither. \\
 \bottomrule
 \end{tabularx}
 \begin{tablenotes}[flushleft]\footnotesize

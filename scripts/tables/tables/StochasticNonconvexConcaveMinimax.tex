@@ -1,0 +1,40 @@
+\begin{table}[tp]
+\centering
+\caption{Necessary oracle budgets for \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/StochasticNonconvexConcaveMinimax.lean}{stochastic nonconvex--concave minimax stationarity}.}\label{tab:StochasticNonconvexConcaveMinimax}
+\parbox{\linewidth}{\footnotesize On the public domains $X=B_d(2^7\sqrt{\Delta/L})\times B_d(2^{33}\varepsilon/L)$ and $Y=B_d(D/2)$, the joint gradient of $f$ is $L$-Lipschitz and $f(x,\cdot)$ is concave. Write $\Phi(x)=\max_{y\in Y}f(x,y)$ and assume $\Phi(0)-\inf_{x\in X}f(x,0)\le\Delta$. Each feasible query returns a jointly measurable, unbiased gradient pair from a fresh IID sample, with total mean-square error at most $\sigma^2$. The target is $\mathbb E\|\nabla(\Phi+\iota_X)_{1/(2L)}(\widehat x)\|\le\varepsilon$ over oracle and algorithm randomness, with unrestricted measurable output $\widehat x\in\mathbb R^{2d}$. In \textbf{(1)}, $L,\Delta,D,\varepsilon>0$, $\sigma\ge0$, $A\ge2^{67}$, $B\ge2^{36}$ and $d\ge2^{180}A^9B^7(1+B\sigma^2/\varepsilon^2)$.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}>{\raggedright\arraybackslash}p{0.28\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/StochasticNonconvexConcaveMinimaxLowerBound.lean}{Stochastic\allowbreak{}Nonconvex\allowbreak{}Concave\allowbreak{}Minimax\allowbreak{}Lower\allowbreak{}Bound} \textbf{(Ours)} $(\star\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/StochasticNonconvexConcaveMinimaxLowerBound.md}{(review)}
+& Necessary joint gradient calls: $\displaystyle\Omega\!\left(\frac{L^2D\Delta}{\varepsilon^3}+\frac{L^3D^2\Delta\sigma^2}{\varepsilon^6}\right)$ & & \\
+\midrule[1.2pt]
+\textbf{(2)} \citep[Cor.~5.6]{nccWuGuYang2026v1}
+& Necessary value-and-gradient calls: $\displaystyle\Omega\!\left(\frac{L^2D\Delta}{\varepsilon^3}+\frac{L^3D^2\Delta\sigma^2}{\varepsilon^6}\right)$
+& \textbf{(1)} matches the full bound for arbitrary randomized adaptive queries and outputs. \textbf{(2)} restricts queries and outputs to coordinates revealed by gradients, for $\varepsilon\le c\min\{\sqrt{L\Delta},LD\}$.
+& \textbf{(1)} requires the stated large dimension and gives no function values. \\
+\midrule
+\textbf{(3)} \citep[Thm.~4.4]{nccSongXu2026v2}
+& Necessary rounds, hence individual evaluations: $\displaystyle\Omega\!\left(\frac{L^2R\Delta_\Phi}{\varepsilon^3}+\frac{L^3R^2\Delta_\Phi\sigma^2}{\varepsilon^6}\right)$. The deterministic term assumes its lower bound extends to same-sample batches.
+& \textbf{(1)} matches the noise dependence for unrestricted randomized methods with fresh samples. \textbf{(3)} restricts methods to be zero-respecting and assumes $\bar L\ge L$, $\sigma\le R\bar L/4$ and $\varepsilon\le c\min\{\sqrt{L\Delta_\Phi},LR\}$.
+& \textbf{(1)} proves hardness only with fresh gradient samples. \textbf{(3)} permits same-sample batches with exact values and constructs mean-square-smooth oracles on an unconstrained primal domain. \\
+\midrule
+\textbf{(4)} \citep[Thm.~3.3, $n=1$]{nccWuEtAl2026v2}
+& Necessary exact value-and-gradient calls: $\displaystyle\Omega\!\left(\frac{L^2D\Delta_\Phi}{\varepsilon^3}\right)$ for $B\ge1$, $L\Delta_\Phi/\varepsilon^2\ge C$.
+& \textbf{(1)} realizes the $\varepsilon^{-3}$ term in polynomial dimension and adds the $\sigma^2\varepsilon^{-6}$ term on its constrained domain. \textbf{(4)} can require exponential dimension.
+& \textbf{(1)} uses an $\varepsilon$-dependent $X$ and gradients alone. \textbf{(4)} allows unconstrained primal queries with values. Its $2/3$-success lower bound also implies the expected-norm lower bound at $\varepsilon/3$. \\
+\midrule
+\textbf{(5)} \citep[Thm.~3, Eq.~(23)]{hdabcArjevaniV2}
+& Necessary calls for unconstrained, $y$-independent $f$, one point per sample: $\displaystyle\Omega\!\left(\frac{L\Delta\sigma^2}{\varepsilon^4}\right)$, $\sigma>0$, $\varepsilon\le c\sqrt{L\Delta}$.
+& \textbf{(1)} has a minimax noise term $(LD/\varepsilon)^2$ times the $y$-independent term in \textbf{(5)}.
+& \textbf{(1)} measures constrained Moreau stationarity. \textbf{(5)} uses $\mathbb E\|\nabla f(\widehat x)\|\le\varepsilon$ and allows exact values. \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $B_d(r)$ is the closed Euclidean ball centered at zero. $\iota_X$ is the set indicator and $h_\lambda$ the Moreau envelope. $A=L\Delta/\varepsilon^2$, $B=LD/\varepsilon$. $\Delta_\Phi$ bounds $\Phi(0)-\inf_X\Phi$. $R$ bounds the dual radius and $\bar L$ is the mean-square smoothness constant. $c,C>0$ denote universal constants.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

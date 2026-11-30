@@ -1,0 +1,104 @@
+{
+  "setup": "LongTails.Setups.HighDimensionalStochasticEllSmoothNonconvex",
+  "searched_at": "2026-11-30T14:24:11.011467+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\left\\lfloor \\frac{\\left(2 - \\rho\\right) \\cdot T \\cdot \\max\\left\\{ 1, \\left(\\frac{\\sigma}{2^{13} \\cdot \\varepsilon}\\right)^{r} \\right\\}}{2^{32}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad T = \\frac{\\Delta \\cdot ℓ\\left(\\varepsilon\\right)}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{p}{p - 1}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.HighDimensionalStochasticEllSmoothNonconvex.spec.Params → ℕ",
+        "value": "fun q =>\n  have T := q.Δ * q.ℓ q.ε / q.ε ^ 2;\n  have r := q.p / (q.p - 1);\n  ⌊(2 - q.ρ) * T * max 1 ((q.σ / (2 ^ 13 * q.ε)) ^ r) / 2 ^ 32⌋₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\left\\lfloor \\frac{\\left(2 - \\rho\\right) \\cdot T \\cdot \\max\\left\\{ 1, \\left(\\frac{\\sigma}{2^{13} \\cdot \\varepsilon}\\right)^{r} \\right\\}}{2^{32}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad T = \\frac{\\Delta \\cdot ℓ\\left(\\varepsilon\\right)}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{p}{p - 1}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.HighDimensionalStochasticEllSmoothNonconvex.spec.Params → ℕ",
+          "value": "fun q =>\n  have T := q.Δ * q.ℓ q.ε / q.ε ^ 2;\n  have r := q.p / (q.p - 1);\n  ⌊(2 - q.ρ) * T * max 1 ((q.σ / (2 ^ 13 * q.ε)) ^ r) / 2 ^ 32⌋₊"
+        }
+      ],
+      "kind": "lower",
+      "module": "LongTails.Theorems.StochasticEllSmoothLowerBound",
+      "namespace": "LongTails.Setups.HighDimensionalStochasticEllSmoothNonconvex",
+      "setup": "LongTails.Setups.HighDimensionalStochasticEllSmoothNonconvex",
+      "statement": "OracleTemplate.NonConvergence LongTails.Setups.HighDimensionalStochasticEllSmoothNonconvex.spec\n  LongTails.Theorems.StochasticEllSmoothLowerBound.budget",
+      "theorem": "LongTails.Theorems.StochasticEllSmoothLowerBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.StochasticEllSmoothLowerBound",
+      "theorem": "LongTails.Theorems.StochasticEllSmoothLowerBound.result",
+      "references": "- Yanpeng Liang and Luo Luo. [On the Complexity of Finding Stationary Points in Stochastic $(L_0,L_1)$-Smooth Nonconvex Optimization](https://arxiv.org/html/2610.21692v1). 2026, arXiv v1. Complexity: $\\Omega_p\\!\\left(\\frac{\\Delta(L_0+L_1\\epsilon)}{\\epsilon^2}[1+(\\sigma/\\epsilon)^{p/(p-1)}]\\right)$ stochastic-gradient calls for randomized adaptive algorithms to attain $\\mathbb E\\|\\nabla f(X)\\|\\le\\epsilon$, for affine smoothness $\\ell(u)=L_0+L_1u$, fixed $1<p\\le2$, sufficiently large dimension, and $0<\\epsilon\\le c\\min\\{\\sqrt{L_0\\Delta},L_1\\Delta\\}$ with $L_0,L_1,\\Delta,\\sigma>0$. The explicit $L_1$ term is $\\Omega(TQ)$ with $T=\\lfloor L_1\\Delta/(15360\\epsilon)\\rfloor\\ge8$ and $Q=\\max\\{1,2^{-1/(p-1)}(\\sigma/(3984\\epsilon))^{p/(p-1)}\\}$, including $\\sigma=0$. Its construction requires $d\\ge T+32R^2\\log(4T^2Q)$, where $R=4000\\sqrt T\\log(e/a)/a$ and $a=\\min\\{10^{-2},L_0/(16L_1\\epsilon)\\}$.",
+      "match_status": "related"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "nonconvex",
+        "details": "Unconstrained minimization on ℝᵈ permits nonconvex objectives with an everywhere differentiable gradient and initial gap f(x₀) − inf f ≤ Δ.",
+        "evidence": "LongTails/Setups/HighDimensionalStochasticEllSmoothNonconvex.lean, toGeneral and spec.Instance; LongTails/Setups/StochasticEllSmoothNonconvex.lean, spec.admissible."
+      }
+    ],
+    "oracle": [
+      {
+        "label": "stochastic_gradient",
+        "details": "Each adaptive query x receives one vector g(x,ξₖ) from a fresh i.i.d. real-valued seed. The measurable oracle satisfies E[g(x,ξₖ)] = ∇f(x). The algorithm knows d, ℓ, ρ, p, σ, Δ, ε and x₀. Its access to the objective and sampling law is through these vector replies.",
+        "evidence": "LongTails/Setups/HighDimensionalStochasticEllSmoothNonconvex.lean, Params, toGeneral, spec.Public, spec.publicInput and spec.Reply; LongTails/Setups/StochasticEllSmoothNonconvex.lean, spec.admissible; LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean, IID."
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "generalized_smoothness",
+        "details": "The Hessian operator norm satisfies ‖D∇f(x)‖ ≤ ℓ(‖∇f(x)‖). The positive function ℓ is nondecreasing on [0,∞), and ℓ(u)/u^ρ is nonincreasing on (0,∞), with 0 ≤ ρ < 2.",
+        "evidence": "LongTails/Setups/StochasticEllSmoothNonconvex.lean, spec.valid and spec.admissible; LongTails/Setups/EllSmoothNonconvex.lean, Regular; LongTails/Setups/HighDimensionalStochasticEllSmoothNonconvex.lean, spec.valid."
+      },
+      {
+        "label": "heavy_tailed_noise",
+        "details": "At every x, E‖g(x,ξ) − ∇f(x)‖ᵖ ≤ σᵖ for 1 < p ≤ 2 and σ ≥ 0. This bounds the centered error and permits infinite variance when p < 2.",
+        "evidence": "LongTails/Setups/StochasticEllSmoothNonconvex.lean, spec.valid and spec.admissible."
+      },
+      {
+        "label": "finite_dimensional",
+        "details": "The Euclidean dimension and accuracy satisfy explicit thresholds. Writing T = Δℓ(ε)/ε² and B = (2−ρ)T max{1,(σ/(2¹³ε))^(p/(p−1))}, validity requires (2−ρ)T ≥ 2²⁸ and d ≥ 2⁵⁶(1+B/2²⁷)⁶(ℓ(ε)/ℓ(0))⁴.",
+        "evidence": "LongTails/Setups/HighDimensionalStochasticEllSmoothNonconvex.lean, Params.d, toGeneral and spec.valid."
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "gradient_norm",
+        "details": "The algorithm returns one measurable point X in ℝᵈ. Its gradient norm must be integrable, and the criterion uses the first power of that norm.",
+        "evidence": "LongTails/Setups/HighDimensionalStochasticEllSmoothNonconvex.lean, spec.Output and spec.successful; LongTails/Setups/StochasticEllSmoothNonconvex.lean, spec.successful."
+      },
+      {
+        "label": "expected",
+        "details": "E‖∇f(X)‖ ≤ ε for ε > 0, averaging over the algorithm seed and the independent oracle seed sequence under their product law.",
+        "evidence": "LongTails/Setups/StochasticEllSmoothNonconvex.lean, spec.valid and spec.successful; LongTails/Template.lean, Convergence."
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The setup combines a general gradient-dependent Hessian bound with centered p-moment noise and an explicit dimension threshold that depends on the target accuracy, noise, and smoothness profile."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.StochasticEllSmoothLowerBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "related",
+      "results": [
+        {
+          "module": "LongTails.Theorems.StochasticEllSmoothLowerBound",
+          "theorem": "LongTails.Theorems.StochasticEllSmoothLowerBound.result",
+          "match_status": "related"
+        }
+      ]
+    }
+  }
+}

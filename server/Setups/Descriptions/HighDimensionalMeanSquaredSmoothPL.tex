@@ -1,0 +1,58 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{High-Dimensional Stochastic PL Minimization}
+We minimize a possibly nonconvex function $f:\mathbb{R}^d\to\mathbb{R}$ in high dimension $d$. Its gradient is Lipschitz, it satisfies the Polyak--\L{}ojasiewicz (PL) inequality, and the given starting point has bounded objective gap. At two queried points, the oracle returns unbiased stochastic gradients computed with one shared real sample, drawn independently on each call from a common law. These gradients have bounded variance and satisfy mean-squared smoothness. For a global minimizer $x^\star$ and tolerance $\varepsilon>0$, the goal is an output $\bar{x}\in\mathbb{R}^d$ with $\mathbb{E}[f(\bar{x})-f(x^\star)]\leq\varepsilon$, averaging over oracle and algorithm randomness.
+
+The optimization problem is
+\[
+\min_{x\in\mathbb{R}^d} f(x).
+\]
+We use the Euclidean norm $\|\cdot\|$. The algorithm receives the dimension $d\in\mathbb{N}$, the starting point $x^0\in\mathbb{R}^d$, the smoothness constants $L$ and $\bar L$, the PL constant $\mu$, the noise bound $\sigma$, the initial gap bound $\Delta$, and the tolerance $\varepsilon$. We consider the regime $0<\mu\leq L\leq\bar L$, $\sigma\geq 0$, $\Delta\geq 0$, and $\varepsilon>0$, with
+\[
+\begin{aligned}
+2^{73}\mu &\leq L, & 64\varepsilon &\leq \Delta,\\
+d &\geq \left(\frac{L}{\mu}\right)^4
+\left(1+\frac{\sigma^2}{\mu\varepsilon}\right).
+\end{aligned}
+\]
+
+Our assumptions:
+\begin{assumption}[Smoothness]
+The function $f$ is differentiable on $\mathbb{R}^d$, and for all $x,y\in\mathbb{R}^d$,
+\[
+\|\nabla f(x)-\nabla f(y)\|\leq L\|x-y\|.
+\]
+\end{assumption}
+
+\begin{assumption}[PL inequality and initial gap]
+There exists a global minimizer $x^\star\in\mathbb{R}^d$ such that
+\[
+\begin{aligned}
+f(x^0)-f(x^\star)&\leq\Delta,\\
+2\mu\bigl(f(x)-f(x^\star)\bigr)&\leq\|\nabla f(x)\|^2
+\qquad\text{for every }x\in\mathbb{R}^d.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Mean-squared smooth stochastic gradients]
+Let $\nu$ be a Borel probability law on $\mathbb{R}$ and $g:\mathbb{R}^d\times\mathbb{R}\to\mathbb{R}^d$ a jointly measurable map. On call $k$, a query $(x,y)\in\mathbb{R}^d\times\mathbb{R}^d$ returns $(g(x,\xi_k),g(y,\xi_k))$, where the samples $(\xi_k)_{k\geq 0}$ are i.i.d. with law $\nu$ and independent of the algorithm's randomness. For $\xi\sim\nu$ and every $x,y\in\mathbb{R}^d$, the vector $g(x,\xi)$ is Bochner integrable, the squared norms below are integrable, and
+\[
+\begin{aligned}
+\mathbb{E}[g(x,\xi)]&=\nabla f(x),\\
+\mathbb{E}\bigl[\|g(x,\xi)-\nabla f(x)\|^2\bigr]&\leq\sigma^2,\\
+\mathbb{E}\bigl[\|g(x,\xi)-g(y,\xi)\|^2\bigr]&\leq\bar L^2\|x-y\|^2.
+\end{aligned}
+\]
+\end{assumption}
+
+After the allotted paired queries, the output $\bar{x}$ must be measurable and its objective gap integrable under the joint law $P$ of the algorithm's randomness and the oracle samples. The required accuracy is
+\[
+\mathbb{E}_{P}\bigl[f(\bar{x})-f(x^\star)\bigr]\leq\varepsilon.
+\]
+\end{document}

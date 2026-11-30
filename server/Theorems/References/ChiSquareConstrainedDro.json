@@ -1,8 +1,30 @@
 {
   "setup": "LongTails.Setups.ChiSquareConstrainedDro",
-  "searched_at": "2026-11-10T09:14:42.178918+00:00",
+  "searched_at": "2026-11-30T14:23:08.845303+00:00",
   "none_means": "No qualifying prior reference verified; not a proof of novelty.",
   "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\begin{cases} 0 & D \\leq \\varepsilon \\\\ K \\cdot \\left(\\left\\lceil \\frac{256 \\cdot \\left(1 + 2 \\cdot \\rho\\right) \\cdot \\left(G^{2} \\cdot R^{2} + 35 \\cdot B^{2}\\right)}{\\varepsilon^{2}} \\right\\rceil_{+} + 5\\right) & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad D = \\min\\left\\{ B, G \\cdot R \\right\\} \\\\ &\\phantom{\\text{where}\\quad} K = 1 + \\operatorname{Nat.log}_{2}\\left(\\left\\lfloor \\frac{8 \\cdot B}{\\varepsilon} \\right\\rfloor_{+}\\right)\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.ChiSquareConstrainedDro.spec.Params → ℕ",
+        "value": "fun q =>\n  have D := min q.B (q.G * q.R);\n  have K := 1 + Nat.log 2 ⌊8 * q.B / q.ε⌋₊;\n  if D ≤ q.ε then 0 else K * (⌈256 * (1 + 2 * q.ρ) * (q.G ^ 2 * q.R ^ 2 + 35 * q.B ^ 2) / q.ε ^ 2⌉₊ + 5)"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\begin{cases} 0 & D \\leq \\varepsilon \\\\ K \\cdot \\left(\\left\\lceil \\frac{256 \\cdot \\left(1 + 2 \\cdot \\rho\\right) \\cdot \\left(G^{2} \\cdot R^{2} + 35 \\cdot B^{2}\\right)}{\\varepsilon^{2}} \\right\\rceil_{+} + 5\\right) & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad D = \\min\\left\\{ B, G \\cdot R \\right\\} \\\\ &\\phantom{\\text{where}\\quad} K = 1 + \\operatorname{Nat.log}_{2}\\left(\\left\\lfloor \\frac{8 \\cdot B}{\\varepsilon} \\right\\rfloor_{+}\\right)\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.ChiSquareConstrainedDro.spec.Params → ℕ",
+          "value": "fun q =>\n  have D := min q.B (q.G * q.R);\n  have K := 1 + Nat.log 2 ⌊8 * q.B / q.ε⌋₊;\n  if D ≤ q.ε then 0 else K * (⌈256 * (1 + 2 * q.ρ) * (q.G ^ 2 * q.R ^ 2 + 35 * q.B ^ 2) / q.ε ^ 2⌉₊ + 5)"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.ChiSquareBoundedCentreDro",
+      "namespace": "LongTails.Setups.ChiSquareConstrainedDro",
+      "setup": "LongTails.Setups.ChiSquareConstrainedDro",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.ChiSquareConstrainedDro.spec OracleTemplate.ChiSquareBoundedCentreDro.budget",
+      "theorem": "OracleTemplate.ChiSquareBoundedCentreDro.result"
+    },
     {
       "budget": {
         "latex": "\\left(\\operatorname{clog}_{2}\\left(\\left\\lceil \\frac{8 \\cdot \\sqrt{1 + 2 \\cdot \\rho} \\cdot \\left(B + \\frac{B}{\\sqrt{\\rho}}\\right)}{\\varepsilon} \\right\\rceil_{+}\\right) + 2\\right)^{2} \\cdot \\left(\\left\\lceil \\frac{2^{16} \\cdot \\left(1 + 2 \\cdot \\rho\\right) \\cdot \\left(G^{2} \\cdot R^{2} + B^{2} \\cdot \\left(1 + \\frac{1}{\\rho}\\right)\\right)}{\\varepsilon^{2}} \\right\\rceil_{+} + 144\\right)",
@@ -18,6 +40,7 @@
           "value": "fun q =>\n  (Nat.clog 2 ⌈8 * √(1 + 2 * q.ρ) * (q.B + q.B / √q.ρ) / q.ε⌉₊ + 2) ^ 2 *\n    (⌈2 ^ 16 * (1 + 2 * q.ρ) * (q.G ^ 2 * q.R ^ 2 + q.B ^ 2 * (1 + q.ρ⁻¹)) / q.ε ^ 2⌉₊ + 144)"
         }
       ],
+      "kind": "upper",
       "module": "LongTails.Theorems.ChiSquareBracketedDro",
       "namespace": "LongTails.Setups.ChiSquareConstrainedDro",
       "setup": "LongTails.Setups.ChiSquareConstrainedDro",
@@ -26,6 +49,12 @@
     }
   ],
   "results": [
+    {
+      "module": "LongTails.Theorems.ChiSquareBoundedCentreDro",
+      "theorem": "OracleTemplate.ChiSquareBoundedCentreDro.result",
+      "references": "None",
+      "match_status": "none"
+    },
     {
       "module": "LongTails.Theorems.ChiSquareBracketedDro",
       "theorem": "OracleTemplate.ChiSquareBracketedDro.result",
@@ -37,64 +66,60 @@
     "problem_class": [
       {
         "label": "convex",
-        "details": "Minimize the convex robust objective F(x)=sup_w E[w(ξ)loss(x,ξ)] over a closed convex domain. Feasible densities satisfy w≥0, E[w]=1, w∈L², and E[(w−1)²]/2≤ρ.",
-        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: IsFeasibleDensity, objective, spec.admissible convex-domain and sample-subgradient inequalities."
-      },
-      {
-        "label": "other",
-        "details": "Population distributionally robust optimization with a χ²-divergence constraint of public radius ρ>0.",
-        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: IsFeasibleDensity and objective."
+        "details": "Minimize the robust population risk F(x) = sup_w E[w(ξ)ℓ(x,ξ)] over a closed convex set C. Each sample loss has a supporting affine lower bound at every point of C, so it is convex on C. Nonnegative reweighting, expectation, and the supremum preserve convexity.",
+        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: objective, IsFeasibleDensity, spec.admissible"
       }
     ],
     "oracle": [
       {
         "label": "stochastic_gradient",
-        "details": "Each call uses a fresh IID sample ξ and returns a sample-loss subgradient at the projected query. It is not stipulated to be an unbiased subgradient of the robust objective.",
-        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: sampleOracle and spec.admissible; LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean: IID."
+        "details": "At a query y, the oracle returns a subgradient of the sampled loss at z = proj_C(y). Each call uses a fresh independent draw ξ from the hidden nominal law. The subgradient is for ℓ(·,ξ), with no unbiasedness guarantee for a subgradient of F.",
+        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: sampleOracle, spec.admissible. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean: IID"
       },
       {
         "label": "function_value",
-        "details": "The same call returns loss(projection(y),ξ), jointly with its sample subgradient.",
-        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: sampleOracle.answer."
+        "details": "The same reply gives ℓ(z,ξ) for the same sample and projected point as the subgradient.",
+        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: sampleOracle.answer"
       },
       {
-        "label": "other",
-        "details": "Each oracle reply also returns the exact metric projection of the query onto the hidden domain. Projection is bundled into the counted oracle call.",
-        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: sampleOracle.answer and spec.admissible projection variational inequality; LongTails/Template.lean: executeWithTrace."
+        "label": "proximal",
+        "details": "The reply includes the metric projection z onto the hidden set C. The projection, sampled loss, and sampled subgradient together cost one oracle call.",
+        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: sampleOracle.answer, spec.admissible. LongTails/Template.lean: _run"
       }
     ],
     "distinctive_assumptions": [
       {
-        "label": "bounded_variance",
-        "details": "Sample subgradients satisfy ‖sub(x,ξ)‖≤G pointwise, hence have second moment at most G². Losses satisfy 0≤loss(x,ξ)≤B pointwise.",
-        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: spec.admissible loss and subgradient bounds."
-      },
-      {
         "label": "other",
-        "details": "The ambient space is a complete real Hilbert space with second-countable Borel topology. A robust minimizer x* exists with ‖x0−x*‖≤R; the domain need not be bounded. Public information comprises the spaces, ρ,G,B,R,ε,x0, with ρ,G,B,ε>0 and R≥0. The loss, subgradient map, sampling law, and domain are hidden instance data.",
-        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: Params, Instance, spec.Public, spec.publicInput, spec.valid, and spec.admissible minimizer condition."
+        "details": "The ambiguity set is a hard population chi-square ball. Its densities w are measurable, nonnegative, square-integrable under the nominal law, and satisfy E[w] = 1 and E[(w−1)²]/2 ≤ ρ. The spaces, x₀, and bounds ρ,G,B,ε > 0 and R ≥ 0 are public. The nominal law, loss, subgradient selection, and domain are hidden. On C, every sample satisfies 0 ≤ ℓ ≤ B and ‖sub‖ ≤ G. The ambient space is a second-countable real Hilbert space with its Borel structure. The feasible starting point x₀ lies within R of some robust minimizer, which permits unbounded domains.",
+        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: Params, Instance, IsFeasibleDensity, spec.publicInput, spec.valid, spec.admissible"
       }
     ],
     "accuracy": [
       {
         "label": "objective_gap",
-        "details": "Return a measurable output lying in the domain for every outcome, with integrable robust objective gap F(output)−F(x*) and expectation at most ε.",
-        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: spec.successful."
+        "details": "The error is the robust population objective gap F(X)−F(x⋆), where x⋆ minimizes F on C.",
+        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: objective, spec.successful"
+      },
+      {
+        "label": "feasibility",
+        "details": "The output X must be measurable and belong to C for every seed realization.",
+        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: spec.successful"
       },
       {
         "label": "expected",
-        "details": "The objective-gap guarantee is in expectation over algorithm randomness and the IID oracle stream, under a fixed oracle-call budget.",
-        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: spec.successful; LongTails/Template.lean: Convergence and executeWithTrace; supplied extracted result budget."
+        "details": "The gap must be integrable and satisfy E[F(X)−F(x⋆)] ≤ ε under the product law of the algorithm seed and oracle stream. The call budget is a fixed cap.",
+        "evidence": "LongTails/Setups/ChiSquareConstrainedDro.lean: spec.successful. LongTails/Template.lean: Convergence, executeWithTrace, _run"
       }
     ],
     "setup_category": {
       "label": "classical",
-      "reason": "χ²-constrained population DRO with bounded convex sample losses, IID sampling, and expected objective-gap accuracy is an established optimization formulation."
+      "reason": "A hard chi-square ambiguity ball around a nominal distribution is an established formulation of convex distributionally robust optimization. This setup specifies population sampling, a projected first-order oracle, and expected excess robust risk in Hilbert space."
     },
     "schema_version": 2,
     "proof_status": {
       "status": "exported_theorem",
       "theorems": [
+        "OracleTemplate.ChiSquareBoundedCentreDro.result",
         "OracleTemplate.ChiSquareBracketedDro.result"
       ],
       "verification": "not_checked_by_catalog"
@@ -102,6 +127,11 @@
     "literature_status": {
       "status": "unresolved_comparison",
       "results": [
+        {
+          "module": "LongTails.Theorems.ChiSquareBoundedCentreDro",
+          "theorem": "OracleTemplate.ChiSquareBoundedCentreDro.result",
+          "match_status": "none"
+        },
         {
           "module": "LongTails.Theorems.ChiSquareBracketedDro",
           "theorem": "OracleTemplate.ChiSquareBracketedDro.result",

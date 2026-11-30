@@ -1,0 +1,36 @@
+\begin{table}[tp]
+\centering
+\caption{Sufficient sample-query budgets for the \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/NoisyTwoSamplePerceptron.lean}{noisy two-sample quadratic perceptron}.}\label{tab:NoisyTwoSamplePerceptron}
+\parbox{\linewidth}{\footnotesize A two-tap cyclic convolutional classifier has labeled samples $(\mathbf 1,+1)$ and $(\mathbf 1+\mu e_i,-1)$, with hidden $i$, $d\ge2$ and $0<\mu\le1/10$. At the fixed start $x_0=(c_1,c_2,u)$, a known $s>0$ bounds the slow projection magnitude $h_i$ from below. Each round queries the exact signed margin and gradient of each sample at the current weights. The required perceptron update takes a fixed positive step along the gradient of the earliest sample with nonpositive margin and adds an independent isotropic Gaussian perturbation. A strict separator stays fixed. For $0<\rho<1$, the last iterate must have two strictly positive margins with probability at least $1-\rho$.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}>{\raggedright\arraybackslash}p{0.28\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/NoisyTwoSampleQuadraticPerceptron.lean}{Noisy\allowbreak{}Two\allowbreak{}Sample\allowbreak{}Quadratic\allowbreak{}Perceptron} \textbf{(Ours)} \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/NoisyTwoSampleQuadraticPerceptron.md}{(review)}
+& $\mathcal{O}\bigl(K(s)\log K(s)\bigr)$ sample queries, two per round, with step $1/(4\sqrt d)$. & & \\
+\midrule[1.2pt]
+\textbf{(2)} Noisy perceptron \citep[Thm.~5.1]{mscpTyurin2026v2}
+& $\mathcal{O}\bigl(K(h_i)\log K(h_i)\bigr)$ sample queries, at most two per step.
+& \textbf{(1)} formalizes the bound, matching its constants when $s=h_i$. Any certified $s$ suffices for tuning. A cyclic relabeling gives the hidden-index case.
+& \textbf{(1)} has a larger stated bound when $s<h_i$. \\
+\midrule
+\textbf{(3)} Noiseless perceptron \citep{ntspDeterministicCone2026}
+& $\mathcal{O}\bigl((1+X\log r)\allowbreak\log\!\bigl(r S(1/a+X^3/|z|)\bigr)\bigr)$ sample queries on this pair for $d\ge3$ and cone starts. Each joint query costs two sample queries.
+& \textbf{(1)} covers every start with $h_i>0$. The cone in \textbf{(3)} requires $\tau(p+q)>0$, $\tau(p-q)\ge0$ and $z\ne0$. The sign conditions hold with probability $1/4$ under isotropic Gaussian initialization.
+& \textbf{(1)} needs noise tuned to $s$, the horizon and $\rho$. \textbf{(3)} guarantees deterministic separation and covers additional sample pairs and a width-one two-layer model. The rates are not directly comparable. \\
+\midrule
+\textbf{(4)} Derived bound, unrestricted separator search \citep[Eq.~(5)]{mscpTyurin2026v2}
+& $\mathcal{O}(1)$: one gradient query on the negative sample at filter $(1,0)$ and readout $0$ reveals $i$.
+& \textbf{(1)}: no established improvement.
+& \textbf{(1)} has a $\sqrt d/\mu$ factor before logarithms for the prescribed updates. With the same oracle, \textbf{(4)} can construct a strict separator directly from $i$. \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $j=i+1$ cyclically, $h_i=|-c_1+c_2+u_i-u_j|/2$, $X=\sqrt d/\mu$, $C(t)=\|x_0\|^2/t^2$, and $K(t)=X\bigl(1+\log(C(t)/\rho)\bigr)\log\!\bigl(XC(t)\bigr)$.
+For \textbf{(3)}, $p=(c_1+c_2)/\sqrt2$, $q=\langle u,\mathbf1\rangle/\sqrt d$, $v=e_i+e_j-2\mathbf1/d$, $z=\langle u,v\rangle/\|v\|$, $\tau=-\operatorname{sign}(z)$, $a=\tau(p+q)$, $S=2(|p|+|z|)$, and $r=\max\{1,|c_1-c_2+u_i-u_j|/(2h_i)\}$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

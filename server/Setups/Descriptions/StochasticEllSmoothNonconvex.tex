@@ -1,0 +1,50 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{Stochastic Stationarity Under Gradient-Dependent Smoothness}
+We seek approximate stationarity of a possibly nonconvex function $f:E\to\mathbb{R}$ on a separable real Hilbert space $E$. Its Hessian norm is bounded by a nondecreasing function of its gradient norm with subquadratic growth, and a given starting point $x^0\in E$ has bounded objective gap. At each query, the oracle uses a fresh independent sample to return an unbiased gradient estimate whose error has uniformly bounded $p$th moment for a given $1<p\leq 2$. For a tolerance $\varepsilon>0$, the goal is a measurable output $\bar{x}\in E$ satisfying $\mathbb{E}\|\nabla f(\bar{x})\|\leq\varepsilon$ over the algorithm and oracle randomness.
+
+The underlying optimization problem is
+\[
+\inf_{x\in E} f(x).
+\]
+The algorithm receives $E$ with its Borel $\sigma$-algebra, the measurable sample space $\Omega$, the curvature bound $\ell:\mathbb{R}\to\mathbb{R}$ and its growth exponent $0\leq\rho<2$, the moment order $p$ and noise scale $\sigma\geq 0$, the initial gap bound $\Delta\geq 0$, the tolerance $\varepsilon$, and the starting point $x^0$.
+
+Our assumptions:
+\begin{assumption}[Gradient-dependent curvature]
+The function $f$ and its gradient are Fr\'echet differentiable throughout $E$, and
+\[
+\|\nabla^2 f(x)\|_{\mathrm{op}}\leq\ell(\|\nabla f(x)\|),\qquad x\in E,
+\]
+where $\|\cdot\|_{\mathrm{op}}$ is the induced operator norm on linear maps from $E$ to $E$. The function $\ell$ is nondecreasing on $[0,\infty)$ and positive on $(0,\infty)$, with
+\[
+\frac{\ell(v)}{v^\rho}\leq\frac{\ell(u)}{u^\rho},\qquad 0<u\leq v.
+\]
+\end{assumption}
+
+\begin{assumption}[Initial objective gap]
+The starting point satisfies
+\[
+f(x^0)-\inf_{x\in E}f(x)\leq\Delta.
+\]
+\end{assumption}
+
+\begin{assumption}[Stochastic gradient oracle]
+At query $x\in E$ on call $k$, the oracle returns $g(x,\xi_k)$ for a jointly measurable map $g:E\times\Omega\to E$. The samples $(\xi_k)_{k\geq 0}$ are independent and identically distributed with probability law $\nu$ on $\Omega$, and the sample sequence is independent of the algorithm's randomness. For every $x\in E$ and $\xi\sim\nu$, the vector $g(x,\xi)$ is Bochner integrable, the scalar $\|g(x,\xi)-\nabla f(x)\|^p$ is integrable, and
+\[
+\begin{aligned}
+\mathbb{E}_{\xi\sim\nu}[g(x,\xi)] &= \nabla f(x),\\
+\mathbb{E}_{\xi\sim\nu}\bigl[\|g(x,\xi)-\nabla f(x)\|^p\bigr] &\leq \sigma^p.
+\end{aligned}
+\]
+\end{assumption}
+
+After the allotted oracle calls, the output $\bar{x}$ must be measurable and its gradient norm integrable under the joint law of the algorithm's randomness and the oracle samples. Under this law, the required accuracy is
+\[
+\mathbb{E}\bigl[\|\nabla f(\bar{x})\|\bigr]\leq\varepsilon.
+\]
+\end{document}

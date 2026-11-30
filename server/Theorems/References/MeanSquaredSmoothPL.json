@@ -1,0 +1,104 @@
+{
+  "setup": "LongTails.Setups.MeanSquaredSmoothPL",
+  "searched_at": "2026-11-30T14:27:03.587206+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\left\\lceil 640 \\cdot \\left(\\kappa \\cdot \\log_{2}\\left(1 + \\frac{\\Delta}{\\varepsilon}\\right) + s^{2} + \\min\\left\\{ \\kappa \\cdot s^{2}, \\kappa bar \\cdot s \\right\\}\\right) \\right\\rceil_{+} \\\\ &\\text{where}\\quad \\kappa = \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} \\kappa bar = \\frac{Lbar}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} s = \\frac{\\sigma}{\\sqrt{\\mu \\cdot \\varepsilon}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.MeanSquaredSmoothPL.spec.Params → ℕ",
+        "value": "fun q =>\n  have κ := q.L / q.μ;\n  have κbar := q.Lbar / q.μ;\n  have s := q.σ / √(q.μ * q.ε);\n  ⌈640 * (κ * Real.logb 2 (1 + q.Δ / q.ε) + s ^ 2 + min (κ * s ^ 2) (κbar * s))⌉₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\left\\lceil 640 \\cdot \\left(\\kappa \\cdot \\log_{2}\\left(1 + \\frac{\\Delta}{\\varepsilon}\\right) + s^{2} + \\min\\left\\{ \\kappa \\cdot s^{2}, \\kappa bar \\cdot s \\right\\}\\right) \\right\\rceil_{+} \\\\ &\\text{where}\\quad \\kappa = \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} \\kappa bar = \\frac{Lbar}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} s = \\frac{\\sigma}{\\sqrt{\\mu \\cdot \\varepsilon}}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.MeanSquaredSmoothPL.spec.Params → ℕ",
+          "value": "fun q =>\n  have κ := q.L / q.μ;\n  have κbar := q.Lbar / q.μ;\n  have s := q.σ / √(q.μ * q.ε);\n  ⌈640 * (κ * Real.logb 2 (1 + q.Δ / q.ε) + s ^ 2 + min (κ * s ^ 2) (κbar * s))⌉₊"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.MeanSquaredSmoothPLUpperBound",
+      "namespace": "LongTails.Setups.MeanSquaredSmoothPL",
+      "setup": "LongTails.Setups.MeanSquaredSmoothPL",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.MeanSquaredSmoothPL.spec OracleTemplate.MeanSquaredSmoothPLUpperBound.budget",
+      "theorem": "OracleTemplate.MeanSquaredSmoothPLUpperBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.MeanSquaredSmoothPLUpperBound",
+      "theorem": "OracleTemplate.MeanSquaredSmoothPLUpperBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "nonconvex",
+        "details": "The class permits nonconvex objectives with globally L-Lipschitz gradients on a second-countable real Hilbert space.",
+        "evidence": "LongTails/Setups/MeanSquaredSmoothPL.lean, Params and spec.admissible"
+      },
+      {
+        "label": "pl",
+        "details": "The objective attains a global minimum f⋆ and satisfies 2μ(f(x)−f⋆) ≤ ‖∇f(x)‖² for every x. The initial gap satisfies f(x₀)−f⋆ ≤ Δ.",
+        "evidence": "LongTails/Setups/MeanSquaredSmoothPL.lean, spec.admissible"
+      }
+    ],
+    "oracle": [
+      {
+        "label": "stochastic_gradient",
+        "details": "One call at (x,y) returns (g(x,ω),g(y,ω)) using a single fresh sample. Samples are IID across calls, and E[g(x,ω)] = ∇f(x). The algorithm receives the pair of vectors. The objective, oracle map and sampling law are hidden. The spaces, x₀, L, Lbar, μ, σ, Δ and ε are public, with 0 < μ ≤ L ≤ Lbar, σ ≥ 0, Δ ≥ 0 and ε > 0.",
+        "evidence": "LongTails/Setups/MeanSquaredSmoothPL.lean, Params and spec.{Public,publicInput,Instance,Query,Reply,valid,admissible}. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean, IID"
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "bounded_variance",
+        "details": "At every x, E‖g(x,ω)−∇f(x)‖² ≤ σ².",
+        "evidence": "LongTails/Setups/MeanSquaredSmoothPL.lean, spec.admissible"
+      },
+      {
+        "label": "other",
+        "details": "Same-sample oracle differences satisfy E‖g(x,ω)−g(y,ω)‖² ≤ Lbar²‖x−y‖². This mean-squared smoothness bound concerns the full oracle difference. The population gradient has its own Lipschitz bound L.",
+        "evidence": "LongTails/Setups/MeanSquaredSmoothPL.lean, spec.admissible and spec.valid"
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "objective_gap",
+        "details": "The algorithm returns a measurable point X in the Hilbert space. Its objective gap f(X)−f⋆ must be integrable for an attained global minimum f⋆.",
+        "evidence": "LongTails/Setups/MeanSquaredSmoothPL.lean, spec.Output and spec.successful"
+      },
+      {
+        "label": "expected",
+        "details": "E[f(X)−f⋆] ≤ ε under the joint law of the algorithm seed and oracle samples, with a fixed cap on paired oracle calls.",
+        "evidence": "LongTails/Setups/MeanSquaredSmoothPL.lean, spec.successful. LongTails/Template.lean, OracleTemplate.Convergence and OracleTemplate.executeWithTrace"
+      }
+    ],
+    "setup_category": {
+      "label": "classical",
+      "reason": "Smooth stochastic PL minimization with bounded variance, same-sample gradient differences and expected objective-gap accuracy is an established variance-reduction benchmark. This formulation allows a separable Hilbert space and distinguishes population smoothness from mean-squared oracle smoothness."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "OracleTemplate.MeanSquaredSmoothPLUpperBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.MeanSquaredSmoothPLUpperBound",
+          "theorem": "OracleTemplate.MeanSquaredSmoothPLUpperBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

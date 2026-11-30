@@ -1,6 +1,7 @@
 {
   "contribution": 3,
   "theorems": {
-    "AcceleratedRelativeErrorConvex": 3
+    "AcceleratedRelativeErrorConvex": 3,
+    "TwoLevelRelativeErrorConvex": 2
   }
 }
