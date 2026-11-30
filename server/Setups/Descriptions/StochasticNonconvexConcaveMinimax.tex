@@ -1,0 +1,71 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{Stochastic Nonconvex--Concave Minimax Optimization}
+For an integer $d\geq 1$, let $X\subset\mathbb{R}^{2d}$ be a product of two Euclidean balls and $Y\subset\mathbb{R}^d$ a Euclidean ball, all centered at zero. We minimize $\Phi(x)=\sup_{y\in Y}f(x,y)$ over $X$. The payoff $f$ may be nonconvex in $x$, is concave in $y$ on $X\times Y$, and has an $L$-Lipschitz gradient there for $L>0$. The gap $\Phi(0)-\inf_{x\in X}f(x,0)$ is bounded. Each oracle call uses a fresh independent sample to estimate both partial gradients without bias and with bounded mean squared error. For a tolerance $\varepsilon>0$, the goal is an output $\bar{x}\in\mathbb{R}^{2d}$ whose expected distance to $\operatorname*{argmin}_{z\in X}\{\Phi(z)+L\|z-\bar{x}\|^2\}$ is at most $\varepsilon/(2L)$.
+
+The algorithm receives $d\in\mathbb{N}$, the smoothness constant $L>0$, the gap bound $\Delta>0$, the dual diameter $D>0$, the noise bound $\sigma\geq 0$, and the tolerance $\varepsilon>0$. These parameters satisfy
+\[
+\begin{aligned}
+2^{67}\varepsilon^2 &\leq L\Delta, & 2^{36}\varepsilon &\leq LD,\\
+d &\geq 2^{180}\left(\frac{L\Delta}{\varepsilon^2}\right)^9
+\left(\frac{LD}{\varepsilon}\right)^7
+\left(1+\frac{\sigma^2 LD}{\varepsilon^3}\right).
+\end{aligned}
+\]
+Writing $x=(u,v)$ with $u,v\in\mathbb{R}^d$, the feasible sets are
+\[
+\begin{aligned}
+X &= \left\{(u,v):\|u\|\leq 2^7\sqrt{\Delta/L},\quad
+                      \|v\|\leq 2^{33}\varepsilon/L\right\},\\
+Y &= \{y\in\mathbb{R}^d:\|y\|\leq D/2\}.
+\end{aligned}
+\]
+The optimization problem is
+\[
+\min_{x\in X}\sup_{y\in Y} f(x,y).
+\]
+All norms are Euclidean. On the primal--dual product space we use $\|(x,y)\|^2=\|x\|^2+\|y\|^2$.
+
+Our assumptions:
+\begin{assumption}[Smoothness and dual concavity]
+The payoff $f:\mathbb{R}^{2d}\times\mathbb{R}^d\to\mathbb{R}$ has partial gradients in both variables everywhere. Write $g(x,y)=(\nabla_x f(x,y),\nabla_y f(x,y))$. For all $w,w'\in X\times Y$,
+\[
+\|g(w)-g(w')\|\leq L\|w-w'\|.
+\]
+For every $x\in X$, the function $f(x,\cdot)$ is concave on $Y$.
+\end{assumption}
+
+\begin{assumption}[Gap at the origin]
+The worst-case payoff at the primal origin and the infimum on the dual slice $y=0$ satisfy
+\[
+\Phi(0)-\inf_{z\in X}f(z,0)\leq\Delta.
+\]
+\end{assumption}
+
+\begin{assumption}[Stochastic partial gradients]
+At query $w_k\in X\times Y$, the oracle returns $G(w_k,\xi_k)$, where $G:(\mathbb{R}^{2d}\times\mathbb{R}^d)\times\mathbb{R}\to\mathbb{R}^{2d}\times\mathbb{R}^d$ is jointly measurable. The real random variables $(\xi_k)_{k\geq 0}$ are independent with common law $\mu$, and the sequence is independent of the algorithm's randomness. For every $w\in X\times Y$ and $\xi\sim\mu$, the reply $G(w,\xi)$ is Bochner integrable, its squared error is integrable, and
+\[
+\begin{aligned}
+\mathbb{E}_{\xi\sim\mu}[G(w,\xi)] &= g(w),\\
+\mathbb{E}_{\xi\sim\mu}\bigl[\|G(w,\xi)-g(w)\|^2\bigr] &\leq \sigma^2.
+\end{aligned}
+\]
+\end{assumption}
+
+For each $x\in\mathbb{R}^{2d}$, define the proximal solution set and stationarity measure by
+\[
+\begin{aligned}
+S(x) &= \operatorname*{argmin}_{z\in X}\bigl\{\Phi(z)+L\|z-x\|^2\bigr\},\\
+s(x) &= 2L\inf_{z\in S(x)}\|x-z\|.
+\end{aligned}
+\]
+After the allotted oracle calls, the output $\bar{x}\in\mathbb{R}^{2d}$ must be measurable, and $s(\bar{x})$ must be integrable under the joint law of the algorithm's randomness and the oracle samples. The accuracy requirement under this law is
+\[
+\mathbb{E}\bigl[s(\bar{x})\bigr]\leq\varepsilon.
+\]
+\end{document}

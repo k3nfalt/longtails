@@ -1,0 +1,50 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{Noisy Two-Sample Perceptron}
+We study strict separation of two samples by a noisy two-tap perceptron with weights in $\mathbb{R}^{d+2}$, where $d\geq 2$ is the feature dimension. A hidden coordinate determines the second sample and a direction along which the given starting point has a prescribed minimum absolute projection. For each queried sample, the oracle returns its signed margin and the gradient of that margin. The perceptron uses independent Gaussian perturbations on updates. For a failure tolerance $0<\rho<1$, the goal is an output with both signed margins strictly positive with probability at least $1-\rho$.
+
+Write the weights as $x=(u,v,w)$, with $u,v\in\mathbb{R}$ and $w\in\mathbb{R}^d$. Index feature coordinates by $0,\ldots,d-1$ modulo $d$, and let $S$ denote the cyclic shift $(Sb)_j=b_{j-1}$. For a signed feature vector $b$, the two taps give the margin
+\[
+m_b(x)=u\langle b,w\rangle+v\langle Sb,w\rangle.
+\]
+With signed feature vectors $b_0,b_1$, the separation problem is to find $x\in\mathbb{R}^{d+2}$ satisfying
+\[
+\min_{j\in\{0,1\}} m_{b_j}(x)>0.
+\]
+The algorithm receives $d$, the feature perturbation $\mu$, the starting point $x^0$, the signal threshold $s$, and the failure tolerance $\rho$.
+
+Our assumptions:
+\begin{assumption}[Sample pair and initial signal]
+Let $0<\mu\leq 1/10$ and $s>0$. For each coordinate $k$, define
+\[
+h_k(x)=\frac{-u+v+w_k-w_{k+1}}{2}.
+\]
+The set $\{k:|h_k(x^0)|\geq s\}$ is nonempty. The instance is any hidden index $i$ in this set. With $\mathbf{1}$ the all-ones vector and $e_i$ the $i$th coordinate vector in $\mathbb{R}^d$, the signed samples are
+\[
+b_0=\mathbf{1},\qquad b_1=-(\mathbf{1}+\mu e_i).
+\]
+\end{assumption}
+
+At a query $(j,x)$, the oracle returns $(m_{b_j}(x),g_{b_j}(x))$, where
+\[
+g_b(x)=\nabla m_b(x)=\bigl(\langle b,w\rangle,\langle Sb,w\rangle,u b+v Sb\bigr).
+\]
+We analyze the noisy two-sample perceptron with fixed step size $\eta>0$ and noise scale $\sigma>0$, both chosen from the algorithm inputs. Let $(\xi_k)_{k\geq 0}$ be independent measurable random vectors with common law $\mathcal{N}(0,I_{d+2})$ under the algorithm's randomness. Starting at the given $x^0$, the method queries sample $0$ and then sample $1$ at the same point $x^k$ in round $k$. Write $m_j^k=m_{b_j}(x^k)$ and $g_j^k=g_{b_j}(x^k)$. After the second reply, the iterate is
+\[
+x^{k+1}=\begin{cases}
+x^k+\eta g_0^k+\sigma\xi_k, & m_0^k\leq 0,\\
+x^k+\eta g_1^k+\sigma\xi_k, & m_0^k>0,\ m_1^k\leq 0,\\
+x^k, & m_0^k>0,\ m_1^k>0.
+\end{cases}
+\]
+For an oracle-call budget $B\in\mathbb{N}_0$, the output is the current iterate $\bar{x}=x^{\lfloor B/2\rfloor}$. For every admissible hidden index, it must satisfy
+\[
+P\!\left(\min_{j\in\{0,1\}}m_{b_j}(\bar{x})\leq 0\right)\leq\rho,
+\]
+where $P$ is the law of the algorithm's randomness.
+\end{document}

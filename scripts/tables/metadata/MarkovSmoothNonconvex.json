@@ -2,6 +2,7 @@
   "contribution": 3,
   "theorems": {
     "MarkovNonconvexStationarityLowerBound": 3,
-    "MarkovNonconvexStationarity": 2
+    "MarkovNonconvexStationarity": 2,
+    "MarkovNonconvexBurnInBatches": 3
   }
 }

@@ -1,0 +1,7 @@
+{
+  "contribution": 2,
+  "theorems": {
+    "HeavyTailedNcscLowerBound": 2,
+    "HighDimensionalHeavyTailedNcscUpperBound": 0
+  }
+}

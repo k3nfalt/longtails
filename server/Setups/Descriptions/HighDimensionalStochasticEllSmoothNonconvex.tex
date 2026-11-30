@@ -1,0 +1,67 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{High-Dimensional Stochastic $\ell$-Smooth Nonconvex Optimization}
+We seek a stationary point of a possibly nonconvex function $f:\mathbb{R}^d\to\mathbb{R}$ in high dimension $d$. A positive, nondecreasing function $\ell$ bounds the Hessian operator norm in terms of the gradient norm, and the objective gap at the given starting point $x^0$ is bounded. At each query, the oracle uses a fresh independent sample to return an unbiased gradient estimate whose error has uniformly bounded $p$th moment for a given $1<p\leq 2$. For tolerance $\varepsilon>0$, the goal is an output $\bar{x}\in\mathbb{R}^d$ satisfying $\mathbb{E}\|\nabla f(\bar{x})\|\leq\varepsilon$, averaging over oracle and algorithm randomness.
+
+The underlying optimization problem is
+\[
+\inf_{x\in\mathbb{R}^d} f(x).
+\]
+We use the Euclidean norm $\|\cdot\|$ and its induced operator norm $\|\cdot\|_{\mathrm{op}}$. The algorithm receives $d\in\mathbb{N}$, the function $\ell:\mathbb{R}\to\mathbb{R}$, its growth exponent $\rho\in[0,2)$, the moment order $p$, the noise scale $\sigma\geq 0$, the initial gap bound $\Delta\geq 0$, the tolerance $\varepsilon$, and $x^0\in\mathbb{R}^d$.
+
+Our assumptions:
+\begin{assumption}[Growth of the smoothness bound]
+On $[0,\infty)$, the function $\ell$ is positive and nondecreasing. Its growth on positive arguments satisfies
+\[
+\frac{\ell(v)}{v^\rho}\leq\frac{\ell(u)}{u^\rho},\qquad 0<u\leq v.
+\]
+\end{assumption}
+
+\begin{assumption}[Curvature and initial gap]
+The function $f$ and its gradient are differentiable everywhere. For every $x\in\mathbb{R}^d$,
+\[
+\begin{aligned}
+\|\nabla^2 f(x)\|_{\mathrm{op}} &\leq \ell(\|\nabla f(x)\|),\\
+f(x^0)-f(x) &\leq \Delta.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Accuracy and dimension regime]
+Define the normalized gap $A$ and noise factor $B$ by
+\[
+\begin{aligned}
+A &= \frac{(2-\rho)\Delta\ell(\varepsilon)}{\varepsilon^2},\\
+B &= \max\left\{1,\left(\frac{\sigma}{2^{13}\varepsilon}\right)^{p/(p-1)}\right\}.
+\end{aligned}
+\]
+The accuracy and dimension satisfy
+\[
+\begin{aligned}
+A &\geq 2^{28},\\
+d &\geq 2^{56}\left(1+\frac{AB}{2^{27}}\right)^6
+\left(\frac{\ell(\varepsilon)}{\ell(0)}\right)^4.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Stochastic gradient oracle]
+At query $x\in\mathbb{R}^d$ on call $k$, the oracle returns $g(x,\xi_k)$, where $g:\mathbb{R}^d\times\mathbb{R}\to\mathbb{R}^d$ is jointly measurable. The real random variables $(\xi_k)_{k\geq 0}$ are independent with common Borel probability law $\nu$, and the sequence is independent of the algorithm's randomness. For each $x$, the vector $g(x,\xi)$ is Bochner integrable and $\|g(x,\xi)-\nabla f(x)\|^p$ is integrable under $\xi\sim\nu$, with
+\[
+\begin{aligned}
+\mathbb{E}_{\xi\sim\nu}[g(x,\xi)] &= \nabla f(x),\\
+\mathbb{E}_{\xi\sim\nu}\bigl[\|g(x,\xi)-\nabla f(x)\|^p\bigr] &\leq \sigma^p.
+\end{aligned}
+\]
+\end{assumption}
+
+After the allotted oracle calls, the output $\bar{x}$ must be measurable, its gradient norm must be integrable, and it must satisfy
+\[
+\mathbb{E}\bigl[\|\nabla f(\bar{x})\|\bigr]\leq\varepsilon.
+\]
+\end{document}

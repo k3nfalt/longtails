@@ -1,6 +1,7 @@
 {
   "contribution": 3,
   "theorems": {
-    "ChiSquareBracketedDro": 3
+    "ChiSquareBracketedDro": 3,
+    "ChiSquareBoundedCentreDro": 3
   }
 }

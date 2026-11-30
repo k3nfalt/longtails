@@ -1,0 +1,46 @@
+\begin{table}[tp]
+\centering
+\caption{Sufficient oracle budgets for \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/MeanSquaredSmoothPL.lean}{mean-squared smooth stochastic optimization under the Polyak--\L{}ojasiewicz condition}.}\label{tab:MeanSquaredSmoothPL}
+\parbox{\linewidth}{\footnotesize On a separable real Hilbert space, $f$ has $L$-Lipschitz gradient, attains $f_\star=\min f$, and satisfies $2\mu(f-f_\star)\le\|\nabla f\|^2$ and $f(x_0)-f_\star\le\Delta$. Each query returns $g(x,\xi),g(y,\xi)$ on one fresh IID sample. The jointly measurable oracle is unbiased, with $\mathbb E\|g(x,\xi)-\nabla f(x)\|^2\le\sigma^2$ and $\mathbb E\|g(x,\xi)-g(y,\xi)\|^2\le\bar L^2\|x-y\|^2$. The parameters $0<\mu\le L\le\bar L$, $\sigma,\Delta\ge0$ and $\varepsilon>0$ are given. The target is $\mathbb E[f(X)-f_\star]\le\varepsilon$. Comparisons with \textbf{(2)}--\textbf{(6)} use $\mathbb R^d$ for $\varepsilon<\Delta$.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.32\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/MeanSquaredSmoothPLUpperBound.lean}{Mean\allowbreak{}Squared\allowbreak{}Smooth\allowbreak{}PL\allowbreak{}Upper\allowbreak{}Bound} \textbf{(Ours)} \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/MeanSquaredSmoothPLUpperBound.md}{(review)}
+& $\mathcal{O}\bigl(1+\kappa\ell+s^2+\min\{\kappa s^2,\bar\kappa s\}\bigr)$ deterministic pair queries
+& & \\
+\midrule[1.2pt]
+\textbf{(2)} PAGE \citep[Cor.~7]{fsncLi2021PAGE}
+& $\mathcal{O}\bigl((s^2+\bar\kappa(1+s))\ell\bigr)$ expected stochastic gradients
+& \textbf{(1)}: saves a factor $\asymp\ell$ when $s>\bar L/L$ and $s^2+\bar\kappa s\ge\kappa\ell$. For $s\le\bar L/L$, initialization costs $\kappa\ell$ instead of $\bar\kappa\ell$. The budget is deterministic.
+& \\
+\midrule
+\textbf{(3)} SGD \citep[Cor.~2]{avmKhaledRichtarik2020v3}
+& $\mathcal{O}(\kappa\ell+\kappa s^2)$ single-point queries
+& \textbf{(1)}: matches the rate for $s\le\bar L/L$. For $s>\bar L/L$, the noise term changes from $\kappa s^2$ to $s^2+\bar\kappa s$.
+& \textbf{(1)}: variance reduction needs same-sample pairs and mean-squared smoothness. \textbf{(3)} needs only single-point queries and bounded variance. \\
+\midrule
+\textbf{(4)} Derived bound: restarted \textbf{(2)}/\textbf{(3)} \citep{fsncLi2021PAGE,avmKhaledRichtarik2020v3}
+& $\mathcal{O}\bigl(1+\kappa\ell+s^2+\min\{\kappa s^2,\bar\kappa s\}\bigr)$ expected queries, choosing the cheaper method at each halving of the target gap
+& \textbf{(1)}: formalizes the same rate for stage-wise SARAH with a deterministic budget. The derivation for \textbf{(4)} uses fresh samples and stage guarantees conditional on each random starting point.
+& \\
+\midrule
+\textbf{(5)} Two-phase STORM \citep[Thm.~2]{mssplJiang2026STORM}
+& $\mathcal{O}\bigl(\bar\kappa^2\log(1+\Delta/\varepsilon+s^2)+s^2\bigr)$ single-sample pair queries
+& \textbf{(1)}: replaces the squared-condition-number term by $\kappa\ell+\min\{\kappa s^2,\bar\kappa s\}$. The saving grows for $s\ll\bar\kappa$ and is at least a factor of order $\bar\kappa$ for $s\le1$.
+& \textbf{(1)}: uses anchor batches of up to order $1+s^2$ samples. \textbf{(5)} uses one sample per update. \\
+\midrule
+\textbf{(6)} Stage-wise SMVR \citep[Thm.~2, Lem.~1]{mssplJiang2022SMVR}, single-level Lipschitz $f$ with unbiased, bounded-variance, mean-squared Lipschitz sample values
+& $\mathcal{O}\bigl(1+\Delta+(\mu\varepsilon)^{-1}+(\mu^3\varepsilon)^{-1/2}\bigr)$ samples for fixed smoothness, Lipschitz and noise constants
+& \textbf{(1)}: removes the bounded-gradient assumption. For $\varepsilon\lesssim\mu$, \textbf{(6)} already has log-free noise terms. Its hidden constants preclude a rate comparison in $L,\bar L,\sigma$.
+& \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $\kappa=L/\mu$, $\bar\kappa=\bar L/\mu$, $s=\sigma/\sqrt{\mu\varepsilon}$, $\ell=\log(1+\Delta/\varepsilon)$. One pair query evaluates at most two stochastic gradients.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

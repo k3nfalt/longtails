@@ -1,0 +1,99 @@
+{
+  "setup": "LongTails.Setups.HighDimensionalHeavyTailedHighProbabilityStationarity",
+  "searched_at": "2026-11-30T14:23:11.970244+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\left\\lfloor \\frac{\\frac{\\left(1 + s\\right) \\cdot L \\cdot \\Delta}{\\varepsilon^{2}} + s \\cdot \\log\\left(\\frac{1}{\\delta} \\cdot \\frac{1}{4}\\right)}{2^{55}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad s = \\left(\\frac{\\sigma}{2^{12} \\cdot \\varepsilon}\\right)^{\\frac{p}{p - 1}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.HighDimensionalHeavyTailedHighProbabilityStationarity.spec.Params → ℕ",
+        "value": "fun q =>\n  have s := (q.σ / (2 ^ 12 * q.ε)) ^ (q.p / (q.p - 1));\n  ⌊((1 + s) * q.L * q.Δ / q.ε ^ 2 + s * Real.log (q.δ⁻¹ * 4⁻¹)) / 2 ^ 55⌋₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\left\\lfloor \\frac{\\frac{\\left(1 + s\\right) \\cdot L \\cdot \\Delta}{\\varepsilon^{2}} + s \\cdot \\log\\left(\\frac{1}{\\delta} \\cdot \\frac{1}{4}\\right)}{2^{55}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad s = \\left(\\frac{\\sigma}{2^{12} \\cdot \\varepsilon}\\right)^{\\frac{p}{p - 1}}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.HighDimensionalHeavyTailedHighProbabilityStationarity.spec.Params → ℕ",
+          "value": "fun q =>\n  have s := (q.σ / (2 ^ 12 * q.ε)) ^ (q.p / (q.p - 1));\n  ⌊((1 + s) * q.L * q.Δ / q.ε ^ 2 + s * Real.log (q.δ⁻¹ * 4⁻¹)) / 2 ^ 55⌋₊"
+        }
+      ],
+      "kind": "lower",
+      "module": "LongTails.Theorems.HeavyTailedHighProbabilityStationarityLowerBound",
+      "namespace": "LongTails.Setups.HighDimensionalHeavyTailedHighProbabilityStationarity",
+      "setup": "LongTails.Setups.HighDimensionalHeavyTailedHighProbabilityStationarity",
+      "statement": "OracleTemplate.NonConvergence LongTails.Setups.HighDimensionalHeavyTailedHighProbabilityStationarity.spec\n  LongTails.Theorems.HeavyTailedHighProbabilityStationarityLowerBound.budget",
+      "theorem": "LongTails.Theorems.HeavyTailedHighProbabilityStationarityLowerBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.HeavyTailedHighProbabilityStationarityLowerBound",
+      "theorem": "LongTails.Theorems.HeavyTailedHighProbabilityStationarityLowerBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "nonconvex",
+        "details": "The objective f on Euclidean space may be nonconvex. Its gradient exists everywhere and is L-Lipschitz, its infimum f★ is finite, and f(x₀) − f★ ≤ Δ. The infimum need not be attained.",
+        "evidence": "LongTails/Setups/HighDimensionalHeavyTailedHighProbabilityStationarity.lean, toGeneral and spec.admissible; LongTails/Setups/HeavyTailedHighProbabilityStationarity.lean, spec.admissible."
+      }
+    ],
+    "oracle": [
+      {
+        "label": "stochastic_gradient",
+        "details": "Each query x returns one vector g(x,ξ) with E[g(x,ξ)] = ∇f(x). Each call uses a fresh i.i.d. real seed. The algorithm receives only the vector and may choose its next query adaptively. The parameters d, L, p, σ, Δ, ε, δ and x₀ are public. The objective, oracle map and seed law are hidden.",
+        "evidence": "LongTails/Setups/HighDimensionalHeavyTailedHighProbabilityStationarity.lean, Params, toGeneral and spec.publicInput; LongTails/Setups/HeavyTailedHighProbabilityStationarity.lean, spec.admissible; LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean, IID; LongTails/Template.lean, Algorithm.query and Algorithm.update."
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "heavy_tailed_noise",
+        "details": "For every x, E[‖g(x,ξ) − ∇f(x)‖ᵖ] ≤ σᵖ, with 1 < p ≤ 2 and σ ≥ 0. This allows infinite variance when p < 2 and includes exact gradients almost surely at each query when σ = 0.",
+        "evidence": "LongTails/Setups/HeavyTailedHighProbabilityStationarity.lean, spec.admissible; LongTails/Setups/HighDimensionalHeavyTailedHighProbabilityStationarity.lean, spec.valid."
+      },
+      {
+        "label": "finite_dimensional",
+        "details": "Queries, replies and outputs lie in ℝᵈ with the Euclidean norm. Writing A = LΔ/ε², the parameter regime requires L > 0, ε > 0, A ≥ 2⁵⁴ and d ≥ 2¹³⁰[1 + A(1 + (σ/ε)^(p/(p−1)))]⁴.",
+        "evidence": "LongTails/Setups/HighDimensionalHeavyTailedHighProbabilityStationarity.lean, toGeneral, spec.Query, spec.Reply, spec.Output and spec.valid."
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "gradient_norm",
+        "details": "The algorithm returns one measurable point X. Success requires the unsquared gradient norm at that point to satisfy ‖∇f(X)‖ ≤ ε. X may be computed from the final state and need not be a queried point.",
+        "evidence": "LongTails/Setups/HeavyTailedHighProbabilityStationarity.lean, spec.successful; LongTails/Template.lean, Algorithm.output and execute."
+      },
+      {
+        "label": "high_probability",
+        "details": "Pr(‖∇f(X)‖ ≤ ε) ≥ 1 − δ for 0 < δ ≤ 1/4, under the joint law of the algorithm seed and the independent oracle seed sequence, with a fixed oracle-call budget.",
+        "evidence": "LongTails/Setups/HeavyTailedHighProbabilityStationarity.lean, spec.successful; LongTails/Setups/HighDimensionalHeavyTailedHighProbabilityStationarity.lean, spec.valid; LongTails/Template.lean, executeWithTrace and Convergence."
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The setup combines high-probability stationarity under a centered p-th moment bound with an explicit minimum dimension that depends on the initial gap, smoothness, noise scale, moment order and requested accuracy."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.HeavyTailedHighProbabilityStationarityLowerBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.HeavyTailedHighProbabilityStationarityLowerBound",
+          "theorem": "LongTails.Theorems.HeavyTailedHighProbabilityStationarityLowerBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,45 @@
+\begin{table}[tp]
+\centering
+\caption{Strict separation by logistic gradient descent in the \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/FiniteLogisticTwoTap.lean}{finite two-tap convolutional model}. Upper bounds count individual sample queries.}\label{tab:FiniteLogisticTwoTap}
+\parbox{\linewidth}{\footnotesize The labeled samples are $(\mathbf{1}_d,+1)$ and $(\mathbf{1}_d+\mu e_i,-1)$, with hidden $i$, $d\ge3$ and $0<\mu\le1/10$. Each query returns one signed score and its gradient with respect to the two filter taps and the $d$ readout weights. The setup requires fixed-step, full-batch logistic gradient descent (GD) from a uniformly random direction at radius $0<r\le 2^{-24}\sqrt{\mu}\,\rho^{3/2}/d^2$, where $0<\rho<1$. GD freezes at the first strict separator. For every $i$, the returned weights must give two positive signed scores with probability at least $1-\rho$.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/FiniteLogisticTwoTapGradientDescent.lean}{Finite\allowbreak{}Logistic\allowbreak{}Two\allowbreak{}Tap\allowbreak{}Gradient\allowbreak{}Descent} \textbf{(Ours)} $(\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/FiniteLogisticTwoTapGradientDescent.md}{(review)}
+& $\mathcal{O}\!\left(\frac{\sqrt d}{\mu}\log\frac1r\right)$ sample queries, two per step, with $\eta=2^{-40}/\sqrt d$. & & \\
+\midrule[1.2pt]
+\textbf{(2)} Noisy quadratic perceptron \citep{mscpTyurin2026v2}, Thm.~5.1
+& $\mathcal{O}\!\left(\frac{\sqrt d}{\mu}A\log\!\left(\frac{\sqrt d}{\mu}A\right)\right)$ sample queries, at most two per step.
+& \textbf{(1)}: for fixed $\mu,\rho$ and admissible $r\asymp d^{-2}$, logistic GD uses $\mathcal{O}(\sqrt d\log d)$ without projection-tuned noise. At $q\asymp d^{-1/2}$, \textbf{(2)} gives $\mathcal{O}(\sqrt d\log^3 d)$.
+& \textbf{(1)} excludes moderate radii (including $r=1$) and has iteration prefactor $2^{53}$. \textbf{(2)} allows any radius and fixed direction with $q>0$. \\
+\midrule
+\textbf{(3)} Derived bound on the data of \citep{mscpTyurin2026v2}, Eq.~(5), with unrestricted queries
+& $\mathcal{O}(1)$: two sample queries suffice deterministically.
+& \textbf{(1)}: No established improvement for unrestricted separation.
+& \textbf{(1)} has a growing budget. In \textbf{(3)}, a query pair at filter $(1,0)$ and zero readout reveals $i$, which determines a separator. \\
+\midrule
+\textbf{(4)} Large-radius logistic GD \citep{mscpTyurin2026v2}, Thm.~2.1
+& No separation budget. As $r\to\infty$, normalized GD iterates converge to normalized batch quadratic-perceptron iterates.
+& \textbf{(1)} bounds the queries to strict separation at small finite $r$. \textbf{(4)} fixes a direction with nonzero initial margins and holds for almost every $0<\eta<1/\max_j\|H_j\|$.
+& \\
+\midrule
+\textbf{(5)} Early gradient flow \citep{fltKumarHaupt2024}, Thm.~5.1
+& No separation budget. From a sufficiently small nonbranching start, the flow approximately aligns with a stationary direction of the correlation objective or shrinks toward zero.
+& \textbf{(1)} bounds discrete GD queries until the signed scores are positive.
+& \textbf{(1)} covers one two-sample family. \textbf{(5)} treats general two-homogeneous networks. \\
+\midrule
+\textbf{(6)} Gradient flow after escape \citep{fltKumarHaupt2025}, Thm.~4
+& No separation budget. From sufficiently small starts in the basin of a positive, nondegenerate correlation maximum, the time-shifted flow tracks a limiting path on bounded time intervals.
+& \textbf{(1)} gives a finite GD separation budget from a random direction. \textbf{(6)} describes the path after escape from the origin.
+& \textbf{(1)} is specific to the two-tap model. \textbf{(6)} allows other two-homogeneous networks with locally Lipschitz gradients. \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $H_j$ is the Hessian of sample $j$'s signed score. For the initial weights $\theta_0$ in \textbf{(2)}, $q=|\langle\theta_0,v_{\mu,+}\rangle|/\|\theta_0\|$, where $v_{\mu,+}$ is the unit eigenvector of the negative-label score Hessian with eigenvalue $+\mu$. $A=(1+\log(1/(\rho^3q^2)))\log(\sqrt d/(\mu q^2))$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

@@ -1,0 +1,50 @@
+\begin{table}[tp]
+\centering
+\caption{\href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/HeavyTailedHighProbabilityStationarity.lean}{High-probability stationarity under heavy-tailed gradient noise}. Sufficient budgets count individual stochastic gradients.}\label{tab:HeavyTailedHighProbabilityStationarity}
+\parbox{\linewidth}{\footnotesize On a separable real Hilbert space, $f$ is bounded below, $\nabla f$ is $L$-Lipschitz, and $f(x_0)-\inf f\le\Delta$. Each call uses a fresh IID sample $\xi$ and returns a jointly measurable $g(x,\xi)$ with $\mathbb E g(x,\xi)=\nabla f(x)$ and $\mathbb E\|g(x,\xi)-\nabla f(x)\|^p\le\sigma^p$ at every $x$. Given $L,\varepsilon>0$, $\Delta,\sigma\ge0$, $1<p\le2$ and $0<\delta\le1/4$, the target is one measurable $\hat x$ with $\Pr(\|\nabla f(\hat x)\|\le\varepsilon)\ge1-\delta$.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/HeavyTailedHighProbabilityStationarityUpperBound.lean}{Heavy\allowbreak{}Tailed\allowbreak{}High\allowbreak{}Probability\allowbreak{}Stationarity\allowbreak{}Upper\allowbreak{}Bound} \textbf{(Ours)} $(\star\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/HeavyTailedHighProbabilityStationarityUpperBound.md}{(review)}
+& $\mathcal{O}\bigl((1+(2^{45}u)^q)(T+\ell h^{2+2/p}) +\sqrt T\,\ell\bigr)$ & & \\
+\midrule[1.2pt]
+\textbf{(2)} Derived bound on $\mathbb R^d$. Independent runs \citep[Cor.~3]{fvssHubler2025v3}, median-of-means selection in the style of \citep[\S2.2]{hpsGhadimiLan2013}
+& $\mathcal{O}\bigl((1+u^q)(\ell T+\ell^2)\bigr)$
+& \textbf{(1)}: saves a factor $\Theta(\ell)$ for a single output when $\ell h^4\le T$ and $\ell\le(1+u^q)\sqrt T$. For fixed $T,u$ and $\delta\downarrow0$, the factor is $\Theta(\ell/h^{2+2/p})$. For $\delta=\varepsilon^{10}$, fixed $L,\Delta,\sigma>0$ and $\varepsilon\downarrow0$, \textbf{(1)} costs $\mathcal{O}(\varepsilon^{-(q+2)})$ versus $\mathcal{O}(\varepsilon^{-(q+2)}\log(1/\varepsilon))$.
+& \textbf{(1)} has a larger prefactor ($2^{76}$). Its noise multiplier $2^{45q}$ diverges as $p\downarrow1$. It also pays $\sqrt T\,\ell$. \\
+\midrule
+\textbf{(3)} Minibatch normalized SGD on $\mathbb R^d$ \citep[Cor.~5]{fvssHubler2025v3}
+& $\mathcal{O}\bigl(T\ell^2[1+(\ell u)^q]\bigr)$ for $T\ell^2\ge1$
+& \textbf{(1)}: when $\ell h^4\le T$ and $\ell\le(1+u^q)\sqrt T$, saves at least a factor $\ell^2$ and identifies a point. \textbf{(3)} bounds the average gradient norm.
+& \textbf{(1)} has larger constants. \\
+\midrule
+\textbf{(4)} Derived bound on $\mathbb R^d$. Retuned minibatch \citep[Thm.~4, Eq.~(19)]{fvssHubler2025v3}
+& $\mathcal{O}\bigl(T\ell^2(1+u^q)\bigr)$ for $T\ell^2\ge1$
+& \textbf{(1)}: removes $\ell^2$ from the $(1+u^q)T$ term even after retuning. The total gain is $\Theta(\ell^2)$ when $\ell h^4\le T$ and $\ell\le(1+u^q)\sqrt T$. \textbf{(4)} bounds the average gradient norm.
+& \textbf{(1)} has larger constants. \\
+\midrule
+\textbf{(5)} Clipped SGD on $\mathbb R^d$ \citep[Thm.~5.1]{cscNguyen2023v2}
+& $\mathcal{O}\bigl(1+(T\ell)^{(q+2)/(q+1)} +[T\max\{v,v^q\}]^{1+q/2}\bigr)$
+& \textbf{(1)}: at $\delta=\varepsilon^{10}$ with fixed $L,\Delta,\sigma>0$, saves at least a factor $\ell$ as $\varepsilon\downarrow0$ and identifies a point. \textbf{(5)} bounds the average squared gradient norm, using $\Delta=f(x_0)-\inf f>0$.
+& \\
+\midrule
+\textbf{(6)} Clipped SGD on $\mathbb R^d$ \citep[Thm.~3.1, case~1]{amcSadiev2023}
+& $\mathcal{O}\bigl(1+M\log(2+M/\delta)\bigr)$
+& \textbf{(1)}: for $p<2$ and $T>1$, the mixed noise--gap term scales as $T u^q$ instead of $T^{q/2}u^q$, without the multiplicative logarithm. \textbf{(1)} selects a point. \textbf{(6)} bounds the average squared gradient norm.
+& \textbf{(1)} needs global smoothness and moment bounds. \textbf{(6)} needs them only near $\{f\le\inf f+2\Delta\}$ and permits independent samples with varying laws. \\
+\midrule
+\textbf{(7)} Bounded variance ($p=2$) \citep{hthpsVariance2026}
+& $\mathcal{O}\bigl((1+u^2)(T+\ell h^3)+\sqrt T\,\ell\bigr)$
+& \textbf{(1)}: matches \textbf{(7)} at $p=2$ and extends the additive confidence cost to $1<p<2$, where the variance may be infinite.
+& \textbf{(1)} has a larger leading constant at $p=2$. \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $T=L\Delta/\varepsilon^2$, $u=\sigma/\varepsilon$, $q=p/(p-1)$, $\ell=\log(1/\delta)$, $h=\log(2+\ell)$, $v=\ell\sigma/\sqrt{L\Delta}$, $M=\max\{T,(\sqrt T\,u)^q\}$. Orders for \textbf{(2)}--\textbf{(7)} and comparison factors are for fixed $p$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

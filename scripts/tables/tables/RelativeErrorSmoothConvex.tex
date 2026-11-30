@@ -28,6 +28,31 @@ $T>1$, $\alpha<1/2$; Euclidean space.
 & $\mathcal{O}(1+\sqrt T)$ when $\alpha\le c\min\{1,T^{-1/2}\}$; Euclidean space. Certified accuracy floor of order $\alpha^2LR^2$.
 & \textbf{(1)}: matches $\mathcal{O}(\sqrt T)$ for $T>1$, $\alpha\lesssim T^{-1/2}$; extends acceleration to $\alpha\lesssim T^{-1/4}$ with $\alpha\le1/3$. Arbitrary accuracy for every $\alpha<1$.
 & \\
+\midrule
+\textbf{(5)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/TwoLevelRelativeErrorConvex.lean}{Two\allowbreak{}Level\allowbreak{}Relative\allowbreak{}Error\allowbreak{}Convex} \textbf{(Ours)} $(\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/TwoLevelRelativeErrorConvex.md}{(review)}
+& For $0<\alpha\le1/32$, $T\ge1$, $\mathcal{O}(\min\{\sqrt T+\alpha^2T,A\ell\})$ suffices, with $A=\alpha^{-2}+\sqrt T+\alpha^4T$, $\ell=\log(1/\alpha)$. Otherwise use \textbf{(1)}.
+& 
+&  \\
+\midrule[1.2pt]
+\textbf{(6)} Damped single loop of \textbf{(1)} \citep{srscDampedRepository}
+& $\mathcal{O}\!\left(1+\sqrt{\frac{T}{1-\alpha}}+\frac{\alpha^2T}{1-\alpha}\right)$
+& \textbf{(5)} never costs more and gains for $T^{-1/4}\sqrt\ell\ll\alpha\ll1$. At $\alpha=T^{-1/8}$, $\mathcal{O}(T^{3/4})$ falls to $\mathcal{O}(\sqrt T\log T)$.
+& \textbf{(5)} saves calls with the proved constants only for about $\alpha\lesssim7\cdot10^{-4}$ and $T\gtrsim10^{21}$. \\
+\midrule
+\textbf{(7)} Two-level proposition \citep[Sec.~\emph{Tightness}]{rreLongTailsDampedNote}
+& $\mathcal{O}\!\left(A\log(2+T/\alpha^2)\right)$ for $0<\alpha\le1/27$, $T\ge1$.
+& \textbf{(5)} formalizes \textbf{(7)} with $\log(1/\alpha)$ for $0<\alpha\le1/32$, $T\ge1$.
+& \textbf{(5)} allows $1/32$ as the maximum two-level error, \textbf{(7)} allows $1/27$. \\
+\midrule
+\textbf{(8)} Adaptive regularization \citep[Thm.~3.3]{rgscVasin2026v1}
+& $\mathcal{O}((\sqrt T+\alpha^2T)(1+\log T))$ gradient and exact value calls, trials included. Euclidean, $\alpha\le1/3$, $\varepsilon\le f(x_0)-f(x^\star)$, known $R=\|x_0-x^\star\|$, $L_0=\varepsilon/(39R^2)$.
+& \textbf{(5)} drops $1+\log T$. If $T^{-1/4}\sqrt\ell\ll\alpha\ll1$, two levels give $\alpha^4T\ell$ for $\alpha^2T$. Only gradients and a radius bound are needed.
+& \textbf{(5)} needs $L$. \textbf{(8)} adapts to $L$. \\
+\midrule
+\textbf{(9)} Regularized RE-AGM \citep[Thm.~7.2]{igsVasinGasnikov2026v1}
+& $\mathcal{O}\!\left((\sqrt T+\alpha T)(1+\log T)\right)$ for $T>1$, $\alpha\le1/3$, in Euclidean space, with exponent tuned to $\alpha$.
+& \textbf{(5)} drops $1+\log T$, cuts $\alpha T$ to $\alpha^2T$, and covers $\alpha<1$. For $T\ge81$, $\alpha=T^{-1/4}$, $\mathcal{O}(T^{3/4}(1+\log T))$ becomes $\mathcal{O}(\sqrt T)$.
+&  \\
 \bottomrule
 \end{tabularx}
 \begin{tablenotes}[flushleft]\footnotesize

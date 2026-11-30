@@ -1,6 +1,6 @@
 {
   "setup": "LongTails.Setups.CompositeGapSmooth",
-  "searched_at": "2026-10-28T12:09:42.751152+00:00",
+  "searched_at": "2026-11-30T14:25:12.308058+00:00",
   "none_means": "No qualifying prior reference verified; not a proof of novelty.",
   "proved_results": [
     {
@@ -18,11 +18,34 @@
           "value": "fun p =>\n  ⌈8192 * (1 + p.R * √(p.H0 / p.ε + p.H1)) * Real.log (4 + p.R ^ 2 * (p.H0 / p.ε + p.H1)) * Real.log (2 + p.Δ / p.ε)⌉₊"
         }
       ],
+      "kind": "upper",
       "module": "LongTails.Theorems.CompositeGapAccelerated",
       "namespace": "LongTails.Setups.CompositeGapSmooth",
       "setup": "LongTails.Setups.CompositeGapSmooth",
       "statement": "OracleTemplate.Convergence LongTails.Setups.CompositeGapSmooth.spec OracleTemplate.CompositeGapAccelerated.budget",
       "theorem": "OracleTemplate.CompositeGapAccelerated.result"
+    },
+    {
+      "budget": {
+        "latex": "\\left\\lceil 32 \\cdot \\left(2 + \\sqrt{2}\\right) \\cdot R \\cdot \\sqrt{\\frac{H0}{\\varepsilon}} + 85 \\cdot \\left(1 + R \\cdot \\sqrt{H1}\\right) \\cdot \\log\\left(2 + \\frac{\\Delta}{\\varepsilon}\\right) \\right\\rceil_{+}",
+        "oracle": 0,
+        "type": "LongTails.Setups.CompositeGapSmooth.spec.Params → ℕ",
+        "value": "fun p => ⌈32 * (2 + √2) * p.R * √(p.H0 / p.ε) + 85 * (1 + p.R * √p.H1) * Real.log (2 + p.Δ / p.ε)⌉₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\left\\lceil 32 \\cdot \\left(2 + \\sqrt{2}\\right) \\cdot R \\cdot \\sqrt{\\frac{H0}{\\varepsilon}} + 85 \\cdot \\left(1 + R \\cdot \\sqrt{H1}\\right) \\cdot \\log\\left(2 + \\frac{\\Delta}{\\varepsilon}\\right) \\right\\rceil_{+}",
+          "oracle": 0,
+          "type": "LongTails.Setups.CompositeGapSmooth.spec.Params → ℕ",
+          "value": "fun p => ⌈32 * (2 + √2) * p.R * √(p.H0 / p.ε) + 85 * (1 + p.R * √p.H1) * Real.log (2 + p.Δ / p.ε)⌉₊"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.CompositeGapQuadraticWeights",
+      "namespace": "LongTails.Setups.CompositeGapSmooth",
+      "setup": "LongTails.Setups.CompositeGapSmooth",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.CompositeGapSmooth.spec OracleTemplate.CompositeGapQuadraticWeights.budget",
+      "theorem": "OracleTemplate.CompositeGapQuadraticWeights.result"
     }
   ],
   "results": [
@@ -31,66 +54,78 @@
       "theorem": "OracleTemplate.CompositeGapAccelerated.result",
       "references": "None",
       "match_status": "none"
+    },
+    {
+      "module": "LongTails.Theorems.CompositeGapQuadraticWeights",
+      "theorem": "OracleTemplate.CompositeGapQuadraticWeights.result",
+      "references": "None",
+      "match_status": "none"
     }
   ],
   "catalog": {
     "problem_class": [
       {
         "label": "convex",
-        "details": "Minimize F=f+ψ over a convex set Q. The function f is convex and differentiable throughout E; ψ is convex on Q. A minimizer x⋆∈Q exists.",
-        "evidence": "LongTails/Setups/CompositeGapSmooth.lean: Conditions.convex_f, gradient, convex_domain, convex_regularizer, minimizer_feasible, minimizer."
+        "details": "The feasible set Q is convex in a real Hilbert space E. The function f is convex and differentiable on E, and ψ is convex on Q. A minimizer x⋆ over Q exists.",
+        "evidence": "LongTails/Setups/CompositeGapSmooth.lean, Params and Conditions.{convex_f,gradient,convex_domain,convex_regularizer,minimizer_feasible,minimizer}."
       },
       {
         "label": "composite",
-        "details": "The objective combines differentiable f with a possibly nonsmooth convex regularizer ψ and feasibility constraint Q, handled by an exact proximal oracle.",
-        "evidence": "LongTails/Setups/CompositeGapSmooth.lean: objective, Conditions.prox; LongTails/Setups/CompositeGeneralizedSmooth.lean: proxObjective."
+        "details": "The objective is F = f + ψ. The oracle supplies the gradient of f and a constrained proximal minimizer for ψ. The regularizer may be nonsmooth.",
+        "evidence": "LongTails/Setups/CompositeGapSmooth.lean, objective, Conditions.prox and spec.admissible. LongTails/Setups/CompositeGeneralizedSmooth.lean, proxObjective."
       }
     ],
     "oracle": [
       {
         "label": "exact_gradient",
-        "details": "Queries return ∇f(x) exactly at arbitrary x∈E, independently of history and oracle seed. Function-value queries are unavailable.",
-        "evidence": "LongTails/Setups/CompositeGapSmooth.lean: spec.admissible; LongTails/Setups/CompositeGeneralizedSmooth.lean: Query."
+        "details": "A gradient query at any x ∈ E returns ∇f(x) for every history and seed. Gradient and proximal queries draw from one shared budget. Neither query returns an objective value.",
+        "evidence": "LongTails/Setups/CompositeGapSmooth.lean, Query, Conditions.gradient and spec.admissible. LongTails/Setups/CompositeGeneralizedSmooth.lean, Query. LongTails/Template.lean, Setup.numOracles and _run."
       },
       {
         "label": "proximal",
-        "details": "For a>0 and arbitrary z,v∈E, returns an exact minimizer over Q of ‖u−z‖²/(2a)+⟨v,u−z⟩+ψ(u). Gradient and proximal calls share the single fixed oracle budget.",
-        "evidence": "LongTails/Setups/CompositeGapSmooth.lean: Conditions.prox, spec.admissible; LongTails/Setups/CompositeGeneralizedSmooth.lean: proxObjective; LongTails/Template.lean: executeWithTrace."
+        "details": "For a > 0 and z,v ∈ E, one query returns a feasible minimizer over u ∈ Q of ψ(u) + ⟨v,u−z⟩ + ‖u−z‖²/(2a), for every history and seed.",
+        "evidence": "LongTails/Setups/CompositeGapSmooth.lean, Conditions.prox and spec.admissible. LongTails/Setups/CompositeGeneralizedSmooth.lean, proxObjective."
       }
     ],
     "distinctive_assumptions": [
       {
         "label": "generalized_smoothness",
-        "details": "For every x∈Q and y∈E with √H1‖y−x‖≤1, f(y)≤f(x)+⟨∇f(x),y−x⟩+[H0+H1(F(x)−F(x⋆))]‖y−x‖². Thus local ambient curvature depends on the composite objective gap. H0,H1≥0; H1=0 makes the model global.",
-        "evidence": "LongTails/Setups/CompositeGapSmooth.lean: AmbientGapUpperModel, Conditions.model, spec.valid."
+        "details": "For every x ∈ Q and ambient y ∈ E with √H₁‖y−x‖ ≤ 1, the linearization error f(y)−f(x)−⟨∇f(x),y−x⟩ is at most [H₀+H₁(F(x)−F(x⋆))]‖y−x‖². The full composite gap controls the curvature of f, including for displacements that leave Q. H₀,H₁ ≥ 0, and the model is global when H₁ = 0.",
+        "evidence": "LongTails/Setups/CompositeGapSmooth.lean, objective, AmbientGapUpperModel, Conditions.model and spec.valid."
       },
       {
         "label": "other",
-        "details": "The ambient space is an arbitrary real Hilbert space. Public inputs include H0,H1,R,Δ,ε,x0, with R,Δ,ε>0, ‖x0−x⋆‖≤R and F(x0)−F(x⋆)≤Δ. The minimizer and optimum value are not supplied. No bounded domain or bounded sublevel-set radius is assumed.",
-        "evidence": "LongTails/Setups/CompositeGapSmooth.lean: Params, spec.publicInput, spec.valid, Conditions.initial_feasible, distance, gap."
+        "details": "The public input gives E, x₀, H₀, H₁ and positive R, Δ, ε. The feasible starting point satisfies ‖x₀−x⋆‖ ≤ R and F(x₀)−F(x⋆) ≤ Δ for the same hidden minimizer used in the curvature model. R bounds the initial distance to that minimizer, without imposing a diameter bound on Q.",
+        "evidence": "LongTails/Setups/CompositeGapSmooth.lean, Params, Conditions.{initial_feasible,distance,gap,model} and spec.{publicInput,valid,admissible}."
       }
     ],
     "accuracy": [
       {
         "label": "objective_gap",
-        "details": "The returned point x must belong to Q and satisfy F(x)−F(x⋆)≤ε for a minimizer x⋆∈Q.",
-        "evidence": "LongTails/Setups/CompositeGapSmooth.lean: spec.successful."
+        "details": "The returned point must satisfy F(output)−F(x⋆) ≤ ε for a minimizer x⋆ of F over Q.",
+        "evidence": "LongTails/Setups/CompositeGapSmooth.lean, objective and spec.successful."
+      },
+      {
+        "label": "feasibility",
+        "details": "The returned point must also belong to Q.",
+        "evidence": "LongTails/Setups/CompositeGapSmooth.lean, spec.successful."
       },
       {
         "label": "almost_sure",
-        "details": "Feasibility and the objective-gap bound hold almost surely under the joint algorithm and oracle seed law, within the fixed supplied oracle budget.",
-        "evidence": "LongTails/Setups/CompositeGapSmooth.lean: spec.successful; LongTails/Template.lean: Convergence, executeWithTrace."
+        "details": "For a fixed feasible minimizer x⋆, output feasibility and the ε-gap bound must hold jointly with probability one under the product law of the algorithm and oracle seeds, within the prescribed call budget.",
+        "evidence": "LongTails/Setups/CompositeGapSmooth.lean, spec.successful. LongTails/Template.lean, Convergence and executeWithTrace."
       }
     ],
     "setup_category": {
       "label": "non_standard",
-      "reason": "The composite convex formulation uses an unusual local ambient upper model whose curvature depends on the composite objective gap, with only exact gradient and proximal information in an arbitrary Hilbert space."
+      "reason": "The local quadratic model couples two distinct quantities: the linearization error of the differentiable summand and the constrained optimality gap of the full composite objective. It also controls ambient trial points from each feasible base point."
     },
     "schema_version": 2,
     "proof_status": {
       "status": "exported_theorem",
       "theorems": [
-        "OracleTemplate.CompositeGapAccelerated.result"
+        "OracleTemplate.CompositeGapAccelerated.result",
+        "OracleTemplate.CompositeGapQuadraticWeights.result"
       ],
       "verification": "not_checked_by_catalog"
     },
@@ -100,6 +135,11 @@
         {
           "module": "LongTails.Theorems.CompositeGapAccelerated",
           "theorem": "OracleTemplate.CompositeGapAccelerated.result",
+          "match_status": "none"
+        },
+        {
+          "module": "LongTails.Theorems.CompositeGapQuadraticWeights",
+          "theorem": "OracleTemplate.CompositeGapQuadraticWeights.result",
           "match_status": "none"
         }
       ]

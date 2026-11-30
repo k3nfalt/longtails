@@ -1,6 +1,7 @@
 {
   "contribution": 3,
   "theorems": {
-    "ClippedBgLastIterate": 3
+    "ClippedBgLastIterate": 3,
+    "TerminalClippingSingleLog": 0
   }
 }

@@ -1,0 +1,99 @@
+{
+  "setup": "LongTails.Setups.StochasticEllSmoothNonconvex",
+  "searched_at": "2026-11-30T14:26:01.515562+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\left\\lceil \\frac{2^{15} \\cdot \\left(1 + T\\right) \\cdot \\left(1 + \\left(\\frac{2^{16} \\cdot \\sigma}{\\varepsilon}\\right)^{r}\\right) \\cdot \\log_{2}\\left(2 + T\\right)}{2 - \\rho} \\right\\rceil_{+} \\\\ &\\text{where}\\quad T = \\frac{\\Delta \\cdot ℓ\\left(\\varepsilon\\right)}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{p}{p - 1}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.StochasticEllSmoothNonconvex.spec.Params → ℕ",
+        "value": "fun q =>\n  have T := q.Δ * q.ℓ q.ε / q.ε ^ 2;\n  have r := q.p / (q.p - 1);\n  ⌈2 ^ 15 * (1 + T) * (1 + (2 ^ 16 * q.σ / q.ε) ^ r) * Real.logb 2 (2 + T) / (2 - q.ρ)⌉₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\left\\lceil \\frac{2^{15} \\cdot \\left(1 + T\\right) \\cdot \\left(1 + \\left(\\frac{2^{16} \\cdot \\sigma}{\\varepsilon}\\right)^{r}\\right) \\cdot \\log_{2}\\left(2 + T\\right)}{2 - \\rho} \\right\\rceil_{+} \\\\ &\\text{where}\\quad T = \\frac{\\Delta \\cdot ℓ\\left(\\varepsilon\\right)}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{p}{p - 1}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.StochasticEllSmoothNonconvex.spec.Params → ℕ",
+          "value": "fun q =>\n  have T := q.Δ * q.ℓ q.ε / q.ε ^ 2;\n  have r := q.p / (q.p - 1);\n  ⌈2 ^ 15 * (1 + T) * (1 + (2 ^ 16 * q.σ / q.ε) ^ r) * Real.logb 2 (2 + T) / (2 - q.ρ)⌉₊"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.StochasticEllSmoothUpperBound",
+      "namespace": "LongTails.Setups.StochasticEllSmoothNonconvex",
+      "setup": "LongTails.Setups.StochasticEllSmoothNonconvex",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.StochasticEllSmoothNonconvex.spec\n  LongTails.Theorems.StochasticEllSmoothUpperBound.budget",
+      "theorem": "LongTails.Theorems.StochasticEllSmoothUpperBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.StochasticEllSmoothUpperBound",
+      "theorem": "LongTails.Theorems.StochasticEllSmoothUpperBound.result",
+      "references": "- Yanpeng Liang and Luo Luo. [On the Complexity of Finding Stationary Points in Stochastic $(L_0,L_1)$-Smooth Nonconvex Optimization](https://arxiv.org/html/2610.21692v2). 2026, arXiv preprint v2. Complexity: $O\\!\\left(\\left[1+\\Delta\\ell(\\varepsilon)/\\varepsilon^2\\right]\\left[1+(32\\sqrt{2}\\,\\sigma/\\varepsilon)^{p/(p-1)}\\right]\\right)$ stochastic gradient calls with a fixed budget for mini-batch normalized SGD, where $\\ell(u)=L_0+L_1u$ on $\\mathbb R^d$, to obtain $\\mathbb E\\|\\nabla f(\\hat x)\\|\\le\\varepsilon$.",
+      "match_status": "related"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "nonconvex",
+        "details": "The objective may be nonconvex. It has a differentiable gradient on a second-countable real Hilbert space with its Borel σ-algebra. The public initialization bound is f(x₀) − inf f ≤ Δ, with Δ ≥ 0.",
+        "evidence": "LongTails/Setups/StochasticEllSmoothNonconvex.lean, Params and spec.Instance, spec.valid, spec.admissible."
+      }
+    ],
+    "oracle": [
+      {
+        "label": "stochastic_gradient",
+        "details": "A query at x returns one vector g(x,ω) from a fresh i.i.d. seed, with E[g(x,ω)] = ∇f(x). The oracle map is jointly measurable and pointwise integrable. The spaces, x₀, ℓ, ρ, p, σ, Δ and ε are public. The objective, oracle map and sampling law are hidden.",
+        "evidence": "LongTails/Setups/StochasticEllSmoothNonconvex.lean, Params and spec.Public, spec.publicInput, spec.Query, spec.Reply, spec.admissible. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean, IID.independent and IID.marginal."
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "generalized_smoothness",
+        "details": "The gradient derivative satisfies ‖D∇f(x)‖ ≤ ℓ(‖∇f(x)‖) everywhere. The function ℓ is nondecreasing on [0,∞), positive on (0,∞), and ℓ(u)/u^ρ is nonincreasing for u > 0, with 0 ≤ ρ < 2.",
+        "evidence": "LongTails/Setups/StochasticEllSmoothNonconvex.lean, spec.valid and spec.admissible. LongTails/Setups/EllSmoothNonconvex.lean, Regular."
+      },
+      {
+        "label": "heavy_tailed_noise",
+        "details": "For every x, the centered oracle error has E‖g(x,ω) − ∇f(x)‖ᵖ ≤ σᵖ, with 1 < p ≤ 2 and σ ≥ 0. This permits infinite variance when p < 2.",
+        "evidence": "LongTails/Setups/StochasticEllSmoothNonconvex.lean, spec.valid and the centered-moment conditions in spec.admissible."
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "gradient_norm",
+        "details": "The algorithm returns a measurable point X in E. Its gradient norm is integrable and must satisfy E‖∇f(X)‖ ≤ ε for ε > 0.",
+        "evidence": "LongTails/Setups/StochasticEllSmoothNonconvex.lean, spec.Output, spec.valid and spec.successful."
+      },
+      {
+        "label": "expected",
+        "details": "The expectation covers both algorithm randomness and oracle samples. The stochastic gradient call budget is a fixed cap for each execution.",
+        "evidence": "LongTails/Setups/StochasticEllSmoothNonconvex.lean, spec.successful. LongTails/Template.lean, OracleTemplate.Convergence, executeWithTrace and _run."
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The setup combines a general gradient-dependent curvature bound with subquadratic growth and an oracle whose centered error may have only a p-th moment for p < 2. It asks for expected stationarity on a Hilbert space that may be infinite-dimensional."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.StochasticEllSmoothUpperBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "related",
+      "results": [
+        {
+          "module": "LongTails.Theorems.StochasticEllSmoothUpperBound",
+          "theorem": "LongTails.Theorems.StochasticEllSmoothUpperBound.result",
+          "match_status": "related"
+        }
+      ]
+    }
+  }
+}

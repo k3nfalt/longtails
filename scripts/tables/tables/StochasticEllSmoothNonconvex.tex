@@ -1,0 +1,40 @@
+\begin{table}[tp]
+\centering
+\caption{Sufficient stochastic-gradient budgets for \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/StochasticEllSmoothNonconvex.lean}{nonconvex optimization under $\ell$-smoothness}.}\label{tab:StochasticEllSmoothNonconvex}
+\parbox{\linewidth}{\footnotesize On a separable real Hilbert space, $f$ has a differentiable gradient, $\|\nabla^2 f(x)\|\le\ell(\|\nabla f(x)\|)$, and $f(x_0)-\inf f\le\Delta$. The function $\ell$ is nondecreasing on $[0,\infty)$, positive on $(0,\infty)$, and $\ell(v)/v^\rho\le\ell(u)/u^\rho$ for $0<u\le v$, with $0\le\rho<2$. The jointly measurable oracle uses IID samples with law $\nu$. At every $x$, $\mathbb E_\nu g(x,\xi)=\nabla f(x)$ and $\mathbb E_\nu\|g(x,\xi)-\nabla f(x)\|^p\le\sigma^p$, where $1<p\le2$ and $\sigma,\Delta\ge0$. The target is one measurable output $\hat x$ with $\mathbb E\|\nabla f(\hat x)\|\le\varepsilon$, $\varepsilon>0$. \textbf{(2)}--\textbf{(5)} concern $\mathbb R^d$.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/StochasticEllSmoothUpperBound.lean}{Stochastic\allowbreak{}Ell\allowbreak{}Smooth\allowbreak{}Upper\allowbreak{}Bound} \textbf{(Ours)} $(\star\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/StochasticEllSmoothUpperBound.md}{(review)}
+& $\mathcal{O}\!\left(\dfrac{(1+T)\log(2+T)}{2-\rho}\bigl[1+(2^{16}s)^r\bigr]\right)$ & & \\
+\midrule[1.2pt]
+\textbf{(2)} Batched SGD \citep[Thm.~9.2]{ellncTyurin2025v2}
+& $\mathcal{O}\!\left((1+T)\left[1+s^2\log\!\frac{2+T}{\delta}\right]\right)$
+& \textbf{(1)} retains $\ell(\varepsilon)$ under finite $p$th moments even for $1<\rho<2$ and identifies one iterate. At $p=2$ the polynomial dependence on $T,s$ matches.
+& \textbf{(1)} bounds the expected norm and pays $1/(2-\rho)$. Under sub-Gaussian noise and positive locally Lipschitz $\ell$, \textbf{(2)} certifies an unidentified iterate: $\min_{k<K}\|\nabla f(x_k)\|\le\varepsilon$ with probability $1-\delta$. \\
+\midrule
+\textbf{(3)} SGD \citep[Thm.~5.3]{stochEllLi2023}. Derived bound
+& $\mathcal{O}\!\left(1+\dfrac{\ell(2G)F}{\varepsilon^2}+\dfrac{G^2 F^2}{\varepsilon^4}\right)$
+& \textbf{(1)} admits $p<2$. At $p=2$ its noise term uses $\Delta\ell(\varepsilon)\sigma^2$ before logarithmic and regularity factors, where \textbf{(3)} uses $G^2F^2$. The accuracy criteria differ.
+& \textbf{(1)} needs robust batches. With bounded conditional variance and continuous positive $\ell(u)=o(u^2)$ as $u\to\infty$, \textbf{(3)} uses one call per update and guarantees $K^{-1}\sum_{k<K}\|\nabla f(x_k)\|^2\le\varepsilon^2$ with probability $1-\delta$. \\
+\midrule
+\textbf{(4)} Minibatch normalized SGD \citep[Thm.~5.1]{hdellLiangLuo2026v2}
+& $\mathcal{O}\!\left((1+T)\bigl[1+(32\sqrt{2}\,s)^r\bigr]\right)$ for $\ell(u)=L_0+L_1u$.
+& \textbf{(1)} extends the expected-norm guarantee from affine growth to superlinear growth, including $\ell(u)=L_0+L_\rho u^\rho$ for $1<\rho<2$.
+& On the affine class, including $L_1=0$, \textbf{(1)} pays an extra $\log(2+T)$ and has a larger batch constant raised to $r$, which grows as $p\downarrow1$. Its updates use $\ell,\rho,p,\sigma,\Delta,\varepsilon$. \\
+\midrule
+\textbf{(5)} Randomized SGD \citep[Cor.~2.2]{canGhadimiLan2013}
+& $\mathcal{O}\!\left(1+T(1+s^2)\right)$ for $\ell\equiv L$, $p=2$.
+& \textbf{(1)}: no established improvement for constant $\ell$ and $p=2$.
+& At $\rho=0$, $p=2$, $T\ge1$, \textbf{(1)} pays an extra $\log(2+T)$. \textbf{(5)} also guarantees $\mathbb E\|\nabla f(\hat x)\|^2\le\varepsilon^2$. \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $T=\Delta\ell(\varepsilon)/\varepsilon^2$, $s=\sigma/\varepsilon$, $r=p/(p-1)$, $K$ is the number of updates, and $\delta\in(0,1)$ is the failure probability. In \textbf{(3)}, $F=8(\Delta+\sigma)/\delta$ and $G=\sup\{u\ge0:u^2\le2F\ell(2u)\}$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

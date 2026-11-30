@@ -1,0 +1,57 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{Logistic Gradient Descent for Strict Separation}
+We study full-batch gradient descent on a nonconvex logistic loss with weights in $\mathbb{R}^{d+2}$, where $d\geq 3$ is the feature dimension. The data comprise $n\geq 1$ copies of a positive reference and $n$ negative examples. In cyclic sum and difference coordinates, the data have prescribed components along three orthonormal directions and centered, bounded perturbations orthogonal to those directions. Each indexed query returns the signed bilinear margin and its gradient with respect to the weights. For a failure tolerance $0<\rho<1$, the goal is to return weights giving every example strictly positive signed margin with probability at least $1-\rho$ over the random initialization.
+
+Write $x=(s,t,w)\in\mathbb{R}^2\times\mathbb{R}^d$ and use Euclidean inner products and norms. For $b\in\mathbb{R}^d$, let $(Sb)_j=b_{(j-1)\bmod d}$ for $j=0,\ldots,d-1$, and define
+\[
+ b^+=\frac{b+Sb}{\sqrt{2}},\qquad b^-=\frac{b-Sb}{\sqrt{2}}.
+\]
+Let $b_0$ be the reference and $b_1,\ldots,b_n$ the negative examples. Incorporate the labels into the indexed features by setting $c_i=b_0$ and $c_{n+i}=-b_i$ for $1\leq i\leq n$. At index $i\in\{1,\ldots,2n\}$ and point $x$, the oracle returns $(m_i(x),\nabla m_i(x))$, where
+\[
+\begin{aligned}
+ m_i(x)&=s\langle c_i^+,w\rangle+t\langle c_i^-,w\rangle,\\
+ \nabla m_i(x)&=\bigl(\langle c_i^+,w\rangle,\langle c_i^-,w\rangle,s c_i^+ + t c_i^-\bigr).
+\end{aligned}
+\]
+The logistic objective and its optimization problem are
+\[
+ F(x)=\frac{1}{2n}\sum_{i=1}^{2n}\log\bigl(1+\exp(-m_i(x))\bigr),
+ \qquad \inf_{x\in\mathbb{R}^{d+2}} F(x).
+\]
+The algorithm receives $d,n$, the feature scale $L$, the geometry parameters $\mu,a$, the initialization radius $r$, and the failure tolerance $\rho$.
+
+Our assumptions:
+\begin{assumption}[Parameter regime]
+The dimensions $d,n$ are integers. The scales satisfy $L>0$, $0<\mu\leq 1/10$, and $0<a\leq 1/16$. The radius $r>0$ satisfies
+\[
+ r\sqrt{L}\leq \left(\frac{a\mu\rho}{2^{20}(d+2)}\right)^4.
+\]
+\end{assumption}
+
+\begin{assumption}[Reference and negative cloud]
+There exist orthonormal vectors $e,u,v\in\mathbb{R}^d$ such that $b_0^+=Le$ and $b_0^-=0$. For each $1\leq i\leq n$, there are $z_i,y_i\in\operatorname{span}\{e,u,v\}^{\perp}$ such that
+\[
+\begin{aligned}
+ b_i^+ &= L\bigl((1+\mu a)e-\mu\sqrt{1-a^2}\,u+z_i\bigr),\\
+ b_i^- &= L(-\mu v+y_i).
+\end{aligned}
+\]
+The perturbations satisfy $\max\{\|z_i\|,\|y_i\|\}\leq 1$ for every $i$ and $\sum_{i=1}^n z_i=\sum_{i=1}^n y_i=0$.
+\end{assumption}
+
+Gradient descent uses a fixed step size $\eta>0$ chosen from the algorithm inputs. Draw $g\sim\mathcal{N}(0,I_{d+2})$ and set $x^0=rg/\|g\|$, with $x^0=0$ if $g=0$. At $x^k$, query indices $1,\ldots,2n$ in order, keeping the weights fixed throughout the scan. If every margin is strictly positive, keep $x^k$ as the output and repeat the final query for any remaining calls. Otherwise, after the full scan, set
+\[
+ x^{k+1}=x^k+\frac{\eta}{2n}\sum_{i=1}^{2n}
+ \frac{\nabla m_i(x^k)}{1+\exp(m_i(x^k))}
+\]
+and restart at index $1$. Each full scan uses $2n$ oracle calls. At budget exhaustion the output $\bar{x}$ is the current point, including when the budget ends partway through a scan. With probability taken over $g$, the required accuracy is
+\[
+ \mathbb{P}\!\left(\min_{1\leq i\leq 2n}m_i(\bar{x})\leq 0\right)\leq\rho.
+\]
+\end{document}

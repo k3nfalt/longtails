@@ -198,6 +198,28 @@
     "theorem": "OracleTemplate.RecursiveMomentum.result"
   },
   {
+    "budget": {
+      "latex": "\\begin{aligned} &\\left\\lceil 8 \\cdot z^{2} + 64 \\cdot \\Gamma \\cdot D \\right\\rceil_{+} + 1 + \\left\\lceil 20 \\cdot r \\cdot D \\right\\rceil_{+} \\\\ &\\text{where}\\quad S = L + Lbar \\\\ &\\phantom{\\text{where}\\quad} D = \\frac{S \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} z = \\frac{\\Lambda}{\\varepsilon} \\\\ &\\phantom{\\text{where}\\quad} r = 1 + 3 \\cdot \\Gamma + 6 \\cdot z\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.AffineVarianceMeanSquaredSmooth.spec.Params → ℕ",
+      "value": "fun q =>\n  have S := q.L + q.Lbar;\n  have D := S * q.Δ / q.ε ^ 2;\n  have z := q.Λ / q.ε;\n  have r := 1 + 3 * q.Γ + 6 * z;\n  ⌈8 * z ^ 2 + 64 * q.Γ * D⌉₊ + 1 + ⌈20 * r * D⌉₊"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\left\\lceil 8 \\cdot z^{2} + 64 \\cdot \\Gamma \\cdot D \\right\\rceil_{+} + 1 + \\left\\lceil 20 \\cdot r \\cdot D \\right\\rceil_{+} \\\\ &\\text{where}\\quad S = L + Lbar \\\\ &\\phantom{\\text{where}\\quad} D = \\frac{S \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} z = \\frac{\\Lambda}{\\varepsilon} \\\\ &\\phantom{\\text{where}\\quad} r = 1 + 3 \\cdot \\Gamma + 6 \\cdot z\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.AffineVarianceMeanSquaredSmooth.spec.Params → ℕ",
+        "value": "fun q =>\n  have S := q.L + q.Lbar;\n  have D := S * q.Δ / q.ε ^ 2;\n  have z := q.Λ / q.ε;\n  have r := 1 + 3 * q.Γ + 6 * z;\n  ⌈8 * z ^ 2 + 64 * q.Γ * D⌉₊ + 1 + ⌈20 * r * D⌉₊"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.RecursiveMomentumGapBatch",
+    "namespace": "LongTails.Setups.AffineVarianceMeanSquaredSmooth",
+    "setup": "LongTails.Setups.AffineVarianceMeanSquaredSmooth",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.AffineVarianceMeanSquaredSmooth.spec\n  OracleTemplate.RecursiveMomentumGapBatch.budget",
+    "theorem": "OracleTemplate.RecursiveMomentumGapBatch.result"
+  },
+  {
     "budget": null,
     "budgets": [
       {
@@ -463,6 +485,28 @@
   },
   {
     "budget": {
+      "latex": "\\begin{aligned} &\\begin{cases} 0 & D \\leq \\varepsilon \\\\ K \\cdot \\left(\\left\\lceil \\frac{256 \\cdot \\left(1 + 2 \\cdot \\rho\\right) \\cdot \\left(G^{2} \\cdot R^{2} + 35 \\cdot B^{2}\\right)}{\\varepsilon^{2}} \\right\\rceil_{+} + 5\\right) & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad D = \\min\\left\\{ B, G \\cdot R \\right\\} \\\\ &\\phantom{\\text{where}\\quad} K = 1 + \\operatorname{Nat.log}_{2}\\left(\\left\\lfloor \\frac{8 \\cdot B}{\\varepsilon} \\right\\rfloor_{+}\\right)\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.ChiSquareConstrainedDro.spec.Params → ℕ",
+      "value": "fun q =>\n  have D := min q.B (q.G * q.R);\n  have K := 1 + Nat.log 2 ⌊8 * q.B / q.ε⌋₊;\n  if D ≤ q.ε then 0 else K * (⌈256 * (1 + 2 * q.ρ) * (q.G ^ 2 * q.R ^ 2 + 35 * q.B ^ 2) / q.ε ^ 2⌉₊ + 5)"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\begin{cases} 0 & D \\leq \\varepsilon \\\\ K \\cdot \\left(\\left\\lceil \\frac{256 \\cdot \\left(1 + 2 \\cdot \\rho\\right) \\cdot \\left(G^{2} \\cdot R^{2} + 35 \\cdot B^{2}\\right)}{\\varepsilon^{2}} \\right\\rceil_{+} + 5\\right) & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad D = \\min\\left\\{ B, G \\cdot R \\right\\} \\\\ &\\phantom{\\text{where}\\quad} K = 1 + \\operatorname{Nat.log}_{2}\\left(\\left\\lfloor \\frac{8 \\cdot B}{\\varepsilon} \\right\\rfloor_{+}\\right)\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.ChiSquareConstrainedDro.spec.Params → ℕ",
+        "value": "fun q =>\n  have D := min q.B (q.G * q.R);\n  have K := 1 + Nat.log 2 ⌊8 * q.B / q.ε⌋₊;\n  if D ≤ q.ε then 0 else K * (⌈256 * (1 + 2 * q.ρ) * (q.G ^ 2 * q.R ^ 2 + 35 * q.B ^ 2) / q.ε ^ 2⌉₊ + 5)"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.ChiSquareBoundedCentreDro",
+    "namespace": "LongTails.Setups.ChiSquareConstrainedDro",
+    "setup": "LongTails.Setups.ChiSquareConstrainedDro",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.ChiSquareConstrainedDro.spec OracleTemplate.ChiSquareBoundedCentreDro.budget",
+    "theorem": "OracleTemplate.ChiSquareBoundedCentreDro.result"
+  },
+  {
+    "budget": {
       "latex": "\\left(\\operatorname{clog}_{2}\\left(\\left\\lceil \\frac{8 \\cdot \\sqrt{1 + 2 \\cdot \\rho} \\cdot \\left(B + \\frac{B}{\\sqrt{\\rho}}\\right)}{\\varepsilon} \\right\\rceil_{+}\\right) + 2\\right)^{2} \\cdot \\left(\\left\\lceil \\frac{2^{16} \\cdot \\left(1 + 2 \\cdot \\rho\\right) \\cdot \\left(G^{2} \\cdot R^{2} + B^{2} \\cdot \\left(1 + \\frac{1}{\\rho}\\right)\\right)}{\\varepsilon^{2}} \\right\\rceil_{+} + 144\\right)",
       "oracle": 0,
       "type": "LongTails.Setups.ChiSquareConstrainedDro.spec.Params → ℕ",
@@ -680,6 +724,28 @@
     "setup": "LongTails.Setups.CompositeGapSmooth",
     "statement": "OracleTemplate.Convergence LongTails.Setups.CompositeGapSmooth.spec OracleTemplate.CompositeGapAccelerated.budget",
     "theorem": "OracleTemplate.CompositeGapAccelerated.result"
+  },
+  {
+    "budget": {
+      "latex": "\\left\\lceil 32 \\cdot \\left(2 + \\sqrt{2}\\right) \\cdot R \\cdot \\sqrt{\\frac{H0}{\\varepsilon}} + 85 \\cdot \\left(1 + R \\cdot \\sqrt{H1}\\right) \\cdot \\log\\left(2 + \\frac{\\Delta}{\\varepsilon}\\right) \\right\\rceil_{+}",
+      "oracle": 0,
+      "type": "LongTails.Setups.CompositeGapSmooth.spec.Params → ℕ",
+      "value": "fun p => ⌈32 * (2 + √2) * p.R * √(p.H0 / p.ε) + 85 * (1 + p.R * √p.H1) * Real.log (2 + p.Δ / p.ε)⌉₊"
+    },
+    "budgets": [
+      {
+        "latex": "\\left\\lceil 32 \\cdot \\left(2 + \\sqrt{2}\\right) \\cdot R \\cdot \\sqrt{\\frac{H0}{\\varepsilon}} + 85 \\cdot \\left(1 + R \\cdot \\sqrt{H1}\\right) \\cdot \\log\\left(2 + \\frac{\\Delta}{\\varepsilon}\\right) \\right\\rceil_{+}",
+        "oracle": 0,
+        "type": "LongTails.Setups.CompositeGapSmooth.spec.Params → ℕ",
+        "value": "fun p => ⌈32 * (2 + √2) * p.R * √(p.H0 / p.ε) + 85 * (1 + p.R * √p.H1) * Real.log (2 + p.Δ / p.ε)⌉₊"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.CompositeGapQuadraticWeights",
+    "namespace": "LongTails.Setups.CompositeGapSmooth",
+    "setup": "LongTails.Setups.CompositeGapSmooth",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.CompositeGapSmooth.spec OracleTemplate.CompositeGapQuadraticWeights.budget",
+    "theorem": "OracleTemplate.CompositeGapQuadraticWeights.result"
   },
   {
     "budget": {
@@ -1761,6 +1827,28 @@
   },
   {
     "budget": {
+      "latex": "2 \\cdot \\left\\lceil -\\left(\\frac{2^{53} \\cdot \\sqrt{d}}{\\mu} \\cdot \\log\\left(r\\right)\\right) \\right\\rceil_{+}",
+      "oracle": 0,
+      "type": "LongTails.Setups.FiniteLogisticTwoTap.spec.Params → ℕ",
+      "value": "fun p => 2 * ⌈-(2 ^ 53 * √↑p.d / p.μ * Real.log p.r)⌉₊"
+    },
+    "budgets": [
+      {
+        "latex": "2 \\cdot \\left\\lceil -\\left(\\frac{2^{53} \\cdot \\sqrt{d}}{\\mu} \\cdot \\log\\left(r\\right)\\right) \\right\\rceil_{+}",
+        "oracle": 0,
+        "type": "LongTails.Setups.FiniteLogisticTwoTap.spec.Params → ℕ",
+        "value": "fun p => 2 * ⌈-(2 ^ 53 * √↑p.d / p.μ * Real.log p.r)⌉₊"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.FiniteLogisticTwoTapGradientDescent",
+    "namespace": "LongTails.Setups.FiniteLogisticTwoTap",
+    "setup": "LongTails.Setups.FiniteLogisticTwoTap",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.FiniteLogisticTwoTap.spec\n  OracleTemplate.FiniteLogisticTwoTapGradientDescent.budget",
+    "theorem": "OracleTemplate.FiniteLogisticTwoTapGradientDescent.result"
+  },
+  {
+    "budget": {
       "latex": "\\left\\lceil \\frac{100000000000000 \\cdot count^{3} \\cdot \\left(\\frac{upper}{lower}\\right)^{2}}{derivativeMargin^{3}} \\cdot \\log\\left(\\frac{24000000 \\cdot upper^{2}}{derivativeMargin^{2} \\cdot contrast^{2}}\\right) \\cdot \\left(1 + -\\log\\left(failure\\right)\\right) \\right\\rceil_{+}",
       "oracle": 0,
       "type": "LongTails.Setups.FiniteScaleConvolutionalSgd.spec.Params → ℕ",
@@ -2202,6 +2290,28 @@
   },
   {
     "budget": {
+      "latex": "\\begin{aligned} &\\min\\left\\{ \\left\\lceil \\frac{a}{2} \\cdot \\log\\left(\\max\\left\\{ 1, x \\right\\}\\right) \\right\\rceil_{+} + \\left\\lceil 2 \\cdot a \\cdot \\left(1 + \\frac{d}{\\varepsilon}\\right) \\right\\rceil_{+}, \\max\\left\\{ 1, \\left\\lceil u \\cdot \\left(26 \\cdot \\sqrt{x} + \\frac{32 \\cdot d}{\\varepsilon}\\right) \\right\\rceil_{+} \\right\\} \\right\\} \\\\ &\\text{where}\\quad \\tau = 3 \\cdot d + 8 \\cdot \\log\\left(\\frac{48 \\cdot L}{\\mu}\\right) \\\\ &\\phantom{\\text{where}\\quad} u = \\left(2 + \\tau\\right) \\cdot \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} a = 16 \\cdot u + 2 \\\\ &\\phantom{\\text{where}\\quad} x = \\frac{\\mu \\cdot R^{2}}{\\varepsilon}\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.GaussianVariationalInference.spec.Params → ℕ",
+      "value": "fun q =>\n  have τ := 3 * ↑q.d + 8 * Real.log (48 * q.L / q.μ);\n  have u := (2 + τ) * (q.L / q.μ);\n  have a := 16 * u + 2;\n  have x := q.μ * q.R ^ 2 / q.ε;\n  min (⌈a / 2 * Real.log (max 1 x)⌉₊ + ⌈2 * a * (1 + ↑q.d / q.ε)⌉₊) (max 1 ⌈u * (26 * √x + 32 * ↑q.d / q.ε)⌉₊)"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\min\\left\\{ \\left\\lceil \\frac{a}{2} \\cdot \\log\\left(\\max\\left\\{ 1, x \\right\\}\\right) \\right\\rceil_{+} + \\left\\lceil 2 \\cdot a \\cdot \\left(1 + \\frac{d}{\\varepsilon}\\right) \\right\\rceil_{+}, \\max\\left\\{ 1, \\left\\lceil u \\cdot \\left(26 \\cdot \\sqrt{x} + \\frac{32 \\cdot d}{\\varepsilon}\\right) \\right\\rceil_{+} \\right\\} \\right\\} \\\\ &\\text{where}\\quad \\tau = 3 \\cdot d + 8 \\cdot \\log\\left(\\frac{48 \\cdot L}{\\mu}\\right) \\\\ &\\phantom{\\text{where}\\quad} u = \\left(2 + \\tau\\right) \\cdot \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} a = 16 \\cdot u + 2 \\\\ &\\phantom{\\text{where}\\quad} x = \\frac{\\mu \\cdot R^{2}}{\\varepsilon}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.GaussianVariationalInference.spec.Params → ℕ",
+        "value": "fun q =>\n  have τ := 3 * ↑q.d + 8 * Real.log (48 * q.L / q.μ);\n  have u := (2 + τ) * (q.L / q.μ);\n  have a := 16 * u + 2;\n  have x := q.μ * q.R ^ 2 / q.ε;\n  min (⌈a / 2 * Real.log (max 1 x)⌉₊ + ⌈2 * a * (1 + ↑q.d / q.ε)⌉₊) (max 1 ⌈u * (26 * √x + 32 * ↑q.d / q.ε)⌉₊)"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.TwoPhaseGaussianVI",
+    "namespace": "LongTails.Setups.GaussianVariationalInference",
+    "setup": "LongTails.Setups.GaussianVariationalInference",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.GaussianVariationalInference.spec\n  OracleTemplate.GaussianVariational.TwoPhaseGaussianVI.budget",
+    "theorem": "OracleTemplate.GaussianVariational.TwoPhaseGaussianVI.result"
+  },
+  {
+    "budget": {
       "latex": "\\left\\lceil \\left(1 + 8 \\cdot \\log\\left(components\\right)\\right) \\cdot \\left(\\frac{upper}{lower}\\right)^{2} \\cdot \\left(2 \\cdot \\log\\left(1 + \\frac{radius^{2}}{lower}\\right) + \\frac{4 \\cdot components \\cdot \\min\\left\\{ components, dimension \\right\\} \\cdot upper}{accuracy}\\right) \\right\\rceil_{+} + 1",
       "oracle": 0,
       "type": "LongTails.Setups.GeneralCovarianceReverseFisher.spec.Params → ℕ",
@@ -2576,6 +2686,29 @@
     "theorem": "LongTails.Theorems.EnergyHessianReuse.result"
   },
   {
+    "budget": null,
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\left\\lfloor C \\cdot \\sqrt{m} \\cdot S \\right\\rfloor_{+} + 1 \\\\ &\\text{where}\\quad S = \\frac{\\Delta \\cdot \\sqrt{L_0 + L_1 \\cdot \\varepsilon}}{\\varepsilon \\cdot \\sqrt{\\varepsilon}} \\\\ &\\phantom{\\text{where}\\quad} C = \\frac{9}{2 \\cdot \\sqrt{2}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.GradientDependentHessian.spec.Params → ℕ",
+        "value": "fun p =>\n  have S := p.Δ * √(p.L₀ + p.L₁ * p.ε) / (p.ε * √p.ε);\n  have C := 9 / (2 * √2);\n  ⌊C * √↑p.m * S⌋₊ + 1"
+      },
+      {
+        "latex": "\\begin{aligned} &\\left\\lfloor \\frac{C \\cdot S}{\\sqrt{m}} \\right\\rfloor_{+} + 1 \\\\ &\\text{where}\\quad S = \\frac{\\Delta \\cdot \\sqrt{L_0 + L_1 \\cdot \\varepsilon}}{\\varepsilon \\cdot \\sqrt{\\varepsilon}} \\\\ &\\phantom{\\text{where}\\quad} C = \\frac{9}{2 \\cdot \\sqrt{2}}\\end{aligned}",
+        "oracle": 1,
+        "type": "LongTails.Setups.GradientDependentHessian.spec.Params → ℕ",
+        "value": "fun p =>\n  have S := p.Δ * √(p.L₀ + p.L₁ * p.ε) / (p.ε * √p.ε);\n  have C := 9 / (2 * √2);\n  ⌊C * S / √↑p.m⌋₊ + 1"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.HessianReuseModelFlow",
+    "namespace": "LongTails.Setups.GradientDependentHessian",
+    "setup": "LongTails.Setups.GradientDependentHessian",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.GradientDependentHessian.spec\n  LongTails.Theorems.HessianReuseModelFlow.budget",
+    "theorem": "LongTails.Theorems.HessianReuseModelFlow.result"
+  },
+  {
     "budget": {
       "latex": "\\left\\lceil \\frac{65536 \\cdot \\left(1 + \\operatorname{clog}_{2}\\left(\\left\\lceil \\frac{4}{\\delta} \\right\\rceil_{+}\\right)\\right) \\cdot \\left(1 + \\sqrt{\\frac{L0 \\cdot R^{2}}{\\varepsilon}} + L1 \\cdot R \\cdot \\left(1 + \\operatorname{clog}_{2}\\left(\\left\\lceil \\frac{8 \\cdot \\Delta}{\\varepsilon} \\right\\rceil_{+}\\right)\\right)\\right)}{\\gamma} \\right\\rceil_{+}",
       "oracle": 0,
@@ -2682,6 +2815,28 @@
     "setup": "LongTails.Setups.HeavyTailedHessianVector",
     "statement": "OracleTemplate.Convergence LongTails.Setups.HeavyTailedHessianVector.spec\n  OracleTemplate.DirectionalHeavyTailedSecondOrder.budget",
     "theorem": "OracleTemplate.DirectionalHeavyTailedSecondOrder.result"
+  },
+  {
+    "budget": {
+      "latex": "\\begin{aligned} &\\left\\lceil 2^{76} \\cdot \\left(\\left(1 + s\\right) \\cdot \\left(\\frac{L \\cdot \\Delta}{\\varepsilon^{2}} + ℓ \\cdot \\left(\\log\\left(2 + ℓ\\right)\\right)^{2 + \\frac{2}{p}}\\right) + \\frac{\\sqrt{L \\cdot \\Delta} \\cdot ℓ}{\\varepsilon}\\right) \\right\\rceil_{+} \\\\ &\\text{where}\\quad s = \\left(\\frac{2^{45} \\cdot \\sigma}{\\varepsilon}\\right)^{\\frac{p}{p - 1}} \\\\ &\\phantom{\\text{where}\\quad} ℓ = \\log\\left(\\frac{16}{\\delta}\\right)\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.HeavyTailedHighProbabilityStationarity.spec.Params → ℕ",
+      "value": "fun q =>\n  have s := (2 ^ 45 * q.σ / q.ε) ^ (q.p / (q.p - 1));\n  have ℓ := Real.log (16 / q.δ);\n  ⌈2 ^ 76 * ((1 + s) * (q.L * q.Δ / q.ε ^ 2 + ℓ * Real.log (2 + ℓ) ^ (2 + 2 / q.p)) + √(q.L * q.Δ) * ℓ / q.ε)⌉₊"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\left\\lceil 2^{76} \\cdot \\left(\\left(1 + s\\right) \\cdot \\left(\\frac{L \\cdot \\Delta}{\\varepsilon^{2}} + ℓ \\cdot \\left(\\log\\left(2 + ℓ\\right)\\right)^{2 + \\frac{2}{p}}\\right) + \\frac{\\sqrt{L \\cdot \\Delta} \\cdot ℓ}{\\varepsilon}\\right) \\right\\rceil_{+} \\\\ &\\text{where}\\quad s = \\left(\\frac{2^{45} \\cdot \\sigma}{\\varepsilon}\\right)^{\\frac{p}{p - 1}} \\\\ &\\phantom{\\text{where}\\quad} ℓ = \\log\\left(\\frac{16}{\\delta}\\right)\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.HeavyTailedHighProbabilityStationarity.spec.Params → ℕ",
+        "value": "fun q =>\n  have s := (2 ^ 45 * q.σ / q.ε) ^ (q.p / (q.p - 1));\n  have ℓ := Real.log (16 / q.δ);\n  ⌈2 ^ 76 * ((1 + s) * (q.L * q.Δ / q.ε ^ 2 + ℓ * Real.log (2 + ℓ) ^ (2 + 2 / q.p)) + √(q.L * q.Δ) * ℓ / q.ε)⌉₊"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.HeavyTailedHighProbabilityStationarityUpperBound",
+    "namespace": "LongTails.Setups.HeavyTailedHighProbabilityStationarity",
+    "setup": "LongTails.Setups.HeavyTailedHighProbabilityStationarity",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.HeavyTailedHighProbabilityStationarity.spec\n  LongTails.Theorems.HeavyTailedHighProbabilityStationarityUpperBound.budget",
+    "theorem": "LongTails.Theorems.HeavyTailedHighProbabilityStationarityUpperBound.result"
   },
   {
     "budget": {
@@ -3195,6 +3350,72 @@
   },
   {
     "budget": {
+      "latex": "\\begin{aligned} &\\left\\lfloor \\frac{\\frac{\\left(1 + s\\right) \\cdot L \\cdot \\Delta}{\\varepsilon^{2}} + s \\cdot \\log\\left(\\frac{1}{\\delta} \\cdot \\frac{1}{4}\\right)}{2^{55}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad s = \\left(\\frac{\\sigma}{2^{12} \\cdot \\varepsilon}\\right)^{\\frac{p}{p - 1}}\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.HighDimensionalHeavyTailedHighProbabilityStationarity.spec.Params → ℕ",
+      "value": "fun q =>\n  have s := (q.σ / (2 ^ 12 * q.ε)) ^ (q.p / (q.p - 1));\n  ⌊((1 + s) * q.L * q.Δ / q.ε ^ 2 + s * Real.log (q.δ⁻¹ * 4⁻¹)) / 2 ^ 55⌋₊"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\left\\lfloor \\frac{\\frac{\\left(1 + s\\right) \\cdot L \\cdot \\Delta}{\\varepsilon^{2}} + s \\cdot \\log\\left(\\frac{1}{\\delta} \\cdot \\frac{1}{4}\\right)}{2^{55}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad s = \\left(\\frac{\\sigma}{2^{12} \\cdot \\varepsilon}\\right)^{\\frac{p}{p - 1}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.HighDimensionalHeavyTailedHighProbabilityStationarity.spec.Params → ℕ",
+        "value": "fun q =>\n  have s := (q.σ / (2 ^ 12 * q.ε)) ^ (q.p / (q.p - 1));\n  ⌊((1 + s) * q.L * q.Δ / q.ε ^ 2 + s * Real.log (q.δ⁻¹ * 4⁻¹)) / 2 ^ 55⌋₊"
+      }
+    ],
+    "kind": "lower",
+    "module": "LongTails.Theorems.HeavyTailedHighProbabilityStationarityLowerBound",
+    "namespace": "LongTails.Setups.HighDimensionalHeavyTailedHighProbabilityStationarity",
+    "setup": "LongTails.Setups.HighDimensionalHeavyTailedHighProbabilityStationarity",
+    "statement": "OracleTemplate.NonConvergence LongTails.Setups.HighDimensionalHeavyTailedHighProbabilityStationarity.spec\n  LongTails.Theorems.HeavyTailedHighProbabilityStationarityLowerBound.budget",
+    "theorem": "LongTails.Theorems.HeavyTailedHighProbabilityStationarityLowerBound.result"
+  },
+  {
+    "budget": {
+      "latex": "\\begin{aligned} &\\left\\lfloor \\frac{A \\cdot \\left(1 + \\left(\\frac{\\sqrt{\\kappa} \\cdot u}{2^{14}}\\right)^{r}\\right) + \\left(\\frac{\\kappa \\cdot u}{2^{5}}\\right)^{r}}{2^{61}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad \\kappa = \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} A = \\frac{L \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} u = \\frac{\\sigma}{\\varepsilon} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{p}{p - 1}\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.HighDimensionalHeavyTailedNcsc.spec.Params → ℕ",
+      "value": "fun q =>\n  have κ := q.L / q.μ;\n  have A := q.L * q.Δ / q.ε ^ 2;\n  have u := q.σ / q.ε;\n  have r := q.p / (q.p - 1);\n  ⌊(A * (1 + (√κ * u / 2 ^ 14) ^ r) + (κ * u / 2 ^ 5) ^ r) / 2 ^ 61⌋₊"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\left\\lfloor \\frac{A \\cdot \\left(1 + \\left(\\frac{\\sqrt{\\kappa} \\cdot u}{2^{14}}\\right)^{r}\\right) + \\left(\\frac{\\kappa \\cdot u}{2^{5}}\\right)^{r}}{2^{61}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad \\kappa = \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} A = \\frac{L \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} u = \\frac{\\sigma}{\\varepsilon} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{p}{p - 1}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.HighDimensionalHeavyTailedNcsc.spec.Params → ℕ",
+        "value": "fun q =>\n  have κ := q.L / q.μ;\n  have A := q.L * q.Δ / q.ε ^ 2;\n  have u := q.σ / q.ε;\n  have r := q.p / (q.p - 1);\n  ⌊(A * (1 + (√κ * u / 2 ^ 14) ^ r) + (κ * u / 2 ^ 5) ^ r) / 2 ^ 61⌋₊"
+      }
+    ],
+    "kind": "lower",
+    "module": "LongTails.Theorems.HeavyTailedNcscLowerBound",
+    "namespace": "LongTails.Setups.HighDimensionalHeavyTailedNcsc",
+    "setup": "LongTails.Setups.HighDimensionalHeavyTailedNcsc",
+    "statement": "OracleTemplate.NonConvergence LongTails.Setups.HighDimensionalHeavyTailedNcsc.spec\n  LongTails.Theorems.HeavyTailedNcscLowerBound.budget",
+    "theorem": "LongTails.Theorems.HeavyTailedNcscLowerBound.result"
+  },
+  {
+    "budget": {
+      "latex": "\\begin{aligned} &\\left\\lceil \\left(2^{80} \\cdot r\\right)^{r + 2} \\cdot \\Lambda^{2 \\cdot r + 3} \\cdot \\left(\\sqrt{\\kappa} \\cdot \\left(1 + A + Q\\right) + \\left(A \\cdot \\kappa^{\\frac{r}{2}} + \\kappa^{r}\\right) \\cdot u^{r}\\right) \\right\\rceil_{+} \\\\ &\\text{where}\\quad \\kappa = \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{p}{p - 1} \\\\ &\\phantom{\\text{where}\\quad} A = \\frac{L \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} u = \\frac{\\sigma}{\\varepsilon} \\\\ &\\phantom{\\text{where}\\quad} Q = \\log\\left(2 + \\frac{\\kappa^{3} \\cdot L \\cdot \\left(\\Delta + \\frac{G^{2}}{\\mu}\\right)}{\\varepsilon^{2}}\\right) \\\\ &\\phantom{\\text{where}\\quad} \\Lambda = 1 + \\log\\left(2 + \\kappa + \\frac{1}{\\delta} + A + \\left(\\kappa \\cdot u\\right)^{r} + Q\\right)\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.HighDimensionalHeavyTailedNcsc.spec.Params → ℕ",
+      "value": "fun q =>\n  have κ := q.L / q.μ;\n  have r := q.p / (q.p - 1);\n  have A := q.L * q.Δ / q.ε ^ 2;\n  have u := q.σ / q.ε;\n  have Q := Real.log (2 + κ ^ 3 * q.L * (q.Δ + q.G ^ 2 / q.μ) / q.ε ^ 2);\n  have Λ := 1 + Real.log (2 + κ + q.δ⁻¹ + A + (κ * u) ^ r + Q);\n  ⌈(2 ^ 80 * r) ^ (r + 2) * Λ ^ (2 * r + 3) * (√κ * (1 + A + Q) + (A * κ ^ (r / 2) + κ ^ r) * u ^ r)⌉₊"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\left\\lceil \\left(2^{80} \\cdot r\\right)^{r + 2} \\cdot \\Lambda^{2 \\cdot r + 3} \\cdot \\left(\\sqrt{\\kappa} \\cdot \\left(1 + A + Q\\right) + \\left(A \\cdot \\kappa^{\\frac{r}{2}} + \\kappa^{r}\\right) \\cdot u^{r}\\right) \\right\\rceil_{+} \\\\ &\\text{where}\\quad \\kappa = \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{p}{p - 1} \\\\ &\\phantom{\\text{where}\\quad} A = \\frac{L \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} u = \\frac{\\sigma}{\\varepsilon} \\\\ &\\phantom{\\text{where}\\quad} Q = \\log\\left(2 + \\frac{\\kappa^{3} \\cdot L \\cdot \\left(\\Delta + \\frac{G^{2}}{\\mu}\\right)}{\\varepsilon^{2}}\\right) \\\\ &\\phantom{\\text{where}\\quad} \\Lambda = 1 + \\log\\left(2 + \\kappa + \\frac{1}{\\delta} + A + \\left(\\kappa \\cdot u\\right)^{r} + Q\\right)\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.HighDimensionalHeavyTailedNcsc.spec.Params → ℕ",
+        "value": "fun q =>\n  have κ := q.L / q.μ;\n  have r := q.p / (q.p - 1);\n  have A := q.L * q.Δ / q.ε ^ 2;\n  have u := q.σ / q.ε;\n  have Q := Real.log (2 + κ ^ 3 * q.L * (q.Δ + q.G ^ 2 / q.μ) / q.ε ^ 2);\n  have Λ := 1 + Real.log (2 + κ + q.δ⁻¹ + A + (κ * u) ^ r + Q);\n  ⌈(2 ^ 80 * r) ^ (r + 2) * Λ ^ (2 * r + 3) * (√κ * (1 + A + Q) + (A * κ ^ (r / 2) + κ ^ r) * u ^ r)⌉₊"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.HighDimensionalHeavyTailedNcscUpperBound",
+    "namespace": "LongTails.Setups.HighDimensionalHeavyTailedNcsc",
+    "setup": "LongTails.Setups.HighDimensionalHeavyTailedNcsc",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.HighDimensionalHeavyTailedNcsc.spec\n  LongTails.Theorems.HighDimensionalHeavyTailedNcscUpperBound.budget",
+    "theorem": "LongTails.Theorems.HighDimensionalHeavyTailedNcscUpperBound.result"
+  },
+  {
+    "budget": {
       "latex": "\\left\\lfloor \\frac{\\left(\\frac{H^{2} \\cdot \\Delta}{\\mu^{3}}\\right)^{\\frac{1}{4}}}{2^{39}} \\right\\rfloor_{+}",
       "oracle": 0,
       "type": "LongTails.Setups.HighDimensionalHessianLipschitzPL.spec.Params → ℕ",
@@ -3239,6 +3460,28 @@
   },
   {
     "budget": {
+      "latex": "\\begin{aligned} &\\left\\lfloor \\frac{\\kappa + s^{2} + \\min\\left\\{ \\kappa \\cdot s^{2}, \\kappa bar \\cdot s \\right\\}}{2^{200}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad \\kappa = \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} \\kappa bar = \\frac{Lbar}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} s = \\frac{\\sigma}{\\sqrt{\\mu \\cdot \\varepsilon}}\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.HighDimensionalMeanSquaredSmoothPL.spec.Params → ℕ",
+      "value": "fun q =>\n  have κ := q.L / q.μ;\n  have κbar := q.Lbar / q.μ;\n  have s := q.σ / √(q.μ * q.ε);\n  ⌊(κ + s ^ 2 + min (κ * s ^ 2) (κbar * s)) / 2 ^ 200⌋₊"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\left\\lfloor \\frac{\\kappa + s^{2} + \\min\\left\\{ \\kappa \\cdot s^{2}, \\kappa bar \\cdot s \\right\\}}{2^{200}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad \\kappa = \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} \\kappa bar = \\frac{Lbar}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} s = \\frac{\\sigma}{\\sqrt{\\mu \\cdot \\varepsilon}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.HighDimensionalMeanSquaredSmoothPL.spec.Params → ℕ",
+        "value": "fun q =>\n  have κ := q.L / q.μ;\n  have κbar := q.Lbar / q.μ;\n  have s := q.σ / √(q.μ * q.ε);\n  ⌊(κ + s ^ 2 + min (κ * s ^ 2) (κbar * s)) / 2 ^ 200⌋₊"
+      }
+    ],
+    "kind": "lower",
+    "module": "LongTails.Theorems.MeanSquaredSmoothPLLowerBound",
+    "namespace": "LongTails.Setups.HighDimensionalMeanSquaredSmoothPL",
+    "setup": "LongTails.Setups.HighDimensionalMeanSquaredSmoothPL",
+    "statement": "OracleTemplate.NonConvergence LongTails.Setups.HighDimensionalMeanSquaredSmoothPL.spec\n  OracleTemplate.MeanSquaredSmoothPLLowerBound.budget",
+    "theorem": "OracleTemplate.MeanSquaredSmoothPLLowerBound.result"
+  },
+  {
+    "budget": {
       "latex": "\\left\\lfloor \\frac{L \\cdot \\Delta \\cdot \\left(1 + \\frac{S^{2}}{\\varepsilon^{2}}\\right)}{2^{60} \\cdot \\varepsilon^{2}} \\right\\rfloor_{+}",
       "oracle": 0,
       "type": "LongTails.Setups.HighDimensionalSeparableNoiseLinfSmooth.spec.Params → ℕ",
@@ -3280,6 +3523,28 @@
     "setup": "LongTails.Setups.HighDimensionalSharpLipschitzConvex",
     "statement": "OracleTemplate.NonConvergence LongTails.Setups.HighDimensionalSharpLipschitzConvex.spec\n  LongTails.Theorems.SharpLipschitzConvexLowerBound.budget",
     "theorem": "LongTails.Theorems.SharpLipschitzConvexLowerBound.result"
+  },
+  {
+    "budget": {
+      "latex": "\\begin{aligned} &\\left\\lfloor \\frac{\\left(2 - \\rho\\right) \\cdot T \\cdot \\max\\left\\{ 1, \\left(\\frac{\\sigma}{2^{13} \\cdot \\varepsilon}\\right)^{r} \\right\\}}{2^{32}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad T = \\frac{\\Delta \\cdot ℓ\\left(\\varepsilon\\right)}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{p}{p - 1}\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.HighDimensionalStochasticEllSmoothNonconvex.spec.Params → ℕ",
+      "value": "fun q =>\n  have T := q.Δ * q.ℓ q.ε / q.ε ^ 2;\n  have r := q.p / (q.p - 1);\n  ⌊(2 - q.ρ) * T * max 1 ((q.σ / (2 ^ 13 * q.ε)) ^ r) / 2 ^ 32⌋₊"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\left\\lfloor \\frac{\\left(2 - \\rho\\right) \\cdot T \\cdot \\max\\left\\{ 1, \\left(\\frac{\\sigma}{2^{13} \\cdot \\varepsilon}\\right)^{r} \\right\\}}{2^{32}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad T = \\frac{\\Delta \\cdot ℓ\\left(\\varepsilon\\right)}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{p}{p - 1}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.HighDimensionalStochasticEllSmoothNonconvex.spec.Params → ℕ",
+        "value": "fun q =>\n  have T := q.Δ * q.ℓ q.ε / q.ε ^ 2;\n  have r := q.p / (q.p - 1);\n  ⌊(2 - q.ρ) * T * max 1 ((q.σ / (2 ^ 13 * q.ε)) ^ r) / 2 ^ 32⌋₊"
+      }
+    ],
+    "kind": "lower",
+    "module": "LongTails.Theorems.StochasticEllSmoothLowerBound",
+    "namespace": "LongTails.Setups.HighDimensionalStochasticEllSmoothNonconvex",
+    "setup": "LongTails.Setups.HighDimensionalStochasticEllSmoothNonconvex",
+    "statement": "OracleTemplate.NonConvergence LongTails.Setups.HighDimensionalStochasticEllSmoothNonconvex.spec\n  LongTails.Theorems.StochasticEllSmoothLowerBound.budget",
+    "theorem": "LongTails.Theorems.StochasticEllSmoothLowerBound.result"
   },
   {
     "budget": {
@@ -3812,6 +4077,28 @@
   },
   {
     "budget": {
+      "latex": "2 \\cdot n \\cdot \\left(\\left\\lceil 2^{58} \\cdot \\left(1 + \\frac{a}{\\mu}\\right) \\cdot \\log\\left(\\frac{1}{\\sqrt{L}} \\cdot \\frac{1}{r}\\right) \\right\\rceil_{+} + 1\\right)",
+      "oracle": 0,
+      "type": "LongTails.Setups.LogisticDefectCloud.spec.Params → ℕ",
+      "value": "fun p => 2 * ↑p.n * (⌈2 ^ 58 * (1 + p.a / p.μ) * Real.log ((√p.L)⁻¹ * p.r⁻¹)⌉₊ + 1)"
+    },
+    "budgets": [
+      {
+        "latex": "2 \\cdot n \\cdot \\left(\\left\\lceil 2^{58} \\cdot \\left(1 + \\frac{a}{\\mu}\\right) \\cdot \\log\\left(\\frac{1}{\\sqrt{L}} \\cdot \\frac{1}{r}\\right) \\right\\rceil_{+} + 1\\right)",
+        "oracle": 0,
+        "type": "LongTails.Setups.LogisticDefectCloud.spec.Params → ℕ",
+        "value": "fun p => 2 * ↑p.n * (⌈2 ^ 58 * (1 + p.a / p.μ) * Real.log ((√p.L)⁻¹ * p.r⁻¹)⌉₊ + 1)"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.LogisticDefectCloudGradientDescent",
+    "namespace": "LongTails.Setups.LogisticDefectCloud",
+    "setup": "LongTails.Setups.LogisticDefectCloud",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.LogisticDefectCloud.spec\n  OracleTemplate.LogisticDefectCloudGradientDescent.budget",
+    "theorem": "OracleTemplate.LogisticDefectCloudGradientDescent.result"
+  },
+  {
+    "budget": {
       "latex": "\\left\\lceil \\frac{34359738368 \\cdot \\left(\\frac{upper}{lower}\\right)^{4} \\cdot \\left(\\log\\left(\\frac{16 \\cdot upper^{2}}{contrast^{2}}\\right)\\right)^{2} \\cdot \\left(samples + 1 + \\frac{upper}{lower} \\cdot \\log\\left(\\frac{16 \\cdot upper^{2}}{contrast^{2}}\\right)\\right)}{derivativeMargin^{2}} \\right\\rceil_{+}",
       "oracle": 0,
       "type": "LongTails.Setups.ManySampleConvolutionalPerceptron.spec.Params → ℕ",
@@ -3853,6 +4140,28 @@
     "setup": "LongTails.Setups.MarkovQuadraticInterpolation",
     "statement": "OracleTemplate.Convergence LongTails.Setups.MarkovQuadraticInterpolation.spec OracleTemplate.MarkovQuadratic.budget",
     "theorem": "OracleTemplate.MarkovQuadratic.result"
+  },
+  {
+    "budget": {
+      "latex": "\\begin{aligned} &\\left\\lceil 8 \\cdot T \\right\\rceil_{+} \\cdot \\left(\\left\\lceil \\tau \\cdot \\log\\left(16\\right) \\right\\rceil_{+} + \\left\\lceil 1024 \\cdot \\tau \\cdot V \\right\\rceil_{+}\\right) \\\\ &\\text{where}\\quad T = \\frac{L \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} V = \\frac{\\sigma^{2}}{\\varepsilon^{2}}\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.MarkovSmoothNonconvex.spec.Params → ℕ",
+      "value": "fun p =>\n  have T := p.L * p.Δ / p.ε ^ 2;\n  have V := p.σ ^ 2 / p.ε ^ 2;\n  ⌈8 * T⌉₊ * (⌈p.τ * Real.log 16⌉₊ + ⌈1024 * p.τ * V⌉₊)"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\left\\lceil 8 \\cdot T \\right\\rceil_{+} \\cdot \\left(\\left\\lceil \\tau \\cdot \\log\\left(16\\right) \\right\\rceil_{+} + \\left\\lceil 1024 \\cdot \\tau \\cdot V \\right\\rceil_{+}\\right) \\\\ &\\text{where}\\quad T = \\frac{L \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} V = \\frac{\\sigma^{2}}{\\varepsilon^{2}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.MarkovSmoothNonconvex.spec.Params → ℕ",
+        "value": "fun p =>\n  have T := p.L * p.Δ / p.ε ^ 2;\n  have V := p.σ ^ 2 / p.ε ^ 2;\n  ⌈8 * T⌉₊ * (⌈p.τ * Real.log 16⌉₊ + ⌈1024 * p.τ * V⌉₊)"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.MarkovNonconvexBurnInBatches",
+    "namespace": "LongTails.Setups.MarkovSmoothNonconvex",
+    "setup": "LongTails.Setups.MarkovSmoothNonconvex",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.MarkovSmoothNonconvex.spec\n  LongTails.Theorems.MarkovNonconvexBurnInBatches.budget",
+    "theorem": "LongTails.Theorems.MarkovNonconvexBurnInBatches.result"
   },
   {
     "budget": {
@@ -3919,6 +4228,28 @@
     "setup": "LongTails.Setups.MeanSquaredHolderNonconvex",
     "statement": "OracleTemplate.Convergence LongTails.Setups.MeanSquaredHolderNonconvex.spec OracleTemplate.DyadicHolder.budget",
     "theorem": "OracleTemplate.DyadicHolder.result"
+  },
+  {
+    "budget": {
+      "latex": "\\begin{aligned} &\\left\\lceil 640 \\cdot \\left(\\kappa \\cdot \\log_{2}\\left(1 + \\frac{\\Delta}{\\varepsilon}\\right) + s^{2} + \\min\\left\\{ \\kappa \\cdot s^{2}, \\kappa bar \\cdot s \\right\\}\\right) \\right\\rceil_{+} \\\\ &\\text{where}\\quad \\kappa = \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} \\kappa bar = \\frac{Lbar}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} s = \\frac{\\sigma}{\\sqrt{\\mu \\cdot \\varepsilon}}\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.MeanSquaredSmoothPL.spec.Params → ℕ",
+      "value": "fun q =>\n  have κ := q.L / q.μ;\n  have κbar := q.Lbar / q.μ;\n  have s := q.σ / √(q.μ * q.ε);\n  ⌈640 * (κ * Real.logb 2 (1 + q.Δ / q.ε) + s ^ 2 + min (κ * s ^ 2) (κbar * s))⌉₊"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\left\\lceil 640 \\cdot \\left(\\kappa \\cdot \\log_{2}\\left(1 + \\frac{\\Delta}{\\varepsilon}\\right) + s^{2} + \\min\\left\\{ \\kappa \\cdot s^{2}, \\kappa bar \\cdot s \\right\\}\\right) \\right\\rceil_{+} \\\\ &\\text{where}\\quad \\kappa = \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} \\kappa bar = \\frac{Lbar}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} s = \\frac{\\sigma}{\\sqrt{\\mu \\cdot \\varepsilon}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.MeanSquaredSmoothPL.spec.Params → ℕ",
+        "value": "fun q =>\n  have κ := q.L / q.μ;\n  have κbar := q.Lbar / q.μ;\n  have s := q.σ / √(q.μ * q.ε);\n  ⌈640 * (κ * Real.logb 2 (1 + q.Δ / q.ε) + s ^ 2 + min (κ * s ^ 2) (κbar * s))⌉₊"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.MeanSquaredSmoothPLUpperBound",
+    "namespace": "LongTails.Setups.MeanSquaredSmoothPL",
+    "setup": "LongTails.Setups.MeanSquaredSmoothPL",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.MeanSquaredSmoothPL.spec OracleTemplate.MeanSquaredSmoothPLUpperBound.budget",
+    "theorem": "OracleTemplate.MeanSquaredSmoothPLUpperBound.result"
   },
   {
     "budget": {
@@ -4073,6 +4404,28 @@
     "setup": "LongTails.Setups.NoisyBatchQuadraticPerceptron",
     "statement": "OracleTemplate.Convergence LongTails.Setups.NoisyBatchQuadraticPerceptron.spec\n  OracleTemplate.NoisyBatchQuadraticPerceptronGlobal.budget",
     "theorem": "OracleTemplate.NoisyBatchQuadraticPerceptronGlobal.result"
+  },
+  {
+    "budget": {
+      "latex": "\\begin{aligned} &2 \\cdot \\left\\lceil K \\cdot \\log\\left(K\\right) \\right\\rceil_{+} \\\\ &\\text{where}\\quad X = \\frac{\\sqrt{d}}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} C = \\left(\\frac{\\left\\lVert x_0 \\right\\rVert}{signal}\\right)^{2} \\\\ &\\phantom{\\text{where}\\quad} K = 2^{27} \\cdot X \\cdot \\log\\left(\\frac{2^{62} \\cdot C}{\\rho^{3}}\\right) \\cdot \\log\\left(2^{15} \\cdot X \\cdot C\\right)\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.NoisyTwoSamplePerceptron.spec.Params → ℕ",
+      "value": "fun p =>\n  have X := √↑p.d / p.μ;\n  have C := (‖p.x₀‖ / p.signal) ^ 2;\n  have K := 2 ^ 27 * X * Real.log (2 ^ 62 * C / p.ρ ^ 3) * Real.log (2 ^ 15 * X * C);\n  2 * ⌈K * Real.log K⌉₊"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &2 \\cdot \\left\\lceil K \\cdot \\log\\left(K\\right) \\right\\rceil_{+} \\\\ &\\text{where}\\quad X = \\frac{\\sqrt{d}}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} C = \\left(\\frac{\\left\\lVert x_0 \\right\\rVert}{signal}\\right)^{2} \\\\ &\\phantom{\\text{where}\\quad} K = 2^{27} \\cdot X \\cdot \\log\\left(\\frac{2^{62} \\cdot C}{\\rho^{3}}\\right) \\cdot \\log\\left(2^{15} \\cdot X \\cdot C\\right)\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.NoisyTwoSamplePerceptron.spec.Params → ℕ",
+        "value": "fun p =>\n  have X := √↑p.d / p.μ;\n  have C := (‖p.x₀‖ / p.signal) ^ 2;\n  have K := 2 ^ 27 * X * Real.log (2 ^ 62 * C / p.ρ ^ 3) * Real.log (2 ^ 15 * X * C);\n  2 * ⌈K * Real.log K⌉₊"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.NoisyTwoSampleQuadraticPerceptron",
+    "namespace": "LongTails.Setups.NoisyTwoSamplePerceptron",
+    "setup": "LongTails.Setups.NoisyTwoSamplePerceptron",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.NoisyTwoSamplePerceptron.spec\n  OracleTemplate.NoisyTwoSampleQuadraticPerceptron.budget",
+    "theorem": "OracleTemplate.NoisyTwoSampleQuadraticPerceptron.result"
   },
   {
     "budget": {
@@ -4314,6 +4667,28 @@
     "setup": "LongTails.Setups.PointwiseHessianConvex",
     "statement": "OracleTemplate.Convergence LongTails.Setups.PointwiseHessianConvex.spec\n  LongTails.Theorems.PointwiseHessianAcceleration.budget",
     "theorem": "LongTails.Theorems.PointwiseHessianAcceleration.result"
+  },
+  {
+    "budget": {
+      "latex": "\\begin{aligned} &\\left\\lfloor \\frac{32 \\cdot S}{3} \\right\\rfloor_{+} + 1 \\\\ &\\text{where}\\quad S = \\frac{\\Delta \\cdot \\sqrt{L_0 + L_1 \\cdot \\varepsilon}}{\\varepsilon \\cdot \\sqrt{\\varepsilon}}\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.PointwiseHessianStationarity.spec.Params → ℕ",
+      "value": "fun p =>\n  have S := p.Δ * √(p.L₀ + p.L₁ * p.ε) / (p.ε * √p.ε);\n  ⌊32 * S / 3⌋₊ + 1"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\left\\lfloor \\frac{32 \\cdot S}{3} \\right\\rfloor_{+} + 1 \\\\ &\\text{where}\\quad S = \\frac{\\Delta \\cdot \\sqrt{L_0 + L_1 \\cdot \\varepsilon}}{\\varepsilon \\cdot \\sqrt{\\varepsilon}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.PointwiseHessianStationarity.spec.Params → ℕ",
+        "value": "fun p =>\n  have S := p.Δ * √(p.L₀ + p.L₁ * p.ε) / (p.ε * √p.ε);\n  ⌊32 * S / 3⌋₊ + 1"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.PointwiseHessianModelFlow",
+    "namespace": "LongTails.Setups.PointwiseHessianStationarity",
+    "setup": "LongTails.Setups.PointwiseHessianStationarity",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.PointwiseHessianStationarity.spec\n  LongTails.Theorems.PointwiseHessianModelFlow.budget",
+    "theorem": "LongTails.Theorems.PointwiseHessianModelFlow.result"
   },
   {
     "budget": {
@@ -4732,6 +5107,28 @@
     "setup": "LongTails.Setups.RelativeEnergySymmetricNonconvex",
     "statement": "OracleTemplate.Convergence LongTails.Setups.RelativeEnergySymmetricNonconvex.spec\n  LongTails.Theorems.FairRelativeEnergyNonconvex.budget",
     "theorem": "LongTails.Theorems.FairRelativeEnergyNonconvex.result"
+  },
+  {
+    "budget": {
+      "latex": "\\begin{aligned} &\\begin{cases} \\min\\left\\{ N, K \\cdot m \\right\\} & 0 < \\alpha \\land \\alpha \\leq \\frac{1}{32} \\land 1 \\leq T \\\\ N & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad T = \\frac{L \\cdot R^{2}}{\\varepsilon} \\\\ &\\phantom{\\text{where}\\quad} U = \\frac{T}{1 - \\alpha} \\\\ &\\phantom{\\text{where}\\quad} N = \\left\\lceil 7 \\cdot \\sqrt{U} + 11 \\cdot \\alpha^{2} \\cdot U \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} s = \\frac{1}{\\alpha^{4}} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{1 + s}{1 - 2 \\cdot \\alpha} \\\\ &\\phantom{\\text{where}\\quad} H = 8 \\cdot \\sqrt{r} + 128 \\cdot \\alpha^{2} \\cdot r \\\\ &\\phantom{\\text{where}\\quad} m = \\left\\lceil H \\cdot \\log\\left(\\frac{1 + s}{32 \\cdot \\alpha^{2}}\\right) \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} K = \\left\\lceil \\sqrt{12 \\cdot \\exp\\left(1\\right) \\cdot \\alpha^{4} \\cdot T} + 1536 \\cdot \\exp\\left(1\\right) \\cdot \\alpha^{6} \\cdot T \\right\\rceil_{+}\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.RelativeErrorSmoothConvex.spec.Params → ℕ",
+      "value": "fun p =>\n  have T := p.L * p.R ^ 2 / p.ε;\n  have U := T / (1 - p.α);\n  have N := ⌈7 * √U + 11 * p.α ^ 2 * U⌉₊;\n  have s := (p.α ^ 4)⁻¹;\n  have r := (1 + s) / (1 - 2 * p.α);\n  have H := 8 * √r + 128 * p.α ^ 2 * r;\n  have m := ⌈H * Real.log ((1 + s) / (32 * p.α ^ 2))⌉₊;\n  have K := ⌈√(12 * Real.exp 1 * p.α ^ 4 * T) + 1536 * Real.exp 1 * p.α ^ 6 * T⌉₊;\n  if 0 < p.α ∧ p.α ≤ 32⁻¹ ∧ 1 ≤ T then min N (K * m) else N"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\begin{cases} \\min\\left\\{ N, K \\cdot m \\right\\} & 0 < \\alpha \\land \\alpha \\leq \\frac{1}{32} \\land 1 \\leq T \\\\ N & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad T = \\frac{L \\cdot R^{2}}{\\varepsilon} \\\\ &\\phantom{\\text{where}\\quad} U = \\frac{T}{1 - \\alpha} \\\\ &\\phantom{\\text{where}\\quad} N = \\left\\lceil 7 \\cdot \\sqrt{U} + 11 \\cdot \\alpha^{2} \\cdot U \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} s = \\frac{1}{\\alpha^{4}} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{1 + s}{1 - 2 \\cdot \\alpha} \\\\ &\\phantom{\\text{where}\\quad} H = 8 \\cdot \\sqrt{r} + 128 \\cdot \\alpha^{2} \\cdot r \\\\ &\\phantom{\\text{where}\\quad} m = \\left\\lceil H \\cdot \\log\\left(\\frac{1 + s}{32 \\cdot \\alpha^{2}}\\right) \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} K = \\left\\lceil \\sqrt{12 \\cdot \\exp\\left(1\\right) \\cdot \\alpha^{4} \\cdot T} + 1536 \\cdot \\exp\\left(1\\right) \\cdot \\alpha^{6} \\cdot T \\right\\rceil_{+}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.RelativeErrorSmoothConvex.spec.Params → ℕ",
+        "value": "fun p =>\n  have T := p.L * p.R ^ 2 / p.ε;\n  have U := T / (1 - p.α);\n  have N := ⌈7 * √U + 11 * p.α ^ 2 * U⌉₊;\n  have s := (p.α ^ 4)⁻¹;\n  have r := (1 + s) / (1 - 2 * p.α);\n  have H := 8 * √r + 128 * p.α ^ 2 * r;\n  have m := ⌈H * Real.log ((1 + s) / (32 * p.α ^ 2))⌉₊;\n  have K := ⌈√(12 * Real.exp 1 * p.α ^ 4 * T) + 1536 * Real.exp 1 * p.α ^ 6 * T⌉₊;\n  if 0 < p.α ∧ p.α ≤ 32⁻¹ ∧ 1 ≤ T then min N (K * m) else N"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.TwoLevelRelativeErrorConvex",
+    "namespace": "LongTails.Setups.RelativeErrorSmoothConvex",
+    "setup": "LongTails.Setups.RelativeErrorSmoothConvex",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.RelativeErrorSmoothConvex.spec\n  LongTails.Theorems.TwoLevelRelativeErrorConvex.budget",
+    "theorem": "LongTails.Theorems.TwoLevelRelativeErrorConvex.result"
   },
   {
     "budget": {
@@ -5624,6 +6021,28 @@
   },
   {
     "budget": {
+      "latex": "\\begin{aligned} &\\left\\lceil \\frac{2^{15} \\cdot \\left(1 + T\\right) \\cdot \\left(1 + \\left(\\frac{2^{16} \\cdot \\sigma}{\\varepsilon}\\right)^{r}\\right) \\cdot \\log_{2}\\left(2 + T\\right)}{2 - \\rho} \\right\\rceil_{+} \\\\ &\\text{where}\\quad T = \\frac{\\Delta \\cdot ℓ\\left(\\varepsilon\\right)}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{p}{p - 1}\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.StochasticEllSmoothNonconvex.spec.Params → ℕ",
+      "value": "fun q =>\n  have T := q.Δ * q.ℓ q.ε / q.ε ^ 2;\n  have r := q.p / (q.p - 1);\n  ⌈2 ^ 15 * (1 + T) * (1 + (2 ^ 16 * q.σ / q.ε) ^ r) * Real.logb 2 (2 + T) / (2 - q.ρ)⌉₊"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\left\\lceil \\frac{2^{15} \\cdot \\left(1 + T\\right) \\cdot \\left(1 + \\left(\\frac{2^{16} \\cdot \\sigma}{\\varepsilon}\\right)^{r}\\right) \\cdot \\log_{2}\\left(2 + T\\right)}{2 - \\rho} \\right\\rceil_{+} \\\\ &\\text{where}\\quad T = \\frac{\\Delta \\cdot ℓ\\left(\\varepsilon\\right)}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} r = \\frac{p}{p - 1}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.StochasticEllSmoothNonconvex.spec.Params → ℕ",
+        "value": "fun q =>\n  have T := q.Δ * q.ℓ q.ε / q.ε ^ 2;\n  have r := q.p / (q.p - 1);\n  ⌈2 ^ 15 * (1 + T) * (1 + (2 ^ 16 * q.σ / q.ε) ^ r) * Real.logb 2 (2 + T) / (2 - q.ρ)⌉₊"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.StochasticEllSmoothUpperBound",
+    "namespace": "LongTails.Setups.StochasticEllSmoothNonconvex",
+    "setup": "LongTails.Setups.StochasticEllSmoothNonconvex",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.StochasticEllSmoothNonconvex.spec\n  LongTails.Theorems.StochasticEllSmoothUpperBound.budget",
+    "theorem": "LongTails.Theorems.StochasticEllSmoothUpperBound.result"
+  },
+  {
+    "budget": {
       "latex": "\\left\\lceil \\left(\\log_{2}\\left(1 + \\frac{D}{\\varepsilon}\\right) + 4\\right) \\cdot \\left(16 + \\frac{20 \\cdot D}{\\varepsilon} + \\frac{2048 \\cdot K \\cdot \\sigma^{2} \\cdot \\left(\\log_{2}\\left(1 + \\frac{D}{\\varepsilon}\\right) + 4\\right)^{2}}{\\varepsilon^{2}}\\right) \\right\\rceil_{+}",
       "oracle": 0,
       "type": "LongTails.Setups.StochasticFixedPointSmoothBanach.spec.Params → ℕ",
@@ -5820,6 +6239,28 @@
     "setup": "LongTails.Setups.StochasticMfcqInequalities",
     "statement": "OracleTemplate.Convergence LongTails.Setups.StochasticMfcqInequalities.spec\n  LongTails.Theorems.SafeStochasticMfcqKkt.budget",
     "theorem": "LongTails.Theorems.SafeStochasticMfcqKkt.result"
+  },
+  {
+    "budget": {
+      "latex": "\\left\\lfloor \\frac{L^{2} \\cdot D \\cdot \\Delta}{2^{100} \\cdot \\varepsilon^{3}} + \\frac{L^{3} \\cdot D^{2} \\cdot \\Delta \\cdot \\sigma^{2}}{2^{165} \\cdot \\varepsilon^{6}} \\right\\rfloor_{+}",
+      "oracle": 0,
+      "type": "LongTails.Setups.StochasticNonconvexConcaveMinimax.spec.Params → ℕ",
+      "value": "fun p => ⌊p.L ^ 2 * p.D * p.Δ / (2 ^ 100 * p.ε ^ 3) + p.L ^ 3 * p.D ^ 2 * p.Δ * p.σ ^ 2 / (2 ^ 165 * p.ε ^ 6)⌋₊"
+    },
+    "budgets": [
+      {
+        "latex": "\\left\\lfloor \\frac{L^{2} \\cdot D \\cdot \\Delta}{2^{100} \\cdot \\varepsilon^{3}} + \\frac{L^{3} \\cdot D^{2} \\cdot \\Delta \\cdot \\sigma^{2}}{2^{165} \\cdot \\varepsilon^{6}} \\right\\rfloor_{+}",
+        "oracle": 0,
+        "type": "LongTails.Setups.StochasticNonconvexConcaveMinimax.spec.Params → ℕ",
+        "value": "fun p => ⌊p.L ^ 2 * p.D * p.Δ / (2 ^ 100 * p.ε ^ 3) + p.L ^ 3 * p.D ^ 2 * p.Δ * p.σ ^ 2 / (2 ^ 165 * p.ε ^ 6)⌋₊"
+      }
+    ],
+    "kind": "lower",
+    "module": "LongTails.Theorems.StochasticNonconvexConcaveMinimaxLowerBound",
+    "namespace": "LongTails.Setups.StochasticNonconvexConcaveMinimax",
+    "setup": "LongTails.Setups.StochasticNonconvexConcaveMinimax",
+    "statement": "OracleTemplate.NonConvergence LongTails.Setups.StochasticNonconvexConcaveMinimax.spec\n  LongTails.Theorems.StochasticNonconvexConcaveMinimaxLowerBound.budget",
+    "theorem": "LongTails.Theorems.StochasticNonconvexConcaveMinimaxLowerBound.result"
   },
   {
     "budget": {
@@ -6328,6 +6769,28 @@
     "theorem": "OracleTemplate.TerminalClipping.result"
   },
   {
+    "budget": {
+      "latex": "\\begin{aligned} &\\begin{cases} 0 & G \\cdot R \\leq \\varepsilon \\\\ 2 \\cdot \\left\\lceil \\frac{576 \\cdot R^{2} \\cdot W \\cdot q}{\\varepsilon^{2}} \\right\\rceil_{+} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad q = \\log\\left(\\frac{8}{\\delta}\\right) \\\\ &\\phantom{\\text{where}\\quad} W = G^{2} + 16 \\cdot B^{2} \\cdot R^{2}\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.TerminalClippingConvex.spec.Params → ℕ",
+      "value": "fun p =>\n  have q := Real.log (8 / p.δ);\n  have W := p.G ^ 2 + 16 * p.B ^ 2 * p.R ^ 2;\n  if p.G * p.R ≤ p.ε then 0 else 2 * ⌈576 * p.R ^ 2 * W * q / p.ε ^ 2⌉₊"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\begin{cases} 0 & G \\cdot R \\leq \\varepsilon \\\\ 2 \\cdot \\left\\lceil \\frac{576 \\cdot R^{2} \\cdot W \\cdot q}{\\varepsilon^{2}} \\right\\rceil_{+} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad q = \\log\\left(\\frac{8}{\\delta}\\right) \\\\ &\\phantom{\\text{where}\\quad} W = G^{2} + 16 \\cdot B^{2} \\cdot R^{2}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.TerminalClippingConvex.spec.Params → ℕ",
+        "value": "fun p =>\n  have q := Real.log (8 / p.δ);\n  have W := p.G ^ 2 + 16 * p.B ^ 2 * p.R ^ 2;\n  if p.G * p.R ≤ p.ε then 0 else 2 * ⌈576 * p.R ^ 2 * W * q / p.ε ^ 2⌉₊"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.TerminalClippingSingleLog",
+    "namespace": "LongTails.Setups.TerminalClippingConvex",
+    "setup": "LongTails.Setups.TerminalClippingConvex",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.TerminalClippingConvex.spec OracleTemplate.TerminalClippingSingleLog.budget",
+    "theorem": "OracleTemplate.TerminalClippingSingleLog.result"
+  },
+  {
     "budget": null,
     "budgets": [
       {
@@ -6572,6 +7035,50 @@
     "setup": "LongTails.Setups.WassersteinSmoothComposite",
     "statement": "OracleTemplate.Convergence LongTails.Setups.WassersteinSmoothComposite.spec\n  LongTails.Theorems.WassersteinAcceleratedProximal.budget",
     "theorem": "LongTails.Theorems.WassersteinAcceleratedProximal.result"
+  },
+  {
+    "budget": {
+      "latex": "\\begin{aligned} &\\begin{cases} \\left\\lfloor \\frac{8 \\cdot L_1^{2} \\cdot R^{2}}{\\delta^{2} \\cdot \\varepsilon^{2}} \\right\\rfloor_{+} + 1 & \\frac{8 \\cdot L_1^{2}}{\\delta^{2} \\cdot \\varepsilon^{2}} \\leq \\frac{H \\cdot L_2}{\\varepsilon} \\\\ \\left\\lceil H \\cdot \\left(1 + \\frac{L_2 \\cdot R^{2}}{\\varepsilon}\\right) \\right\\rceil_{+} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad \\delta = 1 - \\frac{\\rho \\cdot L_1}{2} \\\\ &\\phantom{\\text{where}\\quad} H = \\frac{1048576 \\cdot \\log\\left(\\frac{2}{\\delta}\\right)}{\\delta^{5}}\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.WeakMintySecondOrder.spec.Params → ℕ",
+      "value": "fun q =>\n  have δ := 1 - q.ρ * q.L₁ / 2;\n  have H := 1048576 * Real.log (2 / δ) / δ ^ 5;\n  if 8 * q.L₁ ^ 2 / (δ ^ 2 * q.ε ^ 2) ≤ H * q.L₂ / q.ε then ⌊8 * q.L₁ ^ 2 * q.R ^ 2 / (δ ^ 2 * q.ε ^ 2)⌋₊ + 1\n  else ⌈H * (1 + q.L₂ * q.R ^ 2 / q.ε)⌉₊"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\begin{cases} \\left\\lfloor \\frac{8 \\cdot L_1^{2} \\cdot R^{2}}{\\delta^{2} \\cdot \\varepsilon^{2}} \\right\\rfloor_{+} + 1 & \\frac{8 \\cdot L_1^{2}}{\\delta^{2} \\cdot \\varepsilon^{2}} \\leq \\frac{H \\cdot L_2}{\\varepsilon} \\\\ \\left\\lceil H \\cdot \\left(1 + \\frac{L_2 \\cdot R^{2}}{\\varepsilon}\\right) \\right\\rceil_{+} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad \\delta = 1 - \\frac{\\rho \\cdot L_1}{2} \\\\ &\\phantom{\\text{where}\\quad} H = \\frac{1048576 \\cdot \\log\\left(\\frac{2}{\\delta}\\right)}{\\delta^{5}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.WeakMintySecondOrder.spec.Params → ℕ",
+        "value": "fun q =>\n  have δ := 1 - q.ρ * q.L₁ / 2;\n  have H := 1048576 * Real.log (2 / δ) / δ ^ 5;\n  if 8 * q.L₁ ^ 2 / (δ ^ 2 * q.ε ^ 2) ≤ H * q.L₂ / q.ε then ⌊8 * q.L₁ ^ 2 * q.R ^ 2 / (δ ^ 2 * q.ε ^ 2)⌋₊ + 1\n  else ⌈H * (1 + q.L₂ * q.R ^ 2 / q.ε)⌉₊"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.FullRangeWeakMintyFirstOrder",
+    "namespace": "LongTails.Setups.WeakMintySecondOrder",
+    "setup": "LongTails.Setups.WeakMintySecondOrder",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.WeakMintySecondOrder.spec OracleTemplate.FullRangeWeakMintyFirstOrder.budget",
+    "theorem": "OracleTemplate.FullRangeWeakMintyFirstOrder.result"
+  },
+  {
+    "budget": {
+      "latex": "\\begin{aligned} &\\begin{cases} \\left(2 \\cdot K + 3\\right) \\cdot \\left(1 + \\left\\lfloor \\frac{256 \\cdot L_1^{2} \\cdot R^{2}}{\\sqrt{\\delta} \\cdot \\varepsilon^{2}} \\right\\rfloor_{+}\\right) & \\frac{\\left(2 \\cdot K + 3\\right) \\cdot 256 \\cdot L_1^{2}}{\\sqrt{\\delta} \\cdot \\varepsilon^{2}} \\leq \\frac{H \\cdot L_2}{\\varepsilon} \\\\ \\left\\lceil H \\cdot \\left(1 + \\frac{L_2 \\cdot R^{2}}{\\varepsilon}\\right) \\right\\rceil_{+} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad \\delta = 1 - \\frac{\\rho \\cdot L_1}{2} \\\\ &\\phantom{\\text{where}\\quad} K = \\left\\lceil 2 + \\frac{32}{\\sqrt{\\delta}} \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} H = \\frac{1048576 \\cdot \\log\\left(\\frac{2}{\\delta}\\right)}{\\delta^{5}}\\end{aligned}",
+      "oracle": 0,
+      "type": "LongTails.Setups.WeakMintySecondOrder.spec.Params → ℕ",
+      "value": "fun q =>\n  have δ := 1 - q.ρ * q.L₁ / 2;\n  have K := ⌈2 + 32 / √δ⌉₊;\n  have H := 1048576 * Real.log (2 / δ) / δ ^ 5;\n  if (2 * ↑K + 3) * 256 * q.L₁ ^ 2 / (√δ * q.ε ^ 2) ≤ H * q.L₂ / q.ε then\n    (2 * K + 3) * (1 + ⌊256 * q.L₁ ^ 2 * q.R ^ 2 / (√δ * q.ε ^ 2)⌋₊)\n  else ⌈H * (1 + q.L₂ * q.R ^ 2 / q.ε)⌉₊"
+    },
+    "budgets": [
+      {
+        "latex": "\\begin{aligned} &\\begin{cases} \\left(2 \\cdot K + 3\\right) \\cdot \\left(1 + \\left\\lfloor \\frac{256 \\cdot L_1^{2} \\cdot R^{2}}{\\sqrt{\\delta} \\cdot \\varepsilon^{2}} \\right\\rfloor_{+}\\right) & \\frac{\\left(2 \\cdot K + 3\\right) \\cdot 256 \\cdot L_1^{2}}{\\sqrt{\\delta} \\cdot \\varepsilon^{2}} \\leq \\frac{H \\cdot L_2}{\\varepsilon} \\\\ \\left\\lceil H \\cdot \\left(1 + \\frac{L_2 \\cdot R^{2}}{\\varepsilon}\\right) \\right\\rceil_{+} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad \\delta = 1 - \\frac{\\rho \\cdot L_1}{2} \\\\ &\\phantom{\\text{where}\\quad} K = \\left\\lceil 2 + \\frac{32}{\\sqrt{\\delta}} \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} H = \\frac{1048576 \\cdot \\log\\left(\\frac{2}{\\delta}\\right)}{\\delta^{5}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.WeakMintySecondOrder.spec.Params → ℕ",
+        "value": "fun q =>\n  have δ := 1 - q.ρ * q.L₁ / 2;\n  have K := ⌈2 + 32 / √δ⌉₊;\n  have H := 1048576 * Real.log (2 / δ) / δ ^ 5;\n  if (2 * ↑K + 3) * 256 * q.L₁ ^ 2 / (√δ * q.ε ^ 2) ≤ H * q.L₂ / q.ε then\n    (2 * K + 3) * (1 + ⌊256 * q.L₁ ^ 2 * q.R ^ 2 / (√δ * q.ε ^ 2)⌋₊)\n  else ⌈H * (1 + q.L₂ * q.R ^ 2 / q.ε)⌉₊"
+      }
+    ],
+    "kind": "upper",
+    "module": "LongTails.Theorems.FullRangeWeakMintyHalpern",
+    "namespace": "LongTails.Setups.WeakMintySecondOrder",
+    "setup": "LongTails.Setups.WeakMintySecondOrder",
+    "statement": "OracleTemplate.Convergence LongTails.Setups.WeakMintySecondOrder.spec OracleTemplate.FullRangeWeakMintyHalpern.budget",
+    "theorem": "OracleTemplate.FullRangeWeakMintyHalpern.result"
   },
   {
     "budget": {

@@ -1,0 +1,104 @@
+{
+  "setup": "LongTails.Setups.NoisyTwoSamplePerceptron",
+  "searched_at": "2026-11-30T14:25:14.858767+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &2 \\cdot \\left\\lceil K \\cdot \\log\\left(K\\right) \\right\\rceil_{+} \\\\ &\\text{where}\\quad X = \\frac{\\sqrt{d}}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} C = \\left(\\frac{\\left\\lVert x_0 \\right\\rVert}{signal}\\right)^{2} \\\\ &\\phantom{\\text{where}\\quad} K = 2^{27} \\cdot X \\cdot \\log\\left(\\frac{2^{62} \\cdot C}{\\rho^{3}}\\right) \\cdot \\log\\left(2^{15} \\cdot X \\cdot C\\right)\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.NoisyTwoSamplePerceptron.spec.Params → ℕ",
+        "value": "fun p =>\n  have X := √↑p.d / p.μ;\n  have C := (‖p.x₀‖ / p.signal) ^ 2;\n  have K := 2 ^ 27 * X * Real.log (2 ^ 62 * C / p.ρ ^ 3) * Real.log (2 ^ 15 * X * C);\n  2 * ⌈K * Real.log K⌉₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &2 \\cdot \\left\\lceil K \\cdot \\log\\left(K\\right) \\right\\rceil_{+} \\\\ &\\text{where}\\quad X = \\frac{\\sqrt{d}}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} C = \\left(\\frac{\\left\\lVert x_0 \\right\\rVert}{signal}\\right)^{2} \\\\ &\\phantom{\\text{where}\\quad} K = 2^{27} \\cdot X \\cdot \\log\\left(\\frac{2^{62} \\cdot C}{\\rho^{3}}\\right) \\cdot \\log\\left(2^{15} \\cdot X \\cdot C\\right)\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.NoisyTwoSamplePerceptron.spec.Params → ℕ",
+          "value": "fun p =>\n  have X := √↑p.d / p.μ;\n  have C := (‖p.x₀‖ / p.signal) ^ 2;\n  have K := 2 ^ 27 * X * Real.log (2 ^ 62 * C / p.ρ ^ 3) * Real.log (2 ^ 15 * X * C);\n  2 * ⌈K * Real.log K⌉₊"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.NoisyTwoSampleQuadraticPerceptron",
+      "namespace": "LongTails.Setups.NoisyTwoSamplePerceptron",
+      "setup": "LongTails.Setups.NoisyTwoSamplePerceptron",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.NoisyTwoSamplePerceptron.spec\n  OracleTemplate.NoisyTwoSampleQuadraticPerceptron.budget",
+      "theorem": "OracleTemplate.NoisyTwoSampleQuadraticPerceptron.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.NoisyTwoSampleQuadraticPerceptron",
+      "theorem": "OracleTemplate.NoisyTwoSampleQuadraticPerceptron.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "nonconvex",
+        "details": "Find weights satisfying two strict quadratic margin inequalities for a two-tap linear convolutional classifier. Each margin is bilinear in the filter and readout weights. The feasible set is nonconvex because simultaneously negating both weight blocks preserves both margins, while their midpoint has zero margins.",
+        "evidence": "LongTails/Setups/FiniteLogisticTwoTap.lean: sampleMatrix, answer, Separates. LongTails/Setups/NoisyTwoSamplePerceptron.lean: spec.successful."
+      }
+    ],
+    "oracle": [
+      {
+        "label": "component_gradient",
+        "details": "The same reply includes A_b x, the exact gradient of the selected margin with respect to all weights. Each round takes two calls at the same x, first for the false input and then for the true input, even when the first margin is nonpositive.",
+        "evidence": "LongTails/Setups/FiniteLogisticTwoTap.lean: Reply, sampleMatrix, answer. LongTails/Setups/NoisyTwoSamplePerceptron.lean: family, update."
+      },
+      {
+        "label": "function_value",
+        "details": "A single call selects one of the two signed inputs b by a Boolean and returns its exact margin ⟨A_b x,x⟩/2 at the queried weights x, where A_b is the symmetric sample matrix. The reply is independent of oracle history and seed.",
+        "evidence": "LongTails/Setups/NoisyTwoSamplePerceptron.lean: spec.Query, spec.admissible. LongTails/Setups/FiniteLogisticTwoTap.lean: sampleMatrix, answer."
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "finite_dimensional",
+        "details": "The weight space is Euclidean ℝ² × ℝᵈ with d ≥ 2. The two filter coefficients couple the same readout vector to an input and its one-coordinate cyclic shift.",
+        "evidence": "LongTails/Setups/FiniteLogisticTwoTap.lean: Weights, liftReadout, sampleMatrix. LongTails/Setups/TwoSampleQuadraticPerceptron.lean: shift. LongTails/Setups/NoisyTwoSamplePerceptron.lean: spec.valid."
+      },
+      {
+        "label": "other",
+        "details": "The public parameters are d, 0 < μ ≤ 1/10, x₀ = (a₀,a₁,v), signal > 0, and 0 < ρ < 1. The hidden index i determines the signed inputs 𝟙 and −(𝟙 + μeᵢ) and satisfies |−a₀ + a₁ + vᵢ − vᵢ₊₁|/2 ≥ signal, with indices taken cyclically. The allowed algorithm uses fixed η, σ > 0 chosen from public information. In round k it adds η times the first nonpositive-margin direction plus σξₖ, where the ξₖ are independent standard Gaussian weight vectors from the algorithm seed. If both margins are positive, it keeps x unchanged.",
+        "evidence": "LongTails/Setups/NoisyTwoSamplePerceptron.lean: Params, slowProjection, spec.publicInput, spec.Instance, spec.valid, spec.admissible, family, update. LongTails/Setups/FiniteLogisticTwoTap.lean: signedInput. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean: IID."
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "feasibility",
+        "details": "The output is the current weight vector at the end of the fixed call budget. Both signed margins must be strictly positive. A zero margin on either example counts as failure.",
+        "evidence": "LongTails/Setups/NoisyTwoSamplePerceptron.lean: family, spec.successful. LongTails/Setups/FiniteLogisticTwoTap.lean: Separates. LongTails/Template.lean: execute, Convergence."
+      },
+      {
+        "label": "high_probability",
+        "details": "For every admissible hidden index i and oracle, the probability that either final margin is nonpositive is at most ρ. The randomness affecting the output comes from the algorithm's Gaussian perturbations.",
+        "evidence": "LongTails/Setups/NoisyTwoSamplePerceptron.lean: family, spec.admissible, spec.successful. LongTails/Template.lean: Convergence."
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The setup couples a hidden-coordinate pair of examples to a two-tap quadratic parameterization, an initialization promise along an index-dependent direction, and a prescribed two-query update with Gaussian weight perturbations on mistakes."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "OracleTemplate.NoisyTwoSampleQuadraticPerceptron.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.NoisyTwoSampleQuadraticPerceptron",
+          "theorem": "OracleTemplate.NoisyTwoSampleQuadraticPerceptron.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

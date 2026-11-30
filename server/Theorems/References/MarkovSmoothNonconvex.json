@@ -1,8 +1,30 @@
 {
   "setup": "LongTails.Setups.MarkovSmoothNonconvex",
-  "searched_at": "2026-11-20T09:50:45.889125+00:00",
+  "searched_at": "2026-11-30T14:27:17.494453+00:00",
   "none_means": "No qualifying prior reference verified; not a proof of novelty.",
   "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\left\\lceil 8 \\cdot T \\right\\rceil_{+} \\cdot \\left(\\left\\lceil \\tau \\cdot \\log\\left(16\\right) \\right\\rceil_{+} + \\left\\lceil 1024 \\cdot \\tau \\cdot V \\right\\rceil_{+}\\right) \\\\ &\\text{where}\\quad T = \\frac{L \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} V = \\frac{\\sigma^{2}}{\\varepsilon^{2}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.MarkovSmoothNonconvex.spec.Params → ℕ",
+        "value": "fun p =>\n  have T := p.L * p.Δ / p.ε ^ 2;\n  have V := p.σ ^ 2 / p.ε ^ 2;\n  ⌈8 * T⌉₊ * (⌈p.τ * Real.log 16⌉₊ + ⌈1024 * p.τ * V⌉₊)"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\left\\lceil 8 \\cdot T \\right\\rceil_{+} \\cdot \\left(\\left\\lceil \\tau \\cdot \\log\\left(16\\right) \\right\\rceil_{+} + \\left\\lceil 1024 \\cdot \\tau \\cdot V \\right\\rceil_{+}\\right) \\\\ &\\text{where}\\quad T = \\frac{L \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} V = \\frac{\\sigma^{2}}{\\varepsilon^{2}}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.MarkovSmoothNonconvex.spec.Params → ℕ",
+          "value": "fun p =>\n  have T := p.L * p.Δ / p.ε ^ 2;\n  have V := p.σ ^ 2 / p.ε ^ 2;\n  ⌈8 * T⌉₊ * (⌈p.τ * Real.log 16⌉₊ + ⌈1024 * p.τ * V⌉₊)"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.MarkovNonconvexBurnInBatches",
+      "namespace": "LongTails.Setups.MarkovSmoothNonconvex",
+      "setup": "LongTails.Setups.MarkovSmoothNonconvex",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.MarkovSmoothNonconvex.spec\n  LongTails.Theorems.MarkovNonconvexBurnInBatches.budget",
+      "theorem": "LongTails.Theorems.MarkovNonconvexBurnInBatches.result"
+    },
     {
       "budget": {
         "latex": "\\left(\\left\\lceil \\frac{32768 \\cdot L \\cdot \\Delta \\cdot \\sigma^{2}}{\\varepsilon^{4}} \\right\\rceil_{+} + 1\\right) \\cdot \\left\\lceil \\tau \\cdot \\log\\left(\\frac{8192 \\cdot \\sigma^{2}}{\\varepsilon^{2}}\\right) \\right\\rceil_{+}",
@@ -50,10 +72,16 @@
   ],
   "results": [
     {
+      "module": "LongTails.Theorems.MarkovNonconvexBurnInBatches",
+      "theorem": "LongTails.Theorems.MarkovNonconvexBurnInBatches.result",
+      "references": "- Aleksandr Beznosikov, Sergey Samsonov, Marina Sheshukova, Alexander Gasnikov, Alexey Naumov, and Eric Moulines. [First Order Methods with Markovian Noise: from Acceleration to Variational Inequalities](https://proceedings.neurips.cc/paper_files/paper/2023/file/8c3e38ce55a0fa44bc325bc6fdb7f4e5-Paper-Conference.pdf). 2023. Complexity: $O(\\lceil L\\Delta/\\varepsilon^2\\rceil\\lceil\\tau(1+s^2/\\varepsilon^2)\\rceil)$ Markov gradient calls for randomized GD with truncated batches, where $s$ uniformly bounds the gradient error over points and chain states. This specializes the batch-size bound with step size $\\Theta(1/L)$, constant truncation level, and base batch size $\\Theta(\\tau(1+s^2/\\varepsilon^2))$ for $\\mathbb E\\|\\nabla f(X)\\|^2\\le\\varepsilon^2$. The transition count uses the truncated geometric level described in the text. The uncapped time-index update printed in the pseudocode would have infinite expected transition cost.",
+      "match_status": "related"
+    },
+    {
       "module": "LongTails.Theorems.MarkovNonconvexStationarity",
       "theorem": "LongTails.Theorems.MarkovNonconvexStationarity.result",
-      "references": "None",
-      "match_status": "none"
+      "references": "- Aleksandr Beznosikov, Sergey Samsonov, Marina Sheshukova, Alexander Gasnikov, Alexey Naumov, and Eric Moulines. [First Order Methods with Markovian Noise: from Acceleration to Variational Inequalities](https://proceedings.neurips.cc/paper_files/paper/2023/file/8c3e38ce55a0fa44bc325bc6fdb7f4e5-Paper-Conference.pdf). 2023. Complexity: $O(\\lceil L\\Delta/\\varepsilon^2\\rceil\\lceil\\tau(1+s^2/\\varepsilon^2)\\rceil)$ Markov gradient calls for randomized GD with truncated batches, where $s$ uniformly bounds the gradient error over points and chain states. This specializes the batch-size bound with step size $\\Theta(1/L)$, constant truncation level, and base batch size $\\Theta(\\tau(1+s^2/\\varepsilon^2))$ for $\\mathbb E\\|\\nabla f(X)\\|^2\\le\\varepsilon^2$. The transition count uses the truncated geometric level described in the text. The uncapped time-index update printed in the pseudocode would have infinite expected transition cost.",
+      "match_status": "related"
     },
     {
       "module": "LongTails.Theorems.MarkovNonconvexStationarityLowerBound",
@@ -66,71 +94,77 @@
     "problem_class": [
       {
         "label": "nonconvex",
-        "details": "The objective is differentiable on all of ℝᵈ, has a globally L-Lipschitz gradient, and satisfies f(x₀) − inf f ≤ Δ. These conditions permit nonconvex objectives and do not require the infimum to be attained.",
-        "evidence": "LongTails/Setups/MarkovSmoothNonconvex.lean, Space, spec.Instance, and the three objective conditions in spec.admissible"
+        "details": "The objective is differentiable on all of Euclidean space, has an L-Lipschitz gradient, and satisfies f(x₀) − inf f ≤ Δ. The admissible class permits nonconvex objectives and does not require attainment of the infimum.",
+        "evidence": "LongTails/Setups/MarkovSmoothNonconvex.lean, Space and spec.admissible."
       }
     ],
     "oracle": [
       {
         "label": "stochastic_gradient",
-        "details": "On call t the algorithm queries xₜ and receives only g(xₜ,Zₜ). Each call consumes the next state of a single hidden trajectory, including calls whose replies the algorithm discards. The public input is (d,L,Δ,σ,τ,ε,x₀). The objective, state space, transition kernel, stationary law, and gradient estimator are hidden.",
-        "evidence": "LongTails/Setups/MarkovSmoothNonconvex.lean, Params, spec.publicInput, spec.Query, spec.Reply, and spec.admissible; LongTails/Template.lean, Oracle.answer and executeWithTrace"
+        "details": "At query xₖ the algorithm receives only the vector g(xₖ,Zₖ). Each call consumes the next state of one hidden chain, including calls whose replies the algorithm discards. The public input is (d,L,Δ,σ,τ,ε,x₀). The objective, state space, transition kernel, stationary law, and response map are hidden.",
+        "evidence": "LongTails/Setups/MarkovSmoothNonconvex.lean, Params, spec.publicInput, spec.Query, spec.Reply, and spec.admissible. LongTails/Template.lean, Algorithm.update and executeWithTrace."
       }
     ],
     "distinctive_assumptions": [
       {
         "label": "markov_dependence",
-        "details": "The chain starts from its invariant law π and evolves under a fixed kernel κ independently of the queries. For every state z and integer t ≥ 0, the total variation distance between κᵗ(z,·) and π is at most 2 exp(−t/τ), with τ ≥ 1.",
-        "evidence": "LongTails/Setups/MarkovSmoothNonconvex.lean, spec.valid and spec.admissible; LongTails/Setups/HeavyTailedMarkovSmoothAndConvex.lean, pathLaw and mixingDistance"
+        "details": "The chain starts in its invariant law π and evolves under a fixed kernel κ. For every state z and integer t ≥ 0, the total variation distance between κᵗ(z,·) and π is at most 2 exp(−t/τ), with public τ ≥ 1.",
+        "evidence": "LongTails/Setups/MarkovSmoothNonconvex.lean, spec.valid and spec.admissible. LongTails/Setups/HeavyTailedMarkovSmoothAndConvex.lean, pathLaw and mixingDistance."
       },
       {
         "label": "bounded_variance",
-        "details": "For every fixed x, the jointly measurable estimator satisfies Eπ[g(x,Z)] = ∇f(x) and Eπ‖g(x,Z) − ∇f(x)‖² ≤ σ². Both expectations use the stationary law. At an adaptive query, the conditional mean and variance given past replies may differ from these fixed-query moments.",
-        "evidence": "LongTails/Setups/MarkovSmoothNonconvex.lean, measurability, integrability, mean, and centered second-moment clauses in spec.admissible"
+        "details": "For every fixed x, the jointly measurable response satisfies Eπ[g(x,Z)] = ∇f(x) and Eπ‖g(x,Z) − ∇f(x)‖² ≤ σ². These conditions concern integration under π. They impose neither a pointwise cap on the error nor conditional unbiasedness at an adaptive query.",
+        "evidence": "LongTails/Setups/MarkovSmoothNonconvex.lean, spec.admissible."
       },
       {
         "label": "finite_dimensional",
-        "details": "Queries and outputs lie in Euclidean ℝᵈ, with d ≥ 2⁴⁰(1 + τLΔσ²/ε⁴)⁴.",
-        "evidence": "LongTails/Setups/MarkovSmoothNonconvex.lean, Params.d, Space, and spec.valid"
+        "details": "Queries, replies, and outputs lie in ℝᵈ with the Euclidean norm. The allowed dimensions satisfy d ≥ 2⁴⁰(1 + τLΔσ²/ε⁴)⁴.",
+        "evidence": "LongTails/Setups/MarkovSmoothNonconvex.lean, Params.d, Space, and spec.valid."
       },
       {
         "label": "other",
-        "details": "The parameter regime requires L > 0, ε > 0, σ ≥ 4096ε, and LΔ ≥ 2²⁶ε². It allows both σ² < LΔ and σ² > LΔ.",
-        "evidence": "LongTails/Setups/MarkovSmoothNonconvex.lean, spec.valid"
+        "details": "The parameter regime requires L > 0, ε > 0, σ ≥ 4096ε, and LΔ ≥ 2²⁶ε².",
+        "evidence": "LongTails/Setups/MarkovSmoothNonconvex.lean, spec.valid."
       }
     ],
     "accuracy": [
       {
         "label": "gradient_norm",
-        "details": "The algorithm returns one measurable point X in ℝᵈ. The criterion uses the first power of the Euclidean norm of the true gradient at X. Any measurable output point is eligible.",
-        "evidence": "LongTails/Setups/MarkovSmoothNonconvex.lean, spec.Output and spec.successful"
+        "details": "The algorithm returns one measurable point X in ℝᵈ. Its gradient norm must be integrable, and the criterion uses the first power of the Euclidean norm.",
+        "evidence": "LongTails/Setups/MarkovSmoothNonconvex.lean, spec.Output and spec.successful."
       },
       {
         "label": "expected",
-        "details": "‖∇f(X)‖ must be integrable and satisfy E‖∇f(X)‖ ≤ ε. The expectation is over the algorithm's private random seed and the stationary Markov trajectory, drawn independently.",
-        "evidence": "LongTails/Setups/MarkovSmoothNonconvex.lean, spec.successful; LongTails/Template.lean, Convergence and its product measure"
+        "details": "E‖∇f(X)‖ ≤ ε under the joint law of the algorithm's random seed and the stationary Markov trajectory. The seed and trajectory are drawn independently.",
+        "evidence": "LongTails/Setups/MarkovSmoothNonconvex.lean, spec.successful. LongTails/Template.lean, Convergence."
       }
     ],
     "setup_category": {
       "label": "non_standard",
-      "reason": "The distinguishing feature is adaptive gradient access along one hidden, uniformly mixing Markov trajectory with only fixed-query stationary moment bounds. The dimension, noise, and initial-gap restrictions further specify the benchmark."
+      "reason": "The stationarity criterion is standard for smooth nonconvex optimization. The oracle couples adaptive queries through one hidden, uniformly mixing Markov trajectory while controlling gradient error only under its invariant law. The setup also imposes an explicit dimension threshold that grows with the target complexity."
     },
     "schema_version": 2,
     "proof_status": {
       "status": "exported_theorem",
       "theorems": [
+        "LongTails.Theorems.MarkovNonconvexBurnInBatches.result",
         "LongTails.Theorems.MarkovNonconvexStationarity.result",
         "LongTails.Theorems.MarkovNonconvexStationarityLowerBound.result"
       ],
       "verification": "not_checked_by_catalog"
     },
     "literature_status": {
-      "status": "unresolved_comparison",
+      "status": "related",
       "results": [
+        {
+          "module": "LongTails.Theorems.MarkovNonconvexBurnInBatches",
+          "theorem": "LongTails.Theorems.MarkovNonconvexBurnInBatches.result",
+          "match_status": "related"
+        },
         {
           "module": "LongTails.Theorems.MarkovNonconvexStationarity",
           "theorem": "LongTails.Theorems.MarkovNonconvexStationarity.result",
-          "match_status": "none"
+          "match_status": "related"
         },
         {
           "module": "LongTails.Theorems.MarkovNonconvexStationarityLowerBound",

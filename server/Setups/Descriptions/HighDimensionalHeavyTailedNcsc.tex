@@ -1,0 +1,70 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{High-Dimensional Heavy-Tailed Minimax Stationarity}
+We seek a stationary point of the value function $\Phi(x)=\max_{y\in\mathbb{R}^d}f(x,y)$, where $f:\mathbb{R}^d\times\mathbb{R}^d\to\mathbb{R}$ has a Lipschitz gradient, may be nonconvex in $x$, and is strongly concave in $y$. Each oracle call uses one fresh independent sample to estimate both partial gradients without bias. The joint noise has a uniformly bounded $p$th moment for a given $1<p\leq2$. For a tolerance $\varepsilon>0$ and failure probability $0<\delta\leq1/4$, the goal is a measurable output $\bar{x}\in\mathbb{R}^d$ satisfying $\|\nabla\Phi(\bar{x})\|\leq\varepsilon$ with probability at least $1-\delta$.
+
+The optimization problem is
+\[
+\inf_{x\in\mathbb{R}^d}\max_{y\in\mathbb{R}^d} f(x,y).
+\]
+Both factors carry the Euclidean norm, and the product norm satisfies $\|(u,v)\|^2=\|u\|^2+\|v\|^2$. The algorithm receives the dimension $d\in\mathbb{N}$, the smoothness and strong concavity constants $L$ and $\mu$, the moment order $p$ and scale $\sigma$, the initial gap and gradient bounds $\Delta$ and $G$, and the accuracy parameters $\varepsilon$ and $\delta$. The reference point is $(x^0,y^0)=(0,0)$.
+
+Our assumptions:
+\begin{assumption}[Parameter regime]
+Let $\kappa=L/\mu$, where $0<\mu$ and $8\mu\leq L$. The bounds $\sigma,\Delta,G$ are nonnegative and satisfy
+\[
+\begin{aligned}
+2^{32}\varepsilon^2 &\leq L\Delta,\\
+4176\varepsilon &\leq G\sqrt{\kappa}.
+\end{aligned}
+\]
+With $r=\sqrt{\kappa}\,\sigma/\varepsilon$, the dimension satisfies
+\[
+d\geq 2^{40}\left(1+\frac{L\Delta}{\varepsilon^2}\left(1+r^{p/(p-1)}\right)\right)^4.
+\]
+\end{assumption}
+
+\begin{assumption}[Joint smoothness and strong concavity]
+Both partial gradients exist everywhere. Their pair $g(z)=(\nabla_x f(z),\nabla_y f(z))$ satisfies
+\[
+\|g(z)-g(z')\|\leq L\|z-z'\|
+\qquad (z,z'\in\mathbb{R}^d\times\mathbb{R}^d).
+\]
+For every $x,y,y'\in\mathbb{R}^d$,
+\[
+\begin{aligned}
+f(x,y')\leq {}&f(x,y)+\langle\nabla_y f(x,y),y'-y\rangle\\
+&-\frac{\mu}{2}\|y'-y\|^2.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Initial gap and dual gradient]
+For every $x,y\in\mathbb{R}^d$, there exists $y'\in\mathbb{R}^d$ such that
+\[
+f(x^0,y)-f(x,y')\leq\Delta.
+\]
+At the reference point, $\|\nabla_y f(x^0,y^0)\|\leq G$.
+\end{assumption}
+
+\begin{assumption}[Stochastic partial gradients]
+At any query $z=(x,y)\in\mathbb{R}^d\times\mathbb{R}^d$, the $k$th call returns $H(z,\xi_k)=(H_x(z,\xi_k),H_y(z,\xi_k))$. The real-valued samples $(\xi_k)_{k\geq1}$ are independent with common Borel probability law $\nu$, and the sequence is independent of the algorithm's randomness. Both components of $H$ are jointly measurable in the query and sample. For every fixed $z$ and $\xi\sim\nu$, the vector $H(z,\xi)$ is Bochner integrable, the scalar $\|H(z,\xi)-g(z)\|^p$ is integrable, and
+\[
+\begin{aligned}
+\mathbb{E}_{\xi\sim\nu}[H(z,\xi)] &= g(z),\\
+\mathbb{E}_{\xi\sim\nu}\bigl[\|H(z,\xi)-g(z)\|^p\bigr] &\leq \sigma^p.
+\end{aligned}
+\]
+\end{assumption}
+
+The inner maximum must admit a selection $y^\star:\mathbb{R}^d\to\mathbb{R}^d$ satisfying $f(x,y)\leq f(x,y^\star(x))$ for every $x,y$. For every such selection, $\Phi(x)=f(x,y^\star(x))$. After the allotted oracle calls, the measurable primal output must satisfy
+\[
+P\bigl(\|\nabla\Phi(\bar{x})\|>\varepsilon\bigr)\leq\delta,
+\]
+where $P$ is the joint law of the algorithm's randomness and the oracle samples.
+\end{document}

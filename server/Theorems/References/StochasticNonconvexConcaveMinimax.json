@@ -1,0 +1,109 @@
+{
+  "setup": "LongTails.Setups.StochasticNonconvexConcaveMinimax",
+  "searched_at": "2026-11-30T14:25:58.967083+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\left\\lfloor \\frac{L^{2} \\cdot D \\cdot \\Delta}{2^{100} \\cdot \\varepsilon^{3}} + \\frac{L^{3} \\cdot D^{2} \\cdot \\Delta \\cdot \\sigma^{2}}{2^{165} \\cdot \\varepsilon^{6}} \\right\\rfloor_{+}",
+        "oracle": 0,
+        "type": "LongTails.Setups.StochasticNonconvexConcaveMinimax.spec.Params → ℕ",
+        "value": "fun p => ⌊p.L ^ 2 * p.D * p.Δ / (2 ^ 100 * p.ε ^ 3) + p.L ^ 3 * p.D ^ 2 * p.Δ * p.σ ^ 2 / (2 ^ 165 * p.ε ^ 6)⌋₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\left\\lfloor \\frac{L^{2} \\cdot D \\cdot \\Delta}{2^{100} \\cdot \\varepsilon^{3}} + \\frac{L^{3} \\cdot D^{2} \\cdot \\Delta \\cdot \\sigma^{2}}{2^{165} \\cdot \\varepsilon^{6}} \\right\\rfloor_{+}",
+          "oracle": 0,
+          "type": "LongTails.Setups.StochasticNonconvexConcaveMinimax.spec.Params → ℕ",
+          "value": "fun p => ⌊p.L ^ 2 * p.D * p.Δ / (2 ^ 100 * p.ε ^ 3) + p.L ^ 3 * p.D ^ 2 * p.Δ * p.σ ^ 2 / (2 ^ 165 * p.ε ^ 6)⌋₊"
+        }
+      ],
+      "kind": "lower",
+      "module": "LongTails.Theorems.StochasticNonconvexConcaveMinimaxLowerBound",
+      "namespace": "LongTails.Setups.StochasticNonconvexConcaveMinimax",
+      "setup": "LongTails.Setups.StochasticNonconvexConcaveMinimax",
+      "statement": "OracleTemplate.NonConvergence LongTails.Setups.StochasticNonconvexConcaveMinimax.spec\n  LongTails.Theorems.StochasticNonconvexConcaveMinimaxLowerBound.budget",
+      "theorem": "LongTails.Theorems.StochasticNonconvexConcaveMinimaxLowerBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.StochasticNonconvexConcaveMinimaxLowerBound",
+      "theorem": "LongTails.Theorems.StochasticNonconvexConcaveMinimaxLowerBound.result",
+      "references": "- Qilong Wu, Zhihao Gu, and Junchi Yang. [Lower Bounds for Nonconvex-Concave Minimax Optimization](https://arxiv.org/html/2609.14233v1). 2026, arXiv preprint v1. Complexity: $\\Omega(L^2D\\Delta/\\varepsilon^3+L^3D^2\\Delta\\sigma^2/\\varepsilon^6)$ joint stochastic gradient calls for zero-respecting algorithms returning a feasible zero-respecting primal output with expected Moreau-envelope gradient norm at most $\\varepsilon$, for $\\sigma\\ge 0$ and $0<\\varepsilon\\le c\\min\\{\\sqrt{L\\Delta},LD\\}$ with universal $c>0$.",
+      "match_status": "related"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "nonconvex",
+        "details": "Primal minimization permits nonconvex dependence on x. The joint gradient of f is L-Lipschitz on the feasible product in the Euclidean product norm.",
+        "evidence": "LongTails/Setups/StochasticNonconvexConcaveMinimax.lean, spec.admissible and value"
+      },
+      {
+        "label": "saddle_point",
+        "details": "The primal objective is Φ(x) = max_{y∈Y} f(x,y), with f(x,·) concave on Y for each feasible x. The initialization bound is Φ(0) − inf_{x∈X} f(x,0) ≤ Δ.",
+        "evidence": "LongTails/Setups/StochasticNonconvexConcaveMinimax.lean, value, primalSet, dualSet, and spec.admissible"
+      }
+    ],
+    "oracle": [
+      {
+        "label": "stochastic_gradient",
+        "details": "One call at a feasible pair (x,y) returns both partial-gradient estimates using one fresh i.i.d. seed. The reply has mean (∇ₓf,∇ᵧf). All six parameters (d,L,Δ,D,σ,ε) are public. The payoff and sampling law are hidden. The algorithm may use private randomness and choose queries from past replies.",
+        "evidence": "LongTails/Setups/StochasticNonconvexConcaveMinimax.lean, spec.Public, spec.publicInput, spec.Query, spec.Reply, and spec.admissible. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean, IID. LongTails/Template.lean, Algorithm and Setup.allowedAlgorithm"
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "bounded_variance",
+        "details": "At each feasible query, the expected sum of the squared Euclidean errors in the two gradient blocks is at most σ². The blocks may be dependent within a reply, and σ = 0 is allowed.",
+        "evidence": "LongTails/Setups/StochasticNonconvexConcaveMinimax.lean, spec.valid and spec.admissible"
+      },
+      {
+        "label": "finite_dimensional",
+        "details": "The primal space is ℝ²ᵈ and the dual space is ℝᵈ. The dimension satisfies d ≥ 2¹⁸⁰(LΔ/ε²)⁹(LD/ε)⁷(1 + σ²LD/ε³).",
+        "evidence": "LongTails/Setups/StochasticNonconvexConcaveMinimax.lean, Prim, Dual, and spec.valid"
+      },
+      {
+        "label": "other",
+        "details": "X is the product of two centered Euclidean balls of radii 2⁷√(Δ/L) and 2³³ε/L. Y is the centered ball of radius D/2. The positive parameters L, Δ, D, ε satisfy 2⁶⁷ε² ≤ LΔ and 2³⁶ε ≤ LD.",
+        "evidence": "LongTails/Setups/StochasticNonconvexConcaveMinimax.lean, radiusU, radiusAB, primalSet, dualSet, and spec.valid"
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "gradient_norm",
+        "details": "For h = Φ + ι_X, stationarity is the unsquared norm of the gradient of the Moreau envelope with parameter 1/(2L). At output x it equals 2L times the distance from x to argmin_{z∈X}{Φ(z) + L‖z−x‖²}. The output may be any primal vector, including one outside X.",
+        "evidence": "LongTails/Setups/StochasticNonconvexConcaveMinimax.lean, value, proxSet, stationarity, spec.Output, and spec.successful"
+      },
+      {
+        "label": "expected",
+        "details": "The output must be measurable, its stationarity must be integrable, and E[stationarity(output)] ≤ ε under the joint law of algorithm and oracle randomness.",
+        "evidence": "LongTails/Setups/StochasticNonconvexConcaveMinimax.lean, spec.successful. LongTails/Template.lean, Convergence"
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The nonconvex–concave objective and Moreau-envelope stationarity criterion are established. This formulation prescribes an accuracy-dependent primal block radius and an explicit dimension threshold coupling accuracy, initialization, dual diameter, and oracle variance."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.StochasticNonconvexConcaveMinimaxLowerBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "related",
+      "results": [
+        {
+          "module": "LongTails.Theorems.StochasticNonconvexConcaveMinimaxLowerBound",
+          "theorem": "LongTails.Theorems.StochasticNonconvexConcaveMinimaxLowerBound.result",
+          "match_status": "related"
+        }
+      ]
+    }
+  }
+}

@@ -38,6 +38,32 @@ $\mathcal{O}\!\left(S+\log\!\left(2+\frac{L_1G}{L_0+L_1^{3/2}\Delta}\right)\righ
 Use $\sigma_{\rm init}=L_0+L_1\varepsilon$, $\delta=\sqrt{L_0\varepsilon}+\sqrt{L_1}\varepsilon$; for $L_0=0$, substitute $L'_0=L_1\varepsilon$.
 & \textbf{(2)}: Matches known polynomial rate, with a different additive logarithm; formalizes the transfer to a joint oracle.
 & \textbf{(2)}: Needs $L_0,L_1,\Delta,G,\varepsilon$; larger leading constant. Loses the $\nabla^2f\succeq-\delta I$ guarantee and parameter-free updates; restricted to the stated $G,S,d$ regime. \\
+\midrule
+\textbf{(5)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/PointwiseHessianModelFlow.lean}{Pointwise\allowbreak{}Hessian\allowbreak{}Model\allowbreak{}Flow} \textbf{(Ours)} $(\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/PointwiseHessianModelFlow.md}{(review)}\par
+\textit{Upper bound}
+& $\mathcal{O}(\Delta\sqrt{L_0+L_1\varepsilon}\,\varepsilon^{-3/2})$ joint calls suffice for deterministic $\|\nabla f(X)\|\le\varepsilon$.
+& & \\
+\midrule[1.2pt]
+\textbf{(6)} Cubic Newton \citep{gdhFang2026v1}, Cor.~1
+& $\mathcal{O}\bigl(S+\ell+|\log(\sigma_{\rm init}/D)|\bigr)$ joint calls including rejected trials, where $D=L_0+L_1^{3/2}\Delta$ and $\ell=\log(1+L_1G/D)$. Take $\delta=\sqrt{\varepsilon(L_0+L_1\varepsilon)}$ and use $L_0\downarrow0$ at the endpoint.
+& \textbf{(5)} removes initialization logarithms, an order gain for $\ell\gg S$ even at $\sigma_{\rm init}=D$. It matches lower bound \textbf{(1)} uniformly in $G$ and cuts the $S$ coefficient in \textbf{(2)} from $10^5$ to $32/3$.
+& \textbf{(5)} needs $L_0,L_1,\varepsilon$ and exact matrix exponentials, integrals and stopping times. \textbf{(6)} allows inexact cubic solves, adapts to $L_0,L_1$ and also guarantees $\nabla^2 f(X)\succeq-\delta I$. \\
+\midrule
+\textbf{(7)} Adaptive Newton \citep{phsGrattonJeradTointV2}, Thm.~2.5
+& $\mathcal{O}\bigl(\Delta\sqrt K\,\varepsilon^{-3/2}\log((2+B)/\varepsilon)+\log(2+KG/\varepsilon^2)\bigr)$ joint calls, trials included. $K=1+r^{-2}+L_0+L_1$, $0<\varepsilon\le1$, fixed numerical parameters. For $\|y-x\|\le r$, require $\|\nabla^2f(y)-\nabla^2f(x)\|\le(L_0+L_1\|\nabla f(x)\|)\|y-x\|$.
+& \textbf{(5)} drops the two-point and curvature bounds. On the $C^3$ overlap it removes the accuracy and initialization logarithms and separates the $L_1$ term as $\Delta\sqrt{L_1}/\varepsilon$.
+& \textbf{(5)} needs $C^3$ and known $L_0,L_1$. \textbf{(7)} allows $C^2$ with the stated two-point bound and $\nabla^2 f\succeq-BI$ on $\{f\le f(0)\}$. \\
+\midrule
+\textbf{(8)} Adaptive cubic regularization \citep{phsJeradV1}, Thm.~3.1 ($p=2$)
+& $\mathcal{O}\bigl(\Delta\sqrt K\,\varepsilon^{-3/2}[1+\log(2+M)\log(1/\varepsilon)]$ $+\log(2+KG/\varepsilon)\bigr)$ joint calls including trials. Here $M=1+a+b$, $K=1+L_0+L_1+(M/r)^2$, $0<\varepsilon\le1$, with fixed numerical algorithm parameters.
+& \textbf{(5)} drops the two-point and lower Hessian bounds. On the $C^3$ overlap it removes the logarithms and replaces $\sqrt{L_1}\,\varepsilon^{-3/2}$ by $\sqrt{L_1}/\varepsilon$.
+& \textbf{(5)} needs $C^3$ and known $L_0,L_1$. \textbf{(8)} allows $C^2$ with the two-point bound of \textbf{(7)} and global $\nabla^2 f\succeq-(a+b\|\nabla f\|)I$, $a,b\ge0$. \\
+\midrule
+\textbf{(9)} Cubic Newton \citep{hlsNP2006}, Thm.~1\par
+\textit{Lipschitz-Hessian subclass}
+& $\mathcal{O}(1+T)$ joint calls suffice at $L_1=0$ with known $L_0$.
+& \textbf{(5)} matches the $G$-independent rate at $L_1=0$ and extends it to pointwise growth with $L_1>0$.
+& \textbf{(5)} requires the stated $G,S,d$ regime. \\
 \bottomrule
 \end{tabularx}
 \begin{tablenotes}[flushleft]\footnotesize

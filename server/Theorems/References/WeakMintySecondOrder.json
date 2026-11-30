@@ -1,8 +1,52 @@
 {
   "setup": "LongTails.Setups.WeakMintySecondOrder",
-  "searched_at": "2026-10-16T20:37:54.791639+00:00",
+  "searched_at": "2026-11-30T14:27:52.107804+00:00",
   "none_means": "No qualifying prior reference verified; not a proof of novelty.",
   "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\begin{cases} \\left\\lfloor \\frac{8 \\cdot L_1^{2} \\cdot R^{2}}{\\delta^{2} \\cdot \\varepsilon^{2}} \\right\\rfloor_{+} + 1 & \\frac{8 \\cdot L_1^{2}}{\\delta^{2} \\cdot \\varepsilon^{2}} \\leq \\frac{H \\cdot L_2}{\\varepsilon} \\\\ \\left\\lceil H \\cdot \\left(1 + \\frac{L_2 \\cdot R^{2}}{\\varepsilon}\\right) \\right\\rceil_{+} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad \\delta = 1 - \\frac{\\rho \\cdot L_1}{2} \\\\ &\\phantom{\\text{where}\\quad} H = \\frac{1048576 \\cdot \\log\\left(\\frac{2}{\\delta}\\right)}{\\delta^{5}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.WeakMintySecondOrder.spec.Params → ℕ",
+        "value": "fun q =>\n  have δ := 1 - q.ρ * q.L₁ / 2;\n  have H := 1048576 * Real.log (2 / δ) / δ ^ 5;\n  if 8 * q.L₁ ^ 2 / (δ ^ 2 * q.ε ^ 2) ≤ H * q.L₂ / q.ε then ⌊8 * q.L₁ ^ 2 * q.R ^ 2 / (δ ^ 2 * q.ε ^ 2)⌋₊ + 1\n  else ⌈H * (1 + q.L₂ * q.R ^ 2 / q.ε)⌉₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\begin{cases} \\left\\lfloor \\frac{8 \\cdot L_1^{2} \\cdot R^{2}}{\\delta^{2} \\cdot \\varepsilon^{2}} \\right\\rfloor_{+} + 1 & \\frac{8 \\cdot L_1^{2}}{\\delta^{2} \\cdot \\varepsilon^{2}} \\leq \\frac{H \\cdot L_2}{\\varepsilon} \\\\ \\left\\lceil H \\cdot \\left(1 + \\frac{L_2 \\cdot R^{2}}{\\varepsilon}\\right) \\right\\rceil_{+} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad \\delta = 1 - \\frac{\\rho \\cdot L_1}{2} \\\\ &\\phantom{\\text{where}\\quad} H = \\frac{1048576 \\cdot \\log\\left(\\frac{2}{\\delta}\\right)}{\\delta^{5}}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.WeakMintySecondOrder.spec.Params → ℕ",
+          "value": "fun q =>\n  have δ := 1 - q.ρ * q.L₁ / 2;\n  have H := 1048576 * Real.log (2 / δ) / δ ^ 5;\n  if 8 * q.L₁ ^ 2 / (δ ^ 2 * q.ε ^ 2) ≤ H * q.L₂ / q.ε then ⌊8 * q.L₁ ^ 2 * q.R ^ 2 / (δ ^ 2 * q.ε ^ 2)⌋₊ + 1\n  else ⌈H * (1 + q.L₂ * q.R ^ 2 / q.ε)⌉₊"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.FullRangeWeakMintyFirstOrder",
+      "namespace": "LongTails.Setups.WeakMintySecondOrder",
+      "setup": "LongTails.Setups.WeakMintySecondOrder",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.WeakMintySecondOrder.spec OracleTemplate.FullRangeWeakMintyFirstOrder.budget",
+      "theorem": "OracleTemplate.FullRangeWeakMintyFirstOrder.result"
+    },
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\begin{cases} \\left(2 \\cdot K + 3\\right) \\cdot \\left(1 + \\left\\lfloor \\frac{256 \\cdot L_1^{2} \\cdot R^{2}}{\\sqrt{\\delta} \\cdot \\varepsilon^{2}} \\right\\rfloor_{+}\\right) & \\frac{\\left(2 \\cdot K + 3\\right) \\cdot 256 \\cdot L_1^{2}}{\\sqrt{\\delta} \\cdot \\varepsilon^{2}} \\leq \\frac{H \\cdot L_2}{\\varepsilon} \\\\ \\left\\lceil H \\cdot \\left(1 + \\frac{L_2 \\cdot R^{2}}{\\varepsilon}\\right) \\right\\rceil_{+} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad \\delta = 1 - \\frac{\\rho \\cdot L_1}{2} \\\\ &\\phantom{\\text{where}\\quad} K = \\left\\lceil 2 + \\frac{32}{\\sqrt{\\delta}} \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} H = \\frac{1048576 \\cdot \\log\\left(\\frac{2}{\\delta}\\right)}{\\delta^{5}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.WeakMintySecondOrder.spec.Params → ℕ",
+        "value": "fun q =>\n  have δ := 1 - q.ρ * q.L₁ / 2;\n  have K := ⌈2 + 32 / √δ⌉₊;\n  have H := 1048576 * Real.log (2 / δ) / δ ^ 5;\n  if (2 * ↑K + 3) * 256 * q.L₁ ^ 2 / (√δ * q.ε ^ 2) ≤ H * q.L₂ / q.ε then\n    (2 * K + 3) * (1 + ⌊256 * q.L₁ ^ 2 * q.R ^ 2 / (√δ * q.ε ^ 2)⌋₊)\n  else ⌈H * (1 + q.L₂ * q.R ^ 2 / q.ε)⌉₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\begin{cases} \\left(2 \\cdot K + 3\\right) \\cdot \\left(1 + \\left\\lfloor \\frac{256 \\cdot L_1^{2} \\cdot R^{2}}{\\sqrt{\\delta} \\cdot \\varepsilon^{2}} \\right\\rfloor_{+}\\right) & \\frac{\\left(2 \\cdot K + 3\\right) \\cdot 256 \\cdot L_1^{2}}{\\sqrt{\\delta} \\cdot \\varepsilon^{2}} \\leq \\frac{H \\cdot L_2}{\\varepsilon} \\\\ \\left\\lceil H \\cdot \\left(1 + \\frac{L_2 \\cdot R^{2}}{\\varepsilon}\\right) \\right\\rceil_{+} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad \\delta = 1 - \\frac{\\rho \\cdot L_1}{2} \\\\ &\\phantom{\\text{where}\\quad} K = \\left\\lceil 2 + \\frac{32}{\\sqrt{\\delta}} \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} H = \\frac{1048576 \\cdot \\log\\left(\\frac{2}{\\delta}\\right)}{\\delta^{5}}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.WeakMintySecondOrder.spec.Params → ℕ",
+          "value": "fun q =>\n  have δ := 1 - q.ρ * q.L₁ / 2;\n  have K := ⌈2 + 32 / √δ⌉₊;\n  have H := 1048576 * Real.log (2 / δ) / δ ^ 5;\n  if (2 * ↑K + 3) * 256 * q.L₁ ^ 2 / (√δ * q.ε ^ 2) ≤ H * q.L₂ / q.ε then\n    (2 * K + 3) * (1 + ⌊256 * q.L₁ ^ 2 * q.R ^ 2 / (√δ * q.ε ^ 2)⌋₊)\n  else ⌈H * (1 + q.L₂ * q.R ^ 2 / q.ε)⌉₊"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.FullRangeWeakMintyHalpern",
+      "namespace": "LongTails.Setups.WeakMintySecondOrder",
+      "setup": "LongTails.Setups.WeakMintySecondOrder",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.WeakMintySecondOrder.spec OracleTemplate.FullRangeWeakMintyHalpern.budget",
+      "theorem": "OracleTemplate.FullRangeWeakMintyHalpern.result"
+    },
     {
       "budget": {
         "latex": "\\left\\lceil \\frac{1048576 \\cdot \\left(1 + \\frac{L_2 \\cdot R^{2}}{\\varepsilon}\\right) \\cdot \\log\\left(\\frac{2}{1 - \\frac{\\rho \\cdot L_1}{2}}\\right)}{\\left(1 - \\frac{\\rho \\cdot L_1}{2}\\right)^{5}} \\right\\rceil_{+}",
@@ -18,6 +62,7 @@
           "value": "fun q => ⌈1048576 * (1 + q.L₂ * q.R ^ 2 / q.ε) * Real.log (2 / (1 - q.ρ * q.L₁ / 2)) / (1 - q.ρ * q.L₁ / 2) ^ 5⌉₊"
         }
       ],
+      "kind": "upper",
       "module": "LongTails.Theorems.FullRangeSecondOrderWeakMinty",
       "namespace": "LongTails.Setups.WeakMintySecondOrder",
       "setup": "LongTails.Setups.WeakMintySecondOrder",
@@ -27,70 +72,94 @@
   ],
   "results": [
     {
+      "module": "LongTails.Theorems.FullRangeWeakMintyFirstOrder",
+      "theorem": "OracleTemplate.FullRangeWeakMintyFirstOrder.result",
+      "references": "- Abhijeet Vyas and Brian Bullins. [Beyond first-order methods for non-convex non-concave min-max optimization](https://arxiv.org/pdf/2304.08389v1). 2023, preprint v1. Complexity: first-order HOEG+ uses $O(1+L_1^2R^2/\\varepsilon^2)$ operator calls when $\\rho L_1\\le c$. Second-order HOEG+ uses $O(1+L_2R^2/\\varepsilon)$ total operator and full-Jacobian calls when $\\rho\\sqrt{L_2D}\\le c$, where $D$ bounds $L_1\\|z_{k+1/2}-x^\\star\\|$ along the run and $c>0$ is a sufficiently small universal constant. The regimes are expressed after rescaling the operator to unit Taylor-remainder coefficient.\n- Abhijeet Vyas and Brian Bullins. [Beyond First-Order Methods for $\\ell_p$-Structured Non-Monotone Variational Inequalities](https://arxiv.org/html/2603.13491v1). 2026, preprint v1. Complexity: first-order HOEG+ uses $O(1+L_1^2R^2/\\varepsilon^2)$ operator calls when $\\rho L_1\\le c$. Second-order HOEG+ uses $O(1+L_2R^2/\\varepsilon)$ total operator and full-Jacobian calls when $D=\\sup_x\\|F(x)\\|<\\infty$ and $\\rho\\sqrt{L_2D}\\le c$, in unit Taylor-remainder normalization with a sufficiently small universal $c>0$.",
+      "match_status": "related"
+    },
+    {
+      "module": "LongTails.Theorems.FullRangeWeakMintyHalpern",
+      "theorem": "OracleTemplate.FullRangeWeakMintyHalpern.result",
+      "references": "- Abhijeet Vyas and Brian Bullins. [Beyond first-order methods for non-convex non-concave min-max optimization](https://arxiv.org/pdf/2304.08389v1). 2023, preprint v1. Complexity: first-order HOEG+ uses $O(1+L_1^2R^2/\\varepsilon^2)$ operator calls when $\\rho L_1\\le c$. Second-order HOEG+ uses $O(1+L_2R^2/\\varepsilon)$ total operator and full-Jacobian calls when $\\rho\\sqrt{L_2D}\\le c$, where $D$ bounds $L_1\\|z_{k+1/2}-x^\\star\\|$ along the run and $c>0$ is a sufficiently small universal constant. The regimes are expressed after rescaling the operator to unit Taylor-remainder coefficient.\n- Abhijeet Vyas and Brian Bullins. [Beyond First-Order Methods for $\\ell_p$-Structured Non-Monotone Variational Inequalities](https://arxiv.org/html/2603.13491v1). 2026, preprint v1. Complexity: first-order HOEG+ uses $O(1+L_1^2R^2/\\varepsilon^2)$ operator calls when $\\rho L_1\\le c$. Second-order HOEG+ uses $O(1+L_2R^2/\\varepsilon)$ total operator and full-Jacobian calls when $D=\\sup_x\\|F(x)\\|<\\infty$ and $\\rho\\sqrt{L_2D}\\le c$, in unit Taylor-remainder normalization with a sufficiently small universal $c>0$.",
+      "match_status": "related"
+    },
+    {
       "module": "LongTails.Theorems.FullRangeSecondOrderWeakMinty",
       "theorem": "OracleTemplate.WeakMintyHybrid.FullRangeSecondOrderWeakMinty.result",
-      "references": "None",
-      "match_status": "none"
+      "references": "- Abhijeet Vyas and Brian Bullins. [Beyond first-order methods for non-convex non-concave min-max optimization](https://arxiv.org/pdf/2304.08389v1). 2023, preprint v1. Complexity: $O(1+L_2R^2/\\varepsilon)$ total operator and full-Jacobian calls for second-order HOEG+ when $\\rho\\sqrt{L_2D}\\le c$, where $D$ bounds $L_1\\|z_{k+1/2}-x^\\star\\|$ along the run. This regime uses unit Taylor-remainder normalization and a sufficiently small universal $c>0$.\n- Abhijeet Vyas and Brian Bullins. [Beyond First-Order Methods for $\\ell_p$-Structured Non-Monotone Variational Inequalities](https://arxiv.org/html/2603.13491v1). 2026, preprint v1. Complexity: $O(1+L_2R^2/\\varepsilon)$ total operator and full-Jacobian calls for second-order HOEG+ when $D=\\sup_x\\|F(x)\\|<\\infty$ and $\\rho\\sqrt{L_2D}\\le c$, in unit Taylor-remainder normalization with a sufficiently small universal $c>0$.",
+      "match_status": "related"
     }
   ],
   "catalog": {
     "problem_class": [
       {
         "label": "other",
-        "details": "Unconstrained root-finding for a differentiable, potentially nonmonotone operator F:E→E satisfying a weak Minty condition. No scalar objective or saddle-point representation is required.",
-        "evidence": "LongTails/Setups/WeakMintySecondOrder.lean: spec.Instance and spec.admissible."
+        "details": "Unconstrained root finding for a possibly nonmonotone vector operator F from E to E. A root satisfies a global weak Minty variational inequality.",
+        "evidence": "LongTails/Setups/WeakMintySecondOrder.lean, spec.Instance and spec.admissible"
       }
     ],
     "oracle": [
       {
         "label": "other",
-        "details": "Exact operator-value and full Jacobian evaluations, requested separately. Each query returns either (F(x),0) or (0,J(x)); both consume the same oracle budget. Answers are exact for every call index and seed.",
-        "evidence": "LongTails/Setups/WeakMintySecondOrder.lean: spec.Query, spec.Reply, spec.admissible; LongTails/Template.lean: execute."
+        "details": "One call at x returns either the exact operator value F(x) or the full Fréchet derivative J(x), according to the query tag. Obtaining both takes two calls against the same budget. The replies hold for every history and seed.",
+        "evidence": "LongTails/Setups/WeakMintySecondOrder.lean, spec.Query, spec.Reply and spec.admissible. LongTails/Template.lean, Setup.numOracles and _run"
       }
     ],
     "distinctive_assumptions": [
       {
         "label": "finite_dimensional",
-        "details": "An arbitrary finite-dimensional real inner-product space with its induced norm; no dimension-dependent restriction is imposed.",
-        "evidence": "LongTails/Setups/WeakMintySecondOrder.lean: Public.normedE, Public.linearE, Public.finiteE."
+        "details": "E is a finite-dimensional real inner-product space with its induced norm.",
+        "evidence": "LongTails/Setups/WeakMintySecondOrder.lean, Public.E, Public.normedE, Public.linearE and Public.finiteE"
       },
       {
         "label": "other",
-        "details": "F is globally L₁-Lipschitz and its Fréchet derivative J is globally L₂-Lipschitz in operator norm. There exists xstar with F(xstar)=0, ‖x0−xstar‖≤R, and ⟨F(x),x−xstar⟩≥−(ρ/2)‖F(x)‖² for every x. Parameters satisfy L₁,L₂,ε>0, R,ρ≥0, and ρL₁<2. E,L₁,L₂,ρ,ε,x0 are public; R is hidden from algorithm construction.",
-        "evidence": "LongTails/Setups/WeakMintySecondOrder.lean: Public, Params, spec.publicInput, spec.valid, spec.admissible; LongTails/Template.lean: Convergence.makeAlgorithm."
+        "details": "F is globally L₁-Lipschitz and its derivative is globally L₂-Lipschitz in operator norm. The same root x⋆ satisfies ‖x₀−x⋆‖ ≤ R and ⟨F(x),x−x⋆⟩ ≥ −(ρ/2)‖F(x)‖² for every x. The space, x₀, L₁, L₂, ρ and ε are public, with L₁,L₂,ε > 0 and 0 ≤ ρL₁ < 2. The complexity bound may depend on R ≥ 0, which is hidden from the algorithm, as is x⋆.",
+        "evidence": "LongTails/Setups/WeakMintySecondOrder.lean, Public, Params.R, spec.publicInput, spec.valid and spec.admissible. LongTails/Template.lean, Convergence.makeAlgorithm"
       }
     ],
     "accuracy": [
       {
         "label": "almost_sure",
-        "details": "The residual guarantee holds almost surely under the joint algorithm-seed and oracle-seed law, after a fixed oracle budget.",
-        "evidence": "LongTails/Setups/WeakMintySecondOrder.lean: spec.successful; LongTails/Template.lean: Convergence and execute."
+        "details": "The residual bound must hold with probability one under the joint law of algorithm and oracle seeds at the supplied call budget.",
+        "evidence": "LongTails/Setups/WeakMintySecondOrder.lean, spec.successful. LongTails/Template.lean, Convergence"
       },
       {
         "label": "other",
-        "details": "Return one point x with unsquared operator residual ‖F(x)‖≤ε; no averaging, last-iterate, or distance-to-solution requirement is imposed.",
-        "evidence": "LongTails/Setups/WeakMintySecondOrder.lean: spec.Output and spec.successful."
+        "details": "Return one point x_out in E whose unsquared operator residual satisfies ‖F(x_out)‖ ≤ ε.",
+        "evidence": "LongTails/Setups/WeakMintySecondOrder.lean, spec.Output and spec.successful"
       }
     ],
     "setup_category": {
       "label": "non_standard",
-      "reason": "The formulation combines nonmonotone weak-Minty root-finding across ρL₁<2 with Lipschitz Jacobians and separate exact operator/Jacobian queries. This is a specialized structured variant of root-finding; the classification does not establish novelty."
+      "reason": "The setup pairs a quadratic weak-Minty defect throughout the range ρL₁ < 2 with separately counted exact operator and full-Jacobian queries and an almost-sure residual target."
     },
     "schema_version": 2,
     "proof_status": {
       "status": "exported_theorem",
       "theorems": [
+        "OracleTemplate.FullRangeWeakMintyFirstOrder.result",
+        "OracleTemplate.FullRangeWeakMintyHalpern.result",
         "OracleTemplate.WeakMintyHybrid.FullRangeSecondOrderWeakMinty.result"
       ],
       "verification": "not_checked_by_catalog"
     },
     "literature_status": {
-      "status": "unresolved_comparison",
+      "status": "related",
       "results": [
+        {
+          "module": "LongTails.Theorems.FullRangeWeakMintyFirstOrder",
+          "theorem": "OracleTemplate.FullRangeWeakMintyFirstOrder.result",
+          "match_status": "related"
+        },
+        {
+          "module": "LongTails.Theorems.FullRangeWeakMintyHalpern",
+          "theorem": "OracleTemplate.FullRangeWeakMintyHalpern.result",
+          "match_status": "related"
+        },
         {
           "module": "LongTails.Theorems.FullRangeSecondOrderWeakMinty",
           "theorem": "OracleTemplate.WeakMintyHybrid.FullRangeSecondOrderWeakMinty.result",
-          "match_status": "none"
+          "match_status": "related"
         }
       ]
     }

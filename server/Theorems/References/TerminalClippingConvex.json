@@ -1,109 +1,141 @@
 {
   "setup": "LongTails.Setups.TerminalClippingConvex",
-  "searched_at": "2026-10-08T07:44:35.359839+00:00",
+  "searched_at": "2026-11-30T14:27:12.016091+00:00",
   "none_means": "No qualifying prior reference verified; not a proof of novelty.",
   "proved_results": [
     {
       "budget": {
-        "latex": "2 \\cdot T",
+        "latex": "2 \\cdot \\max\\left\\{ 1, \\left\\lceil \\frac{2^{40} \\cdot \\left(B \\cdot R^{2} + \\frac{G^{2}}{B}\\right)^{2} \\cdot \\left(\\log\\left(\\frac{8}{\\delta}\\right)\\right)^{2}}{\\varepsilon^{2}} \\right\\rceil_{+} \\right\\}",
+        "oracle": 0,
         "type": "LongTails.Setups.TerminalClippingConvex.spec.Params → ℕ",
-        "value": "fun p => 2 * p.T"
+        "value": "fun p => 2 * max 1 ⌈2 ^ 40 * (p.B * p.R ^ 2 + p.G ^ 2 / p.B) ^ 2 * Real.log (8 / p.δ) ^ 2 / p.ε ^ 2⌉₊"
       },
       "budgets": [
         {
-          "latex": "2 \\cdot T",
+          "latex": "2 \\cdot \\max\\left\\{ 1, \\left\\lceil \\frac{2^{40} \\cdot \\left(B \\cdot R^{2} + \\frac{G^{2}}{B}\\right)^{2} \\cdot \\left(\\log\\left(\\frac{8}{\\delta}\\right)\\right)^{2}}{\\varepsilon^{2}} \\right\\rceil_{+} \\right\\}",
+          "oracle": 0,
           "type": "LongTails.Setups.TerminalClippingConvex.spec.Params → ℕ",
-          "value": "fun p => 2 * p.T"
+          "value": "fun p => 2 * max 1 ⌈2 ^ 40 * (p.B * p.R ^ 2 + p.G ^ 2 / p.B) ^ 2 * Real.log (8 / p.δ) ^ 2 / p.ε ^ 2⌉₊"
         }
       ],
+      "kind": "upper",
       "module": "LongTails.Theorems.ClippedBgLastIterate",
       "namespace": "LongTails.Setups.TerminalClippingConvex",
       "setup": "LongTails.Setups.TerminalClippingConvex",
       "statement": "OracleTemplate.Convergence LongTails.Setups.TerminalClippingConvex.spec OracleTemplate.TerminalClipping.budget",
       "theorem": "OracleTemplate.TerminalClipping.result"
+    },
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\begin{cases} 0 & G \\cdot R \\leq \\varepsilon \\\\ 2 \\cdot \\left\\lceil \\frac{576 \\cdot R^{2} \\cdot W \\cdot q}{\\varepsilon^{2}} \\right\\rceil_{+} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad q = \\log\\left(\\frac{8}{\\delta}\\right) \\\\ &\\phantom{\\text{where}\\quad} W = G^{2} + 16 \\cdot B^{2} \\cdot R^{2}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.TerminalClippingConvex.spec.Params → ℕ",
+        "value": "fun p =>\n  have q := Real.log (8 / p.δ);\n  have W := p.G ^ 2 + 16 * p.B ^ 2 * p.R ^ 2;\n  if p.G * p.R ≤ p.ε then 0 else 2 * ⌈576 * p.R ^ 2 * W * q / p.ε ^ 2⌉₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\begin{cases} 0 & G \\cdot R \\leq \\varepsilon \\\\ 2 \\cdot \\left\\lceil \\frac{576 \\cdot R^{2} \\cdot W \\cdot q}{\\varepsilon^{2}} \\right\\rceil_{+} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad q = \\log\\left(\\frac{8}{\\delta}\\right) \\\\ &\\phantom{\\text{where}\\quad} W = G^{2} + 16 \\cdot B^{2} \\cdot R^{2}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.TerminalClippingConvex.spec.Params → ℕ",
+          "value": "fun p =>\n  have q := Real.log (8 / p.δ);\n  have W := p.G ^ 2 + 16 * p.B ^ 2 * p.R ^ 2;\n  if p.G * p.R ≤ p.ε then 0 else 2 * ⌈576 * p.R ^ 2 * W * q / p.ε ^ 2⌉₊"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.TerminalClippingSingleLog",
+      "namespace": "LongTails.Setups.TerminalClippingConvex",
+      "setup": "LongTails.Setups.TerminalClippingConvex",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.TerminalClippingConvex.spec OracleTemplate.TerminalClippingSingleLog.budget",
+      "theorem": "OracleTemplate.TerminalClippingSingleLog.result"
     }
   ],
   "results": [
     {
       "module": "LongTails.Theorems.ClippedBgLastIterate",
       "theorem": "OracleTemplate.TerminalClipping.result",
-      "references": "- Justin Domke, Guillaume Garrigos, and Robert Gower. [Provable convergence guarantees for black-box variational inference](https://papers.nips.cc/paper/2023/file/d0bcff6425bbf850ec87d5327a965db9-Paper-Conference.pdf). 2023. Complexity: $O(1+(BR^2+G^2/B)^2/\\varepsilon^2)$ stochastic-gradient and projection calls, with a fixed budget, for $\\mathbb E[f(\\bar x)-f^*]\\le\\varepsilon$ using weighted-average projected SGD.\n- Ahmet Alacaoglu, Yura Malitsky, and Stephen J. Wright. [Towards Weaker Variance Assumptions for Stochastic Optimization](https://arxiv.org/html/2504.09951v2). 2025 preprint; version 2, July 2026. Complexity: $O(1+(BR^2+G^2/B)^2/\\varepsilon^2)$ stochastic-subgradient and projection calls, with a fixed budget, for $\\mathbb E[f(\\bar x)-f^*]\\le\\varepsilon$ using projected Halpern iteration with weighted averaging.",
-      "match_status": "related"
+      "references": "None",
+      "match_status": "none"
+    },
+    {
+      "module": "LongTails.Theorems.TerminalClippingSingleLog",
+      "theorem": "OracleTemplate.TerminalClippingSingleLog.result",
+      "references": "None",
+      "match_status": "none"
     }
   ],
   "catalog": {
     "problem_class": [
       {
         "label": "convex",
-        "details": "Minimize a measurable convex function on a nonempty closed convex domain C in Euclidean space. A minimizer x* exists with ||x0-x*||≤R. Neither differentiability, smoothness, strong convexity, nor boundedness of C is required.",
-        "evidence": "LongTails/Setups/TerminalClippingConvex.lean: spec.admissible."
+        "details": "The measurable objective is convex on a closed convex feasible set in ℝᵈ. The starting point x₀ is feasible, and some constrained minimizer x⋆ satisfies ‖x₀−x⋆‖≤R. The objective may be nonsmooth and the feasible set may be unbounded.",
+        "evidence": "LongTails/Setups/TerminalClippingConvex.lean, Vector, Instance, and spec.admissible"
       }
     ],
     "oracle": [
       {
         "label": "stochastic_gradient",
-        "details": "Stochastic subgradient oracle g(x,ξ): its mean satisfies f(x)-f(y)≤⟨E[g(x,ξ)],x-y⟩ for every x,y∈C. Oracle seeds are IID; individual replies need not be subgradients.",
-        "evidence": "LongTails/Setups/TerminalClippingConvex.lean: Query.subgradient and spec.admissible; LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean: IID."
+        "details": "At a feasible x, one call returns g(x,ξ) using a fresh i.i.d. seed. Its mean m(x) is a subgradient relative to the feasible set: f(y)≥f(x)+⟨m(x),y−x⟩ for every feasible y. Individual replies may violate this inequality.",
+        "evidence": "LongTails/Setups/TerminalClippingConvex.lean, Query.subgradient and spec.admissible. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean, IID"
       },
       {
         "label": "proximal",
-        "details": "Exact Euclidean projection onto C, equivalently the proximal operator of its indicator. Each projection query counts as one oracle call, as does each stochastic subgradient query.",
-        "evidence": "LongTails/Setups/TerminalClippingConvex.lean: Query.projection and spec.admissible projection inequalities; LongTails/Template.lean: execute and Convergence."
+        "details": "A projection call returns the exact Euclidean projection onto the hidden feasible set. Both query types consume the same oracle budget. Each completed update costs one stochastic subgradient call and one projection call.",
+        "evidence": "LongTails/Setups/TerminalClippingConvex.lean, Query.projection, spec.admissible, and spec.allowedAlgorithm. LongTails/Template.lean, OracleTemplate._run"
       }
     ],
     "distinctive_assumptions": [
       {
         "label": "heavy_tailed_noise",
-        "details": "Only finite second moments are imposed: E||g(x,ξ)||²≤B²||x-x0||²+G² for x∈C. Heavy-tailed replies are permitted; no exponential-tail or uniform variance bound is assumed.",
-        "evidence": "LongTails/Setups/TerminalClippingConvex.lean: spec.admissible integrability and second-moment conditions."
+        "details": "For every feasible x, the raw second moment satisfies E‖g(x,ξ)‖²≤G²+B²‖x−x₀‖². This permits heavy tails and allows both the mean subgradient norm and the noise scale to grow with distance from initialization.",
+        "evidence": "LongTails/Setups/TerminalClippingConvex.lean, spec.admissible, integrability and second-moment conditions on g"
       },
       {
         "label": "finite_dimensional",
-        "details": "Ambient space is R^d with its Euclidean inner product and norm; d is public.",
-        "evidence": "LongTails/Setups/TerminalClippingConvex.lean: Vector and Public.d."
+        "details": "The ambient space is ℝᵈ with the Euclidean inner product and norm. The dimension d is public.",
+        "evidence": "LongTails/Setups/TerminalClippingConvex.lean, Vector and Public.d"
       },
       {
         "label": "other",
-        "details": "The second-moment growth is anchored at x0. Public information is d,x0,B,G,δ,T; R,ε and the sample space are hidden. B,G>0, R≥0, ε>0, 0<δ<1, T≥1, and [2^20(BR²+G²/B)log(8/δ)]²≤Tε².",
-        "evidence": "LongTails/Setups/TerminalClippingConvex.lean: Public, Params, spec.publicInput, spec.valid and spec.admissible."
+        "details": "The public inputs are d, x₀, B>0, G>0, R≥0, ε>0, and 0<δ<1. The objective, feasible set, minimizer, and seed law are hidden. From the current iterate x, the algorithm must query a stochastic subgradient g and then request the projection of x−η·clip_C(g). The nonnegative step size η and clipping radius C are determined by the state before g arrives.",
+        "evidence": "LongTails/Setups/TerminalClippingConvex.lean, Public, Params, Instance, clipReply, spec.publicInput, spec.valid, and spec.allowedAlgorithm"
       }
     ],
     "accuracy": [
       {
         "label": "objective_gap",
-        "details": "Return a measurable output x with f(x)-f(x*)≤ε on the success event. The specification does not require a last iterate or forbid averaging.",
-        "evidence": "LongTails/Setups/TerminalClippingConvex.lean: spec.successful; LongTails/Template.lean: Setup.allowedAlgorithm."
-      },
-      {
-        "label": "feasibility",
-        "details": "The output must belong to C for every seed, including outcomes outside the objective-accuracy success event.",
-        "evidence": "LongTails/Setups/TerminalClippingConvex.lean: spec.successful."
+        "details": "The output must be measurable and feasible for every seed realization. It is the last projected iterate, or x₀ if no projection has completed. The target is f(output)−f(x⋆)≤ε for a constrained minimizer x⋆.",
+        "evidence": "LongTails/Setups/TerminalClippingConvex.lean, spec.allowedAlgorithm and spec.successful"
       },
       {
         "label": "high_probability",
-        "details": "P(f(output)-f(x*)>ε)≤δ, under the joint algorithm and oracle randomness.",
-        "evidence": "LongTails/Setups/TerminalClippingConvex.lean: spec.successful; LongTails/Template.lean: Convergence."
+        "details": "At the specified fixed oracle budget, the probability that the terminal objective gap exceeds ε is at most δ under the joint law of the algorithm seed and the oracle seeds.",
+        "evidence": "LongTails/Setups/TerminalClippingConvex.lean, spec.successful. LongTails/Template.lean, OracleTemplate.Convergence"
       }
     ],
     "setup_category": {
       "label": "non_standard",
-      "reason": "Convex stochastic optimization with projections is classical, but the anchored, distance-dependent second-moment bound, hidden solution radius, and high-probability guarantee form a meaningful variant of standard uniformly bounded-moment formulations."
+      "reason": "The setup combines a distance-dependent raw second-moment bound on a possibly unbounded feasible set with a prescribed clipped projection update and a high-probability objective guarantee for its terminal iterate."
     },
     "schema_version": 2,
     "proof_status": {
       "status": "exported_theorem",
       "theorems": [
-        "OracleTemplate.TerminalClipping.result"
+        "OracleTemplate.TerminalClipping.result",
+        "OracleTemplate.TerminalClippingSingleLog.result"
       ],
       "verification": "not_checked_by_catalog"
     },
     "literature_status": {
-      "status": "related",
+      "status": "unresolved_comparison",
       "results": [
         {
           "module": "LongTails.Theorems.ClippedBgLastIterate",
           "theorem": "OracleTemplate.TerminalClipping.result",
-          "match_status": "related"
+          "match_status": "none"
+        },
+        {
+          "module": "LongTails.Theorems.TerminalClippingSingleLog",
+          "theorem": "OracleTemplate.TerminalClippingSingleLog.result",
+          "match_status": "none"
         }
       ]
     }

@@ -1,6 +1,7 @@
 {
   "contribution": 3,
   "theorems": {
-    "CompositeGapAccelerated": 3
+    "CompositeGapAccelerated": 3,
+    "CompositeGapQuadraticWeights": 3
   }
 }

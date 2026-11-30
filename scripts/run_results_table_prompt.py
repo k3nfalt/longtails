@@ -68,9 +68,11 @@ def added_rows(original, revised):
     revised = re.sub(separators, r"\1", revised)
     if original == revised:
         return ""
-    if original.count(r"\bottomrule") != 1 or revised.count(r"\bottomrule") != 1:
-        raise ValueError("extending a saved table requires exactly one bottomrule")
-    prefix, end = original.split(r"\bottomrule")
+    if r"\bottomrule" not in original or revised.count(
+        r"\bottomrule"
+    ) != original.count(r"\bottomrule"):
+        raise ValueError("extending a saved table must preserve its bottomrules")
+    prefix, end = original.rsplit(r"\bottomrule", 1)
     suffix = r"\bottomrule" + end
     if not revised.startswith(prefix) or not revised.endswith(suffix):
         raise ValueError("changed previously saved table content")
@@ -191,9 +193,8 @@ def save_tables(directory, rows, entries, saved=None):
         if setup in saved:
             if not additions[setup]:
                 continue
-            row = saved[setup][2].replace(
-                r"\bottomrule", additions[setup] + r"\bottomrule", 1
-            )
+            prefix, suffix = saved[setup][2].rsplit(r"\bottomrule", 1)
+            row = prefix + additions[setup] + r"\bottomrule" + suffix
         (directory / "metadata" / f"{setup}.json").write_text(
             json.dumps({"contribution": score, "theorems": theorems}, indent=2) + "\n",
             encoding="utf-8",
@@ -469,7 +470,7 @@ def main(argv=None):
                 "The supplied theorems are only the missing results. Return the complete "
                 "table and list ALL its theorem basenames in the JSON, with contribution "
                 "equal to the maximum of old and new ratings. Insert new rows immediately "
-                "before the existing \\bottomrule. Preserve every existing character outside "
+                "before the final \\bottomrule. Preserve every existing character outside "
                 "that insertion, including rows, numbering, caption, assumptions and notes. "
                 "Append new result numbers after existing ones; never renumber or reorder old rows. "
                 "Include comparisons for the new results in appended prior-work rows, even "
@@ -499,7 +500,8 @@ def main(argv=None):
                 type(score) is not int
                 or score not in range(4)
                 or not isinstance(row, str)
-                or row.count(r"\begin{table}") != 1
+                or row.count(r"\begin{table}")
+                != (saved[setup][2].count(r"\begin{table}") if setup in saved else 1)
                 or re.findall(r"\\label\{tab:([A-Za-z0-9_]+)\}", row) != [setup]
                 or sorted(data["theorems"])
                 != sorted(
@@ -568,7 +570,7 @@ def main(argv=None):
                         key = new_key
                     entries[key] = entry
                 if setup in saved:
-                    prefix, suffix = saved[setup][2].split(r"\bottomrule")
+                    prefix, suffix = saved[setup][2].rsplit(r"\bottomrule", 1)
                     row = prefix + row + r"\bottomrule" + suffix
                 rows[:] = [item for item in rows if item[1] != setup]
                 rows.append((score, setup, row, parsed[3]))
@@ -639,7 +641,7 @@ def main(argv=None):
             "Use the combined LaTeX as the base; preserve its table order. "
             "Use the previous-tables snapshot only to identify protected content. Preserve saved table bodies verbatim, "
             "including text, formulas, formatting, numbering, ratings and citations. "
-            "Existing tables may only gain rows immediately before their original bottomrule. "
+            "Existing tables may only gain rows immediately before their final bottomrule. "
             "Polish only newly generated tables and the newly inserted rows in existing tables. "
             "Do not reorder existing rows or move new rows outside that insertion. "
             "Keep new notation definitions within new cells; do not edit existing notes. "

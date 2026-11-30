@@ -2,6 +2,7 @@
   "contribution": 3,
   "theorems": {
     "PointwiseHessianStationarityLowerBound": 3,
-    "PointwiseHessianStationarity": 0
+    "PointwiseHessianStationarity": 0,
+    "PointwiseHessianModelFlow": 2
   }
 }

@@ -32,6 +32,41 @@
 & Value and full-Jacobian calls; requires $\sup_x\|F(x)\|\le D$ and a $D$-dependent smallness condition on $\rho$.
 & \textbf{(1)}: Scope extends to unbounded operators throughout $\rho L_1<2$. No established rate improvement on the overlap.
 & \\
+\midrule
+\textbf{(6)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/FullRangeWeakMintyFirstOrder.lean}{Full\allowbreak{}Range\allowbreak{}Weak\allowbreak{}Minty\allowbreak{}First\allowbreak{}Order} \textbf{(Ours)} $(\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/FullRangeWeakMintyFirstOrder.md}{(review)}
+& $\mathcal{O}(1+T/\delta^2)$ values suffice for $\varepsilon\ge\tau_6\asymp L_1^2\delta^3/(L_2\ell)$, $T=(L_1R/\varepsilon)^2$. Below $\tau_6$, use \textbf{(1)}.
+& 
+&  \\
+\midrule
+\textbf{(7)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/FullRangeWeakMintyHalpern.lean}{Full\allowbreak{}Range\allowbreak{}Weak\allowbreak{}Minty\allowbreak{}Halpern} \textbf{(Ours)} $(\star\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/FullRangeWeakMintyHalpern.md}{(review)}
+& $\mathcal{O}(\delta^{-1/2}+T/\delta)$ values suffice for $\varepsilon\ge\tau_7\asymp L_1^2\delta^4/(L_2\ell)$. Below $\tau_7$, use \textbf{(1)}.
+& 
+&  \\
+\midrule[1.2pt]
+\textbf{(8)} OGDA$+$ \citep{wmsoBohm2023v3}, Thm.~A.1
+& Derived bound: $\mathcal{O}(1+T/\delta^3)$ value calls after tuning the relaxation in (11).
+& As $\delta\to0$, \textbf{(7)} cuts $T/\delta^3$ to $T/\delta$ for $\varepsilon\ge\tau_7$ using two-center Halpern, a total gain if $T\gg\delta^{5/2}$. \textbf{(6)} obtains $T/\delta^2$ for $\varepsilon\ge\tau_6$ by reanalyzing OGDA$+$.
+& \textbf{(6)}, \textbf{(7)} need Jacobian regularity and $L_2$ for selection. \textbf{(7)} pays $\delta^{-1/2}$ at small $R$. Hybrid overhead $\ell/\delta^5$ can dominate for $T\ll\ell/\delta^2$. \\
+\midrule
+\textbf{(9)} \citep{wmsoPethick2025}, Thm.~6.1(ii), Cor.~6.3
+& Derived bound for $A=0$: $\mathcal{O}\!\left(\frac{\ell}{\delta}(1+T/\delta^2)\right)$ value calls, including inner solves.
+& For $\varepsilon\ge\tau_7$, \textbf{(7)} saves $\ell/\delta^2$ on the $T$ term and $\ell/\sqrt\delta$ on startup. For $\varepsilon\ge\tau_6$, \textbf{(6)} saves $\ell/\delta$ on the $T$ term.
+& \textbf{(6)}, \textbf{(7)} need a Lipschitz Jacobian, known $L_2$, $A=0$. \textbf{(9)} adapts relaxation and permits maximally monotone $A$. \\
+\midrule
+\textbf{(10)} Inexact fixed-point iteration \citep{wmsoAKW2024v2}, Cor.~3.2, Rem.~3.4
+& Derived bound: $\mathcal{O}\!\left(K(1+\log K)/\delta\right)$ value calls, $K=1+T/\delta^2$, at $\eta=(\rho/2+1/L_1)/2$. For $G=0$ the norm residual is computable.
+& Above cutoffs $\tau_7,\tau_6$, respectively, \textbf{(7)}, \textbf{(6)} drop the inner logarithm and reduce the $T$ coefficient from $\delta^{-3}$ to $\delta^{-1}$ and $\delta^{-2}$.
+& \textbf{(6)}, \textbf{(7)} need $G=0$, Jacobian regularity and $L_2$. \textbf{(10)} permits maximally monotone $G$. \\
+\midrule
+\textbf{(11)} One-step CEG$+$ \citep{wmsoPethick2025}, Thm.~6.1(i)
+& Derived bound for $A=0$, $\rho L_1<1$: $\mathcal{O}\!\left(1+T/(1-\rho L_1)^2\right)$ value calls at step $1/L_1$.
+& \textbf{(6)}, \textbf{(7)} cover $\rho L_1<2$. Their value branches match $\mathcal{O}(1+T)$ when $1-\rho L_1$ is bounded below by a positive constant.
+& \textbf{(6)}, \textbf{(7)} need a Lipschitz Jacobian and $L_2$ for selection only. The standalone value bound in \textbf{(6)} needs neither. \\
+\midrule
+\textbf{(12)} Earlier hybrid \textbf{(1)} \citep{wmExpectedFullRange85dcf517}
+& $\mathcal{O}\!\left((1+L_2R^2/\varepsilon)\ell/\delta^5\right)$ value and full-Jacobian calls.
+& \textbf{(6)}, \textbf{(7)} never increase the budget. For fixed $L_1,L_2,R,\varepsilon>0$, $\delta\to0$, their value-only costs are $\mathcal{O}(\delta^{-2})$, $\mathcal{O}(\delta^{-1})$ versus $\mathcal{O}(\ell/\delta^5)$.
+&  \\
 \bottomrule
 \end{tabularx}
 \begin{tablenotes}[flushleft]\footnotesize

@@ -1,0 +1,109 @@
+{
+  "setup": "LongTails.Setups.HighDimensionalMeanSquaredSmoothPL",
+  "searched_at": "2026-11-30T14:23:37.716422+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\left\\lfloor \\frac{\\kappa + s^{2} + \\min\\left\\{ \\kappa \\cdot s^{2}, \\kappa bar \\cdot s \\right\\}}{2^{200}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad \\kappa = \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} \\kappa bar = \\frac{Lbar}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} s = \\frac{\\sigma}{\\sqrt{\\mu \\cdot \\varepsilon}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.HighDimensionalMeanSquaredSmoothPL.spec.Params → ℕ",
+        "value": "fun q =>\n  have κ := q.L / q.μ;\n  have κbar := q.Lbar / q.μ;\n  have s := q.σ / √(q.μ * q.ε);\n  ⌊(κ + s ^ 2 + min (κ * s ^ 2) (κbar * s)) / 2 ^ 200⌋₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\left\\lfloor \\frac{\\kappa + s^{2} + \\min\\left\\{ \\kappa \\cdot s^{2}, \\kappa bar \\cdot s \\right\\}}{2^{200}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad \\kappa = \\frac{L}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} \\kappa bar = \\frac{Lbar}{\\mu} \\\\ &\\phantom{\\text{where}\\quad} s = \\frac{\\sigma}{\\sqrt{\\mu \\cdot \\varepsilon}}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.HighDimensionalMeanSquaredSmoothPL.spec.Params → ℕ",
+          "value": "fun q =>\n  have κ := q.L / q.μ;\n  have κbar := q.Lbar / q.μ;\n  have s := q.σ / √(q.μ * q.ε);\n  ⌊(κ + s ^ 2 + min (κ * s ^ 2) (κbar * s)) / 2 ^ 200⌋₊"
+        }
+      ],
+      "kind": "lower",
+      "module": "LongTails.Theorems.MeanSquaredSmoothPLLowerBound",
+      "namespace": "LongTails.Setups.HighDimensionalMeanSquaredSmoothPL",
+      "setup": "LongTails.Setups.HighDimensionalMeanSquaredSmoothPL",
+      "statement": "OracleTemplate.NonConvergence LongTails.Setups.HighDimensionalMeanSquaredSmoothPL.spec\n  OracleTemplate.MeanSquaredSmoothPLLowerBound.budget",
+      "theorem": "OracleTemplate.MeanSquaredSmoothPLLowerBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.MeanSquaredSmoothPLLowerBound",
+      "theorem": "OracleTemplate.MeanSquaredSmoothPLLowerBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "nonconvex",
+        "details": "The objective has a globally L-Lipschitz gradient. Its admissibility conditions permit nonconvex objectives satisfying the global PL inequality.",
+        "evidence": "LongTails/Setups/MeanSquaredSmoothPL.lean, spec.admissible."
+      },
+      {
+        "label": "pl",
+        "details": "A global minimizer x⋆ exists, f(x₀)−f(x⋆)≤Δ, and 2μ(f(x)−f(x⋆))≤‖∇f(x)‖² for every x.",
+        "evidence": "LongTails/Setups/MeanSquaredSmoothPL.lean, spec.admissible, as used by LongTails/Setups/HighDimensionalMeanSquaredSmoothPL.lean, spec.admissible."
+      }
+    ],
+    "oracle": [
+      {
+        "label": "stochastic_gradient",
+        "details": "One call chooses both points (x,y) and returns (g(x,ξ),g(y,ξ)) using one shared real-valued sample. Samples are IID across calls, and E[g(x,ξ)]=∇f(x) for every x. The algorithm knows d,L,L̄,μ,σ,Δ,ε and x₀. The objective, estimator g and sampling law are hidden. The algorithm may randomize and adapt its next pair to earlier replies.",
+        "evidence": "LongTails/Setups/HighDimensionalMeanSquaredSmoothPL.lean, Params.toGeneral and spec.publicInput, Query and Reply. LongTails/Setups/MeanSquaredSmoothPL.lean, spec.admissible. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean, IID. LongTails/Template.lean, Algorithm and Setup.allowedAlgorithm."
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "bounded_variance",
+        "details": "For every x, E‖g(x,ξ)−∇f(x)‖²≤σ², with σ≥0.",
+        "evidence": "LongTails/Setups/MeanSquaredSmoothPL.lean, spec.valid and spec.admissible."
+      },
+      {
+        "label": "finite_dimensional",
+        "details": "The domain is Euclidean ℝᵈ with d≥(L/μ)⁴(1+σ²/(με)). The parameter regime also requires L/μ≥2⁷³ and 0<64ε≤Δ.",
+        "evidence": "LongTails/Setups/HighDimensionalMeanSquaredSmoothPL.lean, Params.toGeneral and spec.valid. LongTails/Setups/MeanSquaredSmoothPL.lean, spec.valid."
+      },
+      {
+        "label": "other",
+        "details": "The estimator is mean-squared smooth under the shared sample: E‖g(x,ξ)−g(y,ξ)‖²≤L̄²‖x−y‖² for every x,y. The objective and oracle smoothness parameters satisfy 0<μ≤L≤L̄.",
+        "evidence": "LongTails/Setups/MeanSquaredSmoothPL.lean, spec.valid and the same-sample difference bound in spec.admissible."
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "objective_gap",
+        "details": "The algorithm returns one measurable point x̂∈ℝᵈ. Its accuracy is measured by f(x̂)−f(x⋆) for a global minimizer x⋆. The output may be computed from the final state.",
+        "evidence": "LongTails/Setups/HighDimensionalMeanSquaredSmoothPL.lean, spec.Output and spec.successful. LongTails/Setups/MeanSquaredSmoothPL.lean, spec.successful. LongTails/Template.lean, Algorithm.output."
+      },
+      {
+        "label": "expected",
+        "details": "The output gap must be integrable and satisfy E[f(x̂)−f(x⋆)]≤ε under the product of the algorithm seed law and the oracle sample-sequence law, with a fixed budget of paired calls.",
+        "evidence": "LongTails/Setups/MeanSquaredSmoothPL.lean, spec.successful. LongTails/Template.lean, executeWithTrace and Convergence."
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "This high-dimensional PL benchmark grants two evaluations per fresh sample, bounds their mean-squared difference separately from objective smoothness, and ties the minimum dimension explicitly to conditioning, noise and target accuracy."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "OracleTemplate.MeanSquaredSmoothPLLowerBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.MeanSquaredSmoothPLLowerBound",
+          "theorem": "OracleTemplate.MeanSquaredSmoothPLLowerBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}
