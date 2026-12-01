@@ -3,6 +3,11 @@ version = "0.1.0"
 defaultTargets = ["LongTails"]
 
 [[require]]
+name = "atlas"
+git = "https://github.com/facebookresearch/atlas-lean"
+rev = "5cf485caafa7e15346bbd096a9e81dccd67aeee9"
+
+[[require]]
 name = "mathlib"
 scope = "leanprover-community"
 git = "https://github.com/leanprover-community/mathlib4"
