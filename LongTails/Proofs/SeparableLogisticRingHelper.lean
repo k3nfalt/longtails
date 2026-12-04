@@ -1,0 +1,306 @@
+import LongTails.Proofs.SeparableLogisticRingFiring
+import LongTails.Proofs.SeparableLogisticCopiedHelper
+import Mathlib.LinearAlgebra.Matrix.Gershgorin
+
+open LongTails.Proofs.SeparableLogisticRingFiring
+open LongTails.Proofs.SeparableLogisticHelper (make)
+open LongTails.Proofs.SeparableLogisticSimplexParameters (mean mean_bound centered_sum)
+open LongTails.Proofs.SeparableLogisticCopiedHelper (level level_bounds mean_abs centered_abs)
+open scoped RealInnerProductSpace
+
+namespace LongTails.Proofs.SeparableLogisticRingHelper
+
+variable {ι E : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+lemma off_sum {G : ι → ι → ℝ} {f σ : ℝ} (hG : Coupled G f σ) (j : ι) :
+    ∑ i ∈ Finset.univ.erase j, |G j i| = σ := by
+  have h1 : ∑ i ∈ Finset.univ.erase j, |G j i| = ∑ i ∈ Finset.univ.erase j, -G j i :=
+    Finset.sum_congr rfl fun i hi => abs_of_nonpos (off_nonpos hG (Finset.ne_of_mem_erase hi))
+  have h2 := Finset.sum_erase_add Finset.univ (fun i => -G j i) (Finset.mem_univ j)
+  simp only [Finset.sum_neg_distrib] at h2
+  rw [hG.sum, hG.diag] at h2
+  rw [h1, Finset.sum_neg_distrib]
+  linarith
+
+omit [DecidableEq ι] in
+lemma row_sum {G : ι → ι → ℝ} {f σ : ℝ} (hG : Coupled G f σ) (i : ι) :
+    ∑ j, G j i = 1-σ := by
+  simp_rw [hG.symm _ i]
+  exact hG.sum i
+
+lemma solve {G : ι → ι → ℝ} {f σ : ℝ} (hG : Coupled G f σ) (hσ : σ < 1) (c : ι → ℝ) :
+    ∃ x : ι → ℝ, (∀ i, ∑ j, x j * G j i = c i) ∧
+      ∀ M, (∀ i, |c i| ≤ M) → ∀ i, |x i| ≤ M/(1-σ) := by
+  let A : Matrix ι ι ℝ := Matrix.of fun i j => G j i
+  have hdet : A.det ≠ 0 := by
+    apply det_ne_zero_of_sum_row_lt_diag
+    intro k
+    simp only [A, Matrix.of_apply, Real.norm_eq_abs, hG.diag, abs_one]
+    simp_rw [hG.symm _ k]
+    rw [off_sum hG k]
+    exact hσ
+  let x := A⁻¹.mulVec c
+  have hx : A.mulVec x = c := by
+    dsimp only [x]
+    rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv A (isUnit_iff_ne_zero.mpr hdet),
+      Matrix.one_mulVec]
+  have heq (i : ι) : ∑ j, x j * G j i = c i := by
+    have := congrFun hx i
+    simp only [Matrix.mulVec, dotProduct, A, Matrix.of_apply] at this
+    rw [← this]
+    exact Finset.sum_congr rfl fun j _ => mul_comm _ _
+  refine ⟨x, heq, fun M hM i => ?_⟩
+  obtain ⟨k, _, hk⟩ := Finset.exists_max_image Finset.univ (fun i => |x i|) ⟨i, Finset.mem_univ i⟩
+  have hs : 0 < 1-σ := by linarith
+  have hsplit := Finset.sum_erase_add Finset.univ (fun j => x j * G j k) (Finset.mem_univ k)
+  rw [heq k, hG.diag, mul_one] at hsplit
+  have hrest : |∑ j ∈ Finset.univ.erase k, x j * G j k| ≤ |x k| * σ := by
+    calc
+      _ ≤ ∑ j ∈ Finset.univ.erase k, |x j * G j k| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ j ∈ Finset.univ.erase k, |x k| * |G k j| := by
+        apply Finset.sum_le_sum
+        intro j _
+        rw [abs_mul, hG.symm j k]
+        exact mul_le_mul_of_nonneg_right (hk j (Finset.mem_univ j)) (abs_nonneg _)
+      _ = _ := by rw [← Finset.mul_sum, off_sum hG k]
+  have hxk : |x k| ≤ M + |x k| * σ := by
+    have h1 : x k = c k - ∑ j ∈ Finset.univ.erase k, x j * G j k := by linarith
+    calc
+      |x k| = |c k - ∑ j ∈ Finset.univ.erase k, x j * G j k| := congrArg abs h1
+      _ ≤ _ := (abs_sub _ _).trans (add_le_add (hM k) hrest)
+  rw [le_div_iff₀ hs]
+  nlinarith [hk i (Finset.mem_univ i), abs_nonneg (x i)]
+
+set_option maxHeartbeats 1600000 in
+lemma ring_helper {G : ι → ι → ℝ} {f σ s g N D : ℝ} (hG : Coupled G f σ) (hs : s = 1-σ)
+    (hs' : 2/3 ≤ s) (u : E) (v : ι → E) (z : ι → ℝ)
+    (hr : 1 ≤ (Fintype.card ι : ℝ)) (hN : 1 ≤ N)
+    (hρ : 0 < s-(Fintype.card ι : ℝ)*g^2) (hD : 2*D ≤ s) (hDg : 8*D < g^2)
+    (hfit : g^2+(Fintype.card ι : ℝ)*(g^2+(s+2*D)/N)^2/(s-(Fintype.card ι : ℝ)*g^2)+24*D^2 ≤ 1)
+    (hu : ‖u‖=1) (ho : ∀ j, ⟪u,v j⟫=0) (hv : ∀ j i, ⟪v j,v i⟫=G j i-g^2)
+    (hz : (∑ i, |z i|) ≤ D) :
+    ∃ t d : ι → ℝ, (∀ i, 0 ≤ t i) ∧ ‖make u v t g‖ ≤ 1 ∧
+      (∀ i, ⟪make u v t g,g • u+v i⟫=(2*z i-s)/N) ∧
+      (∀ i, ⟪(1/2 : ℝ) • ((∑ j : ι, (g • u+v j))+N • make u v t g),g • u+v i⟫=z i) ∧
+      N*g^2/2 ≤ ⟪(1/2 : ℝ) • ((∑ j : ι, (g • u+v j))+N • make u v t g),make u v t g⟫ ∧
+      (∀ i, |d i| ≤ 2/N) ∧
+      ∀ i, ⟪make u v t g-∑ j, d j • (g • u+v j),g • u+v i⟫=0 := by
+  have hr' : 0 < Fintype.card ι := by exact_mod_cast lt_of_lt_of_le (by norm_num : (0:ℝ)<1) hr
+  have hrp : (0:ℝ) < Fintype.card ι := by linarith
+  have hNp : 0 < N := by linarith
+  have hσ : σ < 1 := by linarith
+  have hsp : 0 < s := by linarith
+  have hD0 : 0 ≤ D := (Finset.sum_nonneg (s := Finset.univ) (fun j _ => abs_nonneg (z j))).trans hz
+  set r := (Fintype.card ι : ℝ) with hrdef
+  set ρ := s-r*g^2 with hρdef
+  set L := level s g N z with hLdef
+  have hLρ : L*ρ = g^2+(s-2*mean z)/N := div_mul_cancel₀ _ hρ.ne'
+  let c := fun i => 2*(z i-mean z)/N
+  obtain ⟨x, hx, hxb⟩ := solve hG hσ c
+  have hcb (i : ι) : |c i| ≤ 4*D/N := by
+    dsimp only [c]
+    rw [abs_div, abs_of_pos hNp, abs_mul, abs_of_pos (by norm_num : (0:ℝ)<2)]
+    apply div_le_div_of_nonneg_right _ hNp.le
+    linarith [centered_abs hr hz i]
+  have hxs (i : ι) : |x i| ≤ 4*D/N/s := by
+    have := hxb _ hcb i
+    rwa [← hs] at this
+  have hN1 : 4*D/N ≤ 4*D := div_le_self (by positivity) hN
+  have hxs' (i : ι) : |x i| ≤ 6*D := by
+    apply (hxs i).trans
+    rw [div_le_iff₀ hsp]
+    nlinarith [hN1]
+  have hcsum : ∑ i, c i = 0 := by
+    dsimp only [c]
+    rw [← Finset.sum_div, ← Finset.mul_sum, centered_sum hr', mul_zero, zero_div]
+  have hxsum : ∑ i, x i = 0 := by
+    have h1 : ∑ i, c i = ∑ j, x j * (1-σ) := by
+      simp_rw [← hx]
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun j _ => by rw [← Finset.mul_sum, hG.sum]
+    rw [hcsum, ← Finset.sum_mul, ← hs] at h1
+    exact (mul_eq_zero.mp h1.symm).resolve_right hsp.ne'
+  let t := fun i => L-x i
+  have htsum : ∑ i, t i = r*L := by
+    dsimp only [t]
+    rw [Finset.sum_sub_distrib, hxsum]
+    simp [hrdef]
+  let y := fun i => g • u+v i
+  let h := make u v t g
+  have hor (k : ι) : ⟪v k,u⟫ = 0 := (real_inner_comm _ _).trans (ho k)
+  have huu : ⟪u,u⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hu]; norm_num
+  have hY (j i : ι) : ⟪y j,y i⟫ = G j i := by
+    simp only [y, inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
+      ho, hor, hv, huu]
+    ring
+  have hhu : ⟪h,u⟫ = g := by
+    simp only [h, make, inner_sub_left, sum_inner, real_inner_smul_left, hor, huu]
+    simp
+  have hhv (i : ι) : ⟪h,v i⟫ = -(L*s-c i)+g^2*(r*L) := by
+    simp only [h, make, inner_sub_left, sum_inner, real_inner_smul_left, ho, hv]
+    have h1 : ∑ j, t j*(G j i-g^2) = (L*s-c i)-g^2*(r*L) := by
+      simp_rw [mul_sub]
+      rw [Finset.sum_sub_distrib, ← Finset.sum_mul, htsum]
+      have h2 : ∑ j, t j*G j i = L*s-c i := by
+        dsimp only [t]
+        simp_rw [sub_mul]
+        rw [Finset.sum_sub_distrib, ← Finset.mul_sum, row_sum hG i, hx i, hs]
+      rw [h2]; ring
+    rw [h1]; ring
+  have hcz (i : ι) : c i-(s-2*mean z)/N = (2*z i-s)/N := by dsimp only [c]; field_simp; ring
+  have hcross (i : ι) : ⟪h,y i⟫ = (2*z i-s)/N := by
+    change ⟪h,g • u+v i⟫ = _
+    rw [inner_add_right, real_inner_smul_right, hhu, hhv, ← hcz]
+    have : L*s-g^2*(r*L) = L*ρ := by rw [hρdef]; ring
+    linarith [hLρ]
+  let Q := ∑ i, x i*c i
+  have hQ0 : 0 ≤ Q := by
+    have h1 : Q = ⟪∑ j, x j • y j,∑ i, x i • y i⟫ := by
+      rw [inner_sum]
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [real_inner_smul_right, sum_inner, ← hx i]
+      congr 1
+      exact Finset.sum_congr rfl fun j _ => by rw [real_inner_smul_left, hY]
+    rw [h1]
+    exact real_inner_self_nonneg
+  have hcl1 : ∑ i, |c i| ≤ 4*D/N := by
+    have hm := mean_bound hz
+    rw [← hrdef, le_div_iff₀ hrp] at hm
+    have h1 : ∑ i, |z i-mean z| ≤ 2*D := by
+      calc
+        _ ≤ ∑ i, (|z i|+|mean z|) := Finset.sum_le_sum fun i _ => abs_sub _ _
+        _ = (∑ i, |z i|)+r * |mean z| := by rw [Finset.sum_add_distrib]; simp [hrdef]
+        _ ≤ _ := by linarith
+    have h2 (i : ι) : |c i| = 2*|z i-mean z|/N := by
+      dsimp only [c]
+      rw [abs_div, abs_of_pos hNp, abs_mul, abs_of_pos (by norm_num : (0:ℝ)<2)]
+    simp_rw [h2]
+    rw [← Finset.sum_div, ← Finset.mul_sum]
+    apply div_le_div_of_nonneg_right _ hNp.le
+    linarith
+  have hQ : Q ≤ 24*D^2 := by
+    calc
+      Q ≤ ∑ i, 6*D*|c i| := by
+        apply Finset.sum_le_sum
+        intro i _
+        calc
+          _ ≤ |x i*c i| := le_abs_self _
+          _ = |x i| * |c i| := abs_mul _ _
+          _ ≤ _ := mul_le_mul_of_nonneg_right (hxs' i) (abs_nonneg _)
+      _ = 6*D*∑ i, |c i| := by rw [Finset.mul_sum]
+      _ ≤ 6*D*(4*D) := mul_le_mul_of_nonneg_left (hcl1.trans hN1) (by positivity)
+      _ = _ := by ring
+  have hnorm : ‖h‖^2 = g^2+r*L^2*ρ+Q := by
+    have h1 : ‖h‖^2 = g*⟪h,u⟫-∑ i, t i*⟪h,v i⟫ := by
+      rw [← real_inner_self_eq_norm_sq]
+      have e : h = g • u-∑ i, t i • v i := rfl
+      calc
+        ⟪h,h⟫ = ⟪h,g • u-∑ i, t i • v i⟫ := congrArg (fun w => ⟪h,w⟫) e
+        _ = _ := by
+          rw [inner_sub_right, real_inner_smul_right, inner_sum]
+          simp_rw [real_inner_smul_right]
+    have h2 (i : ι) : t i*⟪h,v i⟫ = -((L-x i)*(L*ρ-c i)) := by
+      rw [hhv]
+      dsimp only [t]
+      rw [hρdef]; ring
+    rw [h1, hhu]
+    simp_rw [h2]
+    rw [Finset.sum_neg_distrib]
+    have h3 : ∑ i, (L-x i)*(L*ρ-c i) = r*L^2*ρ+Q := by
+      have h4 (i : ι) : (L-x i)*(L*ρ-c i) = L^2*ρ-L*c i-L*ρ*x i+x i*c i := by ring
+      have s1 : ∑ i, L*c i = 0 := by rw [← Finset.mul_sum, hcsum, mul_zero]
+      have s2 : ∑ i, L*ρ*x i = 0 := by rw [← Finset.mul_sum, hxsum, mul_zero]
+      have s3 : ∑ _i : ι, L^2*ρ = r*(L^2*ρ) := by simp [hrdef]
+      change _ = r*L^2*ρ+∑ i, x i*c i
+      simp_rw [h4]
+      rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_sub_distrib, s1, s2, s3]
+      ring
+    rw [h3]; ring
+  obtain ⟨hlo, hhi⟩ := level_bounds hr hN hρ hD hz
+  rw [← hrdef, ← hρdef, ← hLdef] at hlo hhi
+  have hq0 : 0 ≤ L := (div_nonneg (sq_nonneg g) hρ.le).trans hlo
+  have hρ1 : ρ ≤ 1 := by
+    obtain ⟨i0⟩ := Fintype.card_pos_iff.mp hr'
+    have hσ0 : 0 ≤ σ := by
+      rw [← off_sum hG i0]
+      exact Finset.sum_nonneg fun i _ => abs_nonneg _
+    rw [hρdef]
+    nlinarith only [mul_nonneg hrp.le (sq_nonneg g), hσ0, hs]
+  have hmain : r*L^2*ρ ≤ r*(g^2+(s+2*D)/N)^2/ρ := by
+    have hsq := pow_le_pow_left₀ hq0 hhi 2
+    rw [div_pow] at hsq
+    calc
+      _ ≤ r*((g^2+(s+2*D)/N)^2/ρ^2)*ρ := by gcongr
+      _ = _ := by field_simp
+  have hle : ‖h‖ ≤ 1 := by
+    have : ‖h‖^2 ≤ 1 := by rw [hnorm]; linarith only [hmain, hfit, hQ]
+    nlinarith only [norm_nonneg h, this]
+  have htpos (i : ι) : 0 ≤ t i := by
+    have hgl : g^2 ≤ g^2/ρ := by rw [le_div_iff₀ hρ]; nlinarith [sq_nonneg g]
+    have := (abs_le.mp (hxs' i)).2
+    dsimp only [t]
+    linarith only [this, hlo, hgl, hDg, hD0]
+  have hrows (i : ι) : ⟪∑ j : ι,y j,y i⟫ = s := by
+    rw [sum_inner]
+    simp_rw [hY]
+    rw [row_sum hG i, hs]
+  let c' := fun i => (2*z i-s)/N
+  obtain ⟨d, hd, hdb⟩ := solve hG hσ c'
+  have hc'b (i : ι) : |c' i| ≤ (2*D+s)/N := by
+    dsimp only [c']
+    rw [abs_div, abs_of_pos hNp]
+    apply div_le_div_of_nonneg_right _ hNp.le
+    have hzi : |z i| ≤ D :=
+      (Finset.single_le_sum (fun j _ => abs_nonneg (z j)) (Finset.mem_univ i)).trans hz
+    rw [abs_le] at hzi ⊢
+    constructor <;> linarith
+  refine ⟨t, d, htpos, hle, hcross, fun i => ?_, ?_, fun i => ?_, fun i => ?_⟩
+  · change ⟪(1/2 : ℝ) • ((∑ j : ι, y j)+N • h),y i⟫ = z i
+    rw [real_inner_smul_left, inner_add_left, hrows, real_inner_smul_left, hcross]
+    field_simp; ring
+  · change N*g^2/2 ≤ ⟪(1/2 : ℝ) • ((∑ j : ι, y j)+N • h),h⟫
+    have hsumh : ⟪∑ j : ι,y j,h⟫ = ∑ j, (2*z j-s)/N := by
+      rw [sum_inner]
+      apply Finset.sum_congr rfl
+      intro j _
+      rw [real_inner_comm]; exact hcross j
+    have hm := abs_le.mp (mean_abs hr hz)
+    have hω : 0 ≤ (s-2*mean z)/N := div_nonneg (by linarith) hNp.le
+    have hNω : N*((s-2*mean z)/N) = s-2*mean z := by field_simp
+    have hsumz : (∑ j, (2*z j-s)/N) = -(r*((s-2*mean z)/N)) := by
+      have hmz : (∑ j, z j) = r*mean z := by
+        unfold mean; rw [← hrdef]; field_simp
+      have hconst : ∑ _j : ι, s = r*s := by simp [hrdef]
+      rw [← Finset.sum_div, Finset.sum_sub_distrib, ← Finset.mul_sum, hmz, hconst]
+      field_simp; ring
+    have hkey : r*((s-2*mean z)/N) ≤ N*(r*L^2*ρ) := by
+      set ω := (s-2*mean z)/N with hωdef
+      have h1 : L^2*ρ*ρ = (g^2+ω)^2 := by rw [← hLρ]; ring
+      have hNg : g^2 ≤ N*g^2 := by nlinarith only [hN, sq_nonneg g]
+      have hrg : 0 ≤ r*g^2 := mul_nonneg hrp.le (sq_nonneg g)
+      have hρle : ρ ≤ N*ω+2*N*g^2 := by
+        have e : ρ = s-r*g^2 := hρdef
+        linarith only [hNω, e, hm.2, hDg, hNg, hrg, sq_nonneg g]
+      have h2 : ω*ρ ≤ N*(g^2+ω)^2 := by
+        nlinarith only [mul_le_mul_of_nonneg_left hρle hω, mul_nonneg hNp.le (sq_nonneg (g^2))]
+      have h3 : ω ≤ N*(L^2*ρ) := by
+        rw [← mul_le_mul_iff_left₀ hρ]
+        calc
+          _ ≤ N*(g^2+ω)^2 := h2
+          _ = _ := by rw [← h1]; ring
+      nlinarith only [mul_le_mul_of_nonneg_left h3 hrp.le]
+    rw [real_inner_smul_left, inner_add_left, hsumh, real_inner_smul_left,
+      real_inner_self_eq_norm_sq, hnorm, hsumz]
+    nlinarith only [hkey, mul_nonneg hNp.le hQ0]
+  · have := hdb _ hc'b i
+    rw [← hs] at this
+    apply this.trans
+    rw [div_div, div_le_div_iff₀ (mul_pos hNp hsp) hNp]
+    nlinarith only [hD, hsp, hNp, mul_pos hNp hsp, mul_nonneg hNp.le (sub_nonneg.mpr hD)]
+  · change ⟪h-∑ j, d j • y j,y i⟫ = 0
+    rw [inner_sub_left, sum_inner, hcross]
+    simp_rw [real_inner_smul_left, hY]
+    rw [hd i, sub_self]
+
+end LongTails.Proofs.SeparableLogisticRingHelper
