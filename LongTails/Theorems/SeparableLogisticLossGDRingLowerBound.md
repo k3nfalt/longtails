@@ -23,12 +23,13 @@ bit "loss ≤ ε" per query; success means the output has logistic loss at most 
 
 ## Result
 
-For an integer `r ≥ 2` put `C_r = r + n²/((n−r)²−r)`, `M_r = max{4, ⌈4c/(n−r)⌉}` and
+For an integer `r ≥ 2` put `C_r = r + n²/((n−r)²−r)`, `N = n−r`,
+`M_r = max{4, ⌈4c/N⌉, ⌈2nc/N²⌉}` and
 
 `m_r = ⌊(L − 25·M_r·log(2^17·r·c/min{c−C_r, 1})) / (100·M_r·r·log(48c/(c−C_r)))⌋ − 1`.
 
 **Theorem (`result : NonConvergence spec budget`).** For every valid parameter choice, every
-positive step and every budget `b ≤ max{ m_r^(r−1) : 2 ≤ r ≤ n−r, C_r < c }` there is a dataset
+positive step and every budget `b ≤ max{ m_r^(r−1) : r ≥ 2, N ≥ 2, 2r ≤ N², C_r < c }` there is a dataset
 with exactly the public radius and margin on which GD still has loss `> ε` after `b` queries.
 The budget is `0` (an empty statement) when no depth is admissible or `m_r ≤ 0`.
 
@@ -37,6 +38,11 @@ The difference from the staircase bound is the per-level cost: `log(48c/(c−C_r
 inside the logarithm is gone; the price is the additive term `25·M_r·log(2^17·r·c/min{c−C_r,1})`
 subtracted from `L` once, not once per level. When `c−C_r ≥ c/2` the per-level cost is the
 constant `log 96`.
+
+The gate `2r ≤ N²` replaces the earlier `r ≤ N`; for `r ≤ N` the third term of `M_r` is at most
+the second, so nothing changes there. Depths with `N < r ≤ N²/2` are new. Depths with even fewer
+helper rows are covered by
+[SeparableLogisticLossGDDeepRingLowerBound](SeparableLogisticLossGDDeepRingLowerBound.md).
 
 ## Why the cost per level drops
 
