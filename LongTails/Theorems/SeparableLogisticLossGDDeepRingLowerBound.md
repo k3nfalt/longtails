@@ -8,7 +8,7 @@ Lean files:
 [SeparableLogisticLossGDRingLowerBound](SeparableLogisticLossGDRingLowerBound.md).
 
 This is a lower bound only. It covers small samples (`n` comparable to the depth), where the
-staircase and ring bounds stop at depth `n/2`.
+staircase bound stops at depth `n/2` and the ring bound needs `2r ≤ (n−r)²`.
 
 ## Setup
 
@@ -51,7 +51,7 @@ which is the second term in `M`.
 - `n = 4`, `r = 2`: the gates give `c > 9`. PR #298 reports `9` as the depth-2 threshold for four
   samples, where the identical-helper threshold `C_2(4)` is `10`.
 - When `N² ≥ 2r + N` the row sum `N·g` would exceed `1` at the threshold; that range is covered
-  by `SeparableLogisticLossGDRingLowerBound` with threshold `C_r(n)` and needs `r ≤ n−r`.
+  by `SeparableLogisticLossGDRingLowerBound` with threshold `C_r(n)`, which needs `2r ≤ N²`.
 
 ## Where this leaves the small-sample gap
 

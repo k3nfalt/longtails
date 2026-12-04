@@ -235,16 +235,15 @@ lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (h
             _ ≤ _ := pow_le_pow_right₀ hq1 (by omega)
         linarith only [harg,hp11,hfinal]
 
-lemma geometry {R q G N x s D : ℝ} (hR : 2 ≤ R) (hRN : R ≤ N) (hq : 0 < q)
+lemma geometry {R q G N x s D : ℝ} (hR : 2 ≤ R) (hN2 : 2 ≤ N) (hRN : 2*R ≤ N^2) (hq : 0 < q)
     (hG0 : 0 < G) (hG : G*(R+(N+R)^2/(N^2-R)+q) ≤ 1) (hx0 : 0 ≤ x) (hx : x ≤ q*G/4)
     (hs : s=1-x) (hD0 : 0 < D) (hD : D ≤ q*G/64) (hD' : D ≤ 1/64) :
     0 < s-R*G ∧ G+R*(G+(s+2*D)/N)^2/(s-R*G)+24*D^2 ≤ 1 ∧
       G+R*(G+s/N)^2/(s-R*G) ≤ 1 ∧ G*(R+1) ≤ 1 ∧ q*G ≤ 1 := by
   have hRp : 0 < R := by linarith
-  have hN2 : 2 ≤ N := by linarith
   have hNp : 0 < N := by linarith
   have hNN : 2*N ≤ N^2 := by nlinarith only [hN2]
-  have hM : N^2/2 ≤ N^2-R := by linarith only [hNN,hRN]
+  have hM : N^2/2 ≤ N^2-R := by linarith only [hRN]
   have hMp : 0 < N^2-R := by nlinarith only [hM,hNp]
   set T := (N+R)^2/(N^2-R) with hTdef
   have hT : T*(N^2-R) = (N+R)^2 := div_mul_cancel₀ _ hMp.ne'
@@ -267,9 +266,11 @@ lemma geometry {R q G N x s D : ℝ} (hR : 2 ≤ R) (hRN : R ≤ N) (hq : 0 < q)
   have hu2 : u ≤ 1/2 := by
     have := mul_le_mul_of_nonneg_left hN2 hu0.le
     linarith only [this,huN]
-  have hRu : R*u ≤ 1 := by
-    have := mul_le_mul_of_nonneg_left hRN hu0.le
-    linarith only [this,huN]
+  have hRu2 : R*u^2 ≤ 1/2 := by
+    have h := mul_le_mul_of_nonneg_left hRN (sq_nonneg u)
+    have e : u^2*N^2 = (u*N)^2 := by ring
+    rw [e,huN] at h
+    linarith only [h]
   have hkey : G*q/2*N^2 ≤ N^2-G*(N^2*(1+R)+2*R*N)-R := by
     have h1 := mul_le_mul_of_nonneg_left hGC hMp.le
     have h3 : (N^2-R)*(G*(R+T)) = G*(R*(N^2-R)+(N+R)^2) := by rw [← hT]; ring
@@ -297,11 +298,10 @@ lemma geometry {R q G N x s D : ℝ} (hR : 2 ≤ R) (hRN : R ≤ N) (hq : 0 < q)
   have hv : 2*u+2*D*u ≤ 3/2 := by linarith only [hu2,hDu,hD']
   have hv0 : 0 ≤ 2*u+2*D*u := by positivity
   have ht2 : D*(R*u)*(2*u+2*D*u) ≤ D*(3/2) := by
-    have h1 : D*(R*u) ≤ D := by
-      have := mul_le_mul_of_nonneg_left hRu hD0.le
-      linarith only [this]
-    have h2 := mul_le_mul h1 hv hv0 hD0.le
-    linarith only [h2]
+    have e : D*(R*u)*(2*u+2*D*u) = 2*D*(1+D)*(R*u^2) := by ring
+    have h1 := mul_le_mul_of_nonneg_left hRu2 (by positivity : 0 ≤ 2*D*(1+D))
+    rw [e]
+    nlinarith only [h1,hD0,hD']
   have hsq : R*(G+(s+2*D)*u)^2 ≤ R*(G+(u+2*D*u))^2 :=
     mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) (by linarith only [hω]) 2) hRp.le
   have hexp : R*(G+(u+2*D*u))^2 =
@@ -334,8 +334,10 @@ lemma geometry {R q G N x s D : ℝ} (hR : 2 ≤ R) (hRN : R ≤ N) (hq : 0 < q)
 set_option maxHeartbeats 1600000 in
 lemma hard {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r)
     {g κ : ℝ} (hg : 0 < g) (hκ : 0 < κ)
-    (hgeo : g^2*((r : ℝ)+((N : ℝ)+r)^2/((N : ℝ)^2-r)+κ) ≤ 1) (hNR : (r : ℝ) ≤ N)
+    (hgeo : g^2*((r : ℝ)+((N : ℝ)+r)^2/((N : ℝ)^2-r)+κ) ≤ 1) (hN2 : (2:ℝ) ≤ N)
+    (hNR : 2*(r : ℝ) ≤ (N : ℝ)^2)
     (M : ℕ) (hM4 : 4 ≤ M) (hM : 4 ≤ (M : ℝ)*((N : ℝ)*g^2))
+    (hMr : 2*((N : ℝ)+r) ≤ (M : ℝ)*((N : ℝ)*g^2)*N)
     (hγ : p.R*g=p.γ) (hR : 0 < p.R) (hε : 0 < p.ε) (h0 : p.ε < Real.log 2)
     (m : ℕ) (hm : 0 < m)
     (hacc : (p.n : ℝ)*p.ε*((131072*r/(min κ 1*g^2))^(25*M)*
@@ -359,8 +361,7 @@ lemma hard {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r)
   have hκ₁ : 0 < κ₁ := lt_min hκ one_pos
   have hκ₁κ : κ₁ ≤ κ := min_le_left _ _
   have hκ₁1 : κ₁ ≤ 1 := min_le_right _ _
-  have hN2 : (2:ℝ) ≤ N := hr'.trans hNR
-  have hden : 0 < (N : ℝ)^2-r := by nlinarith only [hN2,hNR]
+  have hden : 0 < (N : ℝ)^2-r := by linarith only [hNR,hr']
   have hT0 : 0 ≤ ((N : ℝ)+r)^2/((N : ℝ)^2-r) := div_nonneg (sq_nonneg _) hden.le
   have hg21 : g^2*2 ≤ 1 := by
     nlinarith only [hgeo,hg2,hr',mul_nonneg hg2.le hT0,mul_pos hg2 hκ]
@@ -377,7 +378,7 @@ lemma hard {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r)
   have hDg2 : D ≤ g^2/64 := by dsimp only [D]; nlinarith only [hκ₁1,hg2]
   have hD64 : D ≤ 1/64 := by linarith only [hDg2,hg21]
   obtain ⟨hρ,hfit,hfit0,_,hκg⟩ := geometry (R := (r : ℝ)) (q := κ) (G := g^2) (N := (N : ℝ))
-    (x := σ) (s := s) (D := D) hr' hNR hκ hg2 hgeo hσ0 hσ3 rfl hDpos hDκ hD64
+    (x := σ) (s := s) (D := D) hr' hN2 hNR hκ hg2 hgeo hσ0 hσ3 rfl hDpos hDκ hD64
   have hσ4 : σ ≤ 1/4 := by linarith only [hσ3,hκg]
   have hC := ring_coupled hr hf0.le hfa (by linarith only [hσ4] : σ ≤ 1)
   have ha' : a ≤ 1 := by dsimp only [a]; linarith only [hκg]
@@ -385,7 +386,7 @@ lemma hard {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r)
   have hs2 : 2/3 ≤ s := by dsimp only [s]; linarith only [hσ4]
   have hDg : 8*D < g^2 := by linarith only [hDg2,hg2]
   have hDs : D ≤ s/8 := by dsimp only [s]; linarith only [hD64,hσ4]
-  have hNr : r ≤ N := by exact_mod_cast hNR
+  have hN1 : 1 ≤ N := by exact_mod_cast (by linarith only [hN2] : (1:ℝ) ≤ N)
   have hκg0 : 0 < κ*g^2 := by positivity
   have hW48 : 48 ≤ W := by
     dsimp only [W]; rw [le_div_iff₀ hκg0]; linarith only [hκg]
@@ -446,9 +447,7 @@ lemma hard {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r)
       have h16 : 16*D^2/s ≤ 24*D^2 := by
         rw [div_le_iff₀ hs]; nlinarith only [hs2, sq_nonneg D]
       linarith only [hfit, h16]
-    have hMr : 2*((N : ℝ)+r) ≤ (M : ℝ)*((N : ℝ)*g^2)*N := by
-      nlinarith only [hM, hNR, hN2]
-    obtain ⟨I,hI⟩ := combined hn hr (by omega : 1 ≤ N) i l hn' m hm hC hlink hg ha ha' hs rfl hρ
+    obtain ⟨I,hI⟩ := combined hn hr hN1 i l hn' m hm hC hlink hg ha ha' hs rfl hρ
       hfit' hfit0 hDg hDs hD64 hDpos M hM4 hM (by nlinarith only [hM4', hs2]) hMr hV1 hγ hR hε h0
       (by linarith only [hQZ,hZr,hr'] : 1024 ≤ Q) (by linarith only [hQZ,hZr,hr'] : (r : ℝ)+2 ≤ Q)
       (hfZ.trans (mul_le_mul_of_nonneg_left hQZ hf0.le))
@@ -459,8 +458,9 @@ lemma hard {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r)
 noncomputable def count (p : Params) (r : ℕ) : ℕ :=
   let c := (p.R/p.γ)^2
   let C := r+(p.n : ℝ)^2/(((p.n : ℝ)-r)^2-r)
-  let M := max 4 ⌈4*c/((p.n : ℝ)-r)⌉₊
-  if 2 ≤ r ∧ (r : ℝ) ≤ (p.n : ℝ)-r ∧ C < c then
+  let N := (p.n : ℝ)-r
+  let M := max 4 (max ⌈4*c/N⌉₊ ⌈2*(p.n : ℝ)*c/N^2⌉₊)
+  if 2 ≤ r ∧ 2 ≤ N ∧ 2*(r : ℝ) ≤ N^2 ∧ C < c then
     (⌊(Real.log (1/(2*(p.n : ℝ)*p.ε))-25*M*Real.log (2^17*r*c/min (c-C) 1))/
       (100*M*r*Real.log (48*c/(c-C)))⌋₊-1)^(r-1)
   else 0
@@ -482,7 +482,7 @@ lemma hard_at {p : Params} (P : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (h
   let Z := 131072*r*c/min κ 1
   let w := (p.n : ℝ)*p.ε
   let L := Real.log (1/(2*w))
-  let M := max 4 ⌈4*c/((p.n : ℝ)-r)⌉₊
+  let M := max 4 (max ⌈4*c/((p.n : ℝ)-r)⌉₊ ⌈2*(p.n : ℝ)*c/((p.n : ℝ)-r)^2⌉₊)
   let C := 100*(M : ℝ)*(r : ℝ)*Real.log W
   let m := ⌊(L-25*M*Real.log Z)/C⌋₊-1
   have hn' : 0 < (p.n : ℝ) := by exact_mod_cast p.n.pos
@@ -492,14 +492,14 @@ lemma hard_at {p : Params} (P : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (h
   dsimp only at ht
   split at ht
   next h =>
-    obtain ⟨hr,hrN,hc⟩ := h
+    obtain ⟨hr,hN2,hrN,hc⟩ := h
     rw [mul_assoc 2 (p.n : ℝ) p.ε,show (2:ℝ)^17 = 131072 by norm_num] at ht
     change t ≤ m^(r-1) at ht
     change C₀ < c at hc
     have hκ : 0 < κ := by dsimp only [κ]; linarith only [hc]
     have hr' : (2:ℝ) ≤ r := by exact_mod_cast hr
-    have hrn : (r : ℝ) < p.n := by linarith only [hrN,hr']
-    have hden : 0 ≤ ((p.n : ℝ)-r)^2-r := by nlinarith only [hrN,hr']
+    have hrn : (r : ℝ) < p.n := by linarith only [hN2]
+    have hden : 0 ≤ ((p.n : ℝ)-r)^2-r := by linarith only [hrN,hr']
     have hCr : (r : ℝ) ≤ C₀ := by
       dsimp only [C₀]
       linarith only [div_nonneg (sq_nonneg (p.n : ℝ)) hden]
@@ -552,14 +552,23 @@ lemma hard_at {p : Params} (P : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (h
       dsimp only [C₀] at h
       linarith only [h,hcg]
     have hM4 : 4 ≤ M := le_max_left _ _
-    have hNpos : (0:ℝ) < (p.n : ℝ)-r := by linarith only [hrN,hr']
+    have hNpos : (0:ℝ) < (p.n : ℝ)-r := by linarith only [hN2]
     have hMg : 4 ≤ (M : ℝ)*((N : ℝ)*g^2) := by
       rw [hNcast]
       have h1 : 4*c/((p.n : ℝ)-r) ≤ M :=
-        (Nat.le_ceil _).trans (Nat.cast_le.mpr (le_max_right 4 _))
+        (Nat.le_ceil _).trans (Nat.cast_le.mpr ((le_max_left _ _).trans (le_max_right 4 _)))
       rw [div_le_iff₀ hNpos] at h1
       nlinarith only [mul_le_mul_of_nonneg_right h1 (sq_nonneg g),hcg]
-    obtain ⟨I,hI⟩ := hard (N := N) hh hr hg hκ hgeo (by rw [hNcast]; exact hrN) M hM4 hMg
+    have hMr : 2*((N : ℝ)+r) ≤ (M : ℝ)*((N : ℝ)*g^2)*N := by
+      rw [hNcast]
+      have h1 : 2*(p.n : ℝ)*c/((p.n : ℝ)-r)^2 ≤ M :=
+        (Nat.le_ceil _).trans (Nat.cast_le.mpr ((le_max_right _ _).trans (le_max_right 4 _)))
+      rw [div_le_iff₀ (by positivity)] at h1
+      have h2 := mul_le_mul_of_nonneg_right h1 (sq_nonneg g)
+      have e : 2*(p.n : ℝ)*c*g^2 = 2*(p.n : ℝ) := by rw [mul_assoc,hcg,mul_one]
+      linarith only [h2,e]
+    obtain ⟨I,hI⟩ := hard (N := N) hh hr hg hκ hgeo (by rw [hNcast]; exact hN2)
+      (by rw [hNcast]; exact hrN) M hM4 hMg hMr
       (by dsimp only [g]; field_simp) hR hε he m hm (by rw [← hWeq,← hZeq]; exact hac) B hBp
     exact ⟨I,by simpa only [hη'] using hI t ht⟩
   next _ => exact hzero (by omega)
