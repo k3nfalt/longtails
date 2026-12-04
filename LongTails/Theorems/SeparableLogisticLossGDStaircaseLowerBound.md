@@ -14,20 +14,21 @@ Let $L=\log\frac1{2n\varepsilon}$. For an integer $r\ge2$ put
 
 $$
 C_r(n)=r+\frac{n^2}{(n-r)^2-r},\qquad q_r=\min\{1,\;c-C_r(n)\},\qquad
-m_r=\Big\lfloor \frac{L}{400\,r\,\log(2^{22}\,r\,c/q_r)}\Big\rfloor-1 .
+M_r=\max\Big\{4,\Big\lceil\frac{4c}{n-r}\Big\rceil\Big\},\qquad
+m_r=\Big\lfloor \frac{L}{100\,M_r\,r\,\log(2^{22}\,r\,c/q_r)}\Big\rfloor-1 .
 $$
 
 **Theorem (formalized as `result : NonConvergence spec budget`).** For every valid parameter choice, every positive step $\eta$ and every budget
 
 $$
-b\ \le\ \max\Big\{\,m_r^{\,r-1}\ :\ r\ge2,\quad r\le n-r,\quad C_r(n)<c\le n-r\Big\},
+b\ \le\ \max\Big\{\,m_r^{\,r-1}\ :\ r\ge2,\quad r\le n-r,\quad C_r(n)<c\Big\},
 $$
 
 there is a dataset with exactly the public radius and margin on which GD with step $\eta$ still has loss $>\varepsilon$ after $b$ queries. The dataset depends on the public parameters, $\eta$ and the depth $r$, but not on any seed. The Lean budget is exactly this maximum (a `Finset.sup` over $r<n$ of the gated power; it is $0$ when no $r$ is admissible, and a zero budget is a true but empty statement).
 
-In words: **with $r$ "counter" rows one forces $\big(L/(400\,r\log(2^{22}rc/q_r))\big)^{r-1}$ queries as soon as $c$ exceeds the finite-sample threshold $C_r(n)=r+1+O(r/n)$**, provided $c\le n-r$. When the gates of $r=\lceil c\rceil-2$ hold, the exponent of $\log(1/\varepsilon)$ is $\lceil c\rceil-3$; the maximum may be attained at a smaller $r$.
+In words: **with $r$ "counter" rows one forces $\big(L/(100\,M_r\,r\log(2^{22}rc/q_r))\big)^{r-1}$ queries as soon as $c$ exceeds the finite-sample threshold $C_r(n)=r+1+O(r/n)$**. For $c\le n-r$ the factor is $M_r=4$; for $c>n-r$ each level additionally loses the factor $c/(n-r)$. When the gates of $r=\lceil c\rceil-2$ hold, the exponent of $\log(1/\varepsilon)$ is $\lceil c\rceil-3$; the maximum may be attained at a smaller $r$.
 
-Non-vacuity. For $c=3.5$, $n=258$: $r=2$, $C_2=3.0157$, $q_2=0.484$, and $400\cdot2\cdot\log(2^{22}\cdot2\cdot3.5/q_2)\approx14336$, so the budget is $\lfloor L/14336\rfloor-1$; it is $\ge2$ once $L\ge43008$ and then grows linearly in $\log(1/\varepsilon)$. The gates also hold for small samples, e.g. $c=3.5$, $n=40$ ($C_2=3.11$) or $c=11$, $n=13$ ($C_2=3.42$). For $c=4.5$, $n=387$ ($r=3$, $C_3=4.016$) the budget grows like $(L/22292)^2$, and for $c=7$, $n=200$ ($r=5$, $C_5=6.05$) like $(L/37716)^4$. The constants are explicit but large; the statement is about high precision. A script that builds the actual instances and runs exact GD in high-precision arithmetic on the large-step branch (hitting times $7,11,19$ for schedule lengths $4,8,16$ at $r=2$, $c=3.5$; unchanged when the step is multiplied by up to $10^{40}$) was used as a sanity check during development and is not part of the repository; depth $r\ge3$ and the small- and moderate-step branches rest on the Lean proof alone.
+Non-vacuity. For $c=3.5$, $n=258$: $r=2$, $C_2=3.0157$, $q_2=0.484$, and $400\cdot2\cdot\log(2^{22}\cdot2\cdot3.5/q_2)\approx14336$, so the budget is $\lfloor L/14336\rfloor-1$; it is $\ge2$ once $L\ge43008$ and then grows linearly in $\log(1/\varepsilon)$. The gates also hold for small samples, e.g. $c=3.5$, $n=40$ ($C_2=3.11$) or $c=11$, $n=13$ ($C_2=3.42$). Beyond $c\le n-r$: for $n=12$, $c=40$ the depth $r=5$ is admissible ($C_5=8.27$, $M_5=23$), giving a bound of order $(L/2.4\cdot10^5)^4$, where the general-depth bound of PR #298 (which needs $24r^2\le c$) gives depth $0$. For $c=4.5$, $n=387$ ($r=3$, $C_3=4.016$) the budget grows like $(L/22292)^2$, and for $c=7$, $n=200$ ($r=5$, $C_5=6.05$) like $(L/37716)^4$. The constants are explicit but large; the statement is about high precision. A script that builds the actual instances and runs exact GD in high-precision arithmetic on the large-step branch (hitting times $7,11,19$ for schedule lengths $4,8,16$ at $r=2$, $c=3.5$; unchanged when the step is multiplied by up to $10^{40}$) was used as a sanity check during development and is not part of the repository; depth $r\ge3$ and the small- and moderate-step branches rest on the Lean proof alone.
 
 ## What is new, and what is not
 
@@ -39,8 +40,8 @@ Non-vacuity. For $c=3.5$, $n=258$: $r=2$, $C_2=3.0157$, $q_2=0.484$, and $400\cd
 
 *Consequences, combined with the upper bound (i) of PR #298 (which is not re-proved here).*
 
-- For $c>C_r(n)$ with $r=\lceil c\rceil-2$ and $c\le n-r$, the exponent of $\log(1/\varepsilon)$ in $T$ is exactly $\lceil c\rceil-3$: the upper exponent $d=\lfloor c-\tfrac1{512nc}\rfloor-2$ equals $r-1$ there.
-- More precisely $\big(L/(400\,r\log(2^{22}rc/q_r))\big)^{r-1}\lesssim T\lesssim 16nc+2\log_2(16c)\,(eK_0/(r-1))^{r-1}$. This is **not** a $\Theta$ with universal constants when $c$ grows. The per-level loss $\log(2^{22}rc/q_r)$ has two sources: $\log(1/q_r)$, which is genuine near the threshold (it appears on both sides of the law (iii) for $r\le4$), and $\log(rc)$, which comes from the symmetric coupling $a=q/(4c(r-1))$ of the counters in this construction and is not known to be necessary. Removing the $\log(rc)$, or proving an upper bound with it, is the precise open gap at the level of the base.
+- For $c>C_r(n)$ with $r=\lceil c\rceil-2\le n/2$, the exponent of $\log(1/\varepsilon)$ in $T$ is exactly $\lceil c\rceil-3$: the upper exponent $d=\lfloor c-\tfrac1{512nc}\rfloor-2$ equals $r-1$ there.
+- More precisely, for $c\le n-r$, $\big(L/(400\,r\log(2^{22}rc/q_r))\big)^{r-1}\lesssim T\lesssim 16nc+2\log_2(16c)\,(eK_0/(r-1))^{r-1}$. This is **not** a $\Theta$ with universal constants when $c$ grows. The per-level loss $\log(2^{22}rc/q_r)$ has two sources: $\log(1/q_r)$, which is genuine near the threshold (it appears on both sides of the law (iii) for $r\le4$), and $\log(rc)$, which comes from the symmetric coupling $a=q/(4c(r-1))$ of the counters in this construction and is not known to be necessary. Removing the $\log(rc)$, or proving an upper bound with it, is the precise open gap at the level of the base.
 - $C_r(n)$ is proved to be the exact location of the jump only for $r\le4$, $n\ge10^6$ (by (iii)). For $r\ge5$ the upper exponent of (i) jumps at about $r+1+\tfrac1{512nc}$ and the lower bound here starts at $C_r(n)$; for $c$ between the two the exponent is undetermined by one.
 - Relative to the published upper bound of Gong and Li the statement is weaker: their exponent cap $\lfloor c+(c-1)/(h-1)\rfloor-2$ can exceed $\lceil c\rceil-3$ (e.g. it is $2$ for $c\in(3.25,4)$), so against published work alone this theorem shows that the margin cap is real and correct up to that slack, not that it is exact.
 
@@ -58,7 +59,7 @@ $$
 
 *Large steps* ($B\ge Q^8$, $Q=(2^{22}rc/q)^{4r(m+1)}$). The counter scores follow the firing recursion of PR #298: a backward-constructed nested schedule of length $\ge m^{r-1}$ in which exactly one counter has a non-negligible sigmoid at every step, so the loss stays above $\varepsilon$. That machinery (firing map, reverse path, schedule, shadowing with cumulative errors) is generic in the coupling $a$ and is reused unchanged. What is re-proved is that $N$ helpers stay inert: their common score is bounded below along the trajectory by a projection invariant, so their total push on a counter is at most $e^{-BV}$. [Witness and horizon](../Proofs/SeparableLogisticCopiedWitness.lean)
 
-*Small and moderate steps* ($B<Q^8$). PR #298's moderate-step instance for this machinery needs $\gamma/R\le\tfrac18$ and cannot be used near $c=r+1$. Here the same frame is used with all counter heights equal to $\theta$, which makes the dynamics two-dimensional: $x_{t+1}=x_t+s\,\sigma(-Bx_t)-(s-2\theta)\,\sigma(-Bk_t)$ for the counters and a companion recursion for the helper height $k_t$. For $B\le44\log Q$ take $\theta=0$: regardless of the helpers, $e^{Bx_t}\le1+Be^B+3Bt$. For larger $B$ take $\theta=\log(1+B)/B$: a monotone potential $s\,k_t+c_1x_t$ keeps $k_t\ge x_t$, hence $x_t$ is nondecreasing and $e^{Bx_t}\le1+B+3Bt$. In both cases the loss exceeds $\varepsilon$ for $Q$ steps. This branch needs $n-r\ge c$ (helpers start at height $Ng^2\ge1$) and $r\le n-r$. [Moderate steps](../Proofs/SeparableLogisticCopiedModerate.lean) · [Case split and count](../Proofs/SeparableLogisticStaircaseBudget.lean)
+*Small and moderate steps* ($B<Q^8$). PR #298's moderate-step instance for this machinery needs $\gamma/R\le\tfrac18$ and cannot be used near $c=r+1$. Here the same frame is used with all counter heights equal to $\theta$, which makes the dynamics two-dimensional: $x_{t+1}=x_t+s\,\sigma(-Bx_t)-(s-2\theta)\,\sigma(-Bk_t)$ for the counters and a companion recursion for the helper height $k_t$. For $B\le11M\log Q$ take $\theta=0$: regardless of the helpers, $e^{Bx_t}\le1+Be^B+3Bt$. For larger $B$ take $\theta=\log(1+B)/B$: a monotone potential $s\,k_t+c_1x_t$ keeps $k_t\ge x_t$, hence $x_t$ is nondecreasing and $e^{Bx_t}\le1+B+3Bt$. In both cases the loss exceeds $\varepsilon$ for $Q$ steps provided $n\varepsilon\,Q^{25M}<1$. The helpers start at height at least $Ng^2/2$, so the switch between the two cases is at $B\approx 11M\log Q$ with $M\,Ng^2\ge4$; this is where the factor $M_r$ enters. This branch needs $r\le n-r$. [Moderate steps](../Proofs/SeparableLogisticCopiedModerate.lean) · [Case split and count](../Proofs/SeparableLogisticStaircaseBudget.lean)
 
 ## Files
 
@@ -66,10 +67,10 @@ New: the theorem and this note; `Proofs/SeparableLogisticCopiedHelper.lean`, `Co
 
 ## Scope and limitations
 
-This is a lower bound only, and it does not complete the tight characterization of the setup. Together with the upper bound (i) it fixes the exponent of $\log(1/\varepsilon)$ for $C_r(n)<c\le n-r$ at every depth, and gives the lower half of the threshold law at every depth. Still open, to our knowledge:
+This is a lower bound only, and it does not complete the tight characterization of the setup. Together with the upper bound (i) it fixes the exponent of $\log(1/\varepsilon)$ for $C_r(n)<c$ at every depth $r\le n/2$, and gives the lower half of the threshold law at every depth. Still open, to our knowledge:
 
 - a matching upper bound of the shape $(L/\log(1/q_r))^{r-1}$ with the threshold $C_r(n)$ for $r\ge5$ (PR #298 has it for $r\le4$, $n\ge10^6$), and the removal of the $\log(rc)$ per-level loss on one of the two sides;
-- the few-sample regime $n-r<\max\{c,r\}$, in particular fixed $n\ge4$ with large $c$, where the exponent $n-2$ is known for $c\ge24(n-1)^2$ but the dependence on $c$ is polynomially uncertain, and the window $n\lesssim c\lesssim n^2$ where even the exponent is not known (the gate $c\le n-r$ is a limitation of the moderate-step branch of this proof, not of the geometry, which only needs $c>C_r(n)$);
+- the few-sample regime: for $n/2\lesssim c\lesssim n^2$ the exponent is now known to lie between $\min\{\lceil c\rceil-3,\lfloor n/2\rfloor-1\}$ (this theorem) and $\min\{n,\lfloor c\rfloor\}-2$ (PR #298), but the depths $n/2<r<n$ are not reached here (the gate $r\le n-r$ comes from the geometry lemma and the moderate-step branch, and the threshold $C_r(n)$ itself degenerates as $(n-r)^2\to r$), and the per-level factor $c/(n-r)$ for $c>n-r$ is a limitation of the small-step branch that is not known to be necessary; for fixed $n\ge4$ and $c\ge24(n-1)^2$ the exponent $n-2$ is known from PR #298 but the dependence on $c$ is polynomially uncertain;
 - the many-sample moderate-margin band of PR #298 (constants in the exponent of $cH\exp(-\Theta(\log^{3/2}H/\sqrt c))$).
 
-The bound is non-zero only when $2n\varepsilon\,(2^{22}rc/q_r)^{800r}\le1$, uses duplicate rows (allowed by the setup), and its constants are far from sharp.
+The bound is non-zero only when $2n\varepsilon\,(2^{22}rc/q_r)^{200M_rr}\le1$, uses duplicate rows (allowed by the setup), and its constants are far from sharp.

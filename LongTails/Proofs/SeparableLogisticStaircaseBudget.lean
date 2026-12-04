@@ -38,12 +38,13 @@ lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (h
     (hfit : g^2+(r : ℝ)*(g^2+(s+2*D)/(N : ℝ))^2/(s-(r : ℝ)*g^2)+24*D^2 ≤ 1)
     (hfit0 : g^2+(r : ℝ)*(g^2+s/(N : ℝ))^2/(s-(r : ℝ)*g^2) ≤ 1)
     (hDg : 4*D < g^2) (hDs : D ≤ s/8) (hD' : D ≤ 1/64) (hDpos : 0 < D)
-    (hNg : 1 ≤ (N : ℝ)*g^2) (hγ : p.R*g=p.γ) (hR : 0 < p.R)
+    (M : ℕ) (hM4 : 4 ≤ M) (hM : 4 ≤ (M : ℝ)*((N : ℝ)*g^2))
+    (hV1 : 1/Q^2+6*D ≤ (N : ℝ)*g^2/2) (hγ : p.R*g=p.γ) (hR : 0 < p.R)
     (hε : 0 < p.ε) (h0 : p.ε < Real.log 2)
     (hQ : 1024 ≤ Q) (hrQ : (r : ℝ)+2 ≤ Q) (haQ : 4 ≤ a*Q) (hdQ : 4 ≤ D*Q)
     (hfire : 32 ≤ a^((2*m+1)*tail.length)*D*Q)
     (hTQ : ((schedule m i tail).length : ℝ)+4 ≤ Q)
-    (hacc : (p.n : ℝ)*p.ε*Q^100 < 1) (B : ℝ) (hB : 0 < B) :
+    (hacc : (p.n : ℝ)*p.ε*Q^(25*M) < 1) (B : ℝ) (hB : 0 < B) :
     ∃ I : Instance p, ∀ j ≤ m^tail.length,
       p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
   let T := (schedule m i tail).length
@@ -53,8 +54,9 @@ lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (h
   have hq1 : 1 ≤ Q := by linarith
   have hlo : m^tail.length ≤ T := schedule_length m i tail
   change (T : ℝ)+4 ≤ Q at hTQ
-  change w*Q^100 < 1 at hacc
-  have weaken {z : ℝ} (hz : z ≤ Q^100) : w*z < 1 := (mul_le_mul_of_nonneg_left hz hw.le).trans_lt hacc
+  change w*Q^(25*M) < 1 at hacc
+  have hM4' : (4:ℝ) ≤ M := by exact_mod_cast hM4
+  have weaken {z : ℝ} (hz : z ≤ Q^(25*M)) : w*z < 1 := (mul_le_mul_of_nonneg_left hz hw.le).trans_lt hacc
   have hs1 : s ≤ 1 := by
     rw [he]
     nlinarith [mul_nonneg (show (0:ℝ) ≤ (r : ℝ)-1 by
@@ -72,7 +74,7 @@ lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (h
     have hVprod : V*Q^2=1 := div_mul_cancel₀ _ (sq_pos_of_pos hq).ne'
     have hvq : V ≤ 1/Q := by dsimp only [V]; apply one_div_le_one_div_of_le hq; nlinarith
     have hQinv : 1/Q ≤ 1/1024 := one_div_le_one_div_of_le (by norm_num) hQ
-    have hv₁ : V+6*D ≤ (N : ℝ)*g^2/2 := by linarith
+    have hv₁ : V+6*D ≤ (N : ℝ)*g^2/2 := hV1
     have hv₂ : V ≤ a*δ/4 := by
       apply (mul_le_mul_iff_left₀ (sq_pos_of_pos hq)).mp
       nlinarith only [hVprod,congrArg (fun z : ℝ => a*Q*z) hprod,haQ]
@@ -113,7 +115,8 @@ lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (h
     have htime := (mul_le_mul_of_nonneg_right (le_max_left (T : ℝ) 1) hpos).trans hlen
     have hfirst := (mul_le_mul_of_nonneg_right (le_max_right (T : ℝ) 1) hpos).trans hlen
     have hwδ : w < δ/4 := by
-      have h := weaken (pow_one Q ▸ (pow_le_pow_right₀ hq1 (show 1 ≤ 100 by decide)))
+      have h := weaken (show Q ≤ Q^(25*M) by
+        simpa using pow_le_pow_right₀ hq1 (show 1 ≤ 25*M by omega))
       dsimp only [δ]; rw [div_div,lt_div_iff₀ (by positivity)]
       nlinarith
     obtain ⟨I,hI⟩ := SeparableLogisticCopiedWitness.horizon hn hr (by omega : 1 ≤ N) i tail hnod m hm
@@ -126,42 +129,52 @@ lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (h
   · have hBQ : B ≤ Q^8 := le_of_not_ge hlarge
     have hlogQ : 0 < Real.log Q := Real.log_pos (by linarith)
     have hlogQle : Real.log Q ≤ Q := (Real.log_le_sub_one_of_pos hq).trans (by linarith)
-    by_cases hsmall : B ≤ 44*Real.log Q
+    by_cases hsmall : B ≤ 11*M*Real.log Q
     · obtain ⟨I,x,k,c₁,c₂,hx0,_,_,_,_,hx,_,hloss⟩ := symmetric (θ := 0) (B := B) hn hr hNr hg
-        ha.le hs he hρ hfit0 le_rfl (by linarith) hNg hγ hR
+        ha.le hs he hρ hfit0 le_rfl (by linarith) (by positivity) hγ hR
       have hstep (t : ℕ) : x (t+1) ≤ x t+s*Real.sigmoid (-(B*x t)) := by
         rw [hx t]
         nlinarith [mul_nonneg (show 0 ≤ s-2*0 by linarith) (Real.sigmoid_nonneg (-(B*k t)))]
       have hup := slow_small hB hs1 x (by rw [hx0]; norm_num) hstep
-      have hexpB : Real.exp B ≤ Q^44 := by
+      have hexpB : Real.exp B ≤ Q^(11*M) := by
         calc
-          _ ≤ Real.exp (44*Real.log Q) := Real.exp_le_exp.mpr hsmall
-          _ = Q^44 := by
-            have h := Real.exp_nat_mul (Real.log Q) 44
-            rw [Real.exp_log hq] at h
-            simpa using h
-      have hB44 : B ≤ 44*Q := by nlinarith
+          _ ≤ Real.exp (((11*M : ℕ) : ℝ)*Real.log Q) := Real.exp_le_exp.mpr (by push_cast; exact hsmall)
+          _ = Q^(11*M) := by rw [Real.exp_nat_mul,Real.exp_log hq]
+      have hMQ : (M : ℝ) ≤ Q^M := by
+        have h2 : (M : ℝ) ≤ (2:ℝ)^M := by exact_mod_cast Nat.lt_two_pow_self.le
+        exact h2.trans (pow_le_pow_left₀ (by norm_num) (by linarith) M)
+      have hBM : B ≤ 11*Q^M*Q := by
+        have h1 : 11*(M : ℝ)*Real.log Q ≤ 11*Q^M*Q :=
+          mul_le_mul (by linarith) hlogQle hlogQ.le (by positivity)
+        linarith
       let E := 1+B*Real.exp B+3*B*T
       refine ⟨I,fun j hj => miss_of_scores (E := E) I x T hε h0 hloss (fun t ht => ?_)
         (weaken ?_) j (hj.trans hlo)⟩
       · have htT : (t : ℝ) ≤ T := by exact_mod_cast ht.le
         exact (hup t).trans (by dsimp only [E]; nlinarith [mul_le_mul_of_nonneg_left htT hB.le])
       · dsimp only [E]
-        have h45 : B*Real.exp B ≤ 44*Q^45 := by
+        obtain ⟨P,hP⟩ : ∃ P : ℝ, P = Q^(12*M+1) := ⟨_,rfl⟩
+        have hP0 : 0 ≤ P := by rw [hP]; positivity
+        have hP1 : (1:ℝ) ≤ P := by rw [hP]; exact one_le_pow₀ hq1
+        have h45 : B*Real.exp B ≤ 11*P := by
           calc
-            _ ≤ (44*Q)*Q^44 := mul_le_mul hB44 hexpB (Real.exp_pos _).le (by positivity)
-            _ = _ := by ring
-        have hBT : 3*B*T ≤ 132*Q^2 := by nlinarith [mul_le_mul hB44 hTQ' hT0 (by positivity)]
-        have hp2 : Q^2 ≤ Q^98 := pow_le_pow_right₀ hq1 (by decide)
-        have hp45 : Q^45 ≤ Q^98 := pow_le_pow_right₀ hq1 (by decide)
-        have hp98 : (1:ℝ) ≤ Q^98 := one_le_pow₀ hq1
-        have hfinal : 178*Q^98 ≤ Q^100 := by
-          have hsq : (178:ℝ) ≤ Q^2 := by nlinarith
+            _ ≤ (11*Q^M*Q)*Q^(11*M) := mul_le_mul hBM hexpB (Real.exp_pos _).le (by positivity)
+            _ = _ := by rw [hP]; ring
+        have hBT : B*T ≤ P := by
           calc
-            _ ≤ Q^2*Q^98 := mul_le_mul_of_nonneg_right hsq (by positivity)
-            _ = _ := by ring
-        linarith
-    · have hBbig : 44*Real.log Q < B := not_le.mp hsmall
+            _ ≤ (11*Q^M*Q)*Q := mul_le_mul hBM hTQ' hT0 (by positivity)
+            _ = 11*Q^(M+2) := by ring
+            _ ≤ Q*Q^(M+2) := mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+            _ = Q^(M+3) := by ring
+            _ ≤ Q^(12*M+1) := pow_le_pow_right₀ hq1 (by omega)
+            _ = P := hP.symm
+        have hfinal : 16*P ≤ Q^(25*M) := by
+          calc
+            _ ≤ Q*P := mul_le_mul_of_nonneg_right (by linarith) hP0
+            _ = Q^(12*M+2) := by rw [hP]; ring
+            _ ≤ _ := pow_le_pow_right₀ hq1 (by omega)
+        linarith only [hP1,h45,hBT,hfinal]
+    · have hBbig : 11*M*Real.log Q < B := not_le.mp hsmall
       let Λ := Real.log (1+B+3*B*T)
       have harg : 1+B+3*B*T ≤ Q^11 := by
         have hBT : B*T ≤ Q^8*Q := mul_le_mul hBQ hTQ' hT0 (by positivity)
@@ -178,7 +191,12 @@ lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (h
         rw [Real.log_pow] at h
         simpa [Λ] using h
       have hΛ0 : 0 ≤ Λ := Real.log_nonneg (by nlinarith [mul_nonneg hB.le hT0])
-      have hΛB : 4*Λ ≤ B := by linarith
+      have hMΛ : (M : ℝ)*Λ ≤ B := by
+        have := mul_le_mul_of_nonneg_left hΛ (by positivity : (0:ℝ) ≤ M)
+        linarith
+      have hΛB : 4*Λ ≤ B := by
+        have := mul_le_mul_of_nonneg_right hM4' hΛ0
+        linarith
       have hlogB : Real.log (1+B) ≤ Λ :=
         Real.log_le_log (by linarith) (by nlinarith [mul_nonneg hB.le hT0])
       let θ := Real.log (1+B)/B
@@ -186,13 +204,21 @@ lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (h
       have hθ' : 2*θ ≤ s := by
         have : θ ≤ 1/4 := by dsimp only [θ]; rw [div_le_iff₀ hB]; linarith
         linarith
+      have hNg0 : 0 ≤ (N : ℝ)*g^2 := by positivity
+      have h3 : 4*Λ ≤ (N : ℝ)*g^2*B := by
+        have h4 := mul_le_mul_of_nonneg_right hM hΛ0
+        have h5 := mul_le_mul_of_nonneg_left hMΛ hNg0
+        linarith
+      have hθN : θ ≤ (N : ℝ)*g^2 := by
+        dsimp only [θ]; rw [div_le_iff₀ hB]; linarith
       obtain ⟨I,x,k,c₁,c₂,hx0,hk0,hc1,hc1s,hC,hx,hk,hloss⟩ := symmetric (θ := θ) (B := B) hn hr hNr
-        hg ha.le hs he hρ hfit0 hθ hθ' hNg hγ hR
+        hg ha.le hs he hρ hfit0 hθ hθ' hθN hγ hR
       have hroom : (s+c₁)*Λ ≤ s*(B*k 0) := by
         have h1 : (s+c₁)*Λ ≤ (2*s)*Λ := mul_le_mul_of_nonneg_right (by linarith) hΛ0
-        have h2 : s*(B*(1/2)) ≤ s*(B*k 0) :=
+        have h2 : s*(B*((N : ℝ)*g^2/2)) ≤ s*(B*k 0) :=
           mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hk0 hB.le) hs.le
-        nlinarith [mul_le_mul_of_nonneg_left hΛB hs.le]
+        have h6 := mul_le_mul_of_nonneg_left h3 (by linarith : (0:ℝ) ≤ s/2)
+        linarith
       have hup := slow_large T hB hs hs1 (by linarith : 0 ≤ s-2*θ) (by linarith) hc1 hC x k
         hx0 hx hk hroom
       let E := 1+B+3*B*T
@@ -202,22 +228,22 @@ lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (h
         exact (hup t ht.le).2.trans (by
           dsimp only [E]; nlinarith [mul_le_mul_of_nonneg_left htT hB.le])
       · dsimp only [E]
-        have hp11 : Q^11 ≤ Q^99 := pow_le_pow_right₀ hq1 (by decide)
-        have hp99 : (1:ℝ) ≤ Q^99 := one_le_pow₀ hq1
-        have hfinal : 2*Q^99 ≤ Q^100 := by
+        have hp11 : (1:ℝ) ≤ Q^11 := one_le_pow₀ hq1
+        have hfinal : 2*Q^11 ≤ Q^(25*M) := by
           calc
-            _ ≤ Q*Q^99 := mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-            _ = _ := by ring
-        linarith
+            _ ≤ Q*Q^11 := mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+            _ = Q^12 := by ring
+            _ ≤ _ := pow_le_pow_right₀ hq1 (by omega)
+        linarith only [harg,hp11,hfinal]
 
 set_option maxHeartbeats 1600000 in
 lemma hard {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r)
     {g κ : ℝ} (hg : 0 < g) (hκ : 0 < κ) (hκ' : κ ≤ 1)
     (hgeo : g^2*((r : ℝ)+((N : ℝ)+r)^2/((N : ℝ)^2-r)+κ) ≤ 1) (hNR : (r : ℝ) ≤ N)
-    (hNg : 1 ≤ (N : ℝ)*g^2)
+    (M : ℕ) (hM4 : 4 ≤ M) (hM : 4 ≤ (M : ℝ)*((N : ℝ)*g^2))
     (hγ : p.R*g=p.γ) (hR : 0 < p.R) (hε : 0 < p.ε) (h0 : p.ε < Real.log 2)
     (m : ℕ) (hm : 0 < m)
-    (hacc : (p.n : ℝ)*p.ε*(4194304*r/(κ*g^2))^(400*r*(m+1)) < 1) (B : ℝ) (hB : 0 < B) :
+    (hacc : (p.n : ℝ)*p.ε*(4194304*r/(κ*g^2))^(100*M*r*(m+1)) < 1) (B : ℝ) (hB : 0 < B) :
     ∃ I : Instance p, ∀ j ≤ m^(r-1),p.ε <
       loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
   classical
@@ -261,8 +287,19 @@ lemma hard {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r)
     nlinarith only [hval,haWpos,hr']
   have hK : 1 ≤ K := by change 0 < 4*r*(m+1); positivity
   have hQW : W ≤ Q := by simpa [Q] using pow_le_pow_right₀ h1 hK
-  have hKmul : K*100=400*r*(m+1) := by dsimp only [K]; ring
-  have hQacc : (p.n : ℝ)*p.ε*Q^100 < 1 := by dsimp only [Q]; rw [← pow_mul,hKmul]; exact hacc
+  have hKmul : K*(25*M)=100*M*r*(m+1) := by dsimp only [K]; ring
+  have hQacc : (p.n : ℝ)*p.ε*Q^(25*M) < 1 := by dsimp only [Q]; rw [← pow_mul,hKmul]; exact hacc
+  have hV1 : 1/Q^2+6*D ≤ (N : ℝ)*g^2/2 := by
+    have hN2 : (2:ℝ) ≤ N := hr'.trans hNR
+    have hQ2 : W ≤ Q^2 := hQW.trans (by nlinarith only [hQW,h1])
+    have hWg : 4194304 ≤ W*g^2 := by
+      have hval : W*g^2*κ = 4194304*r := by dsimp only [W]; field_simp
+      nlinarith only [hval,hκ,hκ',hr',mul_pos (lt_of_lt_of_le zero_lt_one h1) hg2]
+    have hinv : 1/Q^2 ≤ g^2/4 := by
+      rw [div_le_iff₀ (by positivity)]
+      nlinarith only [mul_le_mul_of_nonneg_right hQ2 hg2.le,hWg]
+    have hD6 : 6*D ≤ g^2/4 := by dsimp only [D]; nlinarith only [hκ',hg2,hκg0]
+    nlinarith only [hinv,hD6,mul_le_mul_of_nonneg_right hN2 hg2.le]
   cases hx : List.finRange r with
   | nil =>
     have h := congrArg List.length hx
@@ -274,7 +311,7 @@ lemma hard {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r)
     have hFire := amplified ha.le hDpos.le h1 (by linarith : 1 ≤ a*W) (by linarith : 32 ≤ D*W)
       ((2*m+1)*l.length) K hf
     obtain ⟨I,hI⟩ := combined hn hr hNr i l hn' m hm hg ha ha' hs hs2 he hρ hfit hfit0 hDg
-      (by linarith) (by linarith) hDpos hNg hγ hR hε h0
+      (by linarith) (by linarith) hDpos M hM4 hM hV1 hγ hR hε h0
       (show 1024 ≤ Q by linarith) (show (r : ℝ)+2 ≤ Q by linarith)
       (haW.trans (mul_le_mul_of_nonneg_left hQW ha.le))
       (by nlinarith [mul_le_mul_of_nonneg_left hQW hDpos.le] : 4 ≤ D*Q) hFire
@@ -285,8 +322,9 @@ noncomputable def count (p : Params) (r : ℕ) : ℕ :=
   let c := (p.R/p.γ)^2
   let C := r+(p.n : ℝ)^2/(((p.n : ℝ)-r)^2-r)
   let q := min 1 (c-C)
-  if 2 ≤ r ∧ (r : ℝ) ≤ (p.n : ℝ)-r ∧ C < c ∧ c ≤ (p.n : ℝ)-r then
-    (⌊Real.log (1/(2*(p.n : ℝ)*p.ε))/(400*r*Real.log (2^22*r*c/q))⌋₊-1)^(r-1)
+  let M := max 4 ⌈4*c/((p.n : ℝ)-r)⌉₊
+  if 2 ≤ r ∧ (r : ℝ) ≤ (p.n : ℝ)-r ∧ C < c then
+    (⌊Real.log (1/(2*(p.n : ℝ)*p.ε))/(100*M*r*Real.log (2^22*r*c/q))⌋₊-1)^(r-1)
   else 0
 
 set_option maxHeartbeats 1600000 in
@@ -305,7 +343,8 @@ lemma hard_at {p : Params} (P : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (h
   let W := 4194304*r*c/κ
   let w := (p.n : ℝ)*p.ε
   let L := Real.log (1/(2*w))
-  let C := 400*(r : ℝ)*Real.log W
+  let M := max 4 ⌈4*c/((p.n : ℝ)-r)⌉₊
+  let C := 100*(M : ℝ)*(r : ℝ)*Real.log W
   let m := ⌊L/C⌋₊-1
   have hn' : 0 < (p.n : ℝ) := by exact_mod_cast p.n.pos
   have hg : 0 < g := div_pos hγ hR
@@ -314,11 +353,10 @@ lemma hard_at {p : Params} (P : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (h
   dsimp only at ht
   split at ht
   next h =>
-    obtain ⟨hr,hrN,hc,hcN⟩ := h
+    obtain ⟨hr,hrN,hc⟩ := h
     rw [mul_assoc 2 (p.n : ℝ) p.ε,show (2:ℝ)^22 = 4194304 by norm_num] at ht
     change t ≤ m^(r-1) at ht
     change C₀ < c at hc
-    change c ≤ (p.n : ℝ)-r at hcN
     have hκ : 0 < κ := lt_min (by norm_num) (by linarith only [hc])
     have hκ' : κ ≤ 1 := min_le_left _ _
     have hκc : κ ≤ c-C₀ := min_le_right _ _
@@ -347,19 +385,20 @@ lemma hard_at {p : Params} (P : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (h
     have hW : 1 < W := by
       dsimp only [W]; rw [lt_div_iff₀ hκ]
       nlinarith only [mul_le_mul hr' hc2.le (by norm_num) (by linarith only [hr']),hκ']
+    have hMpos : (0:ℝ) < M := by exact_mod_cast (show 0 < M by omega)
     have hC : 0 < C := mul_pos (by positivity) (Real.log_pos hW)
     have hF : 0 < ⌊L/C⌋₊ := by dsimp only [m] at hm; omega
     have hf := Nat.floor_le ((Nat.floor_pos.mp hF).trans' (by norm_num : (0:ℝ) ≤ 1))
     have hm' : m+1 ≤ ⌊L/C⌋₊ := by dsimp only [m]; omega
     have hcost := (le_div_iff₀ hC).mp ((Nat.cast_le.mpr hm').trans hf)
     have hw : 0 < w := by dsimp [w]; positivity
-    have heq : W^(400*r*(m+1)) ≤ 1/(2*w) := by
+    have heq : W^(100*M*r*(m+1)) ≤ 1/(2*w) := by
       apply (Real.log_le_log_iff (pow_pos (by linarith) _) (by positivity)).mp
       rw [Real.log_pow]; push_cast
       change _ ≤ L
       dsimp only [C] at hcost
       push_cast at hcost; linarith only [hcost]
-    have hac : w*W^(400*r*(m+1)) < 1 := by
+    have hac : w*W^(100*M*r*(m+1)) < 1 := by
       have hh := (le_div_iff₀ (by positivity)).mp heq
       nlinarith only [hh]
     let B := η*p.R^2/(p.n : ℝ)
@@ -371,10 +410,15 @@ lemma hard_at {p : Params} (P : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (h
       have h := mul_le_mul_of_nonneg_left this (sq_nonneg g)
       dsimp only [C₀] at h
       linarith only [h,hcg]
-    have hNg : 1 ≤ (N : ℝ)*g^2 := by
+    have hM4 : 4 ≤ M := le_max_left _ _
+    have hNpos : (0:ℝ) < (p.n : ℝ)-r := by linarith only [hrN,hr']
+    have hMg : 4 ≤ (M : ℝ)*((N : ℝ)*g^2) := by
       rw [hNcast]
-      nlinarith [mul_le_mul_of_nonneg_right hcN (sq_nonneg g)]
-    obtain ⟨I,hI⟩ := hard (N := N) hh hr hg hκ hκ' hgeo (by rw [hNcast]; exact hrN) hNg
+      have h1 : 4*c/((p.n : ℝ)-r) ≤ M :=
+        (Nat.le_ceil _).trans (Nat.cast_le.mpr (le_max_right 4 _))
+      rw [div_le_iff₀ hNpos] at h1
+      nlinarith only [mul_le_mul_of_nonneg_right h1 (sq_nonneg g),hcg]
+    obtain ⟨I,hI⟩ := hard (N := N) hh hr hg hκ hκ' hgeo (by rw [hNcast]; exact hrN) M hM4 hMg
       (by dsimp only [g]; field_simp) hR hε he m hm (by rw [← hWeq]; exact hac) B hBp
     exact ⟨I,by simpa only [hη'] using hI t ht⟩
   next _ => exact hzero (by omega)

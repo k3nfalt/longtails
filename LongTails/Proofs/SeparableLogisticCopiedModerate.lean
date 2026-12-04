@@ -148,9 +148,9 @@ lemma symmetric {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (
     {s a g θ B : ℝ} (hg : 0 < g) (ha : 0 ≤ a) (hs : 0 < s) (he : s=1-((r : ℝ)-1)*a)
     (hρ : 0 < s-(r : ℝ)*g^2)
     (hfit : g^2+(r : ℝ)*(g^2+s/(N : ℝ))^2/(s-(r : ℝ)*g^2) ≤ 1)
-    (hθ : 0 ≤ θ) (hθ' : 2*θ ≤ s) (hNg : 1 ≤ (N : ℝ)*g^2)
+    (hθ : 0 ≤ θ) (hθ' : 2*θ ≤ s) (hθN : θ ≤ (N : ℝ)*g^2)
     (hγ : p.R*g=p.γ) (hR : 0 < p.R) :
-    ∃ (I : Instance p) (x k : ℕ → ℝ) (c₁ c₂ : ℝ), x 0 = θ ∧ 1/2 ≤ k 0 ∧
+    ∃ (I : Instance p) (x k : ℕ → ℝ) (c₁ c₂ : ℝ), x 0 = θ ∧ (N : ℝ)*g^2/2 ≤ k 0 ∧
       0 ≤ c₁ ∧ c₁ ≤ s ∧ c₁*(s-2*θ) ≤ s*c₂ ∧
       (∀ t, x (t+1) = x t+s*Real.sigmoid (-(B*x t))-(s-2*θ)*Real.sigmoid (-(B*k t))) ∧
       (∀ t, k (t+1) = k t-c₁*Real.sigmoid (-(B*x t))+c₂*Real.sigmoid (-(B*k t))) ∧
@@ -257,8 +257,8 @@ lemma symmetric {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (
           nsmul_eq_mul]
         change _ = (S m).2-c₁*Real.sigmoid (-(B*(S m).1))+c₂*Real.sigmoid (-(B*(S m).2))
         dsimp only [c₁,c₂]; ring
-  have hk0 : 1/2 ≤ k₀ := by
-    change 1/2 ≤ ⟪(1/2:ℝ) • ((∑ j,y j)+(N : ℝ) • h),h⟫
+  have hk0 : (N : ℝ)*g^2/2 ≤ k₀ := by
+    change (N : ℝ)*g^2/2 ≤ ⟪(1/2:ℝ) • ((∑ j,y j)+(N : ℝ) • h),h⟫
     rw [real_inner_smul_left,inner_add_left,sum_inner,real_inner_smul_left,
       real_inner_self_eq_norm_sq]
     have hhy (j : Fin r) : ⟪y j,h⟫ = -(τ/(N : ℝ)) := (real_inner_comm _ _).trans (hcross j)
@@ -268,7 +268,7 @@ lemma symmetric {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (
       have h2 : (τ/(N : ℝ))*ρ ≤ (N : ℝ)*(g^2+τ/(N : ℝ))^2 := by
         have hρle : ρ ≤ (N : ℝ)*(τ/(N : ℝ))+2*(N : ℝ)*g^2 := by
           rw [hNτ]; dsimp only [ρ,τ]
-          nlinarith [mul_nonneg (by linarith : (0:ℝ) ≤ r) (sq_nonneg g)]
+          nlinarith only [mul_nonneg (by linarith : (0:ℝ) ≤ r) (sq_nonneg g),hθN]
         nlinarith [mul_le_mul_of_nonneg_left hρle hτN,mul_nonneg hNp.le (sq_nonneg (g^2))]
       have h3 : τ/(N : ℝ) ≤ (N : ℝ)*((g^2+τ/(N : ℝ))^2/ρ) := by
         rw [← mul_div_assoc,le_div_iff₀ hρ]; exact h2
@@ -277,7 +277,10 @@ lemma symmetric {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (
           mul_le_mul_of_nonneg_left h3 (by linarith : (0:ℝ) ≤ r)
         _ = _ := by ring
     rw [hsq']
-    nlinarith
+    have hexp : (N : ℝ)*(g^2+(r : ℝ)*(g^2+τ/(N : ℝ))^2/ρ) =
+        (N : ℝ)*g^2+(N : ℝ)*((r : ℝ)*(g^2+τ/(N : ℝ))^2/ρ) := by ring
+    rw [hexp]
+    linarith only [hkey]
   have hc1 : 0 ≤ c₁ := by dsimp [c₁]; positivity
   have hc1s : c₁ ≤ s := by
     dsimp only [c₁]
