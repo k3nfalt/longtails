@@ -1,0 +1,97 @@
+# Constant-step GD on separable logistic regression: binomial call counts at arbitrary rank
+
+Lean files:
+[theorem](SeparableLogisticLossGDBinomialRank.lean),
+[setup](../Setups/SeparableLogisticLossGD.lean),
+step sizes ([threshold band](../Algorithms/SeparableLogisticBinomialGroupRate.lean),
+[above the band](../Algorithms/SeparableLogisticLevelRate.lean)),
+counting lemmas ([windows](../Proofs/SeparableLogisticBinomialCounting.lean),
+[selection](../Proofs/SeparableLogisticBinomialSelection.lean),
+[pulses](../Proofs/SeparableLogisticLevelPulse.lean),
+[closed form](../Proofs/SeparableLogisticLevelPrice.lean)).
+
+This result is built on PR #298 (`SeparableLogisticLossGD.lean` and its proof modules, at commit
+`195b900b`). It changes the counting steps of that proof and reuses everything else.
+
+## Setup
+
+Unchanged: `n` samples with `‖x_i‖ ≤ R` and margin `γ`, logistic loss
+`(1/n) Σ log(1+exp(-⟨w,x_i⟩))`, gradient descent from zero with one constant step `η > 0` chosen
+from the public parameters `(n, ε, γ, R)`; the last iterate must have loss at most `ε`. Write
+`c = (R/γ)²`, `r = ⌊c⌋ − 3`, `k = r + 2`, `C_k(n) = k + n²/((n−k)²−k)`, `Y = log(4(c+1)/ε)`,
+`w = log(4(c+1))`, and `C(a,b)` for a binomial coefficient.
+
+## Result
+
+Regime: `6 < c`, `2^30·k⁴ ≤ n`, `nε < log 2` (the arbitrary-rank regime of PR #298). A constant
+step, given explicitly in the algorithm files, reaches loss `ε` within the following number of
+gradient calls.
+
+- Threshold band `c ≤ C_k(n) + 1/(128n)`, with `X = Y/log(4/max{ε, c−C_k(n)})`:
+
+  ```
+  ⌈ 8(c+1)n + 8(1+w)·( C(⌊3Y⌋+r+1, r) + C(⌊15X⌋+r+2, r+1) ) ⌉
+  ```
+
+- Above the band, with `s = r−1` if `c ≤ k+1+1/256` and `s = r` otherwise, and
+  `X = Y/log(4/max{ε, c−(s+4)})`:
+
+  ```
+  ⌈ 8(c+1)n + 8(1+w)·( (1+3Y)·C(⌊2Y⌋+⌊11X⌋+s+3, s) + ((11X+5)(11X+1)+2+3Y)·C(⌊11X⌋+s+1, s) ) ⌉
+  ```
+
+Outside the regime the theorem returns the algorithm and budget of PR #298 unchanged, so the
+statement is a `Convergence` result for the whole setup and is new only inside the regime.
+
+## What was known and what is new
+
+In this regime PR #298 proves the upper bound `⌈16cn + (2^25·L)^(k−2) + (2^25·X₀)^(k−1)⌉` and the
+lower bound `⌊cn/2^44 + (L/v)^(k−2) + (X₀/v)^(k−1)⌋`, where `L = log(2/ε)`,
+`X₀ = L/log(4/max{ε, c−C_k(n)})` and `v = 2^18·k·(1+log 4k)` (`SeparableLogisticGroupRange`).
+The exponents match but the bases differ by `2^43·k·(1+log 4k)` per level; PR #298 lists this
+growing-rank gap as open.
+
+The bounds above put the `1/k` per level into the upper bound. Using
+`C(m+j, j) ≤ (e(1+m/j))^j`, `Y ≤ 2L`, and the comparisons between the three `X`'s that PR #298
+proves (`SeparableLogisticGroupLogs.shifts`), the new upper bounds are, for `L ≥ k`, at most a
+factor `poly(k)·log c·(A(1+log 4k))^(k−1)` above the PR #298 lower bound, with `A` a universal
+constant. Before, the factor was `(A·k·(1+log 4k))^(k−1)`. This last comparison is a hand
+calculation from the Lean budgets; it is not itself formalized.
+
+## Mechanism
+
+PR #298 bounds the number of windows of the trajectory by recursions of the form
+`N_{j+1} ≤ H·N_j`, with `H` the number of scales, which gives `H^r`. In all three places the
+sub-problem at depth `j+1` only needs the scales still available to it, which gives a Pascal
+recursion and a binomial coefficient.
+
+1. `SeparableLogisticBinomialCounting.binomial_count` (band). Cut a window at the last minimal
+   suffix in which every row of the active group is touched. By the contraction lemma of PR #298
+   the mass before the suffix is smaller by a fixed factor, so the prefix has one scale fewer;
+   the suffix minus its first window misses a row, so it has one row fewer. Hence
+   `W(r, K) ≤ 2·C(K+r, r) − 1` instead of `2(K+1)^r`.
+2. `SeparableLogisticBinomialSelection.select` (band). Variable-length sub-blocks in the
+   nested-stretch selection give width `≤ 2·C(K+r+1, r+1)` instead of `(K+1)^r(K+2)`.
+3. `SeparableLogisticLevelPulse.count` (above the band). PR #298 charges every "pulse" of a
+   window the full cost of a lower-rank window. Here a window whose mass is below
+   `m·(1/(16d))^(ℓ+1)` pays, for its `j`-th pulse level, only the cost of a lower-rank window at
+   level `j`, so `G_{s+1}(ℓ) ≤ (spread cost) + Σ_{j≤ℓ} (1 + G_s(j))`.
+   `SeparableLogisticLevelPrice.bound` solves this recursion in closed form with the hockey-stick
+   identity.
+
+The other new modules are the PR #298 modules `GroupWindows.count`, `GroupSpan`, `GroupHitting`,
+`GroupFormula`, `GroupRate`, `GrowingWindow`, `GrowingHitting`, `GrowingFormula`,
+`GrowingRate` with the window lengths replaced.
+
+## Limitations
+
+- Requires `n ≥ 2^30·k⁴` and `c > 6`, as in PR #298.
+- A factor `1+log 4k` per level remains between upper and lower bounds, together with a `log c`
+  and a `poly(k)` prefactor. Which side is loose is open.
+- Constants are large.
+- The theorem imports PR #298's theorem and proof modules.
+
+## Verification
+
+`lake build LongTails.Theorems.SeparableLogisticLossGDBinomialRank` passes; `#print axioms` shows
+`propext`, `Classical.choice`, `Quot.sound`. No `sorry`.
