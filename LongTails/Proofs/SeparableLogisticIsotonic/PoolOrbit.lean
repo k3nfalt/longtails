@@ -1,0 +1,72 @@
+import LongTails.Proofs.SeparableLogisticIsotonic.PoolRealization
+namespace LogisticRenewal.Motif
+noncomputable section
+open LogisticRenewal.Weighted
+open scoped RealInnerProductSpace
+variable {E I T : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+lemma coordinates (A:Trace E I T) (r0:I) {x y:E} {w:List (ℝ×ℝ)} (path:A.Walk x w y)
+    (start : ∃t,A.pos t=x):
+    ∃r:ℕ→I,∃P:ℕ→E,P 0=x ∧ P w.length=y ∧
+      (∀t≤w.length,∃z,A.pos z=P t) ∧
+      ∀i (hi:i<w.length),w[i]=(A.pulse (r i),A.radius (r i)) ∧ P i=A.pos (A.pre (r i)) ∧ P (i+1)=A.pos (A.post (r i)):=by
+  induction path with
+  | nil x=>
+    exact ⟨fun _=>r0,fun _=>x,rfl,rfl,fun _ _=>start,fun i hi=>by simp at hi⟩
+  | @cons a b c d w edge _ ih=>
+    obtain ⟨j,rfl,rfl,rfl⟩:=edge
+    obtain ⟨r,P,first,last,used,go⟩:=ih ⟨_,rfl⟩
+    let row : ℕ→I:=fun t=>Nat.casesOn (motive:=fun _=>I) t j r
+    let state : ℕ→E:=fun t=>Nat.casesOn (motive:=fun _=>E) t (A.pos (A.pre j)) P
+    refine ⟨row,state,rfl,last,?_,?_⟩
+    · intro t ht;cases t with
+      | zero=>exact ⟨_,rfl⟩
+      | succ t=>exact used t (by simpa using ht)
+    · intro i hi;cases i with
+      | zero=>exact ⟨rfl,rfl,first⟩
+      | succ i=>exact go i (by simpa using hi)
+
+structure FiniteBank (p d:ℕ→ℝ) (s n:ℕ) (C:ℝ) where
+  E : Type
+  [ng : NormedAddCommGroup E]
+  [ip : InnerProductSpace ℝ E]
+  r : ℕ→E
+  pos : ℕ→E
+  u : E
+  origin : pos 0=0
+  cost : ⟪u,u⟫=C
+  separates : ∀i<n,⟪u,r i⟫=1
+  exact_radius : ∀i<n,⟪r i,r i⟫=(d (s+i))^2
+  contact : ∀i<n,⟪pos i,r i⟫=0
+  supports : ∀i<n,∀t≤n,0≤⟪pos t,r i⟫
+  evolves : ∀i<n,pos (i+1)=pos i+p (s+i) • r i
+
+theorem bank (p d:ℕ→ℝ) (pp:∀i,0<p i) (dp:∀i,1/2≤d i) {C m:ℝ} (cn:0≤C) (mp:0<m)
+    (s n q:ℕ) (np:0<n) (src:tests p (pulseEnergy p d) s n C)
+    (amp:∀i<n,m≤p (s+i) ∧ p (s+i)≤2^q*m):
+    Nonempty (FiniteBank p d s n (C+4*(1+Real.sqrt C)+4*q+4)):=by
+  obtain ⟨X,⟨M⟩⟩:=arbitrary_geometry p d pp dp cn mp s n q np src amp
+  let :=M.ng;let :=M.ip
+  have walk:M.A.plays (word p d s n):=X.chronological ▸ M.walk
+  have len:(word p d s n).length=n:=by simp [word]
+  have any : Nonempty M.I:=by
+    cases eq:word p d s n with
+    | nil=>rw [eq] at len;simp at len;omega
+    | cons x xs=>
+      rw [eq] at walk
+      cases walk with
+      | cons h _=>obtain ⟨i,_⟩:=h;exact ⟨i⟩
+  obtain ⟨i⟩:=any
+  obtain ⟨r,P,first,last,used,go⟩:=coordinates M.A i walk ⟨_,rfl⟩
+  have info j (jm:j<n):(p (s+j),d (s+j))=(M.A.pulse (r j),M.A.radius (r j)) ∧
+      P j=M.A.pos (M.A.pre (r j)) ∧ P (j+1)=M.A.pos (M.A.post (r j)):=by
+    have edges:=go j (by simpa only [len] using jm);simpa only [word,List.getElem_ofFn] using edges
+  refine ⟨⟨M.E,M.A.row ∘ r,P,M.A.u,first.trans M.A.origin,M.price,fun j _=>M.A.sep _,?_,?_,?_,?_⟩⟩
+  · intro j jm;have eq:=congrArg Prod.snd (info j jm).1
+    exact (M.A.unit _).trans (congrArg (fun u:ℝ=>u^2) eq.symm)
+  · intro j jm;rw [(info _ jm).2.1];exact M.A.touches _
+  · intro j _ t tm;obtain ⟨z,h⟩:=used t (by simpa only [len] using tm);rw [←h];exact M.A.support _ _
+  · intro j jm;obtain ⟨eq,h,g⟩:=info j jm;rw [g,h,M.A.exact];simp only [Function.comp_apply]
+    rw [show p (s+j)=M.A.pulse (r j) from congrArg Prod.fst eq]
+end
+end LogisticRenewal.Motif

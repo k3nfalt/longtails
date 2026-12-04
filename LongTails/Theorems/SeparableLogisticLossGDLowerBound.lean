@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticIsotonic.CentralResult
 import LongTails.Proofs.SeparableLogisticFourContactLower
 import LongTails.Proofs.SeparableLogisticFourSeedHard
 import LongTails.Proofs.SeparableLogisticGroupRange
@@ -31,6 +32,7 @@ open LongTails.Algorithms.SeparableLogisticPrecisionRates (firstRange nextRange 
 
 namespace OracleTemplate.SeparableLogisticLossGDLowerBound
 
+open scoped Classical in
 noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ) := fun p _ =>
   let c := (p.R/p.γ)^2
   let L := Real.log (2/p.ε)
@@ -131,21 +133,31 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
       let B := if 2<(p.n:ℕ) ∧ g ≤ 1/2 ∧ p.ε ≤ 1/8 then
         ⌊c*(1+Real.log (min c (1/p.ε)))/2^40⌋₊ else 0
       max B (max Q (max P (max A F)))
-  max T <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
-  else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤C₃+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L)/2^19⌋₊
-  else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L+(L/Real.log (4/max p.ε (c-C₃)))^2)/2^40⌋₊
-  else if 10^6≤(p.n:ℝ) ∧ 5≤c ∧ c≤6 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L^2+(L/Real.log (4/max p.ε (c-C₄)))^3)/2^64⌋₊
-  else if 6<c ∧ 2^30*(k:ℝ)^4≤p.n ∧ (p.n:ℝ)*p.ε<Real.log 2 then
-    let C := (k:ℝ)+(p.n:ℝ)^2/(((p.n:ℝ)-k)^2-k)
-    let X := L/Real.log (4/max p.ε (c-C))
-    let v := 2^18*(k:ℝ)*(1+Real.log (4*k))
-    ⌊c*p.n/2^44+(L/v)^(k-2)+(X/v)^(k-1)⌋₊
-  else if (p.n:ℕ)=4 ∧ 8≤c ∧ c≤10 then
-    let X := L/Real.log (4/max p.ε (c-9))
-    let a := min ((c-7)/64) (1/32)
-    max ⌊(L+X^2)/2^30⌋₊ ⌊Real.log (1/p.ε)/(2000*Real.log (1/a))⌋₊
-  else if (p.n:ℕ)=4 ∧ 7<c ∧ c≤9 then ⌊Real.log (1/p.ε)/(2000*Real.log (64/(c-7)))⌋₊
-  else 0
+  let B :=
+    max T <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
+    else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤C₃+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L)/2^19⌋₊
+    else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L+(L/Real.log (4/max p.ε (c-C₃)))^2)/2^40⌋₊
+    else if 10^6≤(p.n:ℝ) ∧ 5≤c ∧ c≤6 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L^2+(L/Real.log (4/max p.ε (c-C₄)))^3)/2^64⌋₊
+    else if 6<c ∧ 2^30*(k:ℝ)^4≤p.n ∧ (p.n:ℝ)*p.ε<Real.log 2 then
+      let C := (k:ℝ)+(p.n:ℝ)^2/(((p.n:ℝ)-k)^2-k)
+      let X := L/Real.log (4/max p.ε (c-C))
+      let v := 2^18*(k:ℝ)*(1+Real.log (4*k))
+      ⌊c*p.n/2^44+(L/v)^(k-2)+(X/v)^(k-1)⌋₊
+    else if (p.n:ℕ)=4 ∧ 8≤c ∧ c≤10 then
+      let X := L/Real.log (4/max p.ε (c-9))
+      let a := min ((c-7)/64) (1/32)
+      max ⌊(L+X^2)/2^30⌋₊ ⌊Real.log (1/p.ε)/(2000*Real.log (1/a))⌋₊
+    else if (p.n:ℕ)=4 ∧ 7<c ∧ c≤9 then ⌊Real.log (1/p.ε)/(2000*Real.log (64/(c-7)))⌋₊
+    else 0
+  let z := Real.log (p.n:ℝ)
+  let y := -Real.log p.ε
+  let W := fun A : ℝ => (Finset.range (⌊A*c⌋₊+1)).sup (fun k => if LongTails.Theorems.SeparableLogisticContact.admissible A c k then k else 0)
+  let s := fun k : ℕ => (2:ℝ)^k*(p.n:ℝ)
+  let K := ⌈c/((p.n:ℝ)*p.ε)⌉₊
+  let j := (Finset.range (K+1)).inf' ⟨0,Finset.mem_range.mpr (Nat.zero_lt_succ K)⟩
+    (fun k => if c≤s k*p.ε*(W (131072*s k):ℝ) then k else K)
+  let h := s j
+  max B (if 10^10≤z ∧ z^2≤2*c ∧ c≤2*z^2 ∧ 5*z≤2*y ∧ 2*y≤7*z then ⌊c/(h*p.ε*(2^786575*z^11))⌋₊ else 0)
 
 set_option exponentiation.threshold 8192 in
 theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
@@ -154,6 +166,22 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
   have bound:=hb (0:Fin 1)
   unfold budget at bound
   dsimp only at bound
+  rcases le_max_iff.mp bound with bound|central
+  case inr =>
+    rw [show (10:ℝ)^10=10000000000 by norm_num] at central
+    let z:=Real.log (p.n:ℝ)
+    let c:=(p.R/p.γ)^2
+    by_cases reg : LongTails.Algorithms.SeparableLogisticContactStep.band z c p.ε
+    · obtain ⟨I⟩:=hp.1.2.2
+      obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+      have hit:=LongTails.Proofs.SeparableLogisticIsotonic.CentralResult.hard (T:=b (0:Fin 1)) hp.1.1 hp.2 rp hp.1.2.1 hη reg
+      rw [ite_eq_left (show 10000000000≤z ∧ z^2≤2*c ∧ c≤2*z^2 ∧ 5*z≤2*(-Real.log p.ε) ∧ 2*(-Real.log p.ε)≤7*z from reg)] at central
+      obtain ⟨D,miss⟩:=hit central
+      exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (miss _ le_rfl)⟩
+    · rw [ite_eq_right (show ¬(10000000000≤z ∧ z^2≤2*c ∧ c≤2*z^2 ∧ 5*z≤2*(-Real.log p.ε) ∧ 2*(-Real.log p.ε)≤7*z) from reg)] at central
+      obtain ⟨D⟩:=hp.1.2.2
+      refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b ?_⟩
+      rw [Nat.eq_zero_of_le_zero central,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) D.val];exact hp.2
   rcases le_max_iff.mp bound with bound|fresh
   case inr =>
     by_cases region : firstRange p
