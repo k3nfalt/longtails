@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticFourSeedHard
 import LongTails.Proofs.SeparableLogisticGroupRange
 import LongTails.Proofs.SeparableLogisticFifthWideRange
 import LongTails.Proofs.SeparableLogisticFourthWideRange
@@ -138,6 +139,7 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
     let X := L/Real.log (4/max p.ε (c-C))
     let v := 2^18*(k:ℝ)*(1+Real.log (4*k))
     ⌊c*p.n/2^44+(L/v)^(k-2)+(X/v)^(k-1)⌋₊
+  else if (p.n:ℕ)=4 ∧ 7<c ∧ c≤9 then ⌊Real.log (1/p.ε)/(2000*Real.log (64/(c-7)))⌋₊
   else 0
 
 set_option exponentiation.threshold 8192 in
@@ -209,6 +211,15 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
     unfold groupRange at group
     dsimp only at group
     rw [ite_eq_right group] at fresh
+    by_cases four : (p.n:ℕ)=4 ∧ 7<(p.R/p.γ)^2 ∧ (p.R/p.γ)^2≤9
+    · rw [ite_eq_left four] at fresh
+      obtain ⟨I⟩:=hp.1.2.2
+      obtain ⟨hR,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+      obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticFourSeedHard.hard I hR hp.1.2.1 hp.1.1 hp.2
+        four.1 four.2.1 four.2.2 η hη
+      refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (miss _ ?_)⟩
+      rwa [show (1:ℝ)/(((p.R/p.γ)^2-7)/64)=64/((p.R/p.γ)^2-7) by rw [div_div_eq_mul_div];norm_num]
+    rw [ite_eq_right four] at fresh
     obtain ⟨D⟩:=hp.1.2.2
     refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b ?_⟩
     rw [Nat.le_zero.mp fresh,Function.iterate_zero_apply]

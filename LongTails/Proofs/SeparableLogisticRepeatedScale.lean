@@ -8,20 +8,21 @@ open LongTails.Proofs.SeparableLogisticSchedule
 namespace LongTails.Proofs.SeparableLogisticRepeatedScale
 
 set_option maxHeartbeats 900000 in
-lemma combined {p : Params} {r k : ℕ} (hk : 0<k) (hn : r+k=(p.n : ℕ)) (hr : 2 ≤ r)
+lemma from_start {p : Params} {r k : ℕ} (hk : 0<k) (hn : r+k=(p.n : ℕ)) (hr : 2 ≤ r)
     (i : Fin r) (tail : List (Fin r)) (hnod : (i :: tail).Nodup) (m : ℕ) (hm : 0 < m)
     {s a g D Q : ℝ} (hg : 0 < g) (ha : 0 < a) (ha' : a ≤ 1)
     (hs : 0 < s) (he : s=1-((r : ℝ)-1)*a) (hgap : 0<s-r*g^2)
-    (J : ℕ) (U L : ℝ) (hU : U=2*(J:ℝ)+1)
-    (hL : L=g^2+r*(g^2+s/(U*k))^2/(s-r*g^2)) (hcap : L≤1)
-    (hwarm : 0<J → 4*D≤s ∧ 8*U≤s*Q ∧ 2*r*D/(U*k)+8/Q≤r*s/(U*k)-k*(U-2)*L)
+    (J : ℕ)
     (hnJ : (p.n:ℝ)*J≤Q)
-    (hD : 2*D ≤ (p.n:ℝ)*g^2/2) (hDs : 2*D ≤ s) (hD' : D ≤ 1/4) (hDpos : 0 < D) (hγ : p.R*g=p.γ) (hR : 0 < p.R)
+    (hD : 2*D ≤ (p.n:ℝ)*g^2/2) (hD' : D ≤ 1/4) (hDpos : 0 < D) (hγ : p.R*g=p.γ) (hR : 0 < p.R)
     (hε : 0 < p.ε) (h0 : p.ε < Real.log 2)
     (hQ : 1024 ≤ Q) (hrQ : (r : ℝ)+2 ≤ Q) (haQ : 4 ≤ a*Q) (hdQ : 4 ≤ D*Q)
     (hhQ : 2 ≤ ((p.n : ℝ)*g^2)*Q) (hfire : 32 ≤ a^((2*m+1)*tail.length)*D*Q)
     (hTQ : ((schedule m i tail).length : ℝ)+4 ≤ Q)
     (hacc : (p.n : ℝ)*p.ε*Q^100 < 1) (B : ℝ) (hB : 0 < B)
+    (start : ∀ V : ℝ, 0<V → V≤1/Q →
+      (p.n:ℝ)*J*Real.exp (-(B*(2*V)))≤min (2*V) (Real.exp (-(B*V))) →
+      SeparableLogisticRepeatedHorizon.Starts (p:=p) r k J a g D B V)
     (hmoderate : B ≤ Q^8 → ∀ T : ℕ, (T:ℝ)+4 ≤ Q →
       ∃ I : Instance p, ∀ j ≤ T, p.ε < loss I.val ((stoppedStep I.val (B*(p.n:ℝ)/p.R^2))^[j] 0)) :
     ∃ I : Instance p, ∀ j ≤ m^tail.length, p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
@@ -90,15 +91,6 @@ lemma combined {p : Params} {r k : ℕ} (hk : 0<k) (hn : r+k=(p.n : ℕ)) (hr : 
       have h := weaken (pow_one Q ▸ (pow_le_pow_right₀ hq1 (show 1 ≤ 100 by decide)))
       dsimp only [δ]; rw [div_div,lt_div_iff₀ (by positivity)]
       nlinarith
-    have hUpos : 0<U := by rw [hU]; positivity
-    have hwarm' (hj : 0<J) := hwarm hj
-    have hlaunch (hj : 0<J) : 4*D≤s ∧ 8*V*U≤s ∧
-        2*r*D/(U*k)+8*V≤r*s/(U*k)-k*(U-2)*L := by
-      obtain ⟨hd,hu,hl⟩ := hwarm' hj
-      refine ⟨hd,?_,?_⟩
-      · have hh := (div_le_iff₀ hq).mpr hu
-        nlinarith only [hh,mul_le_mul_of_nonneg_right hvq hUpos.le,show 8*U/Q=8*(1/Q)*U by ring]
-      · exact le_trans (by linarith only [hvq,show 8/Q=8*(1/Q) by ring]) hl
     have hW : Q^2≤B*V := by
       apply (mul_le_mul_iff_left₀ (sq_pos_of_pos hq)).mp
       rw [mul_assoc B,hVprod,mul_one]
@@ -116,8 +108,9 @@ lemma combined {p : Params} {r k : ℕ} (hk : 0<k) (hn : r+k=(p.n : ℕ)) (hr : 
         nlinarith only [hW,hexp,mul_le_mul_of_nonneg_right hq1 hq.le])
       rw [Real.exp_neg,← div_eq_mul_inv,div_le_one (Real.exp_pos _)]
       exact hnj
-    obtain ⟨I,hI⟩ := SeparableLogisticRepeatedHorizon.horizon hk hn hr i tail hnod m hm hg ha.le
-      ha' hs he hgap J U hU L hL hcap hlaunch (le_min (hprefix.trans (by linarith only [hsmallE,hV])) hprefix) hD hDs hD' hDpos hγ hR ((one_le_pow₀ hq1).trans hlarge) hδ hδ'
+    obtain ⟨I,hI⟩ := SeparableLogisticRepeatedHorizon.from_start hk hn hr i tail hnod m hm hg ha.le
+      ha' hs he hgap J (start V hV hvq (le_min (hprefix.trans (by linarith only [hsmallE,hV])) hprefix))
+      hD hD' hDpos hγ hR ((one_le_pow₀ hq1).trans hlarge) hδ hδ'
       (by apply (mul_le_mul_iff_left₀ hq).mp; nlinarith only [hprod,hfire]) hwδ h0 hrQ
       hprod.ge hdQ hV hv₁ hv₂ hbscale
       (htime.trans (le_min hvD (le_min hv₂ (le_min (by linarith) hv4))))
@@ -125,5 +118,39 @@ lemma combined {p : Params} {r k : ℕ} (hk : 0<k) (hn : r+k=(p.n : ℕ)) (hr : 
     exact ⟨I,fun j hj => hI j (hj.trans hlo)⟩
   · obtain ⟨I,hI⟩ := hmoderate (le_of_not_ge hlarge) T hTQ
     exact ⟨I,fun j hj => hI j (hj.trans hlo)⟩
+
+set_option maxHeartbeats 900000 in
+lemma combined {p : Params} {r k : ℕ} (hk : 0<k) (hn : r+k=(p.n : ℕ)) (hr : 2 ≤ r)
+    (i : Fin r) (tail : List (Fin r)) (hnod : (i :: tail).Nodup) (m : ℕ) (hm : 0 < m)
+    {s a g D Q : ℝ} (hg : 0 < g) (ha : 0 < a) (ha' : a ≤ 1)
+    (hs : 0 < s) (he : s=1-((r : ℝ)-1)*a) (hgap : 0<s-r*g^2)
+    (J : ℕ) (U L : ℝ) (hU : U=2*(J:ℝ)+1)
+    (hL : L=g^2+r*(g^2+s/(U*k))^2/(s-r*g^2)) (hcap : L≤1)
+    (hwarm : 0<J → 4*D≤s ∧ 8*U≤s*Q ∧ 2*r*D/(U*k)+8/Q≤r*s/(U*k)-k*(U-2)*L)
+    (hnJ : (p.n:ℝ)*J≤Q)
+    (hD : 2*D ≤ (p.n:ℝ)*g^2/2) (hDs : 2*D ≤ s) (hD' : D ≤ 1/4) (hDpos : 0 < D) (hγ : p.R*g=p.γ) (hR : 0 < p.R)
+    (hε : 0 < p.ε) (h0 : p.ε < Real.log 2)
+    (hQ : 1024 ≤ Q) (hrQ : (r : ℝ)+2 ≤ Q) (haQ : 4 ≤ a*Q) (hdQ : 4 ≤ D*Q)
+    (hhQ : 2 ≤ ((p.n : ℝ)*g^2)*Q) (hfire : 32 ≤ a^((2*m+1)*tail.length)*D*Q)
+    (hTQ : ((schedule m i tail).length : ℝ)+4 ≤ Q)
+    (hacc : (p.n : ℝ)*p.ε*Q^100 < 1) (B : ℝ) (hB : 0 < B)
+    (hmoderate : B ≤ Q^8 → ∀ T : ℕ, (T:ℝ)+4 ≤ Q →
+      ∃ I : Instance p, ∀ j ≤ T, p.ε < loss I.val ((stoppedStep I.val (B*(p.n:ℝ)/p.R^2))^[j] 0)) :
+    ∃ I : Instance p, ∀ j ≤ m^tail.length, p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
+  apply from_start hk hn hr i tail hnod m hm hg ha ha' hs he hgap J hnJ hD hD' hDpos hγ hR hε h0 hQ hrQ
+    haQ hdQ hhQ hfire hTQ hacc B hB _ hmoderate
+  intro V hV hvq hstart
+  have hq : 0<Q := by linarith
+  have hUpos : 0<U := by rw [hU]; positivity
+  have hlaunch (hj : 0<J) : 4*D≤s ∧ 8*V*U≤s ∧
+      2*r*D/(U*k)+8*V≤r*s/(U*k)-k*(U-2)*L := by
+    obtain ⟨hd,hu,hl⟩ := hwarm hj
+    refine ⟨hd,?_,?_⟩
+    · have hh := (div_le_iff₀ hq).mpr hu
+      nlinarith only [hh,mul_le_mul_of_nonneg_right hvq hUpos.le,show 8*U/Q=8*(1/Q)*U by ring]
+    · exact le_trans (by linarith only [hvq,show 8/Q=8*(1/Q) by ring]) hl
+  have hrr : 2≤(r:ℝ) := by exact_mod_cast hr
+  apply SeparableLogisticRepeatedHorizon.hot_start hk ha.le he hgap _ hU hL hcap hlaunch hstart hDs hB hV
+  nlinarith only [he,mul_nonneg (show 0≤(r:ℝ)-1 by linarith) ha.le]
 
 end LongTails.Proofs.SeparableLogisticRepeatedScale
