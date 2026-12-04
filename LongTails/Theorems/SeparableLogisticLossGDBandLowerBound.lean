@@ -11,7 +11,7 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
   let k : ℝ := K
   let C := k+n^2/((n-k)^2-k)
   let x := Real.log (1/(2*n*p.ε))/Real.log (4/(c-C))
-  if 6<c ∧ 2^30*k^4≤n ∧ C<c ∧ c≤C+1/(128*n) then ⌊x/(1600*k)⌋₊^(K-1) else 0
+  if 6<c ∧ 2*k+2≤n ∧ C<c ∧ c≤C+1/(2^20*k^2) then ⌊x/(1600*k)⌋₊^(K-1) else 0
 
 theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
   intro p hp A hA b hb
@@ -25,7 +25,7 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
   let q := c-C
   let L := Real.log (1/(2*n*p.ε))
   let x := L/Real.log (4/q)
-  by_cases h : 6<c ∧ 2^30*k^4≤n ∧ C<c ∧ c≤C+1/(128*n)
+  by_cases h : 6<c ∧ 2*k+2≤n ∧ C<c ∧ c≤C+1/(2^20*k^2)
   swap
   · exact (ite_eq_right h : budget p i=0).le.trans (Nat.zero_le _)
   obtain ⟨cp,large,low,near⟩:=h
@@ -38,18 +38,18 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
     have e : k=(⌊c⌋₊:ℝ)-1 := by dsimp only [k,K];rw [Nat.cast_sub (by omega)];norm_num
     linarith only [hi,e]
   have ksq : 25≤k^2 := by nlinarith only [k5]
-  have k4a : 25*k^2≤k^4 := by nlinarith only [ksq,sq_nonneg k]
-  have k4 : 125*k≤k^4 := by nlinarith only [k4a,k5,ksq]
-  have k2 : k*(k+2)≤k^4 := by nlinarith only [k4a,k4,k5,ksq]
   have kp : 0<k := by linarith only [k5]
-  have np : 0<n := by nlinarith only [large,k4,kp]
-  have kn : k<n := by nlinarith only [large,k4,kp]
+  have np : 0<n := by linarith only [large,kp]
+  have kn : k<n := by linarith only [large,kp]
   have Kn : K<(p.n:ℕ) := by
     have z : (K:ℝ)<((p.n:ℕ):ℝ) := kn
     exact_mod_cast z
   have qp : 0<q := sub_pos.mpr low
-  have qs : q≤1/(128*n) := by dsimp only [q];linarith only [near]
-  have q1 : q<1 := qs.trans_lt ((div_lt_one (by positivity)).mpr (by nlinarith only [large,k4,kp,k5]))
+  have qs : q≤1/(2^20*k^2) := by dsimp only [q];linarith only [near]
+  have kq : 2^20*k^2*q≤1 := by
+    have := mul_le_mul_of_nonneg_left qs (show 0≤2^20*k^2 by positivity)
+    rwa [show 2^20*k^2*(1/(2^20*k^2))=1 by field_simp] at this
+  have q1 : q<1 := by nlinarith only [kq,ksq,qp]
   have lq : 0<Real.log (4/q) := Real.log_pos ((one_lt_div qp).mpr (by linarith only [q1]))
   have term : ⌊x/(1600*k)⌋₊^(K-1)≤
       (⌊L/(100*(max 4 ⌈4*c/(n-k)⌉₊:ℕ)*k*Real.log (2^22*k*c/min 1 q))⌋₊-1)^(K-1) := by
@@ -57,7 +57,7 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
     have M4 : max 4 ⌈4*c/(n-k)⌉₊=4 := max_eq_left (Nat.ceil_le.mpr (by
       rw [div_le_iff₀ (by linarith only [kn])]
       push_cast
-      nlinarith only [ck,large,k4,kp,k5]))
+      linarith only [ck,large,kp]))
     rw [M4,min_eq_right q1.le]
     by_cases t1 : x/(1600*k)<1
     · rw [Nat.floor_eq_zero.mpr t1];exact Nat.zero_le _
@@ -71,11 +71,8 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
       linarith only [this,xpos]
     have arg : 2^22*k*c/q≤(4/q)^2 := by
       rw [div_pow,div_le_div_iff₀ qp (sq_pos_of_pos qp)]
-      have kc : k*c≤k^4 := (mul_le_mul_of_nonneg_left ck.le kp.le).trans k2
-      have nq : n*q≤1/128 := by
-        have := mul_le_mul_of_nonneg_left qs np.le
-        rwa [show n*(1/(128*n))=1/128 by field_simp] at this
-      nlinarith only [kc,nq,large,qp,mul_le_mul_of_nonneg_right (show 2^22*(k*c)≤n/256 by linarith only [kc,large]) qp.le]
+      have kc : k*c≤2*k^2 := by nlinarith only [mul_le_mul_of_nonneg_left ck.le kp.le,k5]
+      nlinarith only [mul_le_mul_of_nonneg_right kc qp.le,kq,qp]
     have lg : Real.log (2^22*k*c/q)≤2*Real.log (4/q) := by
       have := Real.log_le_log (by positivity) arg
       rwa [Real.log_pow,Nat.cast_ofNat] at this
@@ -96,7 +93,7 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
       linarith only [this,big,t1']
     omega
   have cond : 2≤K ∧ (K:ℝ)≤(p.n:ℝ)-K ∧ (K:ℝ)+(p.n:ℝ)^2/(((p.n:ℝ)-K)^2-K)<(p.R/p.γ)^2 :=
-    ⟨by omega,by change k≤n-k;nlinarith only [large,k4,kp],low⟩
+    ⟨by omega,by change k≤n-k;linarith only [large,kp],low⟩
   have sup:=Finset.le_sup (f:=fun r : ℕ=>
     let C := r+(p.n : ℝ)^2/(((p.n : ℝ)-r)^2-r)
     let q := min 1 ((p.R/p.γ)^2-C)
