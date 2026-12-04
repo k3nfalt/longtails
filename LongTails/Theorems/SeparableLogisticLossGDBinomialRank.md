@@ -120,6 +120,35 @@ The other new modules are the PR #298 modules `GroupWindows.count`, `GroupSpan`,
   smaller `n` only the upper bound is improved.
 - A factor `1+log 4k` per level remains between upper and lower bounds, together with a `log c`
   and a `poly(k)` prefactor. Which side is loose is open.
+
+## The remaining `log k` per level (analysis, not formalized)
+
+On the family `c = C_k(n)`, `n = 2^30·k⁴`, `ε = e^{-k³}` the first binomial dominates and the
+ratio of the Lean budgets is `(A·log k)^(k−2)` (upper about `(3e·k²)^(k−2)`, staircase lower
+bound at depth `k−1` about `(k²/(400·log(2^22·k²)))^(k−2)`).
+
+Where the two sides lose:
+
+- Upper side. The chain argument of PR #298 only uses `‖v_j‖² ≤ 1` for each normalized
+  displacement `v_j = (w_u − w_s)/M_j`. In a window where all scores are nonnegative at the start
+  and touched rows have score at most `τ`, one has
+  `‖w_u − w_s‖² ≤ Σ_t ‖Δ_t‖² + 2τ·M ≤ Σ_t m_t² + 2τ·M`, where `m_t` is the weight of step `t`
+  (expand the square step by step and use `⟨w_t − w_s, x_l⟩ ≤ τ` for touched rows). So
+  `‖v_j‖²` is at most the participation ratio `Σ m_t²/(Σ m_t)²`, which is close to `1` only when
+  one step carries almost all the weight of the chain element. A chain of length `q` therefore
+  satisfies `Σ_j (1 − ‖v_j‖²) ≤ q(c−q)/c` up to thermal terms. Branching at two scales a factor
+  `W` apart inside one window costs about `2/W` of this budget for the larger element.
+- Lower side. The staircase uses equal couplings `a` between all active rows; positive
+  semidefiniteness alone gives `a ≤ 1/(r−1)`, so its scale ratio per fire is at least `r−1`.
+  A linear-programming search over Gram matrices with the same margin (3 to 5 rows, nested
+  schedule with two repeats) found chain-like designs with all couplings nonpositive and about
+  25% less log range than the uniform design, and no design with positive couplings.
+
+Both point to the same trade-off: keeping `k−s` levels allows scale ratio about `2k/s`, which
+suggests a count of the form `max_s (A·L/(k·log(2k/s)))^(k−s)`. If that is right, the `log k`
+per level is necessary when `L/k` is super-polynomial in `k` and can be reduced to about
+`log log k` on the family above (`s ≈ k/log k`), with both the present upper bound and the
+present lower bound loose there. Neither direction is proved.
 - Constants are large.
 - The theorem imports PR #298's theorem and proof modules.
 
