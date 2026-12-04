@@ -150,7 +150,6 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
     else if (p.n:ℕ)=4 ∧ 7<c ∧ c≤9 then ⌊Real.log (1/p.ε)/(2000*Real.log (64/(c-7)))⌋₊
     else 0
   let z := Real.log (p.n:ℝ)
-  let y := -Real.log p.ε
   let W := fun A v : ℝ => (Finset.range (⌊A*v⌋₊+1)).sup (fun k => if LongTails.Theorems.SeparableLogisticContact.admissible A v k then k else 0)
   let s := fun k : ℕ => (2:ℝ)^k*(p.n:ℝ)
   let K := fun v : ℝ => ⌈v/((p.n:ℝ)*p.ε)⌉₊
@@ -161,9 +160,10 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
   let w := 1+max 0 (Real.log (z/Real.sqrt c))/4
   let d := ⌈2^18*max 1 (z^2/(2*c*w))⌉₊
   let u := c-100*z/w
-  let V := min ((p.n:ℝ)^2/(M*z)) (1/(p.ε*p.n*M^5*z))
-  let S := max (if h c≤V then c/(h c*2^(3*d)) else 0) (if c≤z^2 ∧ 2^31*z≤u ∧ h u≤V then u/h u else 0)
-  max B (if 10^10≤z ∧ 2^31*z≤c ∧ c≤2*z^4 ∧ y≤5*z then ⌊S/(2^143*p.ε*M^5*z)⌋₊ else 0)
+  let t := s ⌊Real.log ((p.n:ℝ)/(M*z))/Real.log 2⌋₊
+  let P := fun v : ℝ => min (v/(h v*p.ε)) (W (131072*t) v:ℝ)
+  let S := max (P c/2^(3*d)) (if c≤z^2 ∧ 2^31*z≤u then P u else 0)
+  max B (if 10^10≤z ∧ 2^31*z≤c ∧ c≤2*z^4 then ⌊S/(2^143*M^5*z)⌋₊ else 0)
 
 set_option exponentiation.threshold 8192 in
 theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
@@ -177,14 +177,14 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
     rw [show (10:ℝ)^10=10000000000 by norm_num,show (2:ℝ)^31=2147483648 by norm_num,show (2:ℝ)^18=262144 by norm_num] at central
     let z:=Real.log (p.n:ℝ)
     let c:=(p.R/p.γ)^2
-    by_cases reg : LongTails.Algorithms.SeparableLogisticContactStep.band z c p.ε
+    by_cases reg : 10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4
     · obtain ⟨I⟩:=hp.1.2.2
       obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
-      rw [ite_eq_left (show 10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4 ∧ -Real.log p.ε≤5*z from reg)] at central
+      rw [ite_eq_left (show 10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4 from reg)] at central
       have miss:=LongTails.Proofs.SeparableLogisticIsotonic.PairedPrices.hard (T:=b (0:Fin 1)) hp.1.1 hp.2 rp hp.1.2.1 hη hp.1.2.2 reg central
       obtain ⟨D,avoid⟩:=miss
       exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (avoid _ le_rfl)⟩
-    · rw [ite_eq_right (show ¬(10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4 ∧ -Real.log p.ε≤5*z) from reg)] at central
+    · rw [ite_eq_right (show ¬(10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4) from reg)] at central
       obtain ⟨D⟩:=hp.1.2.2
       refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b ?_⟩
       rw [Nat.eq_zero_of_le_zero central,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) D.val];exact hp.2

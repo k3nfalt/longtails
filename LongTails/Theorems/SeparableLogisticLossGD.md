@@ -68,7 +68,7 @@ When the second term wins, $4c\ge32^{64}$, and $H\le(4c)^2$, set $B=H^2/(4c)$ an
 
 At $c=33/4$ the upper proof treats the nearly degenerate configuration where two rows can remain active after initialization. A segment-margin inequality controls their negative inner product, and a bound on total sigmoid weight forces two consecutive small updates within $10^8$ calls. Just above the threshold the same geometric estimate bounds the adverse inner product by a quantity of order $c-c_0$, leading to the denominator $\log(1/(c-c_0))$. [Critical geometry](../Proofs/SeparableLogisticCriticalSegment.lean) · [Threshold and equality](../Proofs/SeparableLogisticTripleHitting.lean) · [Approach from above](../Proofs/SeparableLogisticBoundaryUpper.lean)
 
-An independent binomial window count improves the growing-rank upper estimate under $2^{30}k^4\le n$, $c>6$ and $n\varepsilon<\log 2$. For $L\ge k$ it removes a factor of order $k$ per level. The full comparison can still grow as $\mathrm{poly}(k)\log(c)[A(1+\log(4k))]^{k-1}$ with $A$ universal. Close to an integer, there is also an upper estimate without the sample-size guard. The step and lower bound in the growing-sample analysis below address a different comparison. [Independent binomial-rank result](https://github.com/k3nfalt/longtails/blob/233f19fe982ab826f12eb1df8c21d3a7ba686fc3/LongTails/Theorems/SeparableLogisticLossGDBinomialRank.md)
+For $c>6$ and $n\varepsilon<\log 2$, the independent binomial bound counts changes across ranks for the same public constant-step rule. A subsequent upper bound charges updates within each rank and accelerates the count further at growing rank. At $c=C_k(n)$, $n=2^{30}k^4$, $\varepsilon=\exp(-k^3)$, the comparison with the known lower construction still leaves a factor depending exponentially on $k$. [Binomial upper bound](https://github.com/k3nfalt/longtails/blob/c2b99cdb1e76a0304906dd60a65aa670055f326e/LongTails/Theorems/SeparableLogisticLossGDBinomialRank.md) · [Charged count and growing-rank example](https://github.com/k3nfalt/longtails/blob/c2b99cdb1e76a0304906dd60a65aa670055f326e/LongTails/Theorems/SeparableLogisticLossGDChargedRank.md)
 
 ## Growing samples and high accuracy
 
@@ -76,19 +76,21 @@ Write $z=\log n$ and $c=(R/\gamma)^2$. Consider the joint regime
 
 $$
 z\ge10^{10},\qquad 2^{31}z\le c\le 2z^4,\qquad
-n^{-19/5}\le\varepsilon\le n^{-11/5}.
+n^{-19/5}\le\varepsilon\le n^{-2}.
 $$
 
 Let $T_*$ be the minimum sufficient worst-case number of queries over all public positive constant steps. Put $M=\max(z^2,c/2)$, $w=1+\max(0,\log(z/\sqrt c))/4$, $d=\lceil 2^{18}\max(1,z^2/(2cw))\rceil$ and $S=c/(h_*\varepsilon)$. The two results give
 
 $$
-\left\lfloor S/(2^{3d+143}M^5 z)\right\rfloor < T_*
-\le \left\lceil 2^{37} S\right\rceil .
+\max\!\left\{\left\lfloor nc/2^{143}\right\rfloor,\left\lfloor S/(2^{3d+143}M^5 z)\right\rfloor\right\} < T_*
+\le \left\lceil 2^{35}(1+nc+S)\right\rceil .
 $$
 
-The public upper theorem now makes the dyadic step available at **every** valid sample size, margin and accuracy. Its cost is the smaller of the earlier budgets and $\lceil2^{35}(1+nc+c/[h_*\varepsilon])\rceil$. In the displayed strip, $h_*\varepsilon n\le1$ and $c/(h_*\varepsilon)\ge1$, which give the simpler upper estimate above. The former accuracy restriction $n^{-7/2}\le\varepsilon\le n^{-5/2}$ excluded both $\varepsilon=n^{-11/5}$ and $\varepsilon=n^{-19/5}$. The same lower construction now applies at both endpoints with the same factor $2^{3d+143}M^5z$. [Global step and budget](SeparableLogisticLossGD.lean) · [Numerical interval proof](../Proofs/SeparableLogisticIsotonic/ResourceWindow.lean)
+The upper theorem offers this budget at every valid sample size, margin and accuracy. The $nc$ term matters near $H=1/\sqrt\varepsilon=n$. At $n\varepsilon\le1$ an independent two-row-type construction supplies the necessary $nc/2^{143}$ term. At the smaller accuracies $n^{-19/5}\le\varepsilon\le n^{-11/5}$ the scalar term $S$ dominates $nc$ and the upper budget is at most $\lceil2^{37}S\rceil$. The comparison across the wider band combines the existing sample lower bound with the scalar lower bound. [Upper theorem](SeparableLogisticLossGD.lean) · [Sample lower bound](../Proofs/SeparableLogisticIsotonic/RowCapacity.lean) · [Joint comparison](../Proofs/SeparableLogisticIsotonic/CapacityInterval.lean)
 
-The lower bound also applies whenever its public scale fits the row and accuracy limits in the lower note. This covers all fixed powers $\varepsilon=n^{-\alpha}$ with $2<\alpha<4$, provided $c/z\to\infty$ within the stated price range and $n$ is sufficiently large along that sequence. The polylog ratio below holds at each of these powers when its stated price condition also holds. The sufficient sample size can depend on $\alpha$ and on how fast $c/z$ grows. [Precision and margin dependence](../Proofs/SeparableLogisticIsotonic/PrecisionInterior.lean)
+At all valid accuracies in the displayed margin range, the lower theorem now uses the smaller of the target-accuracy profile and the length of a sequence that can be realized within the sample budget. They give the full $S$ term whenever $h_* Mz\le n^2$. More generally, for $n\le H\le n^2$, it suffices that $HMz\cdot 8c\exp(16z\sqrt{8z/c})\le n^2$. In particular, for every fixed $\delta>0$ and $c/z\to\infty$ within the price range the comparison eventually covers the entire interval $n\le H\le n^{2-\delta}$. At lower accuracies the expression can stop growing with $1/\varepsilon$. A constant-factor match at every accuracy remains open. [Lower budget and proof](SeparableLogisticLossGDLowerBound.md#a-lower-bound-when-the-sample-size-and-inverse-margin-grow-together)
+
+At $\varepsilon=n^{-4}$ and $c=z^2$, the new lower bound reaches $\Omega(n^2\exp(-24\sqrt z)/z^{14})$. It improves the preceding lower budget by $\exp(\Omega(\sqrt z))$ for sufficiently large $z$. Closing the remaining superpolylogarithmic gap to the upper bound at that precision requires a further argument. [Boundary result and prior-budget comparison](SeparableLogisticLossGDLowerBound.md#a-lower-bound-when-the-sample-size-and-inverse-margin-grow-together)
 
 For $c\ge z^2/2$, $d=2^{18}$ and the upper-to-lower ratio is $O(zM^5)$. This gives $O(z^{11})$ on $z^2/2\le c\le2z^2$ and $O(z^{27/2})$ at $c=z^{5/2}$ for sufficiently large $z$. For $c<z^2/2$, the ratio grows as at most $z^{11}\exp(O(z^2/(cw)))$. Within the displayed band, it remains polylogarithmic down to $c=z^2/[\log z\,(1+\log\log z)]$ for $z\ge10^{12}$. At that lower edge the preceding comparison allowed $\exp(O(\log z\log\log z))$. At $\varepsilon=n^{-3}$ and $c=z^{3/2}$ the exponent drops from $O(\sqrt z)$ to $O(\sqrt z/\log z)$. A polylogarithmic guarantee at that point and a uniform constant-factor guarantee across the band remain open. The prefactors and sample-size thresholds are large. [Explicit polylogarithmic range](../Proofs/SeparableLogisticIsotonic/VariableReserve.lean) The public budgets take the better of this estimate and the earlier estimates. [Upper theorem](SeparableLogisticLossGD.lean) · [Lower theorem](SeparableLogisticLossGDLowerBound.lean)
 

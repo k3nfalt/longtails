@@ -1,12 +1,12 @@
 import LongTails.Proofs.SeparableLogisticIsotonic.CutPointwise
-import LongTails.Proofs.SeparableLogisticIsotonic.ResourceWindow
+import LongTails.Proofs.SeparableLogisticIsotonic.CapacityInterval
 
 namespace LongTails.Proofs.SeparableLogisticIsotonic.CutPhysical
 
 open LongTails.Algorithms.SeparableLogisticContactStep CutPointwise
 
 lemma budgets {n ε t:ℝ} (np:1≤n) (ep:0<ε) (size:1000000≤t) (nz:Real.log n=t^4)
-    (lo:11*t^4≤5*(-Real.log ε)) (hi:5*(-Real.log ε)≤19*t^4) :
+    (hi:5*(-Real.log ε)≤19*t^4) :
     let z:=t^4
     let c:=t^6
     let v:=c-100*z/RadixReserve.width z c
@@ -37,10 +37,10 @@ lemma budgets {n ε t:ℝ} (np:1≤n) (ep:0<ε) (size:1000000≤t) (nz:Real.log 
   obtain ⟨floor,_,large,_,_,_,_,_,_,_,_,_,_⟩:=CutThreeHalves.bounds size
   have z1:1≤z:=one_le_pow₀ t1
   have capC:c≤z^2:=by dsimp only [c,z];rw [←pow_mul];exact pow_le_pow_right₀ t1 (by decide : 6≤4*2)
-  have window:=ResourceWindow.interval nz.symm large floor
+  have window:=CapacityInterval.rows nz.symm large floor
     (show c≤2*z^2 by linarith only [capC,sq_nonneg z]) le_rfl (pow_le_pow_right₀ z1 (by decide : 2≤4))
-    (zero_lt_one.trans_le np) ep lo hi
-  have space:scale n c ε*z^2*z≤n^2:=window.1
+    (zero_lt_one.trans_le np) ep hi
+  have space:scale n c ε*z^2*z≤n^2:=window
   have units:(131072:ℝ)≤z^2*z:=by
     have zs:1≤z^2:=one_le_pow₀ z1
     nlinarith only [large,mul_le_mul_of_nonneg_right zs zp.le]
