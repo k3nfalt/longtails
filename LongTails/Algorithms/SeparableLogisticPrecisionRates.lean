@@ -109,12 +109,16 @@ def groupRange (p : Params) : Prop :=
   let k:=⌊c⌋₊-1
   6<c ∧ 2^30*(k:ℝ)^4≤n ∧ n*p.ε<Real.log 2
 
+def centeredRange (p : Params) : Prop :=
+  4≤(p.n:ℕ) ∧ (p.n:ℕ)≤21 ∧ (p.R/p.γ)^2≤3+8/(2*(p.n:ℝ)-3)
+
 noncomputable def target (p : Params) : ℕ :=
   let n:ℝ:=p.n
   let c:=(p.R/p.γ)^2
   let L:=Real.log (2/p.ε)
   let C:=2+n^2/((n-2)^2-2)
-  if firstRange p then ⌈2^33*(n+L/Real.log (4/max p.ε (c-C)))⌉₊
+  if centeredRange p then 2^24*(p.n:ℕ)+4
+  else if firstRange p then ⌈2^33*(n+L/Real.log (4/max p.ε (c-C)))⌉₊
   else if nextRange p then ⌈64*(n+L)⌉₊
   else if polynomialRange p then
     let C₃ := 3+n^2/((n-3)^2-3)
@@ -131,6 +135,7 @@ noncomputable def target (p : Params) : ℕ :=
 
 noncomputable def rate (p : Params) : ℝ :=
   if SeparableLogisticUniformRates.horizon p≤target p then SeparableLogisticUniformRates.uniformRate p
+  else if centeredRange p then Few.scale p*(p.n:ℝ)/p.R^2
   else if firstRange p then First.rate p
   else if nextRange p then SeparableLogisticFourthCriticalRate.rate p
   else if polynomialRange p then SeparableLogisticFourthPulseRate.combined p

@@ -1,6 +1,8 @@
 import LongTails.Algorithms.SeparableLogisticPrecisionRates
 import LongTails.Proofs.SeparableLogisticFirstFaceSmallWindow
 import LongTails.Proofs.SeparableLogisticFirstFaceSeparator
+import LongTails.Proofs.SeparableLogisticCenteredFaceEnergy
+import LongTails.Proofs.SeparableLogisticCenteredFacePrice
 
 namespace LongTails.Proofs.SeparableLogisticFirstFaceSmallExecution
 
@@ -10,8 +12,9 @@ open scoped RealInnerProductSpace
 
 export LongTails.Algorithms.SeparableLogisticPrecisionRates.Few (scale)
 
-lemma success {p : Params} (D : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε)
-    (few : (p.n:ℕ)≤13) (bit : (p.R/p.γ)^2≤16/5)
+lemma success_of_range {p : Params} (D : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε)
+    (range : ((p.n:ℕ)≤13 ∧ (p.R/p.γ)^2≤16/5) ∨
+      (4≤(p.n:ℕ) ∧ (p.n:ℕ)≤21 ∧ (p.R/p.γ)^2≤3+8/(2*(p.n:ℝ)-3)))
     (O : Oracle (Point p) (Point p × Bool)) (hO : spec.admissible p D O) :
     let η := scale p*(p.n:ℝ)/p.R^2
     0<η ∧ ∀ (s : (gd p η).Seed) (ξ : (k : ℕ) → O.Seed k),
@@ -39,7 +42,6 @@ lemma success {p : Params} (D : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε)
       1≤B*(θ*κ*m)/4 := (le_div_iff₀ (by norm_num)).mpr (by simpa only [one_mul] using (div_le_iff₀ (mul_pos (mul_pos tp kp) mp)).mp h3)
       _=κ*m/4*(B*θ) := by ring)
   have sq : (p.R/p.γ)^2*(p.γ/p.R)^2=1 := by field_simp
-  have gs : 5/16≤(p.γ/p.R)^2 := by nlinarith only [sq,mul_le_mul_of_nonneg_right bit (sq_nonneg (p.γ/p.R))]
   intro η
   refine ⟨by change 0<B*n/p.R^2;positivity,fun s ξ=>?_⟩
   rw [execute_stopped p D η O hO]
@@ -58,8 +60,34 @@ lemma success {p : Params} (D : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε)
     have h := sep i
     rw [hr i,real_inner_smul_right] at h
     exact (div_le_iff₀ hR).mpr (by linarith only [h])
-  exact SeparableLogisticFirstFaceSmallWindow.stop x hx u hu (div_pos hγ hR) gs sep' p.n.pos few bp tp mp
-    (κ:=κ) rfl ((div_le_iff₀ mp).mp h1) budget (by dsimp only [θ];field_simp;linarith)
-    cost rfl mass
+
+  rcases range with ⟨few,bit⟩ | ⟨hn,nu,cu⟩
+  · have gs : 5/16≤(p.γ/p.R)^2 := by nlinarith only [sq,mul_le_mul_of_nonneg_right bit (sq_nonneg (p.γ/p.R))]
+    exact SeparableLogisticFirstFaceSmallWindow.stop x hx u hu (div_pos hγ hR) gs sep' p.n.pos few bp tp mp
+      (κ:=κ) rfl ((div_le_iff₀ mp).mp h1) budget (by dsimp only [θ];field_simp;linarith)
+      cost rfl mass
+  · have n4 : (4:ℝ)≤n := by dsimp only [n];exact_mod_cast hn
+    have n21 : n≤21 := by dsimp only [n];exact_mod_cast nu
+    have top : (p.R/p.γ)^2≤5 := by
+      have d : 8/(2*n-3)≤2 := (div_le_iff₀ (by linarith only [n4])).mpr (by linarith only [n4])
+      change (p.R/p.γ)^2≤3+8/(2*n-3) at cu
+      linarith only [d,cu]
+    have gs : 1/5≤(p.γ/p.R)^2 := by nlinarith only [sq,mul_le_mul_of_nonneg_right top (sq_nonneg (p.γ/p.R))]
+    apply SeparableLogisticFirstFaceSmallWindow.stop_of_contact x hx u hu (div_pos hγ hR) gs sep' p.n.pos bp tp mp
+      (κ:=κ) rfl ((div_le_iff₀ mp).mp h1) budget (by dsimp only [θ];field_simp;linarith) cost rfl mass
+    intro t i j ht endT ij su sw weak ci cj
+    have energy:=SeparableLogisticCenteredFaceEnergy.bound x u ij (div_pos hγ hR).le gs hu hx sep' weak bp
+      ((div_le_iff₀ mp).mp h1) ht (fun s _ st=>mass s (by omega))
+    have sp:=Finset.sum_nonneg (s:=Finset.univ) (fun k _=>coeff_nonneg x B t k)
+    exact SeparableLogisticCenteredFacePrice.exclude (x i) (x j) (point x B t) u n4 n21 sp su (div_pos hγ hR) sq cu
+      hu (hx i) (hx j) (sep' i) (sep' j) sw weak (by rw [inner_add_right];linarith only [ci,cj]) energy
+
+lemma success {p : Params} (D : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε)
+    (few : (p.n:ℕ)≤13) (bit : (p.R/p.γ)^2≤16/5)
+    (O : Oracle (Point p) (Point p × Bool)) (hO : spec.admissible p D O) :
+    let η := scale p*(p.n:ℝ)/p.R^2
+    0<η ∧ ∀ (s : (gd p η).Seed) (ξ : (k : ℕ) → O.Seed k),
+      loss D.val (execute O (gd p η) (fun _=>2^24*(p.n:ℕ)+4) s ξ) ≤ p.ε := by
+  exact success_of_range D hγ hε (Or.inl ⟨few,bit⟩) O hO
 
 end LongTails.Proofs.SeparableLogisticFirstFaceSmallExecution

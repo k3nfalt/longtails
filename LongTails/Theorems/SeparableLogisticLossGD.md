@@ -16,6 +16,10 @@ Write $c=(R/\gamma)^2$, $H=1/\sqrt{\varepsilon}$, $\Delta=\log 2-\varepsilon$, $
 | $n=3,\ c\ge c_0+10^{-6},\ H<3$ | $\Theta(1+c\Delta)$ |
 | $4\le n\le H,\ c\ge H$ | $\Theta(cH)$ with no upper cutoff on $c$ |
 
+For $4\le n\le21$ and $c\le3+8/(2n-3)$, the number of full gradients is bounded by a universal constant for every $0<\varepsilon<\log2$. In particular the four-observation bound stays constant down to arbitrarily small loss throughout $c\le23/5$. The earlier threshold $16/5$ left, for example, a logarithmic upper bound at $n=c=4$. Zero calls always return loss $\log2$, which proves the matching lower order. The step uses the requested accuracy and grows as $\varepsilon$ decreases. A uniform cap of $2^{24}n+4$ calls suffices throughout the displayed range. This cap is a sufficient bound. The precise largest $c$ for bounded complexity at each $n\ge4$ remains open.
+
+The proof centers the squared-distance estimate at the midpoint of two distinct rows $x,y$ whose scores are small on consecutive iterations and whose inner product is small. Write $d$ for a normalized GD update and $M$ for its total sigmoid weight. After subtracting $\langle d,x+y\rangle$, the update costs at most $(n-6/5)M$ in squared norm. To obtain this estimate, keep the other rows' contribution fixed and interpolate over the four corners of the two selected sigmoid weights in $[0,1]^2$. Centering also removes both selected rows from the initial displacement. The margin inequality applied in the direction of the current point plus $(n-6/5)(x+y)/2$ contradicts a long unsuccessful run. The argument applies to every dataset with the prescribed exact radius and margin. [Update estimate](../Proofs/SeparableLogisticCenteredFourWork.lean) and [margin comparison](../Proofs/SeparableLogisticCenteredFacePrice.lean).
+
 For high precision define $L=\log(2/\varepsilon)$ and $C_j=j+n^2/((n-j)^2-j)$ for $j=2,3$ in the sample ranges below. For $n\ge4$, $n\varepsilon<\log 2$, and $3\le c\le16/5$, the matching cost is
 $$
 \Theta\!\left(n+\frac{L}{\log(4/\max\{\varepsilon,c-C_2\})}\right).

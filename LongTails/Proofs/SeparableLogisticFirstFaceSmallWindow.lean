@@ -34,16 +34,19 @@ lemma work {n : ℕ} (x : Fin n → E) (hx : ∀ k,‖x k‖≤1) {m B : ℝ} (b
     change _ ≤ (n:ℝ)^2/4+((n:ℝ)+1/10^6)*(total x B s+M-n/2)
     nlinarith only [step,room,prev,mul_le_mul_of_nonneg_right mn mp]
 
-lemma stop {n : ℕ} (x : Fin n → E) (hx : ∀ k,‖x k‖≤1) (u : E) (hu : ‖u‖=1) {m B θ κ g : ℝ}
-    (gp : 0<g) (gs : 5/16≤g^2) (sep : ∀ k,g≤⟪u,x k⟫)
-    (np : 1≤n) (nn : n≤13) (bp : 0<B) (tp : 0<θ) (mp : 0<m) (kk : κ=1/65536)
+lemma stop_of_contact {n : ℕ} (x : Fin n → E) (hx : ∀ k,‖x k‖≤1) (u : E) (hu : ‖u‖=1) {m B θ κ g : ℝ}
+    (gp : 0<g) (gs : 1/5≤g^2) (sep : ∀ k,g≤⟪u,x k⟫)
+    (np : 1≤n) (bp : 0<B) (tp : 0<θ) (mp : 0<m) (kk : κ=1/65536)
     (heat : 2*10^6*(n:ℝ)≤B*m) (window : 1/(B*θ)≤1/2^20)
     (size : (n:ℝ)*θ≤κ*m/8) (coal : 1/(B*θ)≤κ*m/4)
-    {T : ℕ} (time : T=2^24*n+4) (mass : ∀ s<T,m≤∑ k,weight x B s k) : False := by
+    {T : ℕ} (time : T=2^24*n+4) (mass : ∀ s<T,m≤∑ k,weight x B s k)
+    (reject : ∀ t (i j : Fin n),1≤t → t+1<T → i≠j → total x B t≤10*(n:ℝ) →
+      g*total x B t≤⟪u,point x B t⟫ → ⟪x i,x j⟫≤1/65536 →
+      ⟪point x B t,x i⟫≤2/2^20 → ⟪point x B t,x j⟫≤1/2^20 → False) : False := by
   have nr : (1:ℝ)≤n := by exact_mod_cast np
   have cap:=total_bound x u B gp hu sep hx mp (by linarith only [heat,nr]) T mass
   rw [Fintype.card_fin,le_div_iff₀ (sq_pos_of_pos gp)] at cap
-  have cap' : total x B T≤8*(n:ℝ) := by
+  have cap' : total x B T≤10*(n:ℝ) := by
     have non : 0≤total x B T := Finset.sum_nonneg fun i _=>coeff_nonneg x B T i
     nlinarith only [cap,mul_le_mul_of_nonneg_left gs non,nr]
   let L:=2^24*n+1
@@ -71,9 +74,7 @@ lemma stop {n : ℕ} (x : Fin n → E) (hx : ∀ k,‖x k‖≤1) (u : E) (hu : 
     (by simpa using size) coal feasible (mass _ (by omega)) (mass _ endT)
   intro i hi j hj
   by_contra! weak
-  have init : (n:ℝ)/2≤S := init0 ▸ total_mono x B ht
-  have sp : 1/2≤S := by linarith only [nr,init]
-  have self k : 5/16≤‖x k‖^2 := by
+  have self k : 1/5≤‖x k‖^2 := by
     have nm:=real_inner_le_norm u (x k)
     rw [hu,one_mul] at nm
     exact gs.trans (pow_le_pow_left₀ gp.le ((sep k).trans nm) 2)
@@ -88,8 +89,25 @@ lemma stop {n : ℕ} (x : Fin n → E) (hx : ∀ k,‖x k‖≤1) (u : E) (hu : 
     change g*(∑ k,coeff x B t k)≤_
     simp only [Finset.mul_sum,inner_sum,real_inner_smul_right]
     exact Finset.sum_le_sum fun a _=>by simpa only [mul_comm g] using mul_le_mul_of_nonneg_left (sep a) (coeff_nonneg x B t a)
+  exact reject t i j ht endT ij ((total_mono x B (by omega : t≤T)).trans cap') sw (by linarith only [kk,weak,real_inner_comm (x i) (x j)]) ci (cj.trans window)
+
+lemma stop {n : ℕ} (x : Fin n → E) (hx : ∀ k,‖x k‖≤1) (u : E) (hu : ‖u‖=1) {m B θ κ g : ℝ}
+    (gp : 0<g) (gs : 5/16≤g^2) (sep : ∀ k,g≤⟪u,x k⟫)
+    (np : 1≤n) (nn : n≤13) (bp : 0<B) (tp : 0<θ) (mp : 0<m) (kk : κ=1/65536)
+    (heat : 2*10^6*(n:ℝ)≤B*m) (window : 1/(B*θ)≤1/2^20)
+    (size : (n:ℝ)*θ≤κ*m/8) (coal : 1/(B*θ)≤κ*m/4)
+    {T : ℕ} (time : T=2^24*n+4) (mass : ∀ s<T,m≤∑ k,weight x B s k) : False := by
+  apply stop_of_contact x hx u hu gp (by linarith only [gs]) sep np bp tp mp kk heat window size coal time mass
+  intro t i j ht endT ij _ sw weak ci cj
+  let w:=point x B t
+  let S:=total x B t
+  have nr : (1:ℝ)≤n := by exact_mod_cast np
+  have init0:=initial x B
+  rw [Fintype.card_fin] at init0
+  have init : (n:ℝ)/2≤S := init0 ▸ total_mono x B ht
+  have sp : 1/2≤S := by linarith only [nr,init]
   have angle:=SeparableLogisticFirstFaceSmallGeometry.angle (x j) (x i) w u sp gp.le gs hu (hx j) (hx i)
-    (sep j) (sep i) sw (kk ▸ weak.le) (by linarith only [ci,cj,window])
+    (sep j) (sep i) sw (by linarith only [weak,real_inner_comm (x i) (x j)]) (by linarith only [ci,cj,window])
   have wb:=work x hx bp heat ht (fun s _ st=>mass s (by omega))
   have gap:=SeparableLogisticFirstFaceSmallGeometry.distance (n:=n) (D:=S-n/2) (S:=S) (W:=‖w‖)
     (by exact_mod_cast nn) (by linarith only [nr]) (sub_nonneg.mpr init) (by ring) angle
