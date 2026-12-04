@@ -64,13 +64,14 @@ Family: `c = C_k(n)`, `n = 2^30·k⁴`, `ε = e^{−k³}`, `k → ∞`, so `L �
 - Upper bound (`SeparableLogisticLossGDChargedRank`): `(A·L/k)^k` up to its own
   `log log` gain per level.
 
-So `log k` per level is **not** necessary: on this family the upper and lower bounds now differ
-by at most `(A·log log k)^k`, where before they differed by `(A·log k)^k`. The `A^k` gap between
-the constants (`400` here against about `11` in the upper bound) and the `log log k` per level are
-still open.
+So `log k` per level is **not** necessary. The charged upper bound also gains about
+`log log k` per level, and evaluating the two Lean budgets on the family the ratio per level is
+flat: `e^9.39`, `e^9.41`, `e^9.21`, `e^9.22` at `k = 10³, 10⁴, 10⁵, 10⁶`. The bounds therefore
+agree up to `A^k` with `A ≈ e^9.3` on this family, where before they differed by `(A·log k)^k`.
+This is a numerical evaluation of the two formulas, not a formal statement. The `A^k` between
+the constants (`400` here against about `11` in the upper bound) is still open.
 
-Numerically the constants dominate until `k` is very large. Logarithm of the budget divided by
-`k−3`, on the family:
+Logarithm of the budget divided by `k−3`, on the family:
 
 | `k` | upper bound | staircase LB | this LB |
 |---|---|---|---|
@@ -79,8 +80,27 @@ Numerically the constants dominate until `k` is very large. Logarithm of the bud
 | 1000 | 15.08 | 4.45 | 5.69 |
 | 3000 | 17.24 | 6.58 | 7.84 |
 
-The gap per level is about `e^{9.4}` against `e^{10.7}` before; the improvement at these sizes is
-a factor of about `3.5` per level.
+## Generic margins
+
+The same comparison away from the threshold, at `c = k + 1.5`, `n = 2^20·k`, with the upper
+budget of `SeparableLogisticLossGDChargedRank` and this lower budget (both have exponent `k−1`
+in `log(1/ε)` here). Logarithm of the ratio divided by `k−1`:
+
+| `log(1/ε)` | `k = 30` | `k = 100` | `k = 300` |
+|---|---|---|---|
+| `k³` | (LB too small) | 9.07 | 9.08 |
+| `k⁵` | 9.49 | 9.28 | 9.02 |
+| `k⁸` | 9.75 | 9.19 | 9.09 |
+| `k·e^√k` | (LB empty) | 9.14 | 9.20 |
+| `k·e^(k^0.75)` | 9.49 | 9.19 | 9.00 |
+| `k·e^k` | 9.75 | 9.34 | 9.09 |
+
+The ratio per level stays between `e^9.0` and `e^9.8` while `log(1/ε)` ranges from polynomial to
+exponential in `k`: the depth of the ring instance and the charging depth of the upper bound
+adapt in the same way (per-level cost about `log log(L/k)` on both sides). In this range the
+minimax call count is determined up to `A^k`; again this is an evaluation of the two proved
+budgets, not a formal comparison theorem. At small accuracy (`L` below about `2·10⁴·k`) the lower
+budget is empty because of its constants.
 
 ## Scope
 
