@@ -87,7 +87,7 @@ The sufficient count is $O(X(c))$.
 | All $c$ in the window | At most $K z^{4868}\min\{2^{3m},\exp[4096(\log z)^2+65536D(z/c)^{3/2}]\}$ for a universal $K$. |
 | $z\ge10^{12}$ and $z^2\le c\log z(1+\log\log z)$ | At most $K z^{64004868}$. This gives a uniform polylogarithmic match, including at $H=n^3$. |
 | $z^2\le c(\log z)^2$ | Within a universal fixed power of $z$ since $m\le\lceil2^{107}\log z\rceil$. The previous row gives a smaller explicit power farther into this strip. |
-| $c=z^{3/2}$ as $n$ grows | At most $\exp(O((\log z)^2))$. A uniform polylogarithmic match remains open. |
+| $c=z^{3/2}$ as $n$ grows | At most $\exp(O((\log z)^2))$. The single-partition estimate below improves this to a fixed power of $z$. |
 
 The comparison with the shifted scalar price uses $h(c-D)\le4h(c)\exp[4096(\log z)^2+65536D(z/c)^{3/2}]$ and $c-D\ge c/2$. The direct price uses $2^{3m+24}\le z^{64000000}$ in the second row. The necessary *number of calls* strictly exceeds the unrounded lower expression, and $X(c)\ge cn\ge1$ absorbs the upper rounding. These are pointwise comparisons for every eligible margin. The earlier lower branches can give smaller ratios on their own ranges. [Pointwise comparison](../Proofs/SeparableLogisticIsotonic/CalendarCutRatio.lean) · [Polynomial comparison](../Proofs/SeparableLogisticIsotonic/CalendarComparison.lean)
 
@@ -172,13 +172,13 @@ For a leaf with margin budget $c$, stage $i$ has price cap $P_i=4c/2^{24i}$ and 
 
 The transfer requires a solution at every relevant prefix. For a prefix whose final average slope is below an earlier slope, the ordered list of blocks can be realized as one sequence at its funded cost. In the restoration step the proof distinguishes energy spread among several observations from energy concentrated near the terminal observation. In the latter case it realizes the preceding prefix separately and reattaches the last observation. Both cases recover its original total mass, squared energy and attained final slope. They also control the smallest dose, the jump between consecutive doses and the length of the sequence. After $N=\lceil\log_2(c^{1/80})\rceil$ stages, the original geometric construction fits the remaining reserve. Summing the $D_i$ costs at most $2D_0$. The smallest realized dose and the number of added rows stay within the polynomial allowances already available for the fixed sample. The final proof constructs an actual separable logistic dataset with the specified radius and margin and controls its exact GD execution for every positive public step size. [Assembly of all stages](../Proofs/SeparableLogisticIsotonic/SquareLeaf.lean) · [Empirical calibration](../Proofs/SeparableLogisticIsotonic/LogisticPilotSource.lean) · [Public theorem](SeparableLogisticLossGDLowerBound.lean)
 
-For fixed $\kappa\ge3$, $\varepsilon=n^{-\kappa}$ and sufficiently large $n$ depending on $\kappa$, write $z=\log n$. The measure in the third row is Lebesgue measure on the real parameter $c$. Each oracle guarantee is deterministic and worst-case over datasets.
+For fixed $\kappa\ge3$, $\varepsilon=n^{-\kappa}$ and sufficiently large $n$ depending on $\kappa$, write $z=\log n$. This table records the square-root construction before the sharper pointwise comparison below. The measure in the third row is Lebesgue measure on the real parameter $c$. Each oracle guarantee is deterministic and worst-case over datasets.
 
 | Inverse squared margin | Comparison of actual GD call budgets |
 |---|---|
 | $z^2/(\log z)^2\le c\le2z^4$ | Uniformly within a fixed power of $z$. Previously the guaranteed uniform strip started at $z^2/[\log z(1+\log\log z)]$. The established constant-factor regime farther to the right still applies. |
-| $c=z^{3/2}$ | The ratio is at most $\exp(O_\kappa((\log z)^2))$. A polylogarithmic or constant-factor match at this prescribed price remains open. |
-| $C\le c\le2C$, $C=z^b$, $3/2\le b<2$ fixed | Within a fixed power of $z$ except on a fraction $O_\kappa(1/\log z)$ of the interval. The preceding estimate covered $b\ge11/7$. Exceptional individual margins remain possible. |
+| $c=z^{3/2}$ | The ratio is at most $\exp(O_\kappa((\log z)^2))$. The single-partition comparison below gives a polynomial ratio here. The constant-factor question remains open. |
+| $C\le c\le2C$, $C=z^b$, $3/2\le b<2$ fixed | Within a fixed power of $z$ except on a fraction $O_\kappa(1/\log z)$ of the interval. The preceding estimate covered $b\ge11/7$. The pointwise comparison below also covers the exceptional margins in this range. |
 | $\kappa=8$, some $c\asymp z^{3/2}$ for each sufficiently large $n$ | The necessary count grows by $\exp(\Omega(z^{3/44}))$ compared with the preceding public formula. The witness price can depend on $n$. |
 
 For the first row use $z\le\sqrt c\log z$ in the compression budgets above. For the second row substitute $D=O_\kappa(\sqrt c)$ into the shifted-price comparison. Its varying term in the exponent is $O_\kappa(z^{3/2}/c)$. For the third row take $m=\varepsilon^{-1/3}$ and let $D$ bound the relevant shift throughout $[C,2C]$. Here $D=O_\kappa(\sqrt C)$. After discarding the first interval of length $D$, the fraction where the crossover loses a factor $2^{K+4}$ is at most
@@ -188,6 +188,37 @@ $$
 At $K=\lceil\log z\rceil$ and $C=z^{3/2}$, the term involving the square root is $O_\kappa(1/\log z)$ and the discarded fraction is $O_\kappa(C^{-1/2})$. The virtual and physical population crossovers differ by at most a factor of two at either price. [Uniform compression estimates](../Proofs/SeparableLogisticIsotonic/SquareMarginComparison.lean) · [Crossover transfer and measure inequality](../Proofs/SeparableLogisticIsotonic/PilotMarginComparison.lean)
 
 For the last row take $m=n^{8/3}$ and $u=(\log m)^{1/44}$. The finite-difference estimate on a grid with spacing $u^{36}$ gives a witness $u^{66}<c\le2^{85}u^{66}$. At this price the smaller of the two previous shifted crossovers exceeds $h(c)$ by at least $\exp(u^3/2^{117})/16$. The previous compression count $\min(g,m_{\rm old})$ is $\Omega(z^{7/22})$ throughout the witness band. Hence both options in the previous tree budget lose at least $\exp(\Omega(z^{3/44}))$ relative to the unshifted scale. The new shifted witness loses at most $\exp(O((\log z)^2))$ times a fixed power of $z$. Competing sample-cap and repeated-row terms are at most $O(c n^2)$ and $n^{1+o(1)}$, respectively. The absolute new lower count is at least $n^4\exp[-16(4z)\sqrt{32z/c}-O((\log z)^2)]/\mathrm{poly}(z)$ by the scalar comparison at population $n^4$. The competing binary term has loss exponent at least $(3/2)2^{40}(1+4z)^{3/2}/\sqrt c-O(1)$. The ring and staircase estimates above apply throughout this witness band as well. This proves a strict increase in the full necessary budget at some price. At the exact price $z^{3/2}$ the proved improvement is in the guaranteed ratio bound. [Previous public formula](https://github.com/k3nfalt/longtails/blob/a1ae248af032cbd8c162b203d88fe4105cb347a5/LongTails/Theorems/SeparableLogisticLossGDLowerBound.lean) · [Finite-difference witness and both previous crossovers](../Proofs/SeparableLogisticIsotonic/SquareMarginComparison.lean) · [Absolute bound](../Proofs/SeparableLogisticIsotonic/PrecisionInterior.lean)
+
+## Pointwise comparison at intermediate margins
+
+Let $z=\log n$, $c=(R/\gamma)^2$, and $\varepsilon=n^{-\kappa}$ for fixed $\kappa\ge2$. Write $U$ for the sufficient gradient-call budget and $B$ for the inclusive failure budget. The necessary number of calls is at least $B+1$. For sufficiently large $n$ depending on $\kappa$, the following comparisons hold for every indicated value of $c$.
+
+| Inverse squared margin | Bound on $U/(B+1)$ |
+| --- | --- |
+| $z^{3/2}/\log z\le c\le2z^4$ | At most a fixed power of $z$, with the power allowed to depend on $\kappa$. This includes $c=z^{3/2}$ and all of $[z^{3/2},2z^{3/2}]$. |
+| $c=z^b$ with fixed $1<b<3/2$ | At most $\mathrm{poly}_\kappa(z)\exp(O_\kappa(z^{3/2-b}))$. A polynomial bound throughout this range remains open. |
+| $c\ge(1+\log(1/\sqrt\varepsilon))^3$ | The earlier constant-factor estimate $\Theta(c/\sqrt\varepsilon)$ applies for sufficiently large $n$ at fixed $\kappa\ge2$. |
+
+The first row extends the previous uniform range $c\ge z^2/(\log z)^2$. At $c=z^{3/2}$ the previous pointwise ratio was $\exp(O_\kappa((\log z)^2))$ and the previous polynomial comparison allowed an exceptional set of margins. This advance sharpens the comparison of the two published integer budgets. The construction, step-choice rule, target and oracle counts in those budgets already support the gain. Universal constant-factor tightness in the new strip remains open.
+
+For $2\le\kappa\le6$ put $V=\min(z,-\log(\varepsilon)/3)$. In the branch $V\ge10^{10}$, $2^{33}V\le c<V^2$ of the four-part construction, the formal comparison gives
+$$
+ U\le 2^{18040}(c+4)^5 V^{4868}\exp\!\left(2^{122}\frac{V\sqrt V}{c}\right)(B+1).
+$$
+The outer budget condition $2^{31}z\le c\le 2z^4$ also applies. The proof uses the sample lower bound separately for the $nc$ term in the sufficient budget. This matters when $\varepsilon$ approaches $n^{-2}$ and $nc$ can exceed $c/[h(c)\varepsilon]$. For $\kappa>6$ put $Z=-\log(\varepsilon)/4$, $d=\lceil\log_2(32Z/z)\rceil$, $s=2^d$ and $Q=2^{s+20}Z^{200\cdot10^d+8(s-1)}$. Within the tree conditions above and $c\le Z^2$ the direct comparison is
+$$
+ U\le 2^{63}c(c+4)^5 Q\exp\!\left(2^{120+d}\frac{Z\sqrt Z}{c}\right)(B+1).
+$$
+For fixed $\kappa$, $Z$ is proportional to $z$ and $d$ is fixed. When $c\log z\ge z\sqrt z$, these exponentials are bounded by powers of $z$. For larger $c$ the preceding compression or large-margin bounds apply. Both displayed inequalities include integer rounding and refer directly to the public Lean budgets. [Integer-budget comparisons](../Proofs/SeparableLogisticIsotonic/CutBudgetComparison.lean) · [Transfer to both physical sample constructions](../Proofs/SeparableLogisticIsotonic/CutCalendarTransfer.lean)
+
+The key estimate concerns the scalar envelope $W(A,c)$ defined above. If $A\ge1$, $D\ge16$, $256D\le c$ and $2^{20}\log(cA)\le c$, then
+$$
+W(A,c)\le 2^{24}(c+4)^3\exp\!\left[2^{20}D\left(\frac{\log(cA)}c\right)^{3/2}\right]
+ W\big(2(c+4)^4cA,c-D\big).
+$$
+At each candidate endpoint, cap the nondecreasing test slopes by a common threshold. An endpoint inexpensive at the largest threshold can be combined with others directly. An expensive endpoint must incur a substantial increment of test cost in one of $\lfloor c/(16D)\rfloor$ logarithmic intervals. Group endpoints by that interval and the rounded cost to its left. For one group, alternating occupied mass intervals give a sequence at the coarse scale. Within a fine mass interval a suffix gives a second sequence with the remaining budget. A third explicit binary sequence pays for the intervening scale. Multiplying the three lengths spends the original margin less $D$, with a polynomial increase in amplitude. This uses one partition across the whole sequence. Recursing on the two sides previously incurred an additional $O((\log z)^2)$ in the logarithm of the ratio. Substitution of the four-part shift $D=O(\sqrt c)$, or the tree shift $D=O(2^d\sqrt c)$, yields the two bounds above. [Mass intervals](../Proofs/SeparableLogisticIsotonic/CutMassCells.lean) · [Endpoint counts and the three factors](../Proofs/SeparableLogisticIsotonic/CutTariffCells.lean) · [Scalar inequality](../Proofs/SeparableLogisticIsotonic/CutSingleScale.lean)
+
+The remaining exponent can already be seen at $\varepsilon=n^{-3}$ and $c\asymp z^{4/3}$. For $z=t^6$, $t\ge2^{100}$, there is a price $t^8<c\le2^{85}t^8$ where **all four** shifts used by the old and new scalar witnesses have $\log(h(c-d)/h(c))\ge t/2^{117}-\log 2$. At the same price $3m\log2\ge t/2^{117}$ for the unshifted compression witness. The estimates follow by summing variations in $\log h$ on a grid with spacing $t^4$, then comparing each shift to that grid spacing. Thus the new upper estimate $\mathrm{poly}(z)\exp(O(z^{1/6}))$ has the right order in the exponential term for this comparison at its worst price on that band. The statement is existential in $c$. It identifies a limitation of these witnesses, leaving room for tighter GD analysis or other hard instances. [Same-price obstruction](../Proofs/SeparableLogisticIsotonic/CutSquareBarrier.lean)
 
 ## Variation across margin prices
 
