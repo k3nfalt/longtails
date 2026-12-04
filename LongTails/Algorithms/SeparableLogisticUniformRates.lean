@@ -1,3 +1,4 @@
+import LongTails.Algorithms.SeparableLogisticPracticalScale
 import LongTails.Algorithms.SeparableLogisticThermalRate
 import LongTails.Algorithms.SeparableLogisticLossGD
 import LongTails.Algorithms.SeparableLogisticDistributionRate
@@ -73,6 +74,31 @@ noncomputable def uniformRate (p : Params) : ℝ :=
   else if finiteCount p ≤ min (generalCount p) (SeparableLogisticDistributionRate.count p) then finiteRate p
   else if generalCount p ≤ SeparableLogisticDistributionRate.count p then rate p
   else SeparableLogisticDistributionRate.rate p
+
+open scoped Classical in
+noncomputable def horizon (p : Params) : ℕ :=
+  let c := (p.R/p.γ)^2
+  let Δ := Real.log 2-p.ε
+  let H := 1/Real.sqrt p.ε
+  if LongTails.Algorithms.SeparableLogisticThermalRate.regime p then ⌈c*min (2144*H) (2^62*c*(1+Real.log (max 1 (H/c))))⌉₊
+  else if c<LongTails.Algorithms.SeparableLogisticFirstRate.limit p then 1
+  else if squareStep p then ⌈2144*c*(1/Real.sqrt p.ε)⌉₊
+  else if LongTails.Algorithms.SeparableLogisticDistributionRate.sampleRange p then
+    let T := 128+⌈2^30*SeparableLogisticPracticalScale.scale p.n c p.ε⌉₊
+    if (p.n:ℕ)=3 ∧ c≤33/4 then min (10^8) T else T
+  else if (p.n:ℕ)=3 ∧ 33/4<c ∧ c≤33/4+1/10^6 then
+    LongTails.Algorithms.SeparableLogisticTripleRate.boundaryCount p.ε (c-33/4)
+  else if Δ ≤ 1/32 then ⌈1024*c*Δ⌉₊
+  else if (p.n:ℕ)=2 then ⌈65536*Δ*c*(1+Real.log (min c (1/p.ε)))⌉₊+1
+  else if 7*p.R ≤ 10*p.γ then
+    let β := 1-2*(p.γ/p.R)^2
+    ⌈2^24*β*min (p.n:ℝ) (max 1 (β*Real.log (2/p.ε))/p.ε)⌉₊+6
+  else if 3-1/(512*(p.n:ℝ)) ≤ 9*(p.γ/p.R)^2 then
+    ⌈10000*min (p.n:ℝ) (Real.log (2/p.ε)/p.ε)⌉₊+3
+  else
+    let T := min (LongTails.Algorithms.SeparableLogisticBinomialRate.count p)
+      (min (finiteCount p) (min (generalCount p) (LongTails.Algorithms.SeparableLogisticDistributionRate.count p)))
+    if (p.n:ℕ)=3 ∧ c≤33/4 then min (10^8) T else T
 
 noncomputable def uniformAlgorithm (p : Params) := gd p (uniformRate p)
 

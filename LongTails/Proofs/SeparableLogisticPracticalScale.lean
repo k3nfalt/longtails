@@ -1,13 +1,10 @@
+import LongTails.Algorithms.SeparableLogisticPracticalScale
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic
 
 namespace LongTails.Proofs.SeparableLogisticPracticalScale
 
-noncomputable def angular (c : ℝ) := max 0 (1-2/c)
-
-noncomputable def samples (n c ε : ℝ) := min n (max 1 (angular c*Real.log (2/ε))/ε)
-
-noncomputable def scale (n c ε : ℝ) := max 0 (c-2)*(Real.log 2-ε)*samples n c ε
+export LongTails.Algorithms.SeparableLogisticPracticalScale (angular samples scale)
 
 lemma logs {ε : ℝ} (hp : 0<ε) (he : ε<Real.log 2) : 1≤Real.log (2/ε) ∧ ε<1 := by
   have h₀ : ε<7/10 := he.trans (by linarith only [Real.log_two_lt_d9])

@@ -1,3 +1,8 @@
+import LongTails.Proofs.SeparableLogisticFifthWideRange
+import LongTails.Proofs.SeparableLogisticFourthWideRange
+import LongTails.Proofs.SeparableLogisticFaceRange
+import LongTails.Proofs.SeparableLogisticFourthCriticalRange
+import LongTails.Proofs.SeparableLogisticLowerExecution
 import LongTails.Setups.SeparableLogisticLossGD
 import LongTails.Proofs.SeparableLogisticUniformHitting
 import LongTails.Proofs.SeparableLogisticGainBudget
@@ -9,130 +14,250 @@ open LongTails.Algorithms.SeparableLogisticUniformRates
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticUniformHitting
 
+open LongTails.Algorithms.SeparableLogisticPrecisionRates (firstRange nextRange polynomialRange cubicRange)
+
 namespace OracleTemplate.SeparableLogisticLossGD
 
 noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ) := fun p _ =>
   let c := (p.R/p.γ)^2
-  let Δ := Real.log 2-p.ε
-  let C := if (p.n:ℕ)≤2 then 9 else 2+2/((p.n:ℝ)-2)
-  let H := 1/Real.sqrt p.ε
-  let L₀ := 1+Real.log H
-  let H₀ := max (p.n:ℝ) H
-  let g₀ := p.γ/(2*p.R)
-  let Z := H₀/(128*Real.log (16*H₀))
-  let X := max 1 Z
-  let G := X^(min 1 (g₀*Real.sqrt (Real.log X))/2^30)
-  if (p.n:ℕ)=3 ∧ 33/4+1/10^6≤c ∧ 3≤H then ⌈c*min (2144*H) (2^62*c*(1+Real.log (max 1 (H/c))))⌉₊
-  else if c<C then 1
-  else if 4≤(p.n:ℕ) ∧ (p.n:ℝ)≤H ∧ H≤c then ⌈2144*c*H⌉₊
-  else if 128*L₀≤(p.n:ℝ) ∧ (p.n:ℝ)≤H ∧ 2^76*L₀^3≤c then ⌈2144*c*H⌉₊
-  else if H₀≤(p.n:ℝ)*G then
-    let β := max 0 (1-2/c)
-    let M := min (p.n:ℝ) (max 1 (β*Real.log (2/p.ε))/p.ε)
-    let T := 128+⌈2^30*(max 0 (c-2)*Δ*M)⌉₊
-    if (p.n:ℕ)=3 ∧ c≤33/4 then min (10^8) T else T
-  else if (p.n:ℕ)=3 ∧ 33/4<c ∧ c≤33/4+1/10^6 then
-    let d := c-33/4
-    2+10^8*(4+⌊24*Real.log (2/p.ε)/Real.log (1/d)⌋₊)
-  else if Δ ≤ 1/32 then ⌈1024*c*Δ⌉₊
-  else if (p.n:ℕ)=2 then ⌈65536*Δ*c*(1+Real.log (min c (1/p.ε)))⌉₊+1
-  else if 7*p.R ≤ 10*p.γ then
-    let β := 1-2*(p.γ/p.R)^2
-    ⌈2^24*β*min (p.n:ℝ) (max 1 (β*Real.log (2/p.ε))/p.ε)⌉₊+6
-  else if 3-1/(512*(p.n:ℝ)) ≤ 9*(p.γ/p.R)^2 then
-    ⌈10000*min (p.n:ℝ) (Real.log (2/p.ε)/p.ε)⌉₊+3
-  else
-    let N := (p.n:ℝ)
-    let L := Real.log (16*c*max N (1/p.ε))
-    let d := Real.log (1+1/(8*c))
-    let J := ⌊Real.log (min (16*c) (max 2 (2/(N*p.ε))))/d⌋₊+1
-    let K := ⌊L/d⌋₊+2
-    let u := max g₀ (g₀^(2/3:ℝ)/1024)
-    let Y := max 1 (Z/N)
-    let V := max (Y^(Real.log (1+u/32)/Real.log 4)) G
-    let r := ⌊c-1/(512*N*c)⌋₊-2
-    let J₀ := ⌊Real.log (16*c)/Real.log 2⌋₊+1
-    let K₀ := ⌊L/Real.log 2⌋₊+1
-    let T := ⌈16*N*c⌉₊+2*J₀*(∑ i : Fin (r+1),LongTails.Theorems.SeparableLogisticLossGD.binom K₀ i)+2
-    let S := min T (min (⌈32*N*c⌉₊+2*J*K^((p.n:ℕ)-2))
-      (min ⌈2144*c*Real.log (2/p.ε)/p.ε⌉₊ ⌈40000*c*(N+H₀/V)⌉₊))
-    if (p.n:ℕ)=3 ∧ c≤33/4 then min (10^8) S else S
+  let L := Real.log (2/p.ε)
+  let C₂ := 2+(p.n:ℝ)^2/(((p.n:ℝ)-2)^2-2)
+  let C₃ := 3+(p.n:ℝ)^2/(((p.n:ℝ)-3)^2-3)
+  let C₄ := 4+(p.n:ℝ)^2/(((p.n:ℝ)-4)^2-4)
+  let T :=
+    let Δ := Real.log 2-p.ε
+    let C := if (p.n:ℕ)≤2 then 9 else 2+2/((p.n:ℝ)-2)
+    let H := 1/Real.sqrt p.ε
+    let L₀ := 1+Real.log H
+    let H₀ := max (p.n:ℝ) H
+    let g₀ := p.γ/(2*p.R)
+    let Z := H₀/(128*Real.log (16*H₀))
+    let X := max 1 Z
+    let G := X^(min 1 (g₀*Real.sqrt (Real.log X))/2^30)
+    if (p.n:ℕ)=3 ∧ 33/4+1/10^6≤c ∧ 3≤H then ⌈c*min (2144*H) (2^62*c*(1+Real.log (max 1 (H/c))))⌉₊
+    else if c<C then 1
+    else if 4≤(p.n:ℕ) ∧ (p.n:ℝ)≤H ∧ H≤c then ⌈2144*c*H⌉₊
+    else if 128*L₀≤(p.n:ℝ) ∧ (p.n:ℝ)≤H ∧ 2^76*L₀^3≤c then ⌈2144*c*H⌉₊
+    else if H₀≤(p.n:ℝ)*G then
+      let β := max 0 (1-2/c)
+      let M := min (p.n:ℝ) (max 1 (β*Real.log (2/p.ε))/p.ε)
+      let T := 128+⌈2^30*(max 0 (c-2)*Δ*M)⌉₊
+      if (p.n:ℕ)=3 ∧ c≤33/4 then min (10^8) T else T
+    else if (p.n:ℕ)=3 ∧ 33/4<c ∧ c≤33/4+1/10^6 then
+      let d := c-33/4
+      2+10^8*(4+⌊24*Real.log (2/p.ε)/Real.log (1/d)⌋₊)
+    else if Δ ≤ 1/32 then ⌈1024*c*Δ⌉₊
+    else if (p.n:ℕ)=2 then ⌈65536*Δ*c*(1+Real.log (min c (1/p.ε)))⌉₊+1
+    else if 7*p.R ≤ 10*p.γ then
+      let β := 1-2*(p.γ/p.R)^2
+      ⌈2^24*β*min (p.n:ℝ) (max 1 (β*Real.log (2/p.ε))/p.ε)⌉₊+6
+    else if 3-1/(512*(p.n:ℝ)) ≤ 9*(p.γ/p.R)^2 then
+      ⌈10000*min (p.n:ℝ) (Real.log (2/p.ε)/p.ε)⌉₊+3
+    else
+      let N := (p.n:ℝ)
+      let L := Real.log (16*c*max N (1/p.ε))
+      let d := Real.log (1+1/(8*c))
+      let J := ⌊Real.log (min (16*c) (max 2 (2/(N*p.ε))))/d⌋₊+1
+      let K := ⌊L/d⌋₊+2
+      let u := max g₀ (g₀^(2/3:ℝ)/1024)
+      let Y := max 1 (Z/N)
+      let V := max (Y^(Real.log (1+u/32)/Real.log 4)) G
+      let r := ⌊c-1/(512*N*c)⌋₊-2
+      let J₀ := ⌊Real.log (16*c)/Real.log 2⌋₊+1
+      let K₀ := ⌊L/Real.log 2⌋₊+1
+      let T := ⌈16*N*c⌉₊+2*J₀*(∑ i : Fin (r+1),LongTails.Theorems.SeparableLogisticLossGD.binom K₀ i)+2
+      let S := min T (min (⌈32*N*c⌉₊+2*J*K^((p.n:ℕ)-2))
+        (min ⌈2144*c*Real.log (2/p.ε)/p.ε⌉₊ ⌈40000*c*(N+H₀/V)⌉₊))
+      if (p.n:ℕ)=3 ∧ c≤33/4 then min (10^8) S else S
+  if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then min T (⌈2^33*((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))⌉₊)
+  else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤C₃+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2 then min T (⌈64*((p.n:ℝ)+L)⌉₊)
+  else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then min T (⌈2^19*((p.n:ℝ)+L+(L/Real.log (4/max p.ε (c-C₃)))^2)⌉₊)
+  else if 10^6≤(p.n:ℝ) ∧ 5≤c ∧ c≤6 ∧ (p.n:ℝ)*p.ε<Real.log 2 then min T (⌈2^38*((p.n:ℝ)+L^2+(L/Real.log (4/max p.ε (c-C₄)))^3)⌉₊)
+  else T
 
 theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
-  have hcount (p : Params) (D : Instance p) (hR : 0<p.R) (hγ : 0 < p.γ) : horizon p ≤ budget p (0:Fin 1) := by
-    unfold budget horizon
+  classical
+  have hcount (p : Params) (D : Instance p) (hR : 0<p.R) (hγ : 0 < p.γ) :
+      min (horizon p) (LongTails.Algorithms.SeparableLogisticPrecisionRates.target p)≤budget p (0:Fin 1) := by
+    unfold budget LongTails.Algorithms.SeparableLogisticPrecisionRates.target
     dsimp only
-    by_cases thermal : LongTails.Algorithms.SeparableLogisticThermalRate.regime p
-    · simp only [ite_eq_left thermal,ite_eq_left (show (p.n:ℕ)=3 ∧ 33/4+1/10^6≤(p.R/p.γ)^2 ∧ 3≤1/Real.sqrt p.ε from thermal)]
-      exact le_rfl
-    have cold : ¬((p.n:ℕ)=3 ∧ 33/4+1/10^6≤(p.R/p.γ)^2 ∧ 3≤1/Real.sqrt p.ε) := thermal
-    simp only [ite_eq_right thermal,ite_eq_right cold]
-    rw [← show LongTails.Algorithms.SeparableLogisticFirstRate.limit p =
-      (if (p.n:ℕ)≤2 then 9 else 2+2/((p.n:ℝ)-2)) from rfl]
-    by_cases ha : (p.R/p.γ)^2<LongTails.Algorithms.SeparableLogisticFirstRate.limit p
-    · simp only [ite_eq_left ha,Nat.le_refl]
-    simp only [ite_eq_right ha]
-    let H:=1/Real.sqrt p.ε
-    let c:=(p.R/p.γ)^2
-    by_cases window : 4≤(p.n:ℕ) ∧ (p.n:ℝ)≤H ∧ H≤c
-    · have sq : squareStep p:=⟨window.2.1,Or.inr ⟨window.1,window.2.2⟩⟩
-      dsimp only [H,c] at window
-      simp only [ite_eq_left sq,ite_eq_left window,Nat.le_refl]
-    dsimp only [H,c] at window
-    simp only [ite_eq_right window]
-    by_cases many : 128*(1+Real.log H)≤(p.n:ℝ) ∧ (p.n:ℝ)≤H ∧ 2^76*(1+Real.log H)^3≤c
-    · have sq : squareStep p:=⟨many.2.1,Or.inl ⟨many.1,many.2.2⟩⟩
-      dsimp only [H,c] at many
-      simp only [ite_eq_left sq,ite_eq_left many,Nat.le_refl]
-    have no : ¬squareStep p:=by
-      rintro ⟨nh,alt⟩
-      rcases alt with ⟨a,b⟩ | ⟨a,b⟩
-      · exact many ⟨a,nh,b⟩
-      · exact window ⟨a,nh,b⟩
-    dsimp only [H,c] at many
-    simp only [ite_eq_right no,ite_eq_right many]
-    have rangeEq := LongTails.Proofs.SeparableLogisticFeasibleRegime.range_formula p
-    dsimp only at rangeEq
-    by_cases practical : LongTails.Algorithms.SeparableLogisticDistributionRate.sampleRange p
-    · simp only [ite_eq_left practical,ite_eq_left (rangeEq.mp practical)]; exact le_rfl
-    simp only [ite_eq_right practical,ite_eq_right (fun h => practical (rangeEq.mpr h))]
-    by_cases boundary : (p.n:ℕ)=3 ∧ 33/4<(p.R/p.γ)^2 ∧ (p.R/p.γ)^2≤33/4+1/10^6
-    · simp only [ite_eq_left boundary]; exact le_rfl
-    simp only [ite_eq_right boundary]
-    split_ifs with hcoarse hn hangle hg htri <;> try exact le_rfl
-    all_goals try apply min_le_min_left
+    unfold firstRange nextRange polynomialRange cubicRange
+    dsimp only
+    by_cases f : 4≤(p.n:ℕ) ∧ 3≤(p.R/p.γ)^2 ∧ (p.R/p.γ)^2≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2
+    all_goals first
+      | rw [ite_eq_left f,ite_eq_left f]
+        apply min_le_min_right
+      | rw [ite_eq_right f,ite_eq_right f]
+        by_cases g : 10^6≤(p.n:ℝ) ∧ 16/5≤(p.R/p.γ)^2 ∧
+          (p.R/p.γ)^2≤3+(p.n:ℝ)^2/(((p.n:ℝ)-3)^2-3)+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2
+        all_goals first
+          | rw [ite_eq_left g,ite_eq_left g]
+            apply min_le_min_right
+          | rw [ite_eq_right g,ite_eq_right g]
+            by_cases wide : 10^6≤(p.n:ℝ) ∧ 16/5≤(p.R/p.γ)^2 ∧
+              (p.R/p.γ)^2≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2
+            all_goals first
+              | rw [ite_eq_left wide,ite_eq_left wide]
+                apply min_le_min_right
+              | rw [ite_eq_right wide,ite_eq_right wide]
+                by_cases cubic : 10^6≤(p.n:ℝ) ∧ 5≤(p.R/p.γ)^2 ∧ (p.R/p.γ)^2≤6 ∧ (p.n:ℝ)*p.ε<Real.log 2
+                all_goals first
+                  | rw [ite_eq_left cubic,ite_eq_left cubic];apply min_le_min_right
+                  | simp only [ite_eq_right cubic,min_self]
     all_goals
-      apply min_le_min
-      · unfold LongTails.Algorithms.SeparableLogisticBinomialRate.count
-        dsimp only
-        rw [LongTails.Proofs.SeparableLogisticBinomialRegime.formula]
+      unfold horizon
+      dsimp only
+      by_cases thermal : LongTails.Algorithms.SeparableLogisticThermalRate.regime p
+      · simp only [ite_eq_left thermal,ite_eq_left (show (p.n:ℕ)=3 ∧ 33/4+1/10^6≤(p.R/p.γ)^2 ∧ 3≤1/Real.sqrt p.ε from thermal)]
         exact le_rfl
-      apply min_le_min
-      · apply LongTails.Proofs.SeparableLogisticUniformExecution.overhead (by exact_mod_cast p.n.pos)
-        rw [div_pow,le_div_iff₀ (sq_pos_of_pos hγ)]
-        nlinarith only [lt_of_not_ge (LongTails.Proofs.SeparableLogisticFirstScore.outside hγ ha),sq_nonneg p.γ]
-      · refine min_le_min ?_ (LongTails.Proofs.SeparableLogisticGainBudget.suffices_count D hγ hR)
-        unfold generalCount
+      have cold : ¬((p.n:ℕ)=3 ∧ 33/4+1/10^6≤(p.R/p.γ)^2 ∧ 3≤1/Real.sqrt p.ε) := thermal
+      simp only [ite_eq_right thermal,ite_eq_right cold]
+      rw [← show LongTails.Algorithms.SeparableLogisticFirstRate.limit p =
+        (if (p.n:ℕ)≤2 then 9 else 2+2/((p.n:ℝ)-2)) from rfl]
+      by_cases ha : (p.R/p.γ)^2<LongTails.Algorithms.SeparableLogisticFirstRate.limit p
+      · simp only [ite_eq_left ha,Nat.le_refl]
+      simp only [ite_eq_right ha]
+      let H:=1/Real.sqrt p.ε
+      let c:=(p.R/p.γ)^2
+      by_cases window : 4≤(p.n:ℕ) ∧ (p.n:ℝ)≤H ∧ H≤c
+      · have sq : squareStep p:=⟨window.2.1,Or.inr ⟨window.1,window.2.2⟩⟩
+        dsimp only [H,c] at window
+        simp only [ite_eq_left sq,ite_eq_left window,Nat.le_refl]
+      dsimp only [H,c] at window
+      simp only [ite_eq_right window]
+      by_cases many : 128*(1+Real.log H)≤(p.n:ℝ) ∧ (p.n:ℝ)≤H ∧ 2^76*(1+Real.log H)^3≤c
+      · have sq : squareStep p:=⟨many.2.1,Or.inl ⟨many.1,many.2.2⟩⟩
+        dsimp only [H,c] at many
+        simp only [ite_eq_left sq,ite_eq_left many,Nat.le_refl]
+      have no : ¬squareStep p:=by
+        rintro ⟨nh,alt⟩
+        rcases alt with ⟨a,b⟩ | ⟨a,b⟩
+        · exact many ⟨a,nh,b⟩
+        · exact window ⟨a,nh,b⟩
+      dsimp only [H,c] at many
+      simp only [ite_eq_right no,ite_eq_right many]
+      have rangeEq := LongTails.Proofs.SeparableLogisticFeasibleRegime.range_formula p
+      dsimp only at rangeEq
+      by_cases practical : LongTails.Algorithms.SeparableLogisticDistributionRate.sampleRange p
+      · simp only [ite_eq_left practical,ite_eq_left (rangeEq.mp practical)]; exact le_rfl
+      simp only [ite_eq_right practical,ite_eq_right (fun h => practical (rangeEq.mpr h))]
+      by_cases boundary : (p.n:ℕ)=3 ∧ 33/4<(p.R/p.γ)^2 ∧ (p.R/p.γ)^2≤33/4+1/10^6
+      · simp only [ite_eq_left boundary]; exact le_rfl
+      simp only [ite_eq_right boundary]
+      split_ifs with hcoarse hn hangle hg htri <;> try exact le_rfl
+      all_goals try apply min_le_min_left
+      all_goals
+        apply min_le_min
+        · unfold LongTails.Algorithms.SeparableLogisticBinomialRate.count
+          dsimp only
+          rw [LongTails.Proofs.SeparableLogisticBinomialRegime.formula]
+          exact le_rfl
+        apply min_le_min
+        · apply LongTails.Proofs.SeparableLogisticUniformExecution.overhead (by exact_mod_cast p.n.pos)
+          rw [div_pow,le_div_iff₀ (sq_pos_of_pos hγ)]
+          nlinarith only [lt_of_not_ge (LongTails.Proofs.SeparableLogisticFirstScore.outside hγ ha),sq_nonneg p.γ]
+        · refine min_le_min ?_ (LongTails.Proofs.SeparableLogisticGainBudget.suffices_count D hγ hR)
+          unfold generalCount
+          dsimp only
+          split_ifs
+          all_goals
+            apply (min_le_left _ _).trans
+            apply Nat.ceil_mono
+            rw [mul_div_assoc]
+            apply mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)
+  let η:=( LongTails.Algorithms.SeparableLogisticPrecisionRates.rate )
+  have success (p : Params) (hp : spec.valid p) (D : Instance p)
+      (O : Oracle (Point p) (Point p × Bool)) (hO : spec.admissible p D O) :
+      0<η p ∧ ∀ (s : (gd p (η p)).Seed) (ξ : (k : ℕ) → O.Seed k),
+        loss D.val (execute O (gd p (η p)) (fun _=>budget p (0:Fin 1)) s ξ)≤p.ε := by
+    obtain ⟨⟨hε,hγ,_⟩,he⟩:=hp
+    obtain ⟨hR,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled D hγ
+    let T:=LongTails.Algorithms.SeparableLogisticPrecisionRates.target p
+    have cost:=hcount p D hR hγ
+    change min (horizon p) T≤budget p (0:Fin 1) at cost
+    by_cases old : horizon p≤T
+    · have r : η p=uniformRate p := ite_eq_left old
+      rw [min_eq_left old] at cost
+      rw [r]
+      refine ⟨(hit D hR hγ hε he).1,fun s ξ=>?_⟩
+      rw [execute_stopped p D (uniformRate p) O hO]
+      exact LongTails.Proofs.SeparableLogisticAccuracyRange.stopped_later _ _ cost (hit D hR hγ hε he).2
+    rw [min_eq_right (le_of_not_ge old)] at cost
+    by_cases first : firstRange p
+    · obtain ⟨hn,hc,cu,acc⟩:=first
+      have key : firstRange p:=⟨hn,hc,cu,acc⟩
+      have suff:=LongTails.Proofs.SeparableLogisticFaceRange.upper D hγ hε hn hc cu
+        (acc.le.trans (by linarith only [Real.log_le_sub_one_of_pos zero_lt_two])) O hO
+      have r : η p=LongTails.Algorithms.SeparableLogisticPrecisionRates.First.rate p := by
+        unfold η LongTails.Algorithms.SeparableLogisticPrecisionRates.rate
+        rw [ite_eq_right old,ite_eq_left key]
+      have h : T=LongTails.Proofs.SeparableLogisticModerateFaceCommon.budget p := ite_eq_left key
+      rw [h] at cost
+      rw [r]
+      refine ⟨suff.1,fun s ξ=>?_⟩
+      have hit:=suff.2 s ξ
+      rw [execute_stopped p D _ O hO] at hit ⊢
+      exact LongTails.Proofs.SeparableLogisticAccuracyRange.stopped_later _ _ cost hit
+    by_cases next : nextRange p
+    · obtain ⟨hn,hc,cap,acc⟩:=next
+      have key : nextRange p:=⟨hn,hc,cap,acc⟩
+      have suff:=LongTails.Proofs.SeparableLogisticFourthCriticalRange.upper D hγ hε he hn cap
+        (acc.le.trans (by linarith only [Real.log_le_sub_one_of_pos zero_lt_two])) O hO
+      have r : η p=LongTails.Algorithms.SeparableLogisticFourthCriticalRate.rate p := by
+        unfold η LongTails.Algorithms.SeparableLogisticPrecisionRates.rate
+        rw [ite_eq_right old,ite_eq_right first,ite_eq_left key]
+      have h : T=⌈64*((p.n:ℝ)+Real.log (2/p.ε))⌉₊ := by
+        unfold T LongTails.Algorithms.SeparableLogisticPrecisionRates.target
         dsimp only
-        split_ifs
-        all_goals
-          apply (min_le_left _ _).trans
-          apply Nat.ceil_mono
-          rw [mul_div_assoc]
-          apply mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)
-  refine ⟨uniformAlgorithm,?_,?_⟩
+        rw [ite_eq_right first,ite_eq_left key]
+      rw [h] at cost
+      rw [r]
+      refine ⟨suff.1,fun s ξ=>?_⟩
+      have hit:=suff.2 s ξ
+      rw [execute_stopped p D _ O hO] at hit ⊢
+      exact LongTails.Proofs.SeparableLogisticAccuracyRange.stopped_later _ _ cost hit
+    by_cases wide : polynomialRange p
+    · obtain ⟨hn,hc,cap,acc⟩:=wide
+      have suff:=LongTails.Proofs.SeparableLogisticFourthWideRange.upper D hγ hε hn cap
+        (acc.le.trans (by linarith only [Real.log_le_sub_one_of_pos zero_lt_two])) O hO
+      have r : η p=LongTails.Algorithms.SeparableLogisticFourthPulseRate.combined p := by
+        unfold η LongTails.Algorithms.SeparableLogisticPrecisionRates.rate
+        rw [ite_eq_right old,ite_eq_right first,ite_eq_right next,ite_eq_left (show polynomialRange p from ⟨hn,hc,cap,acc⟩)]
+      unfold T LongTails.Algorithms.SeparableLogisticPrecisionRates.target at cost
+      dsimp only at cost
+      rw [ite_eq_right first,ite_eq_right next,ite_eq_left (show polynomialRange p from ⟨hn,hc,cap,acc⟩)] at cost
+      rw [r]
+      refine ⟨suff.1,fun s ξ=>?_⟩
+      have hit:=suff.2 s ξ
+      rw [execute_stopped p D _ O hO] at hit ⊢
+      exact LongTails.Proofs.SeparableLogisticAccuracyRange.stopped_later _ _ cost hit
+    by_cases cubic : cubicRange p
+    · obtain ⟨hn,hc,cap,acc⟩:=cubic
+      have suff:=LongTails.Proofs.SeparableLogisticFifthWideRange.upper D hγ hε hn cap
+        (acc.le.trans (by linarith only [Real.log_le_sub_one_of_pos zero_lt_two])) O hO
+      have r : η p=LongTails.Algorithms.SeparableLogisticFifthPulseRate.combined p := by
+        unfold η LongTails.Algorithms.SeparableLogisticPrecisionRates.rate
+        rw [ite_eq_right old,ite_eq_right first,ite_eq_right next,ite_eq_right wide]
+      unfold T LongTails.Algorithms.SeparableLogisticPrecisionRates.target at cost
+      dsimp only at cost
+      rw [ite_eq_right first,ite_eq_right next,ite_eq_right wide,ite_eq_left (show cubicRange p from ⟨hn,hc,cap,acc⟩)] at cost
+      rw [r]
+      refine ⟨suff.1,fun s ξ=>?_⟩
+      have hit:=suff.2 s ξ
+      rw [execute_stopped p D _ O hO] at hit ⊢
+      exact LongTails.Proofs.SeparableLogisticAccuracyRange.stopped_later _ _ cost hit
+    have h : T=horizon p := by
+      unfold T LongTails.Algorithms.SeparableLogisticPrecisionRates.target
+      dsimp only
+      rw [ite_eq_right first,ite_eq_right next,ite_eq_right wide,ite_eq_right cubic]
+    exact (old h.ge).elim
+  refine ⟨LongTails.Algorithms.SeparableLogisticPrecisionRates.algorithm,?_,?_⟩
   · intro p hp D O hO
-    obtain ⟨⟨hε,hγ,_⟩,he⟩ := hp
-    obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled D hγ
     apply Filter.Eventually.of_forall
     intro s
-    change loss D.val (execute O (gd p (uniformRate p)) (fun _ => budget p (0:Fin 1)) s.1 s.2) ≤ p.ε
-    apply (congrArg (loss D.val) (execute_stopped p D (uniformRate p) O hO
-      (budget p (0:Fin 1)) s.1 s.2)).le.trans
-    exact LongTails.Proofs.SeparableLogisticAccuracyRange.stopped_later _ _ (hcount p D hR hγ) (hit D hR hγ hε he).2
+    exact (success p hp D O hO).2 s.1 s.2
   · intro p hp
-    obtain ⟨⟨hε,hγ,⟨D⟩⟩,he⟩ := hp
-    obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled D hγ
-    exact ⟨uniformRate p,(hit D hR hγ hε he).1,rfl⟩
+    obtain ⟨D⟩:=hp.1.2.2
+    exact ⟨η p,(success p hp D (LongTails.Proofs.SeparableLogisticLowerExecution.exactOracle D) (fun _ _ _=>rfl)).1,rfl⟩
 
 end OracleTemplate.SeparableLogisticLossGD

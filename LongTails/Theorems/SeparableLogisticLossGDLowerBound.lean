@@ -1,3 +1,8 @@
+import LongTails.Proofs.SeparableLogisticFifthWideRange
+import LongTails.Proofs.SeparableLogisticFourthWideRange
+import LongTails.Proofs.SeparableLogisticFaceRange
+import LongTails.Proofs.SeparableLogisticFourthCriticalRange
+import LongTails.Proofs.SeparableLogisticFourthRange
 import LongTails.Proofs.SeparableLogisticPaddedHighWindow
 import LongTails.Proofs.SeparableLogisticThreeSamplePadding
 import LongTails.Proofs.SeparableLogisticThreeSampleBudget
@@ -19,107 +24,177 @@ import LongTails.Proofs.SeparableLogisticBalancedHorizon
 open LongTails.Setups.SeparableLogisticLossGD
 open LongTails.Proofs.SeparableLogisticLowerExecution
 
+open LongTails.Algorithms.SeparableLogisticPrecisionRates (firstRange nextRange polynomialRange cubicRange)
+
 namespace OracleTemplate.SeparableLogisticLossGDLowerBound
 
 noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ) := fun p _ =>
   let c := (p.R/p.γ)^2
-  let L := Real.log (1/p.ε)
-  let C₀ := if (p.n:ℕ)≤2 then 9 else 2+2/((p.n:ℝ)-2)
-  let E := if 2≤(p.n:ℕ) ∧ C₀≤c ∧ (p.n:ℝ)*p.ε≤Real.log 2 then 1 else 0
-  let H := 1/Real.sqrt p.ε
-  let L₀ := 1+Real.log H
-  let H₀ := max (p.n:ℝ) H
-  let g₀ := p.γ/(2*p.R)
-  let Z := H₀/(128*Real.log (16*H₀))
-  let X := max 1 Z
-  let G := X^(min 1 (g₀*Real.sqrt (Real.log X))/2^30)
-  let S := L-2*Real.log c-Real.log L
-  let J := if 4≤(p.n:ℕ) ∧ 37/4+1/10^6≤c ∧ 16385≤L ∧ 322≤S then
-    ⌊c^2*min L (256*S)/2^83⌋₊
-  else if 4≤(p.n:ℕ) then
-    ⌊min 1 (2*(Real.log 2-p.ε))*c*min c H/Real.exp (10^34)⌋₊ else 0
-  let d : ℝ := if (p.n:ℕ)=3 then 1 else 2
-  let u := c/d
-  let h := H/d
-  let K := if 3≤(p.n:ℕ) ∧ 33/4+1/10^6≤u ∧ 3≤h then
-    let A := min u h
-    let D := 10^10*Real.exp (2*10^31)
-    let C := if h^2≤10^45*u then (if 10^200≤h then (10:ℝ)^97 else (10:ℝ)^215)
-      else if u*Real.exp 100≤A^2 ∧ D≤Real.log A then (10:ℝ)^102 else Real.exp (10*D)
-    ⌊c*min H (c*(1+Real.log (max 1 (H/c))))/(d^2*C)⌋₊ else 0
-  max (max (max E J) K) <| if (p.n:ℕ)=3 ∧ 33/4+1/10^6≤c ∧ 16384≤L ∧ 2*Real.log c+Real.log L+320≤L then ⌊c^2*min L (256*S)/2^80⌋₊
-  else if 128*L₀≤(p.n:ℝ) ∧ (p.n:ℝ)≤H ∧ 2^76*L₀^3≤c then ⌊c*H/2^18000⌋₊
-  else if H₀≤(p.n:ℝ)*G then
-    let β := max 0 (1-2/c)
-    let M := min (p.n:ℝ) (max 1 (β*Real.log (2/p.ε))/p.ε)
-    ⌊max 0 (c-2)*(Real.log 2-p.ε)*M/2^40⌋₊
-  else if (p.n:ℕ)=3 ∧ 33/4<c ∧ c≤33/4+1/10^6 then
-    let d := c-33/4
-    ⌊Real.log (2/p.ε)/(6400*Real.log (1/d))⌋₊
-  else if (p.n:ℕ)=2 then
-    ⌊(Real.log 2-p.ε)*c*(1+Real.log (min c (1/p.ε)))/2^34⌋₊
-  else if 7*p.R ≤ 10*p.γ then
-    let β := 1-2*(p.γ/p.R)^2
-    ⌊β*min (p.n : ℝ) (max 1 (β*Real.log (2/p.ε))/p.ε)/2^17⌋₊
-  else
-    let g := p.γ/p.R
-    let A := if 512 ≤ (p.n : ℕ) ∧ p.ε ≤ 1/512 ∧ g ≤ 7/10 then
-        ⌊c*min (p.n : ℝ) (Real.log (2/p.ε)/p.ε)/2^35⌋₊
-      else if 2 ≤ (p.n : ℕ) ∧ g ≤ 1/8 then
-        ⌊(Real.log 2-p.ε)*(p.R/p.γ)^2/2^20⌋₊
-      else if 2 ≤ (p.n : ℕ) ∧ (p.n : ℝ)*p.ε < Real.log 2 ∧ 2*(g)^2 ≤ 1 then
-        ⌊((p.n : ℝ)-1)*(1-2*(g)^2)/2⌋₊ else 0
-    let F := (Finset.range ((p.n:ℕ)-2)).sup fun i =>
-      let r := i+2
-      let full := (p.n:ℕ)=(r+1)*⌊(p.n:ℝ)/((r:ℝ)+1)⌋₊
-      let C := if full then c else c-1
+  let L := Real.log (2/p.ε)
+  let C₂ := 2+(p.n:ℝ)^2/(((p.n:ℝ)-2)^2-2)
+  let C₃ := 3+(p.n:ℝ)^2/(((p.n:ℝ)-3)^2-3)
+  let C₄ := 4+(p.n:ℝ)^2/(((p.n:ℝ)-4)^2-4)
+  let T :=
+    let L := Real.log (1/p.ε)
+    let C₀ := if (p.n:ℕ)≤2 then 9 else 2+2/((p.n:ℝ)-2)
+    let E := if 2≤(p.n:ℕ) ∧ C₀≤c ∧ (p.n:ℝ)*p.ε≤Real.log 2 then 1 else 0
+    let H := 1/Real.sqrt p.ε
+    let L₀ := 1+Real.log H
+    let H₀ := max (p.n:ℝ) H
+    let g₀ := p.γ/(2*p.R)
+    let Z := H₀/(128*Real.log (16*H₀))
+    let X := max 1 Z
+    let G := X^(min 1 (g₀*Real.sqrt (Real.log X))/2^30)
+    let S := L-2*Real.log c-Real.log L
+    let J := if 4≤(p.n:ℕ) ∧ 37/4+1/10^6≤c ∧ 16385≤L ∧ 322≤S then
+      ⌊c^2*min L (256*S)/2^83⌋₊
+    else if 4≤(p.n:ℕ) then
+      ⌊min 1 (2*(Real.log 2-p.ε))*c*min c H/Real.exp (10^34)⌋₊ else 0
+    let d : ℝ := if (p.n:ℕ)=3 then 1 else 2
+    let u := c/d
+    let h := H/d
+    let K := if 3≤(p.n:ℕ) ∧ 33/4+1/10^6≤u ∧ 3≤h then
+      let A := min u h
+      let D := 10^10*Real.exp (2*10^31)
+      let C := if h^2≤10^45*u then (if 10^200≤h then (10:ℝ)^97 else (10:ℝ)^215)
+        else if u*Real.exp 100≤A^2 ∧ D≤Real.log A then (10:ℝ)^102 else Real.exp (10*D)
+      ⌊c*min H (c*(1+Real.log (max 1 (H/c))))/(d^2*C)⌋₊ else 0
+    max (max (max E J) K) <| if (p.n:ℕ)=3 ∧ 33/4+1/10^6≤c ∧ 16384≤L ∧ 2*Real.log c+Real.log L+320≤L then ⌊c^2*min L (256*S)/2^80⌋₊
+    else if 128*L₀≤(p.n:ℝ) ∧ (p.n:ℝ)≤H ∧ 2^76*L₀^3≤c then ⌊c*H/2^18000⌋₊
+    else if H₀≤(p.n:ℝ)*G then
+      let β := max 0 (1-2/c)
+      let M := min (p.n:ℝ) (max 1 (β*Real.log (2/p.ε))/p.ε)
+      ⌊max 0 (c-2)*(Real.log 2-p.ε)*M/2^40⌋₊
+    else if (p.n:ℕ)=3 ∧ 33/4<c ∧ c≤33/4+1/10^6 then
+      let d := c-33/4
+      ⌊Real.log (2/p.ε)/(6400*Real.log (1/d))⌋₊
+    else if (p.n:ℕ)=2 then
+      ⌊(Real.log 2-p.ε)*c*(1+Real.log (min c (1/p.ε)))/2^34⌋₊
+    else if 7*p.R ≤ 10*p.γ then
+      let β := 1-2*(p.γ/p.R)^2
+      ⌊β*min (p.n : ℝ) (max 1 (β*Real.log (2/p.ε))/p.ε)/2^17⌋₊
+    else
+      let g := p.γ/p.R
+      let A := if 512 ≤ (p.n : ℕ) ∧ p.ε ≤ 1/512 ∧ g ≤ 7/10 then
+          ⌊c*min (p.n : ℝ) (Real.log (2/p.ε)/p.ε)/2^35⌋₊
+        else if 2 ≤ (p.n : ℕ) ∧ g ≤ 1/8 then
+          ⌊(Real.log 2-p.ε)*(p.R/p.γ)^2/2^20⌋₊
+        else if 2 ≤ (p.n : ℕ) ∧ (p.n : ℝ)*p.ε < Real.log 2 ∧ 2*(g)^2 ≤ 1 then
+          ⌊((p.n : ℝ)-1)*(1-2*(g)^2)/2⌋₊ else 0
+      let F := (Finset.range ((p.n:ℕ)-2)).sup fun i =>
+        let r := i+2
+        let full := (p.n:ℕ)=(r+1)*⌊(p.n:ℝ)/((r:ℝ)+1)⌋₊
+        let C := if full then c else c-1
+        let e := if full then p.ε else 2*p.ε
+        let A := if 24*(r:ℝ)^2 ≤ C then
+          let m := max 1 ⌊Real.log (1/(2*((r:ℝ)+1)*e))/(400*r*Real.log (2^22*r*C))⌋₊
+          (m-1)^(r-1)
+          else 0
+        let k := (p.n:ℕ)-r
+        let b := k*(c-1)-2*r
+        let s := 2*r*k/(b+Real.sqrt (b^2-4*r^2*c))
+        let Q := (1/(2*(p.n:ℝ)*p.ε))^(1/100:ℝ)
+        let B := if 2*r*(p.R/p.γ) ≤ b ∧ s<1 then
+          let d := r-1
+          let a := (1-s)/((r:ℝ)-1)
+          let V := Q/(1024*max (r:ℝ) (max (c/r) (1/a)))
+          let m := max 1 ⌊min (V^(1/(d:ℝ))/2) (Real.log V/(2*d*Real.log (1/a)))⌋₊
+          (m-1)^(r-1)
+          else 0
+        let J := ⌈Real.sqrt (1+(r:ℝ)/k^2)/2⌉₊
+        let u := 2*(J:ℝ)+1
+        let C := (r:ℝ)+(u-2)*(k*u+r)^2/(2*r)
+        let W := if C<c then
+          let s := (1+C/c)/2
+          let V := Q/(1024*max (c/r) ((p.n:ℝ)*u^2/(1-s)))
+          let m := max 1 ⌊Real.log V/(4*(r-1:ℕ)*Real.log (((r:ℝ)-1)/(1-s)))⌋₊
+          (m-1)^(r-1)
+          else 0
+        max A (max B W)
+      let full := (p.n:ℕ)=10*⌊(p.n:ℝ)/10⌋₊
+      let a := if full then g else g/Real.sqrt (1-g^2)
       let e := if full then p.ε else 2*p.ε
-      let A := if 24*(r:ℝ)^2 ≤ C then
-        let m := max 1 ⌊Real.log (1/(2*((r:ℝ)+1)*e))/(400*r*Real.log (2^22*r*C))⌋₊
-        (m-1)^(r-1)
-        else 0
-      let k := (p.n:ℕ)-r
-      let b := k*(c-1)-2*r
-      let s := 2*r*k/(b+Real.sqrt (b^2-4*r^2*c))
-      let Q := (1/(2*(p.n:ℝ)*p.ε))^(1/100:ℝ)
-      let B := if 2*r*(p.R/p.γ) ≤ b ∧ s<1 then
-        let d := r-1
-        let a := (1-s)/((r:ℝ)-1)
-        let V := Q/(1024*max (r:ℝ) (max (c/r) (1/a)))
-        let m := max 1 ⌊min (V^(1/(d:ℝ))/2) (Real.log V/(2*d*Real.log (1/a)))⌋₊
-        (m-1)^(r-1)
-        else 0
-      let J := ⌈Real.sqrt (1+(r:ℝ)/k^2)/2⌉₊
-      let u := 2*(J:ℝ)+1
-      let C := (r:ℝ)+(u-2)*(k*u+r)^2/(2*r)
-      let W := if C<c then
-        let s := (1+C/c)/2
-        let V := Q/(1024*max (c/r) ((p.n:ℝ)*u^2/(1-s)))
-        let m := max 1 ⌊Real.log V/(4*(r-1:ℕ)*Real.log (((r:ℝ)-1)/(1-s)))⌋₊
-        (m-1)^(r-1)
-        else 0
-      max A (max B W)
-    let full := (p.n:ℕ)=10*⌊(p.n:ℝ)/10⌋₊
-    let a := if full then g else g/Real.sqrt (1-g^2)
-    let e := if full then p.ε else 2*p.ε
-    let P := if 10 ≤ (p.n:ℕ) ∧ g ≤ 1/2 ∧ a ≤ 1/2^128 ∧ e ≤ a^17/65536 then ⌊1/(256*a^2)⌋₊^4 else 0
-    let C := Real.exp (min ((p.n:ℝ)/128) (c/(81*2^78))-1)
-    let Y := min H C
-    let L := 1+Real.log Y
-    let X := 2^40*g*L*Real.sqrt L
-    let Z := min C (min (Y^2) (Y*Real.exp (3*max 0 (X-4)/2)))
-    let L' := 1+Real.log Z
-    let X' := 2^40*g*L'*Real.sqrt L'
-    let Q := if (p.n:ℝ) ≤ Y then
-      ⌊c*min (Y^2/Z) (Z/Real.exp (3*max 0 (X'-4)))/2^18000⌋₊ else 0
-    let B := if 2<(p.n:ℕ) ∧ g ≤ 1/2 ∧ p.ε ≤ 1/8 then
-      ⌊c*(1+Real.log (min c (1/p.ε)))/2^40⌋₊ else 0
-    max B (max Q (max P (max A F)))
+      let P := if 10 ≤ (p.n:ℕ) ∧ g ≤ 1/2 ∧ a ≤ 1/2^128 ∧ e ≤ a^17/65536 then ⌊1/(256*a^2)⌋₊^4 else 0
+      let C := Real.exp (min ((p.n:ℝ)/128) (c/(81*2^78))-1)
+      let Y := min H C
+      let L := 1+Real.log Y
+      let X := 2^40*g*L*Real.sqrt L
+      let Z := min C (min (Y^2) (Y*Real.exp (3*max 0 (X-4)/2)))
+      let L' := 1+Real.log Z
+      let X' := 2^40*g*L'*Real.sqrt L'
+      let Q := if (p.n:ℝ) ≤ Y then
+        ⌊c*min (Y^2/Z) (Z/Real.exp (3*max 0 (X'-4)))/2^18000⌋₊ else 0
+      let B := if 2<(p.n:ℕ) ∧ g ≤ 1/2 ∧ p.ε ≤ 1/8 then
+        ⌊c*(1+Real.log (min c (1/p.ε)))/2^40⌋₊ else 0
+      max B (max Q (max P (max A F)))
+  max T <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
+  else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤C₃+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L)/2^19⌋₊
+  else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L+(L/Real.log (4/max p.ε (c-C₃)))^2)/2^40⌋₊
+  else if 10^6≤(p.n:ℝ) ∧ 5≤c ∧ c≤6 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L^2+(L/Real.log (4/max p.ε (c-C₄)))^3)/2^64⌋₊
+  else 0
 
 set_option exponentiation.threshold 8192 in
 theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
   intro p hp A hA b hb
   obtain ⟨η,hη,rfl⟩ := hA
+  have bound:=hb (0:Fin 1)
+  unfold budget at bound
+  dsimp only at bound
+  rcases le_max_iff.mp bound with bound|fresh
+  case inr =>
+    by_cases region : firstRange p
+    · obtain ⟨I⟩:=hp.1.2.2
+      obtain ⟨hn,hc,cu,acc⟩:=region
+      obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticFaceRange.lower I hp.1.2.1 hp.1.1 hp.2 hn hc cu acc η hη
+      apply Exists.intro D
+      refine ⟨exactOracle D,fun _ _ _=>rfl,misses D η b (miss _ ?_)⟩
+      rw [ite_eq_left (And.intro hn (And.intro hc (And.intro cu acc)))] at fresh
+      exact fresh
+    by_cases next : nextRange p
+    · obtain ⟨I⟩:=hp.1.2.2
+      obtain ⟨hn,hc,cap,acc⟩:=next
+      have np : (128:ℝ)≤p.n := by linarith only [hn]
+      have den : (p.n:ℝ)^2/(((p.n:ℝ)-3)^2-3)≤2 := by
+        have high:=mul_le_mul_of_nonneg_right hn (Nat.cast_nonneg (p.n:ℕ) : (0:ℝ)≤p.n)
+        apply (div_le_iff₀ (by nlinarith only [high,hn])).mpr
+        nlinarith only [high,hn]
+      have small : 1/(100*(p.n:ℝ))≤1 := (div_le_one (by positivity)).mpr (by linarith only [hn])
+      have cu : (p.R/p.γ)^2≤10 := by
+        linarith only [cap,den,min_le_left (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22),small]
+      obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticFourthRange.lower I hp.1.2.1 hp.1.1 hp.2 np hc cu acc η hη
+      refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (miss _ ?_)⟩
+      unfold firstRange at region
+      dsimp only at region
+      rw [ite_eq_right region,ite_eq_left (And.intro hn (And.intro hc (And.intro cap acc)))] at fresh
+      exact fresh
+    unfold firstRange at region
+    unfold nextRange at next
+    dsimp only at region next
+    rw [ite_eq_right region,ite_eq_right next] at fresh
+    by_cases wide : polynomialRange p
+    · obtain ⟨I⟩:=hp.1.2.2
+      obtain ⟨hn,hc,cap,acc⟩:=wide
+      obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticFourthWideRange.lower I hp.1.2.1 hp.1.1 hp.2 hn hc cap acc η hη
+      refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (miss _ ?_)⟩
+      rw [ite_eq_left (And.intro hn (And.intro hc (And.intro cap acc)))] at fresh
+      exact fresh
+    unfold polynomialRange at wide
+    dsimp only at wide
+    rw [ite_eq_right wide] at fresh
+    by_cases cubic : cubicRange p
+    · obtain ⟨I⟩:=hp.1.2.2
+      obtain ⟨hn,hc,cap,acc⟩:=cubic
+      obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticFifthPolynomialPair.lower I hp.1.2.1 hp.1.1 hp.2 hn hc cap acc η hη
+      refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (miss _ ?_)⟩
+      rw [ite_eq_left (And.intro hn (And.intro hc (And.intro cap acc)))] at fresh
+      exact fresh
+    unfold cubicRange at cubic
+    dsimp only at cubic
+    rw [ite_eq_right cubic] at fresh
+    obtain ⟨D⟩:=hp.1.2.2
+    refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b ?_⟩
+    rw [Nat.le_zero.mp fresh,Function.iterate_zero_apply]
+    exact hp.2.trans_eq (LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) D.val).symm
   by_cases hfirst : b (0 : Fin 1)≤LongTails.Proofs.SeparableLogisticFirstWitness.count p
   · obtain ⟨I⟩ := hp.1.2.2
     obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
@@ -136,7 +211,7 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
     obtain ⟨rp,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
     obtain ⟨D,hD⟩ := LongTails.Proofs.SeparableLogisticPaddedHighWindow.hard I rp hp.1.2.1 hp.1.1 hp.2 hη _ seam
     exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b hD⟩
-  have horig := (le_max_iff.mp (hb (0 : Fin 1))).resolve_left
+  have horig := (le_max_iff.mp bound).resolve_left
     (fun h => pad ((le_max_iff.mp ((le_max_iff.mp h).resolve_right seam)).resolve_left hfirst))
   by_cases triple : LongTails.Algorithms.SeparableLogisticThreeSampleRate.regime p
   · have range : (p.n:ℕ)=3 ∧ 33/4+1/10^6≤((p.R/p.γ)^2) ∧ 16384≤Real.log (1/p.ε) ∧ 2*Real.log ((p.R/p.γ)^2)+Real.log (Real.log (1/p.ε))+320≤Real.log (1/p.ε) := triple
