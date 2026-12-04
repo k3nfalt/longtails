@@ -23,25 +23,31 @@ from the public parameters `(n, ε, γ, R)`; the last iterate must have loss at 
 
 ## Result
 
-Regime: `6 < c`, `2^30·k⁴ ≤ n`, `nε < log 2` (the arbitrary-rank regime of PR #298). A constant
-step, given explicitly in the algorithm files, reaches loss `ε` within the following number of
-gradient calls.
+Regime: `6 < c`, `nε < log 2`, and either `2^30·k⁴ ≤ n` (the arbitrary-rank regime of PR #298)
+or `c ≤ k+1+1/256` with any `n`. A constant step, given explicitly in the algorithm files,
+reaches loss `ε` within `N` gradient calls, where `N` is as follows.
 
-- Threshold band `c ≤ C_k(n) + 1/(128n)`, with `X = Y/log(4/max{ε, c−C_k(n)})`:
+- Threshold band `2^30·k⁴ ≤ n` and `c ≤ C_k(n) + 1/(128n)`, with
+  `X = Y/log(4/max{ε, c−C_k(n)})`:
 
   ```
   ⌈ 8(c+1)n + 8(1+w)·( C(⌊3Y⌋+r+1, r) + C(⌊15X⌋+r+2, r+1) ) ⌉
   ```
 
-- Above the band, with `s = r−1` if `c ≤ k+1+1/256` and `s = r` otherwise, and
+- Otherwise, with `s = r−1` if `c ≤ k+1+1/256` and `s = r` otherwise, and
   `X = Y/log(4/max{ε, c−(s+4)})`:
 
   ```
   ⌈ 8(c+1)n + 8(1+w)·( (1+3Y)·C(⌊2Y⌋+⌊11X⌋+s+3, s) + ((11X+5)(11X+1)+2+3Y)·C(⌊11X⌋+s+1, s) ) ⌉
   ```
 
-Outside the regime the theorem returns the algorithm and budget of PR #298 unchanged, so the
-statement is a `Convergence` result for the whole setup and is new only inside the regime.
+The public budget is `min(N, B)` inside the regime and `B` outside it, where `B` is the budget of
+PR #298: the algorithm uses the new step when `N < B` and PR #298's step otherwise. So the
+statement is a `Convergence` result for the whole setup that is never worse than PR #298 and is
+new only inside the regime. For `n < 2^30·k⁴` and `k+1 < c ≤ k+1+1/256` the comparison is with
+PR #298's general bound, whose high-precision term is a binomial sum of rank `k−1` in
+`log(1/ε)`; the bound here has rank `k−2` in `log(1/ε)` plus the `X`-refined rank `k−1` term.
+No matching lower bound is claimed for those `n`.
 
 ## What was known and what is new
 
@@ -107,7 +113,8 @@ The other new modules are the PR #298 modules `GroupWindows.count`, `GroupSpan`,
 
 ## Limitations
 
-- Requires `n ≥ 2^30·k⁴` and `c > 6`, as in PR #298.
+- The comparison with the lower bound requires `n ≥ 2^30·k⁴` and `c > 6`, as in PR #298; for
+  smaller `n` only the upper bound is improved.
 - A factor `1+log 4k` per level remains between upper and lower bounds, together with a `log c`
   and a `poly(k)` prefactor. Which side is loose is open.
 - Constants are large.
