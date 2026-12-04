@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticIsotonic.CalendarResult
 import LongTails.Proofs.SeparableLogisticIsotonic.PairedPrices
 import LongTails.Proofs.SeparableLogisticFourContactLower
 import LongTails.Proofs.SeparableLogisticFourSeedHard
@@ -163,7 +164,10 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
   let t := s ⌊Real.log ((p.n:ℝ)/(M*z))/Real.log 2⌋₊
   let P := fun v : ℝ => min (v/(h v*p.ε)) (W (131072*t) v:ℝ)
   let S := max (P c/2^(3*d)) (if c≤z^2 ∧ 2^31*z≤u then P u else 0)
-  max B (if 10^10≤z ∧ 2^31*z≤c ∧ c≤2*z^4 then ⌊S/(2^143*M^5*z)⌋₊ else 0)
+  max B (if 10^10≤z ∧ 2^31*z≤c ∧ c≤2*z^4 then
+    let Q := if z^2≤c ∧ 3*z≤ -Real.log p.ε ∧ -Real.log p.ε≤6*z then
+      ⌊c/(2^786456*z^4868*h c*p.ε)⌋₊ else 0
+    max ⌊S/(2^143*M^5*z)⌋₊ Q else 0)
 
 set_option exponentiation.threshold 8192 in
 theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
@@ -181,9 +185,20 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
     · obtain ⟨I⟩:=hp.1.2.2
       obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
       rw [ite_eq_left (show 10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4 from reg)] at central
-      have miss:=LongTails.Proofs.SeparableLogisticIsotonic.PairedPrices.hard (T:=b (0:Fin 1)) hp.1.1 hp.2 rp hp.1.2.1 hη hp.1.2.2 reg central
-      obtain ⟨D,avoid⟩:=miss
-      exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (avoid _ le_rfl)⟩
+      rcases le_max_iff.mp central with central|deep
+      · have miss:=LongTails.Proofs.SeparableLogisticIsotonic.PairedPrices.hard (T:=b (0:Fin 1)) hp.1.1 hp.2 rp hp.1.2.1 hη hp.1.2.2 reg central
+        obtain ⟨D,avoid⟩:=miss
+        exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (avoid _ le_rfl)⟩
+      · by_cases win:z^2≤c ∧ 3*z≤ -Real.log p.ε ∧ -Real.log p.ε≤6*z
+        · rw [ite_eq_left win] at deep
+          have X:LongTails.Proofs.SeparableLogisticIsotonic.CalendarNumbers.Window (p.n:ℝ) c p.ε z:=
+            ⟨reg.1,rfl,by exact_mod_cast p.n.pos,hp.1.1,win.2.1,win.2.2,win.1,reg.2.2⟩
+          obtain ⟨D,avoid⟩:=LongTails.Proofs.SeparableLogisticIsotonic.CalendarResult.hard X rfl hp.2 rp hp.1.2.1 hη deep
+          exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (avoid _ le_rfl)⟩
+        · rw [ite_eq_right win] at deep
+          refine ⟨I,exactOracle I,fun _ _ _=>rfl,misses I η b ?_⟩
+          rw [Nat.eq_zero_of_le_zero deep,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) I.val]
+          exact hp.2
     · rw [ite_eq_right (show ¬(10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4) from reg)] at central
       obtain ⟨D⟩:=hp.1.2.2
       refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b ?_⟩
