@@ -129,8 +129,10 @@ bound at depth `k−1` about `(k²/(400·log(2^22·k²)))^(k−2)`).
 
 Where the two sides lose:
 
-- Upper side. The chain argument of PR #298 only uses `‖v_j‖² ≤ 1` for each normalized
-  displacement `v_j = (w_u − w_s)/M_j`. In a window where all scores are nonnegative at the start
+- Upper side. Inside a window with no dominant step the count is the plain chain count of
+  PR #298 (`SeparableLogisticChainCount.depth`), which uses `‖v_j‖² ≤ 1` for each normalized
+  displacement `v_j = (w_u − w_s)/M_j`; only the first element of such a window is charged for
+  its capped steps (`SeparableLogisticChargedChain.extend`). In a window where all scores are nonnegative at the start
   and touched rows have score at most `τ`, one has
   `‖w_u − w_s‖² ≤ Σ_t ‖Δ_t‖² + 2τ·M ≤ Σ_t m_t² + 2τ·M`, where `m_t` is the weight of step `t`
   (expand the square step by step and use `⟨w_t − w_s, x_l⟩ ≤ τ` for touched rows). So
@@ -138,6 +140,9 @@ Where the two sides lose:
   one step carries almost all the weight of the chain element. A chain of length `q` therefore
   satisfies `Σ_j (1 − ‖v_j‖²) ≤ q(c−q)/c` up to thermal terms. Branching at two scales a factor
   `W` apart inside one window costs about `2/W` of this budget for the larger element.
+  Turning this accumulated budget into a count is not done: splitting a window at a dominant
+  step leaves two small windows (before the step, and between the step and the crossing), and
+  the second one is not anchored at the chain's start, so a naive recursion doubles per scale.
 - Lower side. The staircase uses equal couplings `a` between all active rows; positive
   semidefiniteness alone gives `a ≤ 1/(r−1)`, so its scale ratio per fire is at least `r−1`.
   A linear-programming search over Gram matrices with the same margin (3 to 5 rows, nested
