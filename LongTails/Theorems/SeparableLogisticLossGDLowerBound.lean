@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticFourContactLower
 import LongTails.Proofs.SeparableLogisticFourSeedHard
 import LongTails.Proofs.SeparableLogisticGroupRange
 import LongTails.Proofs.SeparableLogisticFifthWideRange
@@ -139,6 +140,10 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
     let X := L/Real.log (4/max p.ε (c-C))
     let v := 2^18*(k:ℝ)*(1+Real.log (4*k))
     ⌊c*p.n/2^44+(L/v)^(k-2)+(X/v)^(k-1)⌋₊
+  else if (p.n:ℕ)=4 ∧ 8≤c ∧ c≤10 then
+    let X := L/Real.log (4/max p.ε (c-9))
+    let a := min ((c-7)/64) (1/32)
+    max ⌊(L+X^2)/2^30⌋₊ ⌊Real.log (1/p.ε)/(2000*Real.log (1/a))⌋₊
   else if (p.n:ℕ)=4 ∧ 7<c ∧ c≤9 then ⌊Real.log (1/p.ε)/(2000*Real.log (64/(c-7)))⌋₊
   else 0
 
@@ -211,6 +216,18 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
     unfold groupRange at group
     dsimp only at group
     rw [ite_eq_right group] at fresh
+    by_cases near : (p.n:ℕ)=4 ∧ 8≤(p.R/p.γ)^2 ∧ (p.R/p.γ)^2≤10
+    · rw [ite_eq_left near] at fresh
+      obtain ⟨P⟩:=hp.1.2.2
+      obtain ⟨hR,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled P hp.1.2.1
+      obtain curve|line:=le_max_iff.mp fresh
+      · obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticFourContactLower.hard P hR hp.1.2.1 hp.1.1 hp.2
+          near.1 near.2.1 near.2.2 η hη _ curve
+        exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b miss⟩
+      · obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticFourSeedHard.capped P hR hp.1.2.1 hp.1.1 hp.2
+          near.1 (by linarith only [near.2.1]) near.2.2 η hη
+        exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (miss _ line)⟩
+    rw [ite_eq_right near] at fresh
     by_cases four : (p.n:ℕ)=4 ∧ 7<(p.R/p.γ)^2 ∧ (p.R/p.γ)^2≤9
     · rw [ite_eq_left four] at fresh
       obtain ⟨I⟩:=hp.1.2.2

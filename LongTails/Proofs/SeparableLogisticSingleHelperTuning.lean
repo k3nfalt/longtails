@@ -29,19 +29,13 @@ lemma amounts {m δ T : ℝ} (mp:0<m) (mu:m≤1/2) (dp:0<δ) (du:δ≤1/10^6) (t
   · nlinarith only [id,mul_le_mul_of_nonneg_right du (sq_nonneg m),sq_nonneg m]
   · nlinarith only [bt,mul_le_mul_of_nonneg_right tiny (mul_nonneg bz.le mp.le)]
 
-lemma cost {p:Params} (hn:(p.n:ℕ)=4) (ep:0<p.ε) (eu:p.ε≤1) (cu:(p.R/p.γ)^2<9) :
-    count p≤⌈2^44*Real.log (2/p.ε)/(9-(p.R/p.γ)^2)⌉₊ := by
-  let c:=(p.R/p.γ)^2
-  let δ:=(9-c)/2^26
-  let L:=Real.log (2/p.ε)
-  let m:=min (1/2) ((p.n:ℝ)*p.ε/2)
-  let J:=⌊80/δ⌋₊+1
-  let K:=⌊Real.log (80/m)/Real.log (19/18)⌋₊+1
+lemma loss_logs {p:Params} (hn:(p.n:ℕ)=4) (ep:0<p.ε) (eu:p.ε≤1) :
+    let L:=Real.log (2/p.ε)
+    let m:=min (1/2) ((p.n:ℝ)*p.ε/2)
+    1/2≤L ∧ Real.log (80/m)≤17*L := by
+  intro L m
   have n4 : (p.n:ℝ)=4 := by exact_mod_cast hn
   have mp : 0<m := lt_min (by norm_num) (by rw [n4];positivity)
-  have dp : 0<δ := div_pos (sub_pos.mpr cu) (by positivity)
-  have du : δ≤1 := by dsimp only [δ,c];nlinarith only [sq_nonneg (p.R/p.γ)]
-  have cp : 0<9-c := sub_pos.mpr cu
   have lp : 1/2≤L := by
     have l:=Real.log_le_log (by norm_num : (0:ℝ)<2) ((le_div_iff₀ ep).mpr (by linarith only [eu] : 2*p.ε≤2))
     have z:=Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<(2:ℝ)⁻¹)
@@ -59,6 +53,24 @@ lemma cost {p:Params} (hn:(p.n:ℕ)=4) (ep:0<p.ε) (eu:p.ε≤1) (cu:(p.R/p.γ)^
       have z':=Real.log_le_log (by norm_num : (0:ℝ)<80) (by norm_num : (80:ℝ)≤2^8)
       rw [Real.log_pow] at z';change Real.log 80≤8*Real.log 2 at z';linarith only [z',Real.log_le_sub_one_of_pos zero_lt_two]
     change _≤17*Real.log (2/p.ε);linarith only [lp,b,z]
+  exact ⟨lp,lg⟩
+
+lemma cost {p:Params} (hn:(p.n:ℕ)=4) (ep:0<p.ε) (eu:p.ε≤1) (cu:(p.R/p.γ)^2<9) :
+    count p≤⌈2^44*Real.log (2/p.ε)/(9-(p.R/p.γ)^2)⌉₊ := by
+  let c:=(p.R/p.γ)^2
+  let δ:=(9-c)/2^26
+  let L:=Real.log (2/p.ε)
+  let m:=min (1/2) ((p.n:ℝ)*p.ε/2)
+  let J:=⌊80/δ⌋₊+1
+  let K:=⌊Real.log (80/m)/Real.log (19/18)⌋₊+1
+  have n4 : (p.n:ℝ)=4 := by exact_mod_cast hn
+  have mp : 0<m := lt_min (by norm_num) (by rw [n4];positivity)
+  have dp : 0<δ := div_pos (sub_pos.mpr cu) (by positivity)
+  have du : δ≤1 := by dsimp only [δ,c];nlinarith only [sq_nonneg (p.R/p.γ)]
+  have cp : 0<9-c := sub_pos.mpr cu
+  obtain ⟨lp,lg⟩:=loss_logs hn ep eu
+  change 1/2≤L at lp
+  change Real.log (80/m)≤17*L at lg
   have logbase : 1/19≤Real.log (19/18:ℝ) := by
     have b:=Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<(19/18)⁻¹)
     rw [Real.log_inv] at b;norm_num at b ⊢;linarith only [b]

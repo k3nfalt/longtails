@@ -94,7 +94,7 @@ lemma burn {p : Params} (index : (Fin 2⊕Fin 2)≃Fin p.n) (y : Fin 2→Point p
       have mu:=mul_le_mul (show ‖W 2-Y‖≤4*E by linarith) (hx (index (.inr 0))) (norm_nonneg _) (by positivity)
       change ⟪W 2,x (index (.inr 0))⟫≤0
       nlinarith only [(abs_le.mp b).2,mu,nom,low,ee]
-lemma starts {p : Params} {c a g D B V : ℝ} (cl : 7<c) (cu : c≤9) (ac : a=(c-7)/64)
+lemma starts {p : Params} {c a g D B V : ℝ} (cl : 7<c) (cu : c≤10) (ac : a=min ((c-7)/64) (1/32))
     (cg : c*g^2=1) (wa : D≤a/16) (bp : 0<B) (vp : 0<V) (va : 64*V≤a)
     (room : 8*Real.exp (-(B*(2*V)))≤min (2*V) (Real.exp (-(B*V)))) :
     LongTails.Proofs.SeparableLogisticRepeatedHorizon.Starts (p:=p) 2 2 2 a g D B V := by

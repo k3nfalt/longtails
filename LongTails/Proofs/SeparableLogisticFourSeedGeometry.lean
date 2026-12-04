@@ -10,11 +10,11 @@ def left (a w : ℝ) := -(3-a)/6+w/3
 def right (a w : ℝ) := -(1-3*a)/6+w/3
 def base (a c : ℝ) := (5-3*a)/18+25/(9*(c-2/(1-a)))
 
-lemma price {c a : ℝ} (cl : 7<c) (cu : c≤9) (ha : a=(c-7)/64) :
+lemma price {c a : ℝ} (cl : 7<c) (cu : c≤10) (ha : a=min ((c-7)/64) (1/32)) :
     0<a ∧ a≤1/32 ∧ 1/2≤base a c ∧ base a c≤(5-3*a)/6-2*a := by
-  have h : c=7+64*a:=by linarith
-  have ap : 0<a:=by linarith
-  have au : a≤1/32:=by linarith
+  have h : 7+64*a≤c:=by linarith only [ha, min_le_left ((c-7)/64) (1/32)]
+  have ap : 0<a:=by rw [ha]; exact lt_min (by linarith) (by norm_num)
+  have au : a≤1/32:=by rw [ha];exact min_le_right ..
   have d : 0<1-a:=by linarith
   have q : 2≤2/(1-a) := (le_div_iff₀ d).mpr (by linarith)
   have upper : 2/(1-a)≤2+3*a := (div_le_iff₀ d).mpr (by nlinarith only [mul_nonneg ap.le (show 0≤1-3*a by linarith)])
@@ -29,7 +29,7 @@ lemma price {c a : ℝ} (cl : 7<c) (cu : c≤9) (ha : a=(c-7)/64) :
       nlinarith only [p,mul_nonneg ap.le (show 0≤200-1281*a by linarith)]
     linarith
 
-lemma base_norm {c a G : ℝ} (cl : 7<c) (cu : c≤9) (ha : a=(c-7)/64)
+lemma base_norm {c a G : ℝ} (cl : 7<c) (cu : c≤10) (ha : a=min ((c-7)/64) (1/32))
     (cg : c*G=1) :
     G+((2*G+(2/3)*(1-a))^2/(2*(1-a-2*G)))+
       (((1+a)/3)^2/(2*(1+a)))=base a c := by
@@ -49,7 +49,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 def target (a : ℝ) (w : Fin 2→ℝ) (i : Fin 2) := if i=0 then left a (w 0) else right a (w 1)
 
-lemma create (u : E) (v : Fin 2→E) {a g c : ℝ} (cl : 7<c) (cu : c≤9) (ha : a=(c-7)/64)
+lemma create (u : E) (v : Fin 2→E) {a g c : ℝ} (cl : 7<c) (cu : c≤10) (ha : a=min ((c-7)/64) (1/32))
     (cg : c*g^2=1) (w : Fin 2→ℝ) (wl : ∀i,0≤w i) (wr : ∀i,w i≤a/16)
     (hu : ‖u‖=1) (ho : ∀i,⟪u,v i⟫=0) (hv : ∀j i,⟪v j,v i⟫=column a j i-g^2) :
     ∃ t : Fin 2→ℝ, (∀i,0≤t i) ∧
@@ -58,7 +58,7 @@ lemma create (u : E) (v : Fin 2→E) {a g c : ℝ} (cl : 7<c) (cu : c≤9) (ha :
   classical
   let G:=g^2
   have cg : c*G=1:=cg
-  have gp : 1/9≤G:=by nlinarith only [cg,mul_le_mul_of_nonneg_right cu (sq_nonneg g)];
+  have gp : 1/10≤G:=by nlinarith only [cg,mul_le_mul_of_nonneg_right cu (sq_nonneg g)];
   have gu : G≤1/7:=by nlinarith only [cg,mul_le_mul_of_nonneg_right cl.le (sq_nonneg g)]
   have ⟨ap,au,_,cap⟩:=price cl cu ha
   have gap : 0<1-a-2*G:=by linarith

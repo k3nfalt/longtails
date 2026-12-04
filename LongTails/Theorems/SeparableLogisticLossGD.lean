@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticFourContactChoice
 import LongTails.Proofs.SeparableLogisticSingleHelperExecution
 import LongTails.Proofs.SeparableLogisticGroupRange
 import LongTails.Proofs.SeparableLogisticFifthWideRange
@@ -16,7 +17,7 @@ open LongTails.Algorithms.SeparableLogisticUniformRates
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticUniformHitting
 
-open LongTails.Algorithms.SeparableLogisticPrecisionRates (firstRange nextRange polynomialRange cubicRange groupRange centeredRange singleRange)
+open LongTails.Algorithms.SeparableLogisticPrecisionRates (firstRange nextRange polynomialRange cubicRange groupRange centeredRange singleRange fourRange)
 
 namespace OracleTemplate.SeparableLogisticLossGD
 
@@ -81,6 +82,10 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
     let C := (k:ℝ)+(p.n:ℝ)^2/(((p.n:ℝ)-k)^2-k)
     let X := L/Real.log (4/max p.ε (c-C))
     min T ⌈16*c*p.n+(2^25*L)^(k-2)+(2^25*X)^(k-1)⌉₊
+  else if (p.n:ℕ)=4 ∧ 8≤c ∧ c≤10 then
+    let X := L/Real.log (4/max p.ε (c-9))
+    let Q := ⌈2^54*(L+X^2)⌉₊
+    min T (if c<9 then min ⌈2^44*L/(9-c)⌉₊ Q else Q)
   else if (p.n:ℕ)=4 ∧ c<9 then min T ⌈2^44*L/(9-c)⌉₊
   else T
 
@@ -91,7 +96,7 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
       min (horizon p) (LongTails.Algorithms.SeparableLogisticPrecisionRates.target p)≤budget p (0:Fin 1) := by
     unfold budget LongTails.Algorithms.SeparableLogisticPrecisionRates.target
     dsimp only
-    unfold firstRange nextRange polynomialRange cubicRange groupRange centeredRange singleRange
+    unfold firstRange nextRange polynomialRange cubicRange groupRange centeredRange singleRange fourRange
     dsimp only
     by_cases small : 4≤(p.n:ℕ) ∧ (p.n:ℕ)≤21 ∧ (p.R/p.γ)^2≤3+8/(2*(p.n:ℝ)-3)
     all_goals first
@@ -122,10 +127,14 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
                         all_goals first
                           | rw [ite_eq_left large,ite_eq_left large];apply min_le_min_right
                           | rw [ite_eq_right large,ite_eq_right large]
-                            by_cases single : (p.n:ℕ)=4 ∧ (p.R/p.γ)^2<9
+                            by_cases four : (p.n:ℕ)=4 ∧ 8≤(p.R/p.γ)^2 ∧ (p.R/p.γ)^2≤10
                             all_goals first
-                              | rw [ite_eq_left single,ite_eq_left single];apply min_le_min_right
-                              | simp only [ite_eq_right single,min_self]
+                              | rw [ite_eq_left four,ite_eq_left four];apply min_le_min_right
+                              | rw [ite_eq_right four,ite_eq_right four]
+                                by_cases single : (p.n:ℕ)=4 ∧ (p.R/p.γ)^2<9
+                                all_goals first
+                                  | rw [ite_eq_left single,ite_eq_left single];apply min_le_min_right
+                                  | simp only [ite_eq_right single,min_self]
     all_goals
       unfold horizon
       dsimp only
@@ -296,14 +305,26 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
       have reach:=suff.2 s ξ
       rw [execute_stopped p D _ O hO] at reach ⊢
       exact LongTails.Proofs.SeparableLogisticAccuracyRange.stopped_later _ _ cost reach
+    by_cases four : fourRange p
+    · have suff:=LongTails.Proofs.SeparableLogisticFourContactChoice.success D hγ hε he four.1 four.2.2 O hO
+      have rateEq : η p=LongTails.Algorithms.SeparableLogisticFourContactChoice.rate p := by
+        unfold η LongTails.Algorithms.SeparableLogisticPrecisionRates.rate
+        rw [ite_eq_right old,ite_eq_right small,ite_eq_right first,ite_eq_right next,ite_eq_right wide,ite_eq_right cubic,ite_eq_right group,ite_eq_left four]
+      unfold T LongTails.Algorithms.SeparableLogisticPrecisionRates.target at cost
+      dsimp only at cost
+      rw [ite_eq_right small,ite_eq_right first,ite_eq_right next,ite_eq_right wide,ite_eq_right cubic,ite_eq_right group,ite_eq_left four] at cost
+      rw [rateEq];refine ⟨suff.1,fun s ξ=>?_⟩
+      have reach:=suff.2 s ξ
+      rw [execute_stopped p D _ O hO] at reach ⊢
+      exact LongTails.Proofs.SeparableLogisticAccuracyRange.stopped_later _ _ cost reach
     by_cases single : singleRange p
     · have suff:=LongTails.Proofs.SeparableLogisticSingleHelperExecution.success D hγ hε he single.1 single.2 O hO
       have rateEq : η p=LongTails.Algorithms.SeparableLogisticSingleHelperRate.rate p := by
         unfold η LongTails.Algorithms.SeparableLogisticPrecisionRates.rate
-        rw [ite_eq_right old,ite_eq_right small,ite_eq_right first,ite_eq_right next,ite_eq_right wide,ite_eq_right cubic,ite_eq_right group]
+        rw [ite_eq_right old,ite_eq_right small,ite_eq_right first,ite_eq_right next,ite_eq_right wide,ite_eq_right cubic,ite_eq_right group,ite_eq_right four]
       unfold T LongTails.Algorithms.SeparableLogisticPrecisionRates.target at cost
       dsimp only at cost
-      rw [ite_eq_right small,ite_eq_right first,ite_eq_right next,ite_eq_right wide,ite_eq_right cubic,ite_eq_right group,ite_eq_left single] at cost
+      rw [ite_eq_right small,ite_eq_right first,ite_eq_right next,ite_eq_right wide,ite_eq_right cubic,ite_eq_right group,ite_eq_right four,ite_eq_left single] at cost
       rw [rateEq];refine ⟨suff.1,fun s ξ=>?_⟩
       have reach:=suff.2 s ξ
       rw [execute_stopped p D _ O hO] at reach ⊢
@@ -311,7 +332,7 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
     have h : T=horizon p := by
       unfold T LongTails.Algorithms.SeparableLogisticPrecisionRates.target
       dsimp only
-      rw [ite_eq_right small,ite_eq_right first,ite_eq_right next,ite_eq_right wide,ite_eq_right cubic,ite_eq_right group,ite_eq_right single]
+      rw [ite_eq_right small,ite_eq_right first,ite_eq_right next,ite_eq_right wide,ite_eq_right cubic,ite_eq_right group,ite_eq_right four,ite_eq_right single]
     exact (old h.ge).elim
   refine ⟨LongTails.Algorithms.SeparableLogisticPrecisionRates.algorithm,?_,?_⟩
   · intro p hp D O hO
