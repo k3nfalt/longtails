@@ -23,8 +23,7 @@ from the public parameters `(n, ε, γ, R)`; the last iterate must have loss at 
 
 ## Result
 
-Regime: `6 < c`, `nε < log 2`, and either `2^30·k⁴ ≤ n` (the arbitrary-rank regime of PR #298)
-or `c ≤ k+1+1/256` with any `n`. A constant step, given explicitly in the algorithm files,
+Regime: `6 < c` and `nε < log 2`, with any `n`. A constant step, given explicitly in the algorithm files,
 reaches loss `ε` within `N` gradient calls, where `N` is as follows.
 
 - Threshold band `2^30·k⁴ ≤ n` and `c ≤ C_k(n) + 1/(128n)`, with
@@ -44,10 +43,14 @@ reaches loss `ε` within `N` gradient calls, where `N` is as follows.
 The public budget is `min(N, B)` inside the regime and `B` outside it, where `B` is the budget of
 PR #298: the algorithm uses the new step when `N < B` and PR #298's step otherwise. So the
 statement is a `Convergence` result for the whole setup that is never worse than PR #298 and is
-new only inside the regime. For `n < 2^30·k⁴` and `k+1 < c ≤ k+1+1/256` the comparison is with
-PR #298's general bound, whose high-precision term is a binomial sum of rank `k−1` in
-`log(1/ε)`; the bound here has rank `k−2` in `log(1/ε)` plus the `X`-refined rank `k−1` term.
-No matching lower bound is claimed for those `n`.
+new only inside the regime. For `n < 2^30·k⁴` the comparison is with PR #298's general bound,
+whose high-precision term is a binomial sum of rank `k−1` in `log(1/ε)`. For
+`k+1 < c ≤ k+1+1/256` the bound here has rank `k−2` in `log(1/ε)` plus the `X`-refined rank
+`k−1` term; for larger `c` it is `Y` times a rank `k−2` binomial, the same order in `log(1/ε)`
+as the general bound. For `2k+2 ≤ n < 2^30·k⁴` the staircase lower bound on this branch applies
+at every depth `ρ` with `C_ρ(n) < c` and has exponent `ρ−1`. When `C_k(n) < c` the exponents
+agree; when `C_k(n) ≥ c > k+1+1/256`, which happens only for `n` of order `k`, the best depth is
+below `k` and a polynomial gap in `log(1/ε)` remains.
 
 ## What was known and what is new
 

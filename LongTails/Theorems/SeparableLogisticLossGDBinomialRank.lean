@@ -27,7 +27,7 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
       ⌈8*(c+1)*n+8*(1+w)*
         ((1+3*Y)*((⌊2*Y⌋₊+⌊11*X⌋₊+s+3).choose s:ℝ)+
           ((11*X+5)*(11*X+1)+2+3*Y)*((⌊11*X⌋₊+1+s).choose s:ℝ))⌉₊
-  if 6<c ∧ n*p.ε<Real.log 2 ∧ (2^30*k^4≤n ∨ c≤k+1+1/256) then
+  if 6<c ∧ n*p.ε<Real.log 2 then
     min N (OracleTemplate.SeparableLogisticLossGD.budget p i)
   else OracleTemplate.SeparableLogisticLossGD.budget p i
 
@@ -57,8 +57,7 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
     N
   let R : Params → ℕ := fun p=>⌊(p.R/p.γ)^2⌋₊-3
   let band : Params → Prop := fun p =>
-    6<(p.R/p.γ)^2 ∧ (p.n:ℝ)*p.ε<Real.log 2 ∧
-      (2^30*((R p:ℝ)+2)^4≤(p.n:ℝ) ∨ (p.R/p.γ)^2≤((R p:ℝ)+2)+1+1/256)
+    6<(p.R/p.γ)^2 ∧ (p.n:ℝ)*p.ε<Real.log 2
   let near : Params → Prop := fun p => 2^30*((R p:ℝ)+2)^4≤(p.n:ℝ) ∧
     (p.R/p.γ)^2≤((R p:ℝ)+2)+(p.n:ℝ)^2/(((p.n:ℝ)-((R p:ℝ)+2))^2-((R p:ℝ)+2))+1/(128*(p.n:ℝ))
   let edge : Params → Prop := fun p => (p.R/p.γ)^2≤((R p:ℝ)+2)+1+1/256
@@ -71,7 +70,7 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
       (O : Oracle (Point p) (Point p × Bool)) (hO : spec.admissible p D O) :
       0<η p ∧ ∀ (s : (gd p (η p)).Seed) (ξ : (j : ℕ) → O.Seed j),
         loss D.val (execute O (gd p (η p)) (fun _=>Nf p) s ξ)≤p.ε := by
-    obtain ⟨cp,acc,_⟩:=h
+    obtain ⟨cp,acc⟩:=h
     have fl : 6≤⌊(p.R/p.γ)^2⌋₊ :=
       (Nat.le_floor_iff (by linarith only [cp])).mpr (by norm_num;linarith only [cp])
     have r3 : 3≤R p := by dsimp only [R];omega
