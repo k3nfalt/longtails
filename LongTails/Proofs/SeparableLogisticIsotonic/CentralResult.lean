@@ -35,10 +35,10 @@ lemma hard {p:Params} (ep:0<p.ε) (he:p.ε<Real.log 2) (rp:0<p.R) (yp:0<p.γ)
     let C:=(p.R/p.γ)^2
     let y:=max (z^2) (C/2)
     let h:=LongTails.Algorithms.SeparableLogisticContactStep.scale (p.n:ℝ) C₀ p.ε
-    band z C₀ p.ε → C≤2*z^4 →
+    10000000000≤z → 2147483648*z≤C₀ → ResourceWindow.valid (p.n:ℝ) p.ε z C₀ y → C≤2*z^4 →
       C₀≤C → VariableReserve.Fits z C₀ C d → T≤⌊C₀/(h*p.ε*(2^(3*d+143)*boost z y))⌋₊ →
     ∃I:Instance p,∀j≤T,p.ε<loss I.val ((stoppedStep I.val η)^[j] 0) := by
-  intro z C y h ⟨large,floor,price₀,left,right⟩ price ck fits cnt
+  intro z C y h large floor win price ck fits cnt
   have lg:100000000≤z:=by linarith only [large]
   have big:=explicit_threshold large
   have np:0<(p.n:ℝ):=by exact_mod_cast p.n.pos
@@ -61,7 +61,7 @@ lemma hard {p:Params} (ep:0<p.ε) (he:p.ε<Real.log 2) (rp:0<p.R) (yp:0<p.γ)
   have paid: (T:ℝ)*(h*p.ε)*D≤C₀:=by simpa only [mul_assoc] using (le_div_iff₀ (mul_pos (mul_pos pos ep) dp)).mp duration
   let hot:=h*boost z y
   by_cases low:η*p.R^2≤hot
-  · apply CentralSmall.hard (p:=p) (z:=z) ck rfl (by linarith only [large]) floor pc yl yu big ep he rp yp left right step low
+  · apply CentralSmall.hard (p:=p) (z:=z) ck rfl (by linarith only [large]) floor pc yl yu big ep he rp yp win step low
     have thermal:0≤(T:ℝ)*(hot*p.ε):=mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (mul_nonneg pos.le (zero_le_one.trans ub)) ep.le)
     have paid':(T:ℝ)*(hot*p.ε)*(2:ℝ)^(3*d+143)≤C₀:=(trade (T:ℝ) h (boost z y) p.ε ((2:ℝ)^(3*d+143))).le.trans paid
     exact (mul_le_mul_of_nonneg_left first thermal).trans (paid'.trans ck)
@@ -76,7 +76,7 @@ lemma hard {p:Params} (ep:0<p.ε) (he:p.ε<Real.log 2) (rp:0<p.R) (yp:0<p.γ)
     let L:=16384*(1+C+Q+(J:ℝ)+κ)^2
     let σ:=2048*L^3
     obtain ⟨fea,fee,csmall,cC,b1,area,kp,K,a,B,bd,mass,count⟩:=
-      CentralSelected.choose (n:=(p.n:ℝ)) (C:=C₀) (K:=C) (z:=z) fits ck pc rfl (by linarith only [large]) floor (ck.trans pc) yl yu big np ep left right
+      CentralSelected.choose (n:=(p.n:ℝ)) (C:=C₀) (K:=C) (z:=z) fits ck pc rfl (by linarith only [large]) floor (ck.trans pc) yl yu big np ep win
     change CentralEngineering.Feasible p.n hot p.ε C A b κ L σ P at fea
     have N16:16≤(p.n:ℝ):=by linarith only [Real.log_le_sub_one_of_pos np,show 100000000≤Real.log (p.n:ℝ) from lg]
     change c+(2*LogisticRenewal.Motif.cheapestRadix (C+5) J+40)≤C at fee

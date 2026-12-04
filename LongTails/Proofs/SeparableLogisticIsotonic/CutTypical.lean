@@ -8,7 +8,7 @@ open LongTails.Algorithms.SeparableLogisticContactStep
 
 lemma total_width {n ε C E:ℝ} (np:1≤n) (ep:0<ε) (base:100000≤Real.log n)
     (lower:2147483648*Real.log n≤C) (ce:C≤E) (ec:E≤2*C) (lg:Real.log E≤Real.log n/100)
-    (acc:5*Real.log n≤2*(-Real.log ε)) (acc':2*(-Real.log ε)≤7*Real.log n) :
+    (acc:5*(-Real.log ε)≤19*Real.log n) :
     let z:=Real.log n
     (idx n ε C C:ℝ)-(idx n ε C E:ℝ)≤2*Real.log (4*E)+32*z*Real.sqrt (8*z/C)+1 := by
   intro z
@@ -36,12 +36,18 @@ lemma total_width {n ε C E:ℝ} (np:1≤n) (ep:0<ε) (base:100000≤Real.log n)
     rw [paid];nlinarith only [eq,mul_le_mul_of_nonneg_left b yp.le]
   have e1:=c1.trans ce
   have en:=zero_lt_one.trans_le e1
-  have logs:=CentralBand.logarithms np e1 ep base (lower.trans ce) lg acc acc'
+  have hpos:0<scale n E ε:=(zero_lt_one.trans_le np).trans_le (Balance.crossing np e1 ep).1
+  have logs:Real.log (scale n E ε)≤39/10*Real.log n:=by
+    rcases CentralBand.crude np e1 ep with same|paid
+    · rw [same];linarith only [base]
+    · have l:=Real.log_le_log (mul_pos hpos ep) paid
+      rw [Real.log_mul hpos.ne' ep.ne',Real.log_mul (by norm_num : (2:ℝ)≠0) en.ne'] at l
+      linarith only [l,lg,acc,base,Real.log_two_lt_d9]
   let h:=(2:ℝ)^(idx n ε C E)*n
   have hp:0<h:=mul_pos (by positivity) (zero_lt_one.trans_le np)
   have le:= (price_window np ep c1 ce ec).1
   have hle:h≤scale n E ε:=mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2) le) (zero_le_one.trans np)
-  have hl:= (Real.log_le_log hp hle).trans logs.2.2.1
+  have hl:= (Real.log_le_log hp hle).trans logs
   have bound:2*Real.log (262144*h*E)+1≤Y:=by
     rw [Real.log_mul (by positivity) en.ne',Real.log_mul (by norm_num) hp.ne',show (262144:ℝ)=2^18 by norm_num,Real.log_pow]
     dsimp only [Y,z];push_cast;linarith only [hl,lg,base,Real.log_two_lt_d9]
@@ -52,7 +58,7 @@ lemma total_width {n ε C E:ℝ} (np:1≤n) (ep:0<ε) (base:100000≤Real.log n)
 lemma exceptional {n ε C:ℝ} (np:1≤n) (ep:0<ε) (base:100000≤Real.log n)
     (lower:2147483648*Real.log n≤C) (N D:ℕ) (room:(N+D:ℕ)≤C)
     (lg:Real.log (C+(N+D:ℕ))≤Real.log n/100)
-    (acc:5*Real.log n≤2*(-Real.log ε)) (acc':2*(-Real.log ε)≤7*Real.log n) (K:ℝ) :
+    (acc:5*(-Real.log ε)≤19*Real.log n) (K:ℝ) :
     let z:=Real.log n
     let f:=fun i:ℕ=>(cutoff n (C+i) ε:ℝ)
     ((Finset.range N).filter (fun i=> K+1≤f i-f (i+D))).card*K ≤
@@ -62,7 +68,7 @@ lemma exceptional {n ε C:ℝ} (np:1≤n) (ep:0<ε) (base:100000≤Real.log n)
   have band:C+(N+D:ℕ)≤2*C:=by linarith only [room]
   have grow:C≤C+(N+D:ℕ):=le_add_of_nonneg_right (Nat.cast_nonneg _)
   exact (actual_band np ep cp le_rfl N D band K).trans (mul_le_mul_of_nonneg_left
-    (total_width np ep base lower grow band lg acc acc') (Nat.cast_nonneg _))
+    (total_width np ep base lower grow band lg acc) (Nat.cast_nonneg _))
 
 lemma nearby {n ε u v:ℝ} (np:1≤n) (ep:0<ε) (up:1≤u) (lo:u≤v) (hi:v≤2*u) :
     cutoff n v ε≤cutoff n u ε+1 := by

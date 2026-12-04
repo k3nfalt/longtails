@@ -76,7 +76,7 @@ Write $z=\log n$ and $c=(R/\gamma)^2$. Consider the joint regime
 
 $$
 z\ge10^{10},\qquad 2^{31}z\le c\le 2z^4,\qquad
-n^{-7/2}\le\varepsilon\le n^{-5/2}.
+n^{-19/5}\le\varepsilon\le n^{-11/5}.
 $$
 
 Let $T_*$ be the minimum sufficient worst-case number of queries over all public positive constant steps. Put $M=\max(z^2,c/2)$, $w=1+\max(0,\log(z/\sqrt c))/4$, $d=\lceil 2^{18}\max(1,z^2/(2cw))\rceil$ and $S=c/(h_*\varepsilon)$. The two results give
@@ -85,6 +85,10 @@ $$
 \left\lfloor S/(2^{3d+143}M^5 z)\right\rfloor < T_*
 \le \left\lceil 2^{37} S\right\rceil .
 $$
+
+The public upper theorem now makes the dyadic step available at **every** valid sample size, margin and accuracy. Its cost is the smaller of the earlier budgets and $\lceil2^{35}(1+nc+c/[h_*\varepsilon])\rceil$. In the displayed strip, $h_*\varepsilon n\le1$ and $c/(h_*\varepsilon)\ge1$, which give the simpler upper estimate above. The former accuracy restriction $n^{-7/2}\le\varepsilon\le n^{-5/2}$ excluded both $\varepsilon=n^{-11/5}$ and $\varepsilon=n^{-19/5}$. The same lower construction now applies at both endpoints with the same factor $2^{3d+143}M^5z$. [Global step and budget](SeparableLogisticLossGD.lean) · [Numerical interval proof](../Proofs/SeparableLogisticIsotonic/ResourceWindow.lean)
+
+The lower bound also applies whenever its public scale fits the row and accuracy limits in the lower note. This covers all fixed powers $\varepsilon=n^{-\alpha}$ with $2<\alpha<4$, provided $c/z\to\infty$ within the stated price range and $n$ is sufficiently large along that sequence. The polylog ratio below holds at each of these powers when its stated price condition also holds. The sufficient sample size can depend on $\alpha$ and on how fast $c/z$ grows. [Precision and margin dependence](../Proofs/SeparableLogisticIsotonic/PrecisionInterior.lean)
 
 For $c\ge z^2/2$, $d=2^{18}$ and the upper-to-lower ratio is $O(zM^5)$. This gives $O(z^{11})$ on $z^2/2\le c\le2z^2$ and $O(z^{27/2})$ at $c=z^{5/2}$ for sufficiently large $z$. For $c<z^2/2$, the ratio grows as at most $z^{11}\exp(O(z^2/(cw)))$. Within the displayed band, it remains polylogarithmic down to $c=z^2/[\log z\,(1+\log\log z)]$ for $z\ge10^{12}$. At that lower edge the preceding comparison allowed $\exp(O(\log z\log\log z))$. At $\varepsilon=n^{-3}$ and $c=z^{3/2}$ the exponent drops from $O(\sqrt z)$ to $O(\sqrt z/\log z)$. A polylogarithmic guarantee at that point and a uniform constant-factor guarantee across the band remain open. The prefactors and sample-size thresholds are large. [Explicit polylogarithmic range](../Proofs/SeparableLogisticIsotonic/VariableReserve.lean) The public budgets take the better of this estimate and the earlier estimates. [Upper theorem](SeparableLogisticLossGD.lean) · [Lower theorem](SeparableLogisticLossGDLowerBound.lean)
 

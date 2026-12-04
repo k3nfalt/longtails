@@ -31,7 +31,7 @@ lemma sliding {f:ℝ→ℝ} (mo:Antitone f) {a b D K:ℝ} (ab:a≤b) (dn:0≤D) 
 lemma exceptional {n ε C V D K:ℝ} (np:1≤n) (ep:0<ε) (base:100000≤Real.log n)
     (lower:2147483648*Real.log n≤C) (cv:C≤V) (dn:0≤D) (cap:V+D≤2*C)
     (lg:Real.log (V+D)≤Real.log n/100)
-    (acc:5*Real.log n≤2*(-Real.log ε)) (acc':2*(-Real.log ε)≤7*Real.log n) (kp:0<K) :
+    (acc:5*(-Real.log ε)≤19*Real.log n) (kp:0<K) :
     let f:=fun x:ℝ=>(cutoff n x ε:ℝ)
     K*(volume.restrict (Ioc C V)).real {x | K+1≤f x-f (x+D)} ≤
       D*(2*Real.log (4*(V+D))+32*Real.log n*Real.sqrt (8*Real.log n/C)+1) := by
@@ -58,6 +58,6 @@ lemma exceptional {n ε C V D K:ℝ} (np:1≤n) (ep:0<ε) (base:100000≤Real.lo
   have id1:g (V+D)=idx n ε C (V+D):=by simp [g,max_eq_right (show C≤V+D by linarith)]
   rw [id0,id1] at sm
   exact ((mul_le_mul_of_nonneg_left restricted kp.le).trans sm).trans (mul_le_mul_of_nonneg_left
-    (total_width np ep base lower (by linarith only [cv,dn]) cap lg acc acc') dn)
+    (total_width np ep base lower (by linarith only [cv,dn]) cap lg acc) dn)
 
 end LongTails.Proofs.SeparableLogisticIsotonic.CutLebesgue

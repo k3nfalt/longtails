@@ -54,16 +54,16 @@ lemma slack {z C : ℝ} (large : 1000000000 ≤ z) (floor : z^2 ≤ 2*C) :
   · dsimp only [c]; linarith only [bound]
 
 lemma range {z h C:ℝ} {d:ℕ} (large:100000000≤z) (hp:0<h) (cp:0<C)
-    (hd:(d:ℝ)≤z/10000) (logcap:Real.log C≤z/100) (hh:Real.log h≤19/10*z) :
+    (hd:(d:ℝ)≤z/10000) (logcap:Real.log C≤z/100) (hh:Real.log h≤2*z) :
     (2:ℝ)^d*(131072*h*C)<(2:ℝ)^(levels z) := by
   have ju:4*z≤(levels z:ℝ):=(levels_bounds (by linarith only [large])).1
-  have lb:1/2≤Real.log 2:=by linarith only [Real.log_two_gt_d9]
+  have lb:3/5≤Real.log 2:=by linarith only [Real.log_two_gt_d9]
   have ub:Real.log 2≤1:=by linarith only [Real.log_two_lt_d9]
   have cn:Real.log 131072≤17:=by rw [show (131072:ℝ)=2^17 by norm_num,Real.log_pow];push_cast;linarith only [ub]
   apply (Real.log_lt_log_iff (by positivity) (by positivity)).mp
   rw [Real.log_mul (by positivity) (by positivity),Real.log_mul (by positivity) cp.ne',
     Real.log_mul (by norm_num : (131072:ℝ)≠0) hp.ne',Real.log_pow,Real.log_pow]
   have cost:=mul_le_mul_of_nonneg_left ub (Nat.cast_nonneg d : (0:ℝ)≤d)
-  have enough:=mul_le_mul ju lb (by norm_num : (0:ℝ)≤1/2) (Nat.cast_nonneg _)
+  have enough:=mul_le_mul ju lb (by norm_num : (0:ℝ)≤3/5) (Nat.cast_nonneg _)
   linarith only [enough,cost,hd,cn,logcap,hh,large]
 end LongTails.Proofs.SeparableLogisticIsotonic.CentralDesign

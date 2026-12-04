@@ -161,8 +161,9 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
   let w := 1+max 0 (Real.log (z/Real.sqrt c))/4
   let d := ⌈2^18*max 1 (z^2/(2*c*w))⌉₊
   let u := c-100*z/w
-  let S := max (c/(h c*2^(3*d))) (if c≤z^2 ∧ 2^31*z≤u then u/h u else 0)
-  max B (if 10^10≤z ∧ 2^31*z≤c ∧ c≤2*z^4 ∧ 5*z≤2*y ∧ 2*y≤7*z then ⌊S/(2^143*p.ε*M^5*z)⌋₊ else 0)
+  let V := min ((p.n:ℝ)^2/(M*z)) (1/(p.ε*p.n*M^5*z))
+  let S := max (if h c≤V then c/(h c*2^(3*d)) else 0) (if c≤z^2 ∧ 2^31*z≤u ∧ h u≤V then u/h u else 0)
+  max B (if 10^10≤z ∧ 2^31*z≤c ∧ c≤2*z^4 ∧ y≤5*z then ⌊S/(2^143*p.ε*M^5*z)⌋₊ else 0)
 
 set_option exponentiation.threshold 8192 in
 theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
@@ -179,11 +180,11 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
     by_cases reg : LongTails.Algorithms.SeparableLogisticContactStep.band z c p.ε
     · obtain ⟨I⟩:=hp.1.2.2
       obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
-      rw [ite_eq_left (show 10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4 ∧ 5*z≤2*(-Real.log p.ε) ∧ 2*(-Real.log p.ε)≤7*z from reg)] at central
-      have miss:=LongTails.Proofs.SeparableLogisticIsotonic.PairedPrices.hard (T:=b (0:Fin 1)) hp.1.1 hp.2 rp hp.1.2.1 hη reg central
+      rw [ite_eq_left (show 10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4 ∧ -Real.log p.ε≤5*z from reg)] at central
+      have miss:=LongTails.Proofs.SeparableLogisticIsotonic.PairedPrices.hard (T:=b (0:Fin 1)) hp.1.1 hp.2 rp hp.1.2.1 hη hp.1.2.2 reg central
       obtain ⟨D,avoid⟩:=miss
       exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (avoid _ le_rfl)⟩
-    · rw [ite_eq_right (show ¬(10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4 ∧ 5*z≤2*(-Real.log p.ε) ∧ 2*(-Real.log p.ε)≤7*z) from reg)] at central
+    · rw [ite_eq_right (show ¬(10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4 ∧ -Real.log p.ε≤5*z) from reg)] at central
       obtain ⟨D⟩:=hp.1.2.2
       refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b ?_⟩
       rw [Nat.eq_zero_of_le_zero central,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) D.val];exact hp.2

@@ -91,28 +91,24 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
       min T (if c<9 then min ⌈2^44*L/(9-c)⌉₊ Q else Q)
     else if (p.n:ℕ)=4 ∧ c<9 then min T ⌈2^44*L/(9-c)⌉₊
     else T
-  let z := Real.log (p.n:ℝ)
-  let y := -Real.log p.ε
   let W := fun A : ℝ => (Finset.range (⌊A*c⌋₊+1)).sup (fun k => if LongTails.Theorems.SeparableLogisticContact.admissible A c k then k else 0)
   let s := fun k : ℕ => (2:ℝ)^k*(p.n:ℝ)
   let K := ⌈c/((p.n:ℝ)*p.ε)⌉₊
   let j := (Finset.range (K+1)).inf' ⟨0,Finset.mem_range.mpr (Nat.zero_lt_succ K)⟩
     (fun k => if c≤s k*p.ε*(W (131072*s k):ℝ) then k else K)
   let h := s j
-  if 10^10≤z ∧ 2^31*z≤c ∧ c≤2*z^4 ∧ 5*z≤2*y ∧ 2*y≤7*z then min B ⌈2^37*c/(h*p.ε)⌉₊ else B
+  min B ⌈2^35*(1+(p.n:ℝ)*c+c/(h*p.ε))⌉₊
 
 set_option maxHeartbeats 500000 in
 theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
   classical
   let fallback (p:Params):=min (horizon p) (LongTails.Algorithms.SeparableLogisticPrecisionRates.target p)
   have hcount (p : Params) (D : Instance p) (hR : 0<p.R) (hγ : 0 < p.γ) (m:ℕ) (old:m≤fallback p)
-      (central:LongTails.Algorithms.SeparableLogisticContactStep.band (Real.log (p.n:ℝ)) ((p.R/p.γ)^2) p.ε →
-        m≤LongTails.Algorithms.SeparableLogisticContactStep.count p) : m≤budget p (0:Fin 1) := by
+      (central:m≤LongTails.Algorithms.SeparableLogisticContactStep.count p) : m≤budget p (0:Fin 1) := by
     unfold budget
     dsimp only
-    rw [show (10:ℝ)^10=10000000000 by norm_num,show (2:ℝ)^37=137438953472 by norm_num,show (2:ℝ)^31=2147483648 by norm_num]
-    apply @LongTails.Proofs.SeparableLogisticIsotonic.CentralUpper.choose_old _ _ m _ _
-    · exact central
+    rw [show (2:ℝ)^35=34359738368 by norm_num]
+    apply le_min _ central
     apply old.trans
     dsimp only [fallback]
     unfold LongTails.Algorithms.SeparableLogisticPrecisionRates.target
@@ -225,7 +221,7 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
     obtain ⟨⟨hε,hγ,_⟩,he⟩:=hp
     obtain ⟨hR,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled D hγ
     let T:=LongTails.Algorithms.SeparableLogisticPrecisionRates.target p
-    have cost:=hcount p D hR hγ (fallback p) le_rfl (fun r=>le_of_not_gt (fun lt=>old ⟨r,lt⟩))
+    have cost:=hcount p D hR hγ (fallback p) le_rfl (le_of_not_gt old)
     change min (horizon p) T≤budget p (0:Fin 1) at cost
     by_cases old : horizon p≤T
     · have r : η p=uniformRate p := ite_eq_left old
@@ -363,13 +359,13 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
     by_cases useNew : LongTails.Algorithms.SeparableLogisticContactStep.useContact p
     · have eq : rate p=LongTails.Algorithms.SeparableLogisticContactStep.choice p.n ((p.R/p.γ)^2) p.ε/p.R^2:=ite_eq_left useNew
       rw [eq]
-      obtain ⟨region,cheap⟩:=useNew
       obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled D hp.1.2.1
       have c1:1≤(p.R/p.γ)^2:=by
-        obtain ⟨big,floor,_,_,_⟩:=region
-        nlinarith only [big,floor,sq_nonneg (Real.log (p.n:ℝ)-1)]
-      have ok:=LongTails.Proofs.SeparableLogisticIsotonic.CentralUpper.planned D hp.1.2.1 hp.1.1 c1 region O hO
-      have cap:=hcount p D rp hp.1.2.1 _ cheap.le (fun _=>le_rfl)
+        have obs:‖signed D.val (0:Fin p.n)‖≤p.R:=(LongTails.Proofs.SeparableLogisticComparator.norm_signed_le D.val 0).trans_eq D.property.2
+        have pair:=(LongTails.Proofs.SeparableLogisticAngles.pair_margin D 0 0).trans (norm_add_le _ _)
+        exact one_le_pow₀ ((one_le_div hp.1.2.1).mpr (by linarith only [pair,obs]))
+      have ok:=LongTails.Proofs.SeparableLogisticIsotonic.CentralUpper.planned D hp.1.2.1 hp.1.1 c1 O hO
+      have cap:=hcount p D rp hp.1.2.1 _ (le_of_lt useNew) le_rfl
       refine ⟨ok.1,fun s ξ=>?_⟩
       have earlier:=ok.2 s ξ
       rw [execute_stopped p D _ O hO] at earlier ⊢

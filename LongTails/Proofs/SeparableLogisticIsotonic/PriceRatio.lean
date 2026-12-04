@@ -43,8 +43,7 @@ lemma compare {n ε z v a:ℝ} {K:ℕ} (np:1≤n) (ep:0<ε) (zp:0<z)
 
 lemma exceptional {n ε C V D:ℝ} {K:ℕ} (np:1≤n) (ep:0<ε) (base:10000000000≤Real.log n)
     (lower:2147483648*Real.log n≤C) (cv:C≤V) (cap:V+D≤2*C) (_high:V+D≤(Real.log n)^2)
-    (lg:Real.log (V+D)≤Real.log n/100) (acc:5*Real.log n≤2*(-Real.log ε))
-    (acc':2*(-Real.log ε)≤7*Real.log n) (kp:0<K)
+    (lg:Real.log (V+D)≤Real.log n/100) (acc:5*(-Real.log ε)≤19*Real.log n) (kp:0<K)
     (wide:100*Real.log n/RadixReserve.width (Real.log n) (V+D)≤D) :
     let z:=Real.log n
     let H:=fun v=>scale n v ε
@@ -58,7 +57,7 @@ lemma exceptional {n ε C V D:ℝ} {K:ℕ} (np:1≤n) (ep:0<ε) (base:1000000000
   have dw:0<D:=lt_of_lt_of_le (div_pos (mul_pos (by norm_num) zp) (zero_lt_one.trans_le (RadixReserve.positive z (V+D)))) wide
   have kpos:0<(K:ℝ):=by exact_mod_cast kp
   have scalar:=CutLebesgue.exceptional np ep (show 100000≤Real.log n by linarith only [base])
-    lower cv dw.le cap lg acc acc' kpos
+    lower cv dw.le cap lg acc kpos
   let μ:=volume.restrict (Ioc C V)
   have bounds: μ.real {a | (2:ℝ)^(K+182)*z^11*lowerScale (a+D)<upper (a+D)} ≤
       μ.real {a | (K:ℝ)+1≤(cutoff n a ε:ℝ)-(cutoff n (a+D) ε:ℝ)}:=by

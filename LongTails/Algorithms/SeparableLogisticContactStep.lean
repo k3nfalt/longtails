@@ -39,15 +39,14 @@ noncomputable def scale (n C ε:ℝ) := (2:ℝ)^(cutoff n C ε)*n
 noncomputable def choice (n C ε:ℝ) := max n (scale n C ε/2)
 
 def band (z C ε:ℝ) := 10000000000≤z ∧ 2147483648*z≤C ∧ C≤2*z^4 ∧
-  5*z≤2*(-Real.log ε) ∧ 2*(-Real.log ε)≤7*z
+  -Real.log ε≤5*z
 
 noncomputable def count (p:Params) : ℕ :=
   let C:=(p.R/p.γ)^2
-  ⌈137438953472*C/(scale p.n C p.ε*p.ε)⌉₊
+  ⌈34359738368*(1+(p.n:ℝ)*C+C/(scale p.n C p.ε*p.ε))⌉₊
 
 def useContact (p:Params) : Prop :=
-  band (Real.log (p.n:ℝ)) ((p.R/p.γ)^2) p.ε ∧
-    count p<min (SeparableLogisticUniformRates.horizon p) (SeparableLogisticPrecisionRates.target p)
+  count p<min (SeparableLogisticUniformRates.horizon p) (SeparableLogisticPrecisionRates.target p)
 
 noncomputable def rate (p:Params) : ℝ :=
   if useContact p then choice p.n ((p.R/p.γ)^2) p.ε/p.R^2 else SeparableLogisticPrecisionRates.rate p

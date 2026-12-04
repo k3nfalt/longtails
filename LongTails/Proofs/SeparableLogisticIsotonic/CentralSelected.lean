@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticIsotonic.ResourceWindow
 import LongTails.Proofs.SeparableLogisticIsotonic.VariableReserve
 import LongTails.Proofs.SeparableLogisticIsotonic.CentralFactor
 import LongTails.Proofs.SeparableLogisticIsotonic.CentralEngineering
@@ -15,7 +16,7 @@ open CentralDesign CentralUnits CentralFactor
 set_option maxHeartbeats 600000 in
 lemma choose {n C K ε z y:ℝ} {d:ℕ} (fits:VariableReserve.Fits z C K d) (ck:C≤K) (phys:K≤2*y) (eq:z=Real.log n) (baseSize:10000000000≤z) (floor:2147483648*z≤C) (price:C≤2*y) (yl:z^2≤y) (yu:y≤z^4)
     (big:z^2000000≤Real.exp (z/100)) (np:0<n) (ep:0<ε)
-    (left:5*z≤2*(-Real.log ε)) (right:2*(-Real.log ε)≤7*z) :
+    (win:ResourceWindow.valid n ε z C y) :
     let h:=LongTails.Algorithms.SeparableLogisticContactStep.scale n C ε
     let hot:=h*boost z y
     let J:=levels z
@@ -44,12 +45,12 @@ lemma choose {n C K ε z y:ℝ} {d:ℕ} (fits:VariableReserve.Fits z C K d) (ck:
   have cs:C≤z^5:=by nlinarith only [price,yu,mul_nonneg (show 0≤z-2 by linarith only [large]) (pow_nonneg zpos.le 4)]
   have ct:=cs.trans (le_monomial z1 big (by decide))
   obtain ⟨fone,fcap,uone,ucap,fprod⟩:=factors (by linarith only [large]) yl yu
-  obtain ⟨rp,sc,highScale⟩:=CentralUnits.scales eq large floor ct uone (ucap.trans (le_monomial z1 big (by decide))) np ep left right
+  obtain ⟨nt,nh,hi,hotBound,rp,bound⟩:=ResourceWindow.scales eq baseSize floor yl yu np ep win
   let t:=Real.exp (z/100)
-  obtain ⟨nt,lo,hi,tail⟩:=sc
-  change t^120≤h at lo
+  change n=t^100 at nt
+  have lo:t^100≤h:=nt ▸ nh
   have tpos:0<t:=Real.exp_pos _
-  have hp:0<h:=(pow_pos tpos _).trans_le lo
+  have hp:0<h:=np.trans_le nh
   have jt:z≤t:=by simpa using le_monomial z1 big (show 1≤2000000 by decide)
   have t1:=z1.trans jt
   have fpos:=zero_lt_one.trans_le fone
@@ -58,17 +59,19 @@ lemma choose {n C K ε z y:ℝ} {d:ℕ} (fits:VariableReserve.Fits z C K d) (ck:
   have prod:((2:ℝ)^112*y^8)*q^4=hot:=by
     rw [←fprod,raw]
     dsimp only [hot];field_simp
-  have fea:=CentralEngineering.parameters baseSize big yl yu kp' phys ep (Real.sqrt_nonneg _) prod highScale
   have raw':donor z y*q^4=h:=by rw [raw];field_simp
-  obtain ⟨_,tq,_,_⟩:=CentralCapacity.amplitude z1 big lo hi (Real.sqrt_nonneg _) fone
-    (fcap.trans (pow_le_pow_right₀ z1 (show 28≤48 by decide))) raw'
+  have rowcap:=ResourceWindow.paid_rows zpos (zero_lt_one.trans_le ((one_le_pow₀ z1).trans yl)) (Real.sqrt_nonneg _) raw' win.1
+  have tail:hot*ε*n≤1:=by
+    have tail:=win.2.1
+    change h*ε*n*boost z y≤1 at tail
+    dsimp only [hot];linarith only [tail]
+  have nnHot:n≤hot:=nh.trans (by simpa only [mul_one] using mul_le_mul_of_nonneg_left uone hp.le)
+  have fea:=CentralEngineering.parameters baseSize big yl yu kp' phys ep (Real.sqrt_nonneg _) prod nt nnHot hotBound rowcap tail
+  have tq:=(ResourceWindow.amplitude t1 lo (Real.sqrt_nonneg _) fone
+    (fcap.trans (le_monomial z1 big (by decide))) raw').1
   have ah:q^4≤h:=by rw [raw,div_le_iff₀ fpos];simpa only [mul_one] using mul_le_mul_of_nonneg_left fone hp.le
   obtain ⟨dd,room,ds,cone,margin⟩:=fits
   refine ⟨fea,margin,?_⟩
-  have bound:Real.log h≤19/10*z:=by
-    have log:=Real.log_le_log hp hi
-    rw [exp_pow,Real.log_exp] at log
-    push_cast at log;linarith only [log]
   have cap:Real.log C≤z/100:=by
     simpa only [Real.log_exp] using Real.log_le_log cp ct
   have wide:=range large hp cp dd cap bound
@@ -77,7 +80,7 @@ lemma choose {n C K ε z y:ℝ} {d:ℕ} (fits:VariableReserve.Fits z C K d) (ck:
     calc
       _ ≤ t*t:=mul_le_mul (by linarith only [jt,large]) (fcap.trans (le_monomial z1 big (by decide))) fpos.le tpos.le
       _ = t^2:=by ring
-      _ ≤ t^120:=pow_le_pow_right₀ t1 (by decide)
+      _ ≤ t^100:=pow_le_pow_right₀ t1 (by decide)
       _ ≤ h:=lo
   have jp:0<J:=by
     have jl:=(levels_bounds z1).1

@@ -6,11 +6,11 @@ open CentralDesign CentralUnits
 
 private lemma thermometer {z t h n A C:ℝ} (large:100000000≤z) (big:z^2000000≤t)
     (id:t=Real.exp (z/100)) (np:0<n) (hp:0<h) (ap:0≤A) (cp:0<C) (price:C≤2*z^2)
-    (nh:n≤h) (ah:A≤h) (top:h≤t^190) :
+    (nh:n≤h) (ah:A≤h) (top:h≤t^202) :
     let P:=(2+h+n+A+C)^4
     let κ:=20*Real.log P+2
     let L:=16384*(1+C+max 16 C+(levels z:ℝ)+κ)^2
-    2≤P ∧ 0≤κ ∧ κ≤162*z ∧ 0≤L ∧ L≤z^5 ∧ L≤589824*z^4 := by
+    2≤P ∧ 0≤κ ∧ κ≤175*z ∧ 0≤L ∧ L≤z^5 ∧ L≤589824*z^4 := by
   intro P κ L
   have z1:1≤z:=by linarith only [large]
   have jt:z≤t:=by simpa only [pow_one] using le_monomial z1 big (show 1≤2000000 by decide)
@@ -18,23 +18,23 @@ private lemma thermometer {z t h n A C:ℝ} (large:100000000≤z) (big:z^2000000
   have tp:=zero_lt_one.trans_le t1
   have c3:C≤z^3:=price.trans (by nlinarith only [mul_nonneg (show 0≤z-2 by linarith) (sq_nonneg z)])
   have ct:=c3.trans (le_monomial z1 big (by decide))
-  have t190: t≤t^190:=by simpa only [pow_one] using pow_le_pow_right₀ t1 (show 1≤190 by decide)
+  have t202: t≤t^202:=by simpa only [pow_one] using pow_le_pow_right₀ t1 (show 1≤202 by decide)
   have base:2≤2+h+n+A+C:=by linarith
   have P2:2≤P:=by
     have x:=pow_le_pow_left₀ (by norm_num : (0:ℝ)≤2) base 4
     change 2≤(2+h+n+A+C)^4;linarith only [x]
-  have mt:2+h+n+A+C≤t^191:=by
-    rw [pow_succ t 190];nlinarith only [nh,ah,top,ct,t190,jt,large,
-      mul_le_mul_of_nonneg_left (show 5≤t by linarith only [jt,large]) (pow_nonneg tp.le 190)]
-  have pst:P≤Real.exp (764*z/100):=by
+  have mt:2+h+n+A+C≤t^203:=by
+    rw [pow_succ t 202];nlinarith only [nh,ah,top,ct,t202,jt,large,
+      mul_le_mul_of_nonneg_left (show 5≤t by linarith only [jt,large]) (pow_nonneg tp.le 202)]
+  have pst:P≤Real.exp (812*z/100):=by
     calc
-      _ ≤ (t^191)^4:=pow_le_pow_left₀ (by positivity) mt 4
-      _ = t^764:=(pow_mul ..).symm
+      _ ≤ (t^203)^4:=pow_le_pow_left₀ (by positivity) mt 4
+      _ = t^812:=(pow_mul ..).symm
       _ = _:=by rw [id,exp_pow];norm_num
   have lp:=Real.log_le_log (zero_lt_two.trans_le P2) pst
   rw [Real.log_exp] at lp
   have pos:0≤κ:=by dsimp only [κ];linarith only [Real.log_nonneg (show 1≤P by linarith)]
-  have ub:κ≤162*z:=by dsimp only [κ];linarith only [lp,large]
+  have ub:κ≤175*z:=by dsimp only [κ];linarith only [lp,large]
   refine ⟨P2,pos,ub,by dsimp [L];positivity,?_⟩
   have mx:max 16 C≤2*z^2:=max_le (by nlinarith only [large,sq_nonneg (z-1)]) price
   have bound:1+C+max 16 C+(levels z:ℝ)+κ≤6*z^2:=by
@@ -46,11 +46,11 @@ private lemma thermometer {z t h n A C:ℝ} (large:100000000≤z) (big:z^2000000
   · dsimp only [L];nlinarith only [sq]
 lemma temperature {z y n h A C : ℝ} (large : 10000000000 ≤ z)
     (yz : z^2 ≤ y) (price : C ≤ 2*y) (np : 0<n) (hp : 0<h) (ap : 0≤A) (cp : 0<C)
-    (nh : n≤h) (ah : A≤h) (top : h≤(Real.exp (z/100))^190) :
+    (nh : n≤h) (ah : A≤h) (top : h≤(Real.exp (z/100))^202) :
     let P := (2+h+n+A+C)^4
     let κ := 20*Real.log P+2
     let L := 16384*(1+C+max 16 C+(levels z:ℝ)+κ)^2
-    0≤κ ∧ κ≤162*Real.sqrt y ∧ 0≤L ∧ L≤589824*y^2 := by
+    0≤κ ∧ κ≤175*Real.sqrt y ∧ 0≤L ∧ L≤589824*y^2 := by
   intro P κ L
   let u := Real.sqrt y
   have zp : 0≤z := by linarith only [large]
@@ -62,7 +62,7 @@ lemma temperature {z y n h A C : ℝ} (large : 10000000000 ≤ z)
   have enough := explicit_threshold (large.trans zu)
   have pc : C≤2*u^2 := by rwa [us]
   have cap := thermometer (z:=u) (by linarith only [large,zu]) enough rfl np hp ap cp pc nh ah
-    (top.trans (pow_le_pow_left₀ (Real.exp_pos _).le eu 190))
+    (top.trans (pow_le_pow_left₀ (Real.exp_pos _).le eu 202))
   obtain ⟨_,kp,lim,_,_,edge⟩ := cap
   have jj : (levels z:ℝ)≤levels u := Nat.cast_le.mpr (Nat.ceil_mono (mul_le_mul_of_nonneg_left zu (by norm_num : (0:ℝ)≤4)))
   change 0≤κ at kp
