@@ -25,10 +25,10 @@ lemma binaryRange {A C Q:ℝ} {J:ℕ} (a1:1≤A) (c0:0≤C) (qq:16≤Q)
   nlinarith only [range,pow_le_pow_left₀ (by norm_num:(0:ℝ)≤2) (by linarith only [qq]:2≤Q) J,
     mul_le_mul_of_nonneg_right qq (pow_nonneg qp.le J),mul_nonneg c0 ap.le,ap]
 
-lemma makePiece {A C Q K r F P price:ℝ} {J:ℕ} (a1:1≤A) (c0:0≤C) (qq:16≤Q)
-    (lo:A≤F) (top:F≤(C+1)*A) (M:Core (envelope A C+1) J F Q (3*F) P)
+lemma makePiece {U A C Q K r F P price:ℝ} {J:ℕ} (a1:1≤A) (c0:0≤C) (qq:16≤Q)
+    (lo:A≤F) (top:F≤U*A) (M:Core (envelope A C+1) J F Q (3*F) P)
     (X₀:FiniteBank M.f (fun _=>1) 0 (M.N+1) price) (r64:64≤r) (k64:64≤K)
-    (count:r^2*((C+2)*(J+1:ℝ))≤K) (heat:r^3*(1+Q)≤K) (large:8*(C+1)≤K)
+    (count:r^2*((C+2)*(J+1:ℝ))≤K) (heat:r^3*(1+Q)≤K) (large:8*U≤K)
     (axis:4*price≤K) : ∃B:Piece A C K r, ‖B.trace.axis‖^2=price/(1-8/r)^2:=by
   have rp:0<r:=by linarith only [r64]
   have kp:0<K:=by linarith only [k64]
@@ -74,7 +74,7 @@ lemma makePiece {A C Q K r F P price:ℝ} {J:ℕ} (a1:1≤A) (c0:0≤C) (qq:16�
     · rw [prog];nlinarith only [top,mul_le_mul_of_nonneg_right large ap.le]
     · intro i;exact dose i
     · intro i;change 2*M.f i≤_
-      nlinarith only [M.high i,top,mul_le_mul_of_nonneg_right large ap.le,mul_nonneg c0 ap.le,ap]
+      nlinarith only [M.high i,top,mul_le_mul_of_nonneg_right large ap.le,lo,ap]
     · intro i;refine ⟨i,i.isLt,?_⟩;exact Fin.ext (min_eq_left (Nat.le_of_lt_succ i.isLt))
     · rw [Fintype.card_fin]
       have rr:1≤r^2:=one_le_pow₀ (by linarith only [r64]:1≤r)

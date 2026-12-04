@@ -169,10 +169,11 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
   max B (if 10^10≤z ∧ 2^31*z≤c ∧ c≤2*z^4 then
     let Q := if 2^33*z≤c ∧ 3*z≤ -Real.log p.ε ∧ -Real.log p.ε≤6*z then
       if z^2≤c then ⌊c/(2^786456*z^4868*h c*p.ε)⌋₊ else
-        let D := min (1024*z/w) (4096*c^(2/3:ℝ))
+        let D₀ := min (1024*z/w) (4096*c^(2/3:ℝ))
+        let D := min D₀ (2^62*c^(6/11:ℝ))
         let m := ⌈2048*z*D/c⌉₊
         let X := fun v : ℝ => v/(h v*p.ε)
-        ⌊max (X c/2^(3*m)) (X (c-D)/8)/(2^24*z^4868)⌋₊
+        ⌊max (X c/2^(3*m)) (max (X (c-D)) (X (c-D₀))/8)/(2^24*z^4868)⌋₊
       else
         let Z := -Real.log p.ε/4
         let k := ⌈Real.log (32*Z/z)/Real.log 2⌉₊
@@ -183,9 +184,10 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
           let a := fun k : ℕ => (2:ℝ)^(3*k)*h c
           let A := if c≤Z^2 then
             let w := 1+max 0 (Real.log (Z/Real.sqrt c))/4
-            let δ := (s:ℝ)*min (128*Z/w) (1024*c^(2/3:ℝ))
+            let F := min (128*Z/w) (1024*c^(2/3:ℝ))
+            let δ := (s:ℝ)*min F (2^60*c^(6/11:ℝ))
             let m := ⌈256*(J:ℝ)*δ/c⌉₊
-            min (a (min g m)) (h (c-δ)) else a g
+            min (a (min g m)) (min (h (c-δ)) (h (c-s*F))) else a g
           ⌊1/(2^(s+20)*Z^(200*10^k+8*(s-1):ℕ)*A*p.ε)⌋₊
         else 0
     max ⌊S/(2^143*M^5*z)⌋₊ Q else 0)
@@ -224,7 +226,13 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
             dsimp only at avoid
             have non:0≤c:=sq_nonneg _
             rw [←LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.power non] at deep
-            obtain ⟨D,fail⟩:=avoid deep
+            have fee : LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.spare z c =
+                min (min (1024*z/LongTails.Proofs.SeparableLogisticIsotonic.RadixReserve.width z c)
+                  (4096*(LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.pitch c)^2)) (2^62*c^(6/11:ℝ)) :=
+              (min_assoc ..).symm
+            obtain ⟨D,fail⟩:=avoid (by
+              simp only [LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.passes,fee]
+              exact deep)
             exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (fail _ le_rfl)⟩
         · rw [ite_eq_right win] at deep
           let Z:= -Real.log p.ε/4
@@ -248,11 +256,14 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
             obtain ⟨D,fail⟩:=miss (by
               unfold LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.effective
                 LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.subPrice
-                LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.tariff
+                LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.rampTariff
                 LongTails.Proofs.SeparableLogisticIsotonic.RadixReserve.width
               unfold LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.discountedRounds
-                LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.tariff
-                LongTails.Proofs.SeparableLogisticIsotonic.RadixReserve.width
+              have fee : LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.tariff Z c =
+                  min (min (128*Z/LongTails.Proofs.SeparableLogisticIsotonic.RadixReserve.width Z c)
+                    (1024*(LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.pitch c)^2)) (2^60*c^(6/11:ℝ)) :=
+                (min_assoc ..).symm
+              rw [fee]
               rw [castEq,LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.power (sq_nonneg (p.R/p.γ))]
               have coef:((2^k:ℕ):ℝ)=(2:ℝ)^k:=by push_cast;rfl
               rw [←coef]

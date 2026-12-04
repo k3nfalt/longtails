@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticIsotonic.LogisticPilotSource
 import LongTails.Proofs.SeparableLogisticIsotonic.RampAtom
 import LongTails.Proofs.SeparableLogisticIsotonic.CalendarDuration
 import LongTails.Proofs.SeparableLogisticIsotonic.CalendarPurchase
@@ -47,34 +48,53 @@ lemma priced {P:ℝ} (src:C≤P) (low:4294967296*z≤P) (cap:P≤z^2) {d:ℕ}
   have high:P≤2*z^4:=by linarith only [cap,pow_le_pow_right₀ z1 (by decide:2≤4),pow_nonneg zp.le 4]
   obtain ⟨half,extra⟩:=coin X.large X.floor pos ds
   apply durationWith X d ds
-  by_cases radix:1024*z/RadixReserve.width z P≤4096*(pitch P)^2
-  · change v+min _ _≤P at spent
-    rw [min_eq_left radix] at spent
-    apply banksWith X half extra (fun a=>CalendarPrice.fee a J/(1-8/z^7)^2)
+  have form : spare z P = min (min (1024*z/RadixReserve.width z P) (4096*(pitch P)^2)) (2^62*P^(6/11:ℝ)) := (min_assoc ..).symm
+  rw [form] at spent
+  by_cases old : min (1024*z/RadixReserve.width z P) (4096*(pitch P)^2) ≤ 2^62*P^(6/11:ℝ)
+  · rw [min_eq_left old] at spent
+    by_cases radix:1024*z/RadixReserve.width z P≤4096*(pitch P)^2
+    · change v+min _ _≤P at spent
+      rw [min_eq_left radix] at spent
+      apply banksWith X half extra (fun a=>CalendarPrice.fee a J/(1-8/z^7)^2)
+      · intro a a1 ac v1 area
+        obtain ⟨B,amount⟩:=leaf X a1 ac v1 area
+        exact ⟨B,amount.le⟩
+      · intro a b d e a1 b1 d1 e1 sum
+        rw [←add_div,←add_div,←add_div]
+        exact shield X.large p16 high (feeSum X.large low cap a1 b1 d1 e1 sum spent)
+    · change v+min _ _≤P at spent
+      rw [min_eq_right (le_of_not_ge radix)] at spent
+      let Q:=pitch P
+      have pp:0<P:=by linarith only [p16]
+      have eq:Q^3=P:=cube pp
+      have qq:16≤Q:=le_of_pow_le_pow_left₀ (n:=3) (by decide) (Real.rpow_nonneg pp.le _) (by rw [eq];nlinarith only [low,X.large])
+      apply banksWith X half extra (fun a=>rampBill a Q/(1-8/z^7)^2)
+      · intro a a1 ac v1 area
+        obtain ⟨B,amount⟩:=alternative X src cap a1 ac v1 area
+        exact ⟨B,amount.le⟩
+      · intro a b d e a1 b1 d1 e1 sum
+        rw [←add_div,←add_div,←add_div]
+        apply shield X.large p16 high
+        change a+b+d+e=v+27 at sum
+        change v+4096*Q^2≤P at spent
+        have square:256≤Q^2:=by nlinarith only [pow_le_pow_left₀ (by norm_num:(0:ℝ)≤16) qq 2]
+        have grant:a+b+d+e≤Q^3:=by rw [eq];linarith only [spent,square,sum]
+        linarith only [rampTotal qq (by linarith only [a1,b1,d1,e1]:0≤a+b+d+e) grant,sum,spent,square]
+  · rw [min_eq_right (le_of_not_ge old)] at spent
+    have radial := (lt_of_not_ge old).trans_le (min_le_right _ _)
+    have smaller : 2^60*P^(6/11:ℝ)<1024*(pitch P)^2 := by linarith only [radial]
+    have vn : 0≤v := by linarith only [half,X.floor,zp]
+    have paid : 2^60*P^(6/11:ℝ)≤P := by
+      change v+2^62*P^(6/11:ℝ)≤P at spent
+      linarith only [spent,vn,Real.rpow_nonneg (by linarith only [p16] : 0≤P) (6/11:ℝ)]
+    apply banksWith X half extra (fun a => a+(2^60*P^(6/11:ℝ)-26))
     · intro a a1 ac v1 area
-      obtain ⟨B,amount⟩:=leaf X a1 ac v1 area
-      exact ⟨B,amount.le⟩
-    · intro a b d e a1 b1 d1 e1 sum
-      rw [←add_div,←add_div,←add_div]
-      exact shield X.large p16 high (feeSum X.large low cap a1 b1 d1 e1 sum spent)
-  · change v+min _ _≤P at spent
-    rw [min_eq_right (le_of_not_ge radix)] at spent
-    let Q:=pitch P
-    have pp:0<P:=by linarith only [p16]
-    have eq:Q^3=P:=cube pp
-    have qq:16≤Q:=le_of_pow_le_pow_left₀ (n:=3) (by decide) (Real.rpow_nonneg pp.le _) (by rw [eq];nlinarith only [low,X.large])
-    apply banksWith X half extra (fun a=>rampBill a Q/(1-8/z^7)^2)
-    · intro a a1 ac v1 area
-      obtain ⟨B,amount⟩:=alternative X src cap a1 ac v1 area
-      exact ⟨B,amount.le⟩
-    · intro a b d e a1 b1 d1 e1 sum
-      rw [←add_div,←add_div,←add_div]
-      apply shield X.large p16 high
-      change a+b+d+e=v+27 at sum
-      change v+4096*Q^2≤P at spent
-      have square:256≤Q^2:=by nlinarith only [pow_le_pow_left₀ (by norm_num:(0:ℝ)≤16) qq 2]
-      have grant:a+b+d+e≤Q^3:=by rw [eq];linarith only [spent,square,sum]
-      linarith only [rampTotal qq (by linarith only [a1,b1,d1,e1]:0≤a+b+d+e) grant,sum,spent,square]
+      apply PilotBridge.atPrice X.large cap a1 (ac.trans src) v1 _ smaller paid
+      nlinarith only [area,mul_le_mul_of_nonneg_right (show a≤C by linarith only [ac]) (zero_le_one.trans v1)]
+    · intro a b e f _ _ _ _ sum
+      change a+b+e+f=v+27 at sum
+      change v+2^62*P^(6/11:ℝ)≤P at spent
+      linarith only [sum,spent]
 
 end
 end LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch

@@ -1,10 +1,11 @@
+import LongTails.Proofs.SeparableLogisticIsotonic.LogisticPilotSource
 import LongTails.Proofs.SeparableLogisticIsotonic.CalendarAlternative
 import LongTails.Proofs.SeparableLogisticIsotonic.CalendarTreeSupply
 namespace LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth
 noncomputable section
 open CalendarSource CalendarSource.PriceTree CalendarPrice LogisticRenewal.Motif LogisticRenewal.Motif.Ladder
 local notation "cubeRoot" => CalendarPitch.pitch
-def tariff (Z P:ℝ):=min (128*Z/RadixReserve.width Z P) (1024*(cubeRoot P)^2)
+def rampTariff (Z P:ℝ):=min (128*Z/RadixReserve.width Z P) (1024*(cubeRoot P)^2)
 
 lemma widthRoom {Z P:ℝ} (z1:1≤Z) (p1:1≤P):1≤Z/RadixReserve.width Z P:=by
   have r1:1≤Real.sqrt P:=(Real.le_sqrt (by norm_num) (zero_le_one.trans p1)).mpr (by simpa using p1)
@@ -39,9 +40,9 @@ lemma rampOne {x Q:ℝ} (x0:0≤x) (cap:x≤Q^3) (q16:16≤Q):
   nlinarith only [bound,gap,one_le_pow₀ (n:=2) one,show 16*(x+2)/Q=16*((x+2)/Q) by ring]
 
 attribute [local instance] Piece.ng Piece.ip
-lemma chosenLeaf {n P ε z Z:ℝ} {d:ℕ} (Y:Window n P ε z Z d) (top:P≤Z^2) {A x:ℝ}
+lemma rampLeaf {n P ε z Z:ℝ} {d:ℕ} (Y:Window n P ε z Z d) (top:P≤Z^2) {A x:ℝ}
     (x1:1≤x) (xc:x+5≤P) (a1:1≤A) (area:6*((P+1)*A)≤(2:ℝ)^(levels Z)):
-    ∃B:Piece A x (Z^32) (Z^7),‖B.trace.axis‖^2≤x+(tariff Z P-26):=by
+    ∃B:Piece A x (Z^32) (Z^7),‖B.trace.axis‖^2≤x+(rampTariff Z P-26):=by
   obtain ⟨low,_,_,_,_,cf,_,virt⟩:=basic Y
   have Z1:1≤Z:=by linarith only [low]
   have Zp:=zero_lt_one.trans_le Z1
@@ -50,8 +51,8 @@ lemma chosenLeaf {n P ε z Z:ℝ} {d:ℕ} (Y:Window n P ε z Z d) (top:P≤Z^2) 
   have floor:4294967296*Z≤P:=by nlinarith only [Y.floor,mul_le_mul_of_nonneg_right (one_le_pow₀ (n:=2) s1) Zp.le,Zp.le]
   let w:=RadixReserve.width Z P
   have wp:=zero_lt_one.trans_le (RadixReserve.positive Z P)
-  have small:tariff Z P≤128*Z:=(min_le_left _ _).trans (div_le_self (by positivity) (RadixReserve.positive _ _))
-  have maxFee:x+tariff Z P-27≤Z^6:=by
+  have small:rampTariff Z P≤128*Z:=(min_le_left _ _).trans (div_le_self (by positivity) (RadixReserve.positive _ _))
+  have maxFee:x+rampTariff Z P-27≤Z^6:=by
     have bz:Z^3≤Z^6:=pow_le_pow_right₀ Z1 (by decide)
     nlinarith only [xc,top,small,bz,mul_le_mul_of_nonneg_right (show 256≤Z by linarith only [low]) (sq_nonneg Z),
       mul_nonneg Zp.le (sub_nonneg.mpr Z1)]
@@ -63,22 +64,42 @@ lemma chosenLeaf {n P ε z Z:ℝ} {d:ℕ} (Y:Window n P ε z Z d) (top:P≤Z^2) 
     have num:=cheapestRadix_ge (P+5) (levels Z)
     have base:128*Z/w=128*(Z/w):=by ring
     have more:200*Z/w=200*(Z/w):=by ring
-    have less:CalendarPrice.fee x (levels Z)≤x+tariff Z P-27:=by
+    have less:CalendarPrice.fee x (levels Z)≤x+rampTariff Z P-27:=by
       change x+1+4+_≤x+min _ _-27
       rw [min_eq_left radial]
       nlinarith only [old,val,num,base,more,widthRoom Z1 (by linarith only [xc,x1]:1≤P)]
-    have non:0≤x+tariff Z P-27:=by
+    have non:0≤x+rampTariff Z P-27:=by
       unfold CalendarPrice.fee at less
       linarith only [less,cheapestRadix_ge (x+1+4) (levels Z),x1]
     refine ⟨B,?_⟩;rw [eq];linarith only [contract low non maxFee less]
   · let Q:=cubeRoot P
     have cub:=CalendarPitch.cube pp
     have q16:16≤Q:=le_of_pow_le_pow_left₀ (n:=3) (by decide) (Real.rpow_nonneg pp.le _) (by rw [cub];nlinarith only [cf,low])
-    have eqt:tariff Z P=1024*Q^2:=min_eq_right (le_of_not_ge radial)
+    have eqt:rampTariff Z P=1024*Q^2:=min_eq_right (le_of_not_ge radial)
     obtain ⟨B,eq⟩:=CalendarPitch.alternative virt le_rfl top x1 xc a1 area
-    have bound:rampBill x Q≤x+tariff Z P-27:=by rw [eqt];apply rampOne (zero_le_one.trans x1) _ q16;rw [cub];linarith only [xc]
-    have non:0≤x+tariff Z P-27:=by rw [eqt];nlinarith only [x1,pow_le_pow_left₀ (by norm_num:(0:ℝ)≤16) q16 2]
+    have bound:rampBill x Q≤x+rampTariff Z P-27:=by rw [eqt];apply rampOne (zero_le_one.trans x1) _ q16;rw [cub];linarith only [xc]
+    have non:0≤x+rampTariff Z P-27:=by rw [eqt];nlinarith only [x1,pow_le_pow_left₀ (by norm_num:(0:ℝ)≤16) q16 2]
     refine ⟨B,?_⟩;rw [eq];linarith only [contract low non maxFee bound]
+
+def tariff (Z P : ℝ) := min (128*Z/RadixReserve.width Z P) (min (1024*(cubeRoot P)^2) (2^60*P^(6/11:ℝ)))
+
+lemma chosenLeaf {n P ε z Z:ℝ} {d:ℕ} (Y:Window n P ε z Z d) (top:P≤Z^2) {A x:ℝ}
+    (x1:1≤x) (xc:x+5≤P) (a1:1≤A) (area:6*((P+1)*A)≤(2:ℝ)^(levels Z)):
+    ∃B:Piece A x (Z^32) (Z^7),‖B.trace.axis‖^2≤x+(tariff Z P-26):=by
+  have form : tariff Z P = min (rampTariff Z P) (2^60*P^(6/11:ℝ)) := (min_assoc ..).symm
+  by_cases old : rampTariff Z P ≤ 2^60*P^(6/11:ℝ)
+  · rw [form,min_eq_left old]
+    exact rampLeaf Y top x1 xc a1 area
+  rw [form,min_eq_right (le_of_not_ge old)]
+  have Z0 := (basic Y).1
+  have zp : 0≤Z := by linarith only [Z0]
+  have scaled := (lt_of_not_ge old).le.trans (min_le_left _ _)
+  have full : 128*Z ≤ P := by
+    have s := (exponents d).1
+    nlinarith only [Y.floor,mul_le_mul_of_nonneg_right (one_le_pow₀ (n:=2) s) zp,zp]
+  apply PilotBridge.atPrice Z0 top x1 xc a1 _ ((lt_of_not_ge old).trans_le (min_le_right _ _))
+    (scaled.trans ((div_le_self (by positivity) (RadixReserve.positive _ _)).trans full))
+  nlinarith only [area,mul_le_mul_of_nonneg_right (show x≤P by linarith only [xc]) (zero_le_one.trans a1)]
 
 end
 end LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth

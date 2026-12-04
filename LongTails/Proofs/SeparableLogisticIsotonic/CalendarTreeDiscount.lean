@@ -11,9 +11,9 @@ def subPrice (Z P:ℝ) (d:ℕ):=P-(2:ℝ)^d*tariff Z P
 local notation "u" => subPrice Z P d
 
 include Y in
-lemma discounted (large:17179869184*s^2*Z≤P) :
-    128≤tariff Z P ∧ 64*(s*tariff Z P)≤P ∧ u≤P ∧ P≤2*u ∧
-    Window n u ε z Z d:=by
+lemma shiftedWindow {F:ℝ} (huge:128≤F) (small:F≤128*Z) (large:17179869184*s^2*Z≤P) :
+    128≤F ∧ 64*(s*F)≤P ∧ (P-s*F)≤P ∧ P≤2*(P-s*F) ∧
+    Window n (P-s*F) ε z Z d:=by
   obtain ⟨low,_,_,_,_,cf,_,_⟩:=basic Y
   have z1:1≤Z:=by linarith only [low]
   have zp:=zero_lt_one.trans_le z1
@@ -21,18 +21,28 @@ lemma discounted (large:17179869184*s^2*Z≤P) :
   have pp:=zero_lt_one.trans_le p1
   have s1:1≤s:=one_le_pow₀ (by norm_num)
   have sp:=zero_lt_one.trans_le s1
+  have little:=mul_le_mul_of_nonneg_left small sp.le
+  have mono:s*Z≤s^2*Z:=by nlinarith only [mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left s1 sp.le) zp.le]
+  have down:(P-s*F)≤P:=sub_le_self _ (mul_nonneg sp.le (by linarith only [huge]))
+  have floor:8589934592*s^2*Z≤P-s*F:=by nlinarith only [large,little,mono,mul_nonneg sp.le zp.le]
+  have paid:64*(s*F)≤P:=by nlinarith only [little,large,mono,mul_nonneg sp.le zp.le]
+  exact ⟨huge,paid,down,by nlinarith only [paid,pp.le],{Y with floor:=floor,top:=down.trans Y.top}⟩
+include Y in
+lemma discounted (large:17179869184*s^2*Z≤P) :
+    128≤tariff Z P ∧ 64*(s*tariff Z P)≤P ∧ u≤P ∧ P≤2*u ∧
+    Window n u ε z Z d:=by
+  obtain ⟨low,_,_,_,_,cf,_,_⟩:=basic Y
+  have z1:1≤Z:=by linarith only [low]
+  have p1:1≤P:=by linarith only [low,cf]
   have huge:128≤tariff Z P:=by
     apply le_min
     · nlinarith only [widthRoom z1 p1,show 128*Z/RadixReserve.width Z P=128*(Z/RadixReserve.width Z P) by ring]
-    · have root:1≤CalendarPitch.pitch P:=Real.one_le_rpow p1 (by norm_num)
-      nlinarith only [one_le_pow₀ (n:=2) root]
+    · apply le_min
+      · have root:1≤CalendarPitch.pitch P:=Real.one_le_rpow p1 (by norm_num)
+        nlinarith only [one_le_pow₀ (n:=2) root]
+      · nlinarith only [Real.one_le_rpow p1 (by norm_num : (0:ℝ)≤6/11)]
   have small:tariff Z P≤128*Z:=(min_le_left _ _).trans (div_le_self (by positivity) (RadixReserve.positive _ _))
-  have little:=mul_le_mul_of_nonneg_left small sp.le
-  have mono:s*Z≤s^2*Z:=by nlinarith only [mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left s1 sp.le) zp.le]
-  have down:u≤P:=sub_le_self _ (mul_nonneg sp.le (by linarith only [huge]))
-  have floor:8589934592*s^2*Z≤u:=by dsimp only [subPrice];nlinarith only [large,little,mono,mul_nonneg sp.le zp.le]
-  have paid:64*(s*tariff Z P)≤P:=by nlinarith only [little,large,mono,mul_nonneg sp.le zp.le]
-  exact ⟨huge,paid,down,by dsimp only [subPrice];nlinarith only [paid,pp.le],{Y with floor:=floor,top:=down.trans Y.top}⟩
+  exact shiftedWindow Y huge small large
 
 include Y in
 lemma shiftedRatio (large:17179869184*s^2*Z≤P) (cap:P≤Z^2):
@@ -54,12 +64,14 @@ lemma shiftedRatio (large:17179869184*s^2*Z≤P) (cap:P≤Z^2):
   nlinarith only [bound,transfer,mul_le_mul_of_nonneg_left ratio e.le]
 
 attribute [local instance] Realization.ft Realization.di Realization.ng Realization.ip Realization.fd
-lemma shiftedHard {p:Params} {P z Z:ℝ} {d:ℕ} (Y:Window (p.n:ℝ) P p.ε z Z d)
+lemma shiftedHardAt {p:Params} {P z Z F:ℝ} {d:ℕ} (Y:Window (p.n:ℝ) P p.ε z Z d)
     (large:17179869184*((2:ℝ)^d)^2*Z≤P) (cap:P≤Z^2)
+    (pay:tariff Z P≤F) (small:F≤128*Z)
     (ex:P=(p.R/p.γ)^2) (he:p.ε<Real.log 2) (rp:0<p.R) (yp:0<p.γ) {η:ℝ} (step:0<η) {T:ℕ}
-    (fund:T≤⌊1/(2^(2^d+20:ℕ)*Z^(200*10^d+8*(2^d-1):ℕ)*scale (p.n:ℝ) (subPrice Z P d) p.ε*p.ε)⌋₊):
+    (fund:T≤⌊1/(2^(2^d+20:ℕ)*Z^(200*10^d+8*(2^d-1):ℕ)*scale (p.n:ℝ) ((P-(2:ℝ)^d*F)) p.ε*p.ε)⌋₊):
     ∃I:Instance p,∀j≤T,p.ε<loss I.val ((stoppedStep I.val η)^[j] 0):=by
-  obtain ⟨lo,_,down,twice,X⟩:=discounted Y large
+  have lo:128≤F:=(discounted Y large).1.trans pay
+  obtain ⟨_,_,down,twice,X⟩:=shiftedWindow Y lo small large
   obtain ⟨low,_,_,_,_,cf,_,_⟩:=basic X
   have Z1:1≤Z:=by linarith only [low]
   let D:ℝ:=2^(2^d+20:ℕ)*Z^(200*10^d+8*(2^d-1):ℕ)
@@ -69,10 +81,10 @@ lemma shiftedHard {p:Params} {P z Z:ℝ} {d:ℕ} (Y:Window (p.n:ℝ) P p.ε z Z 
   apply executeWith X down Y.top D8 _ ex he rp yp step fund
   have s1:1≤(2:ℝ)^d:=one_le_pow₀ (by norm_num)
   have len:=mul_le_mul_of_nonneg_left lo (zero_le_one.trans s1)
-  have u1:1≤subPrice Z P d:=by linarith only [cf,low]
-  have run:=bankFor X down twice Y.top (show subPrice Z P d/2≤subPrice Z P d by linarith only [u1])
-    (show subPrice Z P d+5*(d:ℝ)≤P-5 by dsimp only [subPrice];nlinarith only [len,(exponents d).2.1,s1])
-    (show 16+subPrice Z P d+(2:ℝ)^d*((tariff Z P-26)+9)≤P by dsimp only [subPrice];nlinarith only [s1])
+  have u1:1≤(P-(2:ℝ)^d*F):=by linarith only [cf,low]
+  have run:=bankFor X down twice Y.top (show (P-(2:ℝ)^d*F)/2≤(P-(2:ℝ)^d*F) by linarith only [u1])
+    (show (P-(2:ℝ)^d*F)+5*(d:ℝ)≤P-5 by nlinarith only [len,(exponents d).2.1,s1])
+    (show 16+(P-(2:ℝ)^d*F)+(2:ℝ)^d*((tariff Z P-26)+9)≤P by nlinarith only [s1,mul_le_mul_of_nonneg_left pay (zero_le_one.trans s1)])
     (fun _=>chosenLeaf Y cap)
   have fixed:=durationFor X 0 (by push_cast;linarith only [low]) (by simpa only [Nat.cast_zero,zero_mul,sub_zero] using run)
   obtain ⟨B,len,price⟩:=fixed
@@ -107,12 +119,12 @@ lemma chargedStrip (upper:P*Real.log z≤z^2)
   have debit:=mul_le_mul_of_nonneg_left cap (sq_nonneg s)
   have cash:Z^2≤s^2*(P*Real.log z)*RadixReserve.width Z P/128:=by nlinarith only [Zs,debit]
   apply Nat.ceil_mono
-  have small:=mul_le_mul_of_nonneg_left (min_le_left (128*Z/RadixReserve.width Z P) (1024*(CalendarPitch.pitch P)^2)) (show 0≤256*(levels Z:ℝ)*s by positivity)
+  have small:=mul_le_mul_of_nonneg_left (show tariff Z P≤128*Z/RadixReserve.width Z P from min_le_left ..) (show 0≤256*(levels Z:ℝ)*s by positivity)
   have level:=mul_le_mul_of_nonneg_right (index (by linarith only [low]:1≤Z)).2 (show 0≤256*s*(128*Z/RadixReserve.width Z P) by positivity)
   rw [div_le_iff₀ pp]
   change 256*(levels Z:ℝ)*(s*tariff Z P)≤_
   apply le_trans (b:=256*(7*Z)*s*(128*Z/RadixReserve.width Z P))
-  · dsimp only [tariff];nlinarith only [small,level]
+  · nlinarith only [small,level]
   · rw [mul_div_assoc',div_le_iff₀ wp]
     nlinarith only [mul_le_mul_of_nonneg_left cash (pow_nonneg (by norm_num:(0:ℝ)≤2) d),
       mul_nonneg (pow_nonneg (pow_nonneg (by norm_num:(0:ℝ)≤2) d) 3) (mul_nonneg (mul_pos pp lp).le wp.le)]
@@ -166,7 +178,7 @@ lemma compressedHard {p:Params} {P z Z:ℝ} {d:ℕ} (Y:Window (p.n:ℝ) P p.ε z
 def effective (n Z P ε:ℝ) (d:ℕ):ℝ:=
   let g:=roundsUsed Z P d
   let a:=fun k:ℕ=>(2:ℝ)^(3*k)*scale n P ε
-  if P≤Z^2 then min (a (min g (discountedRounds Z P d))) (scale n (subPrice Z P d) ε) else a g
+  if P≤Z^2 then min (a (min g (discountedRounds Z P d))) (min (scale n (subPrice Z P d) ε) (scale n (P-(2:ℝ)^d*rampTariff Z P) ε)) else a g
 
 lemma pairedHard {p:Params} {P z Z:ℝ} {d:ℕ} (Y:Window (p.n:ℝ) P p.ε z Z d)
     (large:17179869184*((2:ℝ)^d)^2*Z≤P)
@@ -181,9 +193,11 @@ lemma pairedHard {p:Params} {P z Z:ℝ} {d:ℕ} (Y:Window (p.n:ℝ) P p.ε z Z d
     unfold lossFactor
     rw [show 3*roundsUsed Z P d+2^d+20=3*roundsUsed Z P d+(2^d+20) by omega,pow_add]
     simpa only [a,g,B,mul_assoc,mul_left_comm,mul_comm] using ok
+  let current:=scale (p.n:ℝ) (subPrice Z P d) p.ε
+  let previous:=scale (p.n:ℝ) (P-(2:ℝ)^d*rampTariff Z P) p.ε
   by_cases cap:P≤Z^2
-  · have allow:T≤B (min (a (min g k)) (scale p.n (subPrice Z P d) p.ε)):=by simpa only [effective,ite_eq_left cap] using fund
-    by_cases left:a (min g k)≤scale p.n (subPrice Z P d) p.ε
+  · have allow:T≤B (min (a (min g k)) (min current previous)):=by simpa only [effective,ite_eq_left cap] using fund
+    by_cases left:a (min g k)≤min current previous
     · rw [min_eq_left left] at allow
       rcases le_total g k with before|after
       · rw [min_eq_left before] at allow
@@ -191,7 +205,14 @@ lemma pairedHard {p:Params} {P z Z:ℝ} {d:ℕ} (Y:Window (p.n:ℝ) P p.ε z Z d
       · rw [min_eq_right after] at allow
         exact compressedHard Y large cap after ex he rp yp step allow
     · rw [min_eq_right (le_of_not_ge left)] at allow
-      exact shiftedHard Y large cap ex he rp yp step allow
+      have lo:= (basic Y).1
+      have free:=div_le_self (show 0≤128*Z by linarith only [lo]) (RadixReserve.positive Z P)
+      have compare:tariff Z P≤rampTariff Z P:=by unfold tariff rampTariff;rw [←min_assoc];exact min_le_left ..
+      rcases le_total current previous with near|far
+      · rw [min_eq_left near] at allow
+        exact shiftedHardAt Y large cap le_rfl ((min_le_left _ _).trans free) ex he rp yp step allow
+      · rw [min_eq_right far] at allow
+        exact shiftedHardAt Y large cap compare ((min_le_left _ _).trans free) ex he rp yp step allow
   · exact budgetHard Y ex he rp yp step (old (by simpa only [effective,ite_eq_right cap] using fund))
 
 end

@@ -41,12 +41,10 @@ structure FiniteBank (p d:ℕ→ℝ) (s n:ℕ) (C:ℝ) where
   supports : ∀i<n,∀t≤n,0≤⟪pos t,r i⟫
   evolves : ∀i<n,pos (i+1)=pos i+p (s+i) • r i
 
-theorem bank_of_model (p d:ℕ→ℝ) (s n:ℕ) (np:0<n) {C:ℝ}
-    (model:∃X:Grain p d s n,Nonempty (Model X.R.word X.R.mass X.R.energy X.R.height C)):
-    Nonempty (FiniteBank p d s n C):=by
-  obtain ⟨X,⟨M⟩⟩:=model
+theorem bank_of_trace (p d:ℕ→ℝ) (s n:ℕ) (np:0<n) {C:ℝ}
+    {S V H:ℝ} {w:List (ℝ×ℝ)} (eq:w=word p d s n) (M:Model w S V H C):Nonempty (FiniteBank p d s n C):=by
   let :=M.ng;let :=M.ip
-  have walk:M.A.plays (word p d s n):=X.chronological ▸ M.walk
+  have walk:M.A.plays (word p d s n):=eq ▸ M.walk
   have len:(word p d s n).length=n:=by simp [word]
   have any : Nonempty M.I:=by
     cases eq:word p d s n with
@@ -67,6 +65,16 @@ theorem bank_of_model (p d:ℕ→ℝ) (s n:ℕ) (np:0<n) {C:ℝ}
   · intro j _ t tm;obtain ⟨z,h⟩:=used t (by simpa only [len] using tm);rw [←h];exact M.A.support _ _
   · intro j jm;obtain ⟨eq,h,g⟩:=info j jm;rw [g,h,M.A.exact];simp only [Function.comp_apply]
     rw [show p (s+j)=M.A.pulse (r j) from congrArg Prod.fst eq]
+theorem bank_of_model (p d:ℕ→ℝ) (s n:ℕ) (np:0<n) {C:ℝ}
+    (model:∃X:Grain p d s n,Nonempty (Model X.R.word X.R.mass X.R.energy X.R.height C)):
+    Nonempty (FiniteBank p d s n C):=by
+  obtain ⟨X,⟨M⟩⟩:=model
+  exact bank_of_trace p d s n np X.chronological M
+lemma bank_of_word (p d:ℕ→ℝ) (s n:ℕ) (np:0<n) {C:ℝ}
+    {R:Recipe} (chron:R.word=word p d s n) (ok:R.Valid) (paid:R.fee≤C):
+    Nonempty (FiniteBank p d s n C):=by
+  obtain ⟨M⟩:=R.realize ok paid
+  exact bank_of_trace p d s n np chron M
 theorem bank (p d:ℕ→ℝ) (pp:∀i,0<p i) (dp:∀i,1/2≤d i) {C m:ℝ} (cn:0≤C) (mp:0<m)
     (s n q:ℕ) (np:0<n) (src:tests p (pulseEnergy p d) s n C)
     (amp:∀i<n,m≤p (s+i) ∧ p (s+i)≤2^q*m):
