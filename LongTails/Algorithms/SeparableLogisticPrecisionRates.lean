@@ -1,6 +1,7 @@
 import LongTails.Algorithms.SeparableLogisticUniformRates
 import LongTails.Algorithms.SeparableLogisticFourthCriticalRate
 
+import LongTails.Algorithms.SeparableLogisticGroupRate
 import LongTails.Algorithms.SeparableLogisticFifthPulseRate
 import LongTails.Algorithms.SeparableLogisticFourthPulseRate
 
@@ -102,6 +103,12 @@ def cubicRange (p : Params) : Prop :=
   let c := (p.R/p.γ)^2
   10^6≤n ∧ 5≤c ∧ c≤6 ∧ n*p.ε<Real.log 2
 
+def groupRange (p : Params) : Prop :=
+  let n:ℝ:=p.n
+  let c:=(p.R/p.γ)^2
+  let k:=⌊c⌋₊-1
+  6<c ∧ 2^30*(k:ℝ)^4≤n ∧ n*p.ε<Real.log 2
+
 noncomputable def target (p : Params) : ℕ :=
   let n:ℝ:=p.n
   let c:=(p.R/p.γ)^2
@@ -115,6 +122,11 @@ noncomputable def target (p : Params) : ℕ :=
   else if cubicRange p then
     let C₄ := 4+n^2/((n-4)^2-4)
     ⌈2^38*(n+L^2+(L/Real.log (4/max p.ε (c-C₄)))^3)⌉₊
+  else if groupRange p then
+    let k:=⌊c⌋₊-1
+    let C:=(k:ℝ)+n^2/((n-k)^2-k)
+    let X:=L/Real.log (4/max p.ε (c-C))
+    ⌈16*c*n+(2^25*L)^(k-2)+(2^25*X)^(k-1)⌉₊
   else SeparableLogisticUniformRates.horizon p
 
 noncomputable def rate (p : Params) : ℝ :=
@@ -122,7 +134,8 @@ noncomputable def rate (p : Params) : ℝ :=
   else if firstRange p then First.rate p
   else if nextRange p then SeparableLogisticFourthCriticalRate.rate p
   else if polynomialRange p then SeparableLogisticFourthPulseRate.combined p
-  else SeparableLogisticFifthPulseRate.combined p
+  else if cubicRange p then SeparableLogisticFifthPulseRate.combined p
+  else SeparableLogisticGroupRate.combined p ((⌊(p.R/p.γ)^2⌋₊-1)-2)
 
 noncomputable def algorithm (p : Params) := gd p (rate p)
 

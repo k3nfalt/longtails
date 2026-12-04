@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticGroupRange
 import LongTails.Proofs.SeparableLogisticFifthWideRange
 import LongTails.Proofs.SeparableLogisticFourthWideRange
 import LongTails.Proofs.SeparableLogisticFaceRange
@@ -24,13 +25,14 @@ import LongTails.Proofs.SeparableLogisticBalancedHorizon
 open LongTails.Setups.SeparableLogisticLossGD
 open LongTails.Proofs.SeparableLogisticLowerExecution
 
-open LongTails.Algorithms.SeparableLogisticPrecisionRates (firstRange nextRange polynomialRange cubicRange)
+open LongTails.Algorithms.SeparableLogisticPrecisionRates (firstRange nextRange polynomialRange cubicRange groupRange)
 
 namespace OracleTemplate.SeparableLogisticLossGDLowerBound
 
 noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ) := fun p _ =>
   let c := (p.R/p.γ)^2
   let L := Real.log (2/p.ε)
+  let k := ⌊c⌋₊-1
   let C₂ := 2+(p.n:ℝ)^2/(((p.n:ℝ)-2)^2-2)
   let C₃ := 3+(p.n:ℝ)^2/(((p.n:ℝ)-3)^2-3)
   let C₄ := 4+(p.n:ℝ)^2/(((p.n:ℝ)-4)^2-4)
@@ -131,6 +133,11 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
   else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤C₃+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L)/2^19⌋₊
   else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L+(L/Real.log (4/max p.ε (c-C₃)))^2)/2^40⌋₊
   else if 10^6≤(p.n:ℝ) ∧ 5≤c ∧ c≤6 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L^2+(L/Real.log (4/max p.ε (c-C₄)))^3)/2^64⌋₊
+  else if 6<c ∧ 2^30*(k:ℝ)^4≤p.n ∧ (p.n:ℝ)*p.ε<Real.log 2 then
+    let C := (k:ℝ)+(p.n:ℝ)^2/(((p.n:ℝ)-k)^2-k)
+    let X := L/Real.log (4/max p.ε (c-C))
+    let v := 2^18*(k:ℝ)*(1+Real.log (4*k))
+    ⌊c*p.n/2^44+(L/v)^(k-2)+(X/v)^(k-1)⌋₊
   else 0
 
 set_option exponentiation.threshold 8192 in
@@ -191,6 +198,17 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
     unfold cubicRange at cubic
     dsimp only at cubic
     rw [ite_eq_right cubic] at fresh
+    by_cases group : groupRange p
+    · obtain ⟨I⟩:=hp.1.2.2
+      have hit:=LongTails.Proofs.SeparableLogisticGroupRange.lower I hp.1.2.1 hp.1.1 hp.2 group η hη (b (0:Fin 1))
+      unfold groupRange at group
+      dsimp only at group
+      rw [ite_eq_left group] at fresh
+      obtain ⟨D,miss⟩:=hit fresh
+      exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b miss⟩
+    unfold groupRange at group
+    dsimp only at group
+    rw [ite_eq_right group] at fresh
     obtain ⟨D⟩:=hp.1.2.2
     refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b ?_⟩
     rw [Nat.le_zero.mp fresh,Function.iterate_zero_apply]
