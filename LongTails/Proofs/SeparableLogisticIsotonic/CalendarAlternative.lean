@@ -13,9 +13,9 @@ local notation "V" => ((z^8)^3*q^2)
 local notation "J" => levels z
 
 include X in
-lemma alternative {P a:ℝ} (src:C≤P) (cap:P≤z^2) (a1:1≤a) (ac:a+5≤C)
-    (v1:1≤V) (area:6*((C+1)*V)≤(2:ℝ)^J):
-    ∃B:Piece V a (z^32) (z^7),‖B.trace.axis‖^2=rampBill a (pitch P)/(1-8/z^7)^2:=by
+lemma alternative {P a amplitude:ℝ} (src:C≤P) (cap:P≤z^2) (a1:1≤a) (ac:a+5≤C)
+    (v1:1≤amplitude) (area:6*((C+1)*amplitude)≤(2:ℝ)^J):
+    ∃B:Piece amplitude a (z^32) (z^7),‖B.trace.axis‖^2=rampBill a (pitch P)/(1-8/z^7)^2:=by
   let Q:=pitch P
   have z1:1≤z:=by linarith only [X.large]
   have zp:=zero_lt_one.trans_le z1

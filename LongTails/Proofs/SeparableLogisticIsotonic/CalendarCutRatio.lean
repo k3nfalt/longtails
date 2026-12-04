@@ -5,10 +5,10 @@ noncomputable section
 open CalendarNumbers CutTree CutTransfer CutNormalize
 open LongTails.Algorithms.SeparableLogisticContactStep
 
-lemma cutoffBound {n C ε z:ℝ} (X:Window n C ε z) (np:1≤n) (low:8589934592*z≤C) (cap:C≤z^2):
-    scale n (C-spare z C) ε≤4*Real.exp (comparison z C)*scale n C ε:=by
-  let D:=displacement z C
-  let d:=spare z C
+lemma cutoffBoundFor {n C ε z δ:ℝ} (X:Window n C ε z) (np:1≤n) (low:8589934592*z≤C) (cap:C≤z^2) (dp:0≤δ) (dcap:64*δ≤C):
+    scale n (C-δ) ε≤4*Real.exp (4096*(Real.log z)^2+65536*(δ*z/C)*Real.sqrt (z/C))*scale n C ε:=by
+  let D:=max δ (C*Real.log C/z)
+  let d:=δ
   let a:=Real.log z
   let g:=32*Real.log C
   let u:=16*Real.sqrt (z/C)
@@ -17,8 +17,8 @@ lemma cutoffBound {n C ε z:ℝ} (X:Window n C ε z) (np:1≤n) (low:8589934592*
   let B:=2*((⌈2*C⌉₊:ℝ)+1)*((J:ℝ)+2)^2
   let R:=8*C*Real.exp (512*D*l/C*u+2*Real.log C*Real.log (8*B))
   let M:=Real.exp (4*g*Real.log C)
-  let T:=comparison z C
-  obtain ⟨a1,log1,top,left,right,D1,dc,time,slope,up,ut,stiff,res1,res2,res3,cells,card⟩:=guards X low cap
+  let T:=4096*(Real.log z)^2+65536*(δ*z/C)*Real.sqrt (z/C)
+  obtain ⟨a1,log1,top,left,right,D1,dc,time,slope,up,ut,stiff,res1,res2,res3,cells,card⟩:=guardsFor X low cap dcap
   have z1:1≤z:=by linarith only [X.large]
   have zp:=zero_lt_one.trans_le z1
   have c1:1≤C:=by linarith only [low,X.large]
@@ -42,9 +42,8 @@ lemma cutoffBound {n C ε z:ℝ} (X:Window n C ε z) (np:1≤n) (low:8589934592*
     apply one_le_mul_of_one_le_of_one_le (by linarith only [c1]) (Real.one_le_exp (by positivity))
   have target:=transfer np X.acc c1 (show 1≤C-D by linarith only [dc,D1]) (sub_le_self _ dn) m1 r1 rr
   change scale n (C-D) ε≤2*max M R*scale n C ε at target
-  obtain ⟨dp,_,_,_,_,_⟩:=prices X.large low
   have root:0≤Real.sqrt (z/C):=Real.sqrt_nonneg _
-  have term:0≤(d*z/C)*Real.sqrt (z/C):=by change 0≤(spare z C*z/C)*_;positivity
+  have term:0≤(d*z/C)*Real.sqrt (z/C):=by dsimp only [d];positivity
   have m:M≤Real.exp T:=by
     apply Real.exp_le_exp.mpr
     have power:=pow_le_pow_left₀ ln top 2
@@ -73,5 +72,12 @@ lemma cutoffBound {n C ε z:ℝ} (X:Window n C ε z) (np:1≤n) (low:8589934592*
     have p:=mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num:(1:ℝ)≤2) cut) X.pop.le
     unfold scale;rw [pow_succ] at p;nlinarith only [p]
   nlinarith only [two,target,mul_le_mul_of_nonneg_right (max_le m r) hp.le]
+lemma cutoffBound {n C ε z:ℝ} (X:Window n C ε z) (np:1≤n) (low:8589934592*z≤C) (cap:C≤z^2):
+    scale n (C-spare z C) ε≤4*Real.exp (comparison z C)*scale n C ε:=by
+  have zp:0≤z:=by linarith only [X.large]
+  have dp:0≤spare z C:=(prices X.large low).1.le
+  have free:spare z C≤1024*z:=(min_le_left _ _).trans (div_le_self (by positivity) (RadixReserve.positive z C))
+  exact cutoffBoundFor X np low cap dp (by linarith only [low,free,zp])
+
 end
 end LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch

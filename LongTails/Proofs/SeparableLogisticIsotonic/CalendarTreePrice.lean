@@ -65,8 +65,8 @@ lemma reserve :
   have s2:1≤s^2:=one_le_pow₀ s1
   have sz:8388608*s≤Real.sqrt C:=by
     apply (Real.le_sqrt (by positivity) cp.le).mpr
-    nlinarith only [X.floor,mul_le_mul_of_nonneg_right (show 4096≤Z by linarith only [low]) (sq_nonneg s)]
-  have bigC:17179869184*s*Z≤C:=by
+    nlinarith only [X.floor,mul_le_mul_of_nonneg_right (show 8192≤Z by linarith only [low]) (sq_nonneg s)]
+  have bigC:8589934592*s*Z≤C:=by
     nlinarith only [X.floor,mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left s1 sp.le) Zp.le]
   have costZ:256*(J:ℝ)*s*(39+4*Real.sqrt C+4*J)/C≤Z/200:=by
     rw [div_le_iff₀ cp]

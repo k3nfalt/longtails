@@ -13,7 +13,7 @@ structure Window (n C ε z Z:ℝ) (d:ℕ) : Prop where
   deep : 6*z≤4*Z
   width : 32*Z≤(2:ℝ)^d*z
   size : 1125899906842624*(10:ℝ)^d*Real.log Z≤z
-  floor : 17179869184*((2:ℝ)^d)^2*Z≤C
+  floor : 8589934592*((2:ℝ)^d)^2*Z≤C
   top : C≤2*z^4
 
 variable {n C ε z Z:ℝ} {d:ℕ} (X:Window n C ε z Z d)
@@ -43,9 +43,9 @@ lemma basic :
   · exact X.top.trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ zpos zz 4) (by norm_num))
 
 include X in
-lemma compare :
+lemma compareFor {P:ℝ} (topP:P≤2*z^4) :
     let g:=scale n C ε
-    m≤g ∧ h≤2*g ∧ n≤h ∧ h*ε*n≤1 ∧ Real.log h≤4*Z ∧ n*C≤h ∧ 1024≤h:=by
+    m≤g ∧ h≤2*g ∧ n≤h ∧ h*ε*n≤1 ∧ Real.log h≤4*Z ∧ n*P≤h ∧ 1024≤h:=by
   intro g
   obtain ⟨low,_,zz,_,_,_,nm,virtual⟩:=basic X
   have z1:1≤z:=by linarith only [X.large]
@@ -83,12 +83,18 @@ lemma compare :
     have poly:=CentralUnits.le_monomial z1 (CentralUnits.explicit_threshold X.large) (k:=5) (by decide)
     have h1:2*z^4≤z^5:=by nlinarith only [mul_le_mul_of_nonneg_right (show 2≤z by linarith only [X.large]) (pow_nonneg zp.le 4)]
     exact (h1.trans poly).trans (Real.exp_le_exp.mpr (by linarith only [zp.le]))
-  have price:n*C≤m:=by
+  have price:n*P≤m:=by
     calc
-      _ ≤ Real.exp z*Real.exp (z/2):=en ▸ mul_le_mul_of_nonneg_left (X.top.trans cap) (Real.exp_pos z).le
+      _ ≤ Real.exp z*Real.exp (z/2):=en ▸ mul_le_mul_of_nonneg_left (topP.trans cap) (Real.exp_pos z).le
       _ = Real.exp (z+z/2):=(Real.exp_add ..).symm
       _ ≤ _:=Real.exp_le_exp.mpr (by linarith only [X.deep])
   exact ⟨mmin,cmp,nm.trans mh,epsbound,logh,price.trans mh,(by linarith only [Real.add_one_le_exp Z,low]:1024≤m).trans mh⟩
+
+include X in
+lemma compare :
+    let g:=scale n C ε
+    m≤g ∧ h≤2*g ∧ n≤h ∧ h*ε*n≤1 ∧ Real.log h≤4*Z ∧ n*C≤h ∧ 1024≤h:=by
+  exact compareFor X X.top
 
 end
 end LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth

@@ -9,10 +9,10 @@ open LongTails.Algorithms.SeparableLogisticContactStep
 def displacement (z C:ℝ):=max (spare z C) (C*Real.log C/z)
 def comparison (z C:ℝ):=4096*(Real.log z)^2+65536*(spare z C*z/C)*Real.sqrt (z/C)
 
-lemma guards {n C ε z:ℝ} (X:Window n C ε z) (low:8589934592*z≤C) (cap:C≤z^2):
+lemma guardsFor {n C ε z δ:ℝ} (X:Window n C ε z) (low:8589934592*z≤C) (cap:C≤z^2) (smallδ:64*δ≤C):
     let a:=Real.log z
     let l:=Real.log (131072*scale n C ε)
-    let D:=displacement z C
+    let D:=max δ (C*Real.log C/z)
     let g:=32*Real.log C
     let u:=16*Real.sqrt (z/C)
     let J:=⌈16*z⌉₊
@@ -44,17 +44,15 @@ lemma guards {n C ε z:ℝ} (X:Window n C ε z) (low:8589934592*z≤C) (cap:C≤
     push_cast;linarith only [lg,X.large,Real.log_two_lt_d9]
   have cn:=zero_le_one.trans one
   have D0:C*Real.log C/z≤D:=le_max_right ..
-  have D1:spare z C≤D:=le_max_left ..
+  have D1:δ≤D:=le_max_left ..
   have Dlow:24*Real.log C≤D:=by
     apply le_trans _ D0
     rw [le_div_iff₀ zp];nlinarith only [mul_le_mul_of_nonneg_right low cn,mul_nonneg zp.le cn]
   have dn:0≤D:=by linarith only [Dlow,cn]
   have Dcap:64*D≤C:=by
-    have free:spare z C≤1024*z:= (min_le_left (1024*z/RadixReserve.width z C) _).trans (div_le_self (by positivity) (RadixReserve.positive z C))
-    change spare z C≤1024*z at free
-    by_cases h:spare z C≤C*Real.log C/z
+    by_cases h:δ≤C*Real.log C/z
     · change 64*max _ _≤C;rw [max_eq_right h,←mul_div_assoc,div_le_iff₀ zp];nlinarith only [mul_le_mul_of_nonneg_left caplog cp.le,mul_le_mul_of_nonneg_left small cp.le]
-    · change 64*max _ _≤C;rw [max_eq_left (le_of_not_ge h)];linarith only [free,low,zp.le]
+    · change 64*max _ _≤C;rw [max_eq_left (le_of_not_ge h)];linarith only [smallδ]
   have slope:g*C≤64*D*l:=by
     dsimp only [g]
     have debit: C*Real.log C≤D*z:=(div_le_iff₀ zp).mp D0
@@ -86,5 +84,22 @@ lemma guards {n C ε z:ℝ} (X:Window n C ε z) (low:8589934592*z≤C) (cap:C≤
   · rw [e16];exact (by linarith only [c2]:64*(2*C)≤C^2).trans (pow_le_pow_right₀ c1 (by decide))
   · rw [e32];exact (pow_le_pow_left₀ (by positivity) cu 2).trans ((by rw [←pow_mul];exact pow_le_pow_right₀ c1 (by decide:2*2≤32)))
   · nlinarith only [terms,mul_le_mul_of_nonneg_right (show 21000≤z by linarith only [X.large]) (pow_nonneg zp.le 4),pow_nonneg zp.le 4]
+lemma guards {n C ε z:ℝ} (X:Window n C ε z) (low:8589934592*z≤C) (cap:C≤z^2):
+    let a:=Real.log z
+    let l:=Real.log (131072*scale n C ε)
+    let D:=displacement z C
+    let g:=32*Real.log C
+    let u:=16*Real.sqrt (z/C)
+    let J:=⌈16*z⌉₊
+    1≤a ∧ 1≤Real.log C ∧ Real.log C≤2*a ∧ z≤l ∧ l≤5*z ∧
+      1≤D ∧ 64*D≤C ∧ 24*Real.log C≤D ∧ g*C≤64*D*l ∧
+      0<u ∧ u≤1/16 ∧ 32*l≤C*u^2 ∧ 12*(2*C)≤Real.exp (g/8) ∧
+      64*(2*C)≤Real.exp (g/2) ∧ (2*C+5)^2≤Real.exp g ∧
+      2*C*Real.exp l<(2:ℝ)^(J+1) ∧
+      8*(2*((⌈2*C⌉₊:ℝ)+1)*((J:ℝ)+2)^2)≤z^5:=by
+  have zp:0≤z:=by linarith only [X.large]
+  have free:spare z C≤1024*z:=(min_le_left _ _).trans (div_le_self (by positivity) (RadixReserve.positive z C))
+  exact guardsFor X low cap (by linarith only [low,free,zp])
+
 end
 end LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch
