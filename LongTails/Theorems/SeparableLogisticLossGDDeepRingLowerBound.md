@@ -40,10 +40,27 @@ already gives exponent `n−2` for fixed `n` and large `c`. The two derivations 
 agree on the gate. An earlier version of this note claimed the exponent was new, and described
 `c > 9` as the known depth-2 threshold for four samples; both statements were wrong.
 
-The gate is not sharp for small samples. PR #298 proves for `n = 4` and `8 ≤ c ≤ 10` the rate
-`Θ(L + (L/log(4/max{ε, c−9}))²)`: three active rows (depth 3, exponent 2) are already available
-for `c > 9`, while the gate here (and #298's general branch) needs `c > 49` for `n = 4`, `r = 3`.
-So deeper instances than this family do exist when `n < c ≤ (2n−1)²`, at least for `n = 4`.
+The gate is not the best known depth condition when there are few helper rows. PR #298's lower
+theorem has a further branch with an initial phase of `J = ⌈√(1+r/k²)/2⌉` rounds: with
+`u = 2J+1` it reaches depth `r` whenever `c > r + (u−2)(ku+r)²/(2r)`. For `k = 1` this is about
+`n^{3/2}/2`, against `(2n−1)²` here; for `n = 3` and `n = 4` it gives `33/4` and `9`, which #298
+proves sharp. That branch uses uniform coupling; combining it with ring coupling is not done.
+
+Depth conditions on `c` for `n = 10` (smallest `c` admitting depth `r`):
+
+| `r` | staircase/ring `C_r(n)` | this gate | #298 initial-phase branch |
+|---|---|---|---|
+| 5 | 10 | 25 | 45 |
+| 6 | 16 | 16 | 33 |
+| 7 | – | 32.1 | 25.3 |
+| 8 | – | 81 | 20.25 |
+| 9 | – | 361 | 41.7 |
+
+So for `n = 10` the lower exponent `r−1` reaches `n−2 = 8` only for `c > 41.7`, and is `4` at
+`c = 12`, while the general upper bounds have exponent `min{n−2, ≈c−3}`. This difference in the
+exponent, for `c` between about `n/3` and `n^{3/2}`, is the largest remaining gap. For `n = 4`
+#298 shows the truth is on the lower-bound side (exponent `1` for `7 < c < 9`); for general `n`
+neither side is known.
 
 The difference is the cost per level: `96·r·log(12/σ)` here (ring coupling, neighbour coupling
 `a = σ·r/(3(r−1))`) against about `200·(r−1)·log((r−1)/(1−s))` there. Evaluated from the two Lean
@@ -72,8 +89,7 @@ enters only the second term of `m_r`.
 For fixed `n` and `c > (2n−1)²` both lower bounds have exponent `n−2` in `log(1/ε)`, as do the
 rank-limited upper bounds (Wen–Wen–Teng, arXiv:2610.01459; Gong–Li, arXiv:2610.06675; PR #298).
 The dependence on `c` and `n` is not matched. For `n < c ≤ (2n−1)²` the admissible depth here is
-about `n·(√c−1)/(√c+1)`; the four-sample result of #298 shows this is not the true depth, and the
-sharp depth threshold for general small `n` is open.
+about `n·(√c−1)/(√c+1)`; see the table above for the better conditions and the open exponent gap.
 
 ## Non-vacuity
 
