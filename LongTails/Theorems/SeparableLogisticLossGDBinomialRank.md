@@ -58,6 +58,28 @@ factor `poly(k)·log c·(A(1+log 4k))^(k−1)` above the PR #298 lower bound, wi
 constant. Before, the factor was `(A·k·(1+log 4k))^(k−1)`. This last comparison is a hand
 calculation from the Lean budgets; it is not itself formalized.
 
+## A regime with no `log k` loss
+
+In the threshold band with `C_k(n) < c` and `ε ≤ 1/(6n²)`, put `q = c − C_k(n)`,
+`L' = log(1/(2nε))` and `x = L'/log(4/q)`. The staircase lower bound on this branch
+([theorem](SeparableLogisticLossGDStaircaseLowerBound.lean), taken at depth `k`; PR #298 has an
+equivalent term in `SeparableLogisticRepeatedBudget.term`) is
+`(⌊L'/(400·k·log(2^22·k·c/q))⌋ − 1)^(k−1)`. In the band `2^22·k·c ≤ n ≤ 1/(128q)`, so
+`log(2^22·k·c/q) ≤ 2·log(4/q)` and the lower bound is at least `(x/(800k) − 2)^(k−1)`. The second
+binomial of the upper bound is at most `(e(2 + 45x/(k−1)))^(k−1)`, because `Y ≤ 3L'` when
+`ε ≤ 1/(6n²)`. So for `x ≥ 3200k`
+
+```
+(x/(1600k))^(k−1)  ≤  calls needed,     X-term of the upper bound  ≤  (A·x/k)^(k−1)
+```
+
+with a universal constant `A`: the `X`-term is matched up to `A^(k−1)`, with no `log k` and no
+`poly(k)` factor. Whenever that term dominates the first binomial `C(⌊3Y⌋+r+1, r)` (very small
+`ε` relative to `q`), the whole bound is `Θ(cn) + (Θ(x/k))^(k−1)` up to the `log c` prefactor.
+This comparison is a hand calculation from the two Lean budgets, not a formalized statement. The
+`log k` per level remains for the first binomial (the rank-`k−2` term), where the lower bound
+uses couplings of size `1/k` and the upper bound uses scale ratio `3/2`.
+
 ## Mechanism
 
 PR #298 bounds the number of windows of the trajectory by recursions of the form
