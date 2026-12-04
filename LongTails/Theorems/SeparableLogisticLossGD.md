@@ -96,6 +96,8 @@ A second lower bound exploits variation with the margin while keeping $n$ and $\
 
 This pointwise comparison gives a bound on the *fraction of margin prices* with a large gap. For example, take $C=z^{5/3}/(\log z)^{2/3}$, the same accuracy band, and sufficiently large $z$. On a price interval of length comparable to $C$ inside $[C,2C]$, the bounds are within a fixed power of $z$ except on a fraction $O(1/\log z)$, with endpoint conditions specified in the lower note. This leaves individual prices in that interval unresolved. At $C=z^{3/2}$ the corresponding estimate for a fixed large fraction still has a superpolylogarithmic gap. The measure is over the real margin parameter. Every individual oracle bound is deterministic and worst-case over datasets. [Lebesgue bound on the budget ratio](../Proofs/SeparableLogisticIsotonic/PriceRatio.lean) · [Parameter ranges](SeparableLogisticLossGDLowerBound.md)
 
+At the prescribed price $c=z^{3/2}$ the pointwise ratio is at most $z^{11}\exp(O((\log z)^2+z^{1/4}/\log z))$ for sufficiently large $z$ throughout the displayed accuracy band. At some prices $v\asymp z^{3/2}$ the shift $v\mapsto v-100z/w(v)$ itself incurs a superpolylogarithmic change in the crossover. Matching the GD budgets there requires a different comparison or construction. [Pointwise bound and obstruction](SeparableLogisticLossGDLowerBound.md#variation-across-margin-prices)
+
 The scale $h_*$ uses only the public parameters. For $A\ge1$, let $W(A,c)$ be the maximum length of a sequence $1\le a_i\le A$ such that for every prefix of length $l$ and every $0<v_1\le\cdots\le v_l$,
 
 $$

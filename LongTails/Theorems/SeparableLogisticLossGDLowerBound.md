@@ -76,6 +76,19 @@ The rounded sufficient call count is at most twice the unrounded upper scale her
 
 To see where the estimate gains, use $V=3C/2$ and $D$ of order $z/\log z$ with a sufficiently large universal multiplier. For $C=z^{5/3}/(\log z)^{2/3}$ and sufficiently large $z$, choose $K=\lceil\log z\rceil$. The exceptional fraction is $O(1/\log z)$, and elsewhere the ratio is polynomial in $z$. For $C=z^{3/2}$ and $t\ge1$, a fraction at least $1-O(1/t)$ has ratio $z^{11}\exp(O(1+t z^{1/4}/\log z))$. Neither conclusion determines the ratio at a prescribed exceptional price. The argument compares the public dyadic index to a monotone index with a fixed target. The integral of its decrease across a sliding interval telescopes. An explicit sequence with binary branching bounds the total variation across $[C,E]$. [Sequence construction](../Proofs/SeparableLogisticIsotonic/CutRuler.lean) · [Total variation](../Proofs/SeparableLogisticIsotonic/CutTypical.lean) · [Integral estimate](../Proofs/SeparableLogisticIsotonic/CutLebesgue.lean)
 
+There is also a pointwise estimate at $c=z^{3/2}$. Write $z=t^4$ with $t\ge10^6$ and take $11z/5\le-\log\varepsilon\le19z/5$. For $u=c-100z/w(c)$ the ratio of the displayed upper scale $2^{37}c/(h(c)\varepsilon)$ to the second lower scale is at most
+$$
+2^{182}z^{11}\exp\left(4000(\log t)^2+\frac{10^6t}{1+(\log t)/4}\right).
+$$
+The proof splits an extremal scalar sequence by amplitude. Each split produces two shorter sequences with a shared allowance for separation. Reassembling after reducing the allowance on one branch bounds the change in the dyadic crossover. The earlier pointwise comparison had $O(\sqrt z/\log z)$ in the exponent. [Splitting and reassembly](../Proofs/SeparableLogisticIsotonic/CutTree.lean) · [Recursive bound](../Proofs/SeparableLogisticIsotonic/CutIteration.lean) · [Comparison of the two budget scales](../Proofs/SeparableLogisticIsotonic/CutPhysical.lean)
+
+A limitation of the same two scales holds throughout $n\le H\le n^2$. For $z=t^4$, $t\ge2^{100}$, there exists $t^6<v\le2^{86}t^6$ such that
+$$
+\frac{h(v-100z/w(v))}{h(v)}
+\ \ge\ \tfrac12\exp\left(\frac{t}{2^{117}(1+\log t)}\right).
+$$
+An upper bound on the length of every admissible scalar sequence gives a lower estimate for $h$ at the left end of the price interval. An explicit sequence gives the opposite estimate at the right end. Summing differences of $\log h$ across the interval forces one large difference at the price shift used by the construction. This rules out a uniformly polylogarithmic comparison of these two profiles on $v\asymp z^{3/2}$. The witness price can depend on the accuracy. A sharper GD upper bound or another hard instance can still close the oracle-complexity gap. [Scalar deficit](../Proofs/SeparableLogisticIsotonic/CutScalarUpper.lean) · [Crossover lower estimate](../Proofs/SeparableLogisticIsotonic/CutLowerScale.lean) · [Existence of a witness price](../Proofs/SeparableLogisticIsotonic/CutBarrier.lean)
+
 ## Transfer to larger samples and remaining limitations
 
 For $n\ge4$, an active three-example dataset can use inverse squared margin $c/2$ and target $4\varepsilon$. Its scale is $H/2$ and its ratio of accuracy scale to inverse squared margin is still $H/c$. Repeating its rows and adding an orthogonal filler gives precisely $n$ rows and restores the requested margin and radius. The projection of each full GD update follows the smaller dataset at a rescaled constant step. The active rows occupy at least half the sample, so a failure above $2\varepsilon$ on that core forces failure above $\varepsilon$ on the full sample. The transfer and the comparison between the two stopping thresholds are both included in the proof. [Padding and stopped execution](../Proofs/SeparableLogisticPaddedHighWindow.lean) · [Accuracy transfer](../Proofs/SeparableLogisticThermalAccuracy.lean)
