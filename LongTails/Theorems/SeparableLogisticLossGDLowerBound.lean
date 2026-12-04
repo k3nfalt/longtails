@@ -158,7 +158,8 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
     (fun k => if c≤s k*p.ε*(W (131072*s k):ℝ) then k else K)
   let h := s j
   let M := max (z^2) (c/2)
-  let d := ⌈2^18*max 1 (z^2/(2*c))⌉₊
+  let w := 1+max 0 (Real.log (z/Real.sqrt c))/4
+  let d := ⌈2^18*max 1 (z^2/(2*c*w))⌉₊
   max B (if 10^10≤z ∧ 2^31*z≤c ∧ c≤2*z^4 ∧ 5*z≤2*y ∧ 2*y≤7*z then ⌊c/(h*p.ε*(2^(3*d+143)*(M^5*z)))⌋₊ else 0)
 
 set_option exponentiation.threshold 8192 in

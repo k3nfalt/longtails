@@ -30,7 +30,7 @@ lemma choose {n C ε z y:ℝ} (eq:z=Real.log n) (baseSize:10000000000≤z) (floo
     let L:=16384*(1+C+Q+(J:ℝ)+κ)^2
     let σ:=2048*L^3
     CentralEngineering.Feasible n hot ε C A b κ L σ P ∧
-      c+(8*Real.sqrt (C+5)+8*((J:ℝ)+10)+40)≤C ∧
+      c+(2*LogisticRenewal.Motif.cheapestRadix (C+5) J+40)≤C ∧
       1≤c ∧ c≤C ∧ 1≤b ∧ 128*(1+c)*A≤(2:ℝ)^J ∧ 0≤κ ∧
       ∃T:ℕ,∃a:ℕ→ℝ,∃B:Choice a T J A b c Q,
         (∀i<T,0≤a i ∧ a i≤A) ∧ (∑i∈Finset.range T,a i)≤c*A ∧

@@ -16,7 +16,7 @@ lemma dimensions (cn:0≤c):
   have P16:16≤P:=by linarith only [g.big,count,time]
   have log:=Real.log_nonneg (show 1≤P by linarith)
   have cc:=g.axis
-  refine ⟨by linarith,count,P16,by linarith only [cc,cn,Real.sqrt_nonneg (c+5),(Nat.cast_nonneg J:0≤(J:ℝ))],by linarith,Choice.scale_pos lm,zero_lt_one.trans_le b1,?_,?_,time⟩
+  refine ⟨by linarith,count,P16,by linarith only [cc,cn,cheapestRadix_ge (c+5) J],by linarith,Choice.scale_pos lm,zero_lt_one.trans_le b1,?_,?_,time⟩
   · rw [g.bal];nlinarith only [mul_nonneg (zero_le_one.trans b1) (sub_nonneg.mpr b1)]
   · have q:=mul_le_mul_of_nonneg_left (show (1:ℝ)≤N by linarith) (zero_le_one.trans bp)
     linarith only [g.big,count,q]

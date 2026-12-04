@@ -34,11 +34,11 @@ lemma old_room (p e:ℕ→ℝ) (s R:ℕ) {h C:ℝ} (hp:0<h)
     field_simp [hp.ne'];nlinarith only [angle]
   exact enough.trans pay
 
-lemma old_small (p e:ℕ→ℝ) (s R:ℕ) {h C D a:ℝ} (hp:0<h) (cp:0≤C)
-    (large:2*Real.sqrt C≤D/2) (thin:D*h<a)
+lemma old_radix (p e:ℕ→ℝ) (s R:ℕ) {h C D a r:ℝ} (hp:0<h) (cp:0≤C)
+    (rp:0<r) (large:r*(2*Real.sqrt C)≤D) (thin:D*h<a)
     (bound:tests p e s (R+1) C) (angle:roll e s R≤h*roll p s R)
     (en:∀i,0≤e i) (e4:∀i,(p i)^2≤4*e i):
-    ∀i<R,p (s+i)≤a/2:=by
+    ∀i<R,r*p (s+i)≤a:=by
   have paid:=(div_le_iff₀ hp).mp (old_room p e s R hp bound angle)
   have E:=angle.trans (mul_le_mul_of_nonneg_left paid hp.le)
   have root:=Real.sq_sqrt cp
@@ -49,7 +49,16 @@ lemma old_small (p e:ℕ→ℝ) (s R:ℕ) {h C D a:ℝ} (hp:0<h) (cp:0≤C)
          _≤4*(h*(C*h)):=by linarith only [ei,E]
          _=_:=by rw [mul_pow,mul_pow,root];ring
   have pp : p (s+i)≤2*Real.sqrt C*h:=le_of_sq_le_sq hsq (by positivity)
-  linarith only [pp,mul_le_mul_of_nonneg_right large hp.le,thin]
+  nlinarith only [mul_le_mul_of_nonneg_left pp rp.le,mul_le_mul_of_nonneg_right large hp.le,thin]
+
+lemma old_small (p e:ℕ→ℝ) (s R:ℕ) {h C D a:ℝ} (hp:0<h) (cp:0≤C)
+    (large:2*Real.sqrt C≤D/2) (thin:D*h<a)
+    (bound:tests p e s (R+1) C) (angle:roll e s R≤h*roll p s R)
+    (en:∀i,0≤e i) (e4:∀i,(p i)^2≤4*e i):
+    ∀i<R,p (s+i)≤a/2:=by
+  intro i hi
+  have bound:=old_radix p e s R hp cp (r:=2) (by norm_num) (by linarith only [large]) thin bound angle en e4 i hi
+  linarith only [bound]
 
 lemma final_room (p e:ℕ→ℝ) (s R:ℕ) {h C D :ℝ} (hp:0<h)
     (D4:4≤D) (b:tests p e s (R+1) C) (old:roll e s R≤h*roll p s R)

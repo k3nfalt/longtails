@@ -10,7 +10,7 @@ structure PhysicalGuards (N J:ℕ) (A b c Q target L B P ε:ℝ):Prop where
   b1 : 1≤b
   bal : A=b^2
   range : 128*(1+c)*A≤(2:ℝ)^J
-  axis : c+8*Real.sqrt (c+5)+8*(J+10)+40≤target
+  axis : c+2*cheapestRadix (c+5) J+40≤target
   paid : target≤L
   many : 256*L*b≤N
   gain : 2^16*Choice.physicalScale L*L*A≤B*N

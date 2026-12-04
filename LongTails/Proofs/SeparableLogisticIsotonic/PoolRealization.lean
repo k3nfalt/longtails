@@ -3,11 +3,12 @@ namespace LogisticRenewal.Motif
 noncomputable section
 open LogisticRenewal.Weighted
 
-lemma geometry_budget (p d:ℕ→ℝ) (pp:∀i,0<p i) (dp:∀i,1/2≤d i) {G D m:ℝ} (_gn:0≤G)
-    (globalRoom:4*Real.sqrt G≤D) (four:4≤D) (mp:0<m) :
+lemma radix_geometry_budget (p d:ℕ→ℝ) (pp:∀i,0<p i) (dp:∀i,1/2≤d i) {G D m r:ℝ} (_gn:0≤G) (wide:1<r)
+    (globalRoom:2*r*Real.sqrt G≤D) (four:4≤D) (mp:0<m) :
     ∀n:ℕ,0<n→∀s q:ℕ,∀C:ℝ, 0≤C→C≤G→tests p (pulseEnergy p d) s n C→
-      (∀i<n,m≤p (s+i) ∧ p (s+i)≤2^(q:ℕ)*m) →
+      (∀i<n,m≤p (s+i) ∧ p (s+i)≤r^(q:ℕ)*m) →
        ∃X:Grain p d s n,X.R.fee≤C+D+4*q+4:=by
+  have rp:0<r:=zero_lt_one.trans wide
   let e:=pulseEnergy p d
   have dpos i:0<d i:=lt_of_lt_of_le (by norm_num) (dp i)
   have ep i:0<e i:=sq_pos_of_pos (mul_pos (pp _) (dpos _))
@@ -32,20 +33,21 @@ lemma geometry_budget (p d:ℕ→ℝ) (pp:∀i,0<p i) (dp:∀i,1/2≤d i) {G D m
     let H:=height p e s k
     have past:tests p e s (N+1) C:=totalN.symm ▸ cert
     by_cases small : D*H<p (s+N)
-    · have global':2*Real.sqrt C≤D/2:=by
-        have root:=Real.sqrt_le_sqrt cg;linarith only [root,globalRoom]
-      have oldE:=old_small p e s N hp cn global' small past (old N le_rfl) (fun i=>(ep i).le) e4
+    · have global':r*(2*Real.sqrt C)≤D:=by
+        have root:=mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt cg) rp.le;linarith only [root,globalRoom]
+      have oldE:=old_radix p e s N hp cn rp global' small past (old N le_rfl) (fun i=>(ep i).le) e4
       cases q with
       | zero=>
         have bot:=(amp 0 (by omega)).1
         have top:=(amp N smaller).2
         have halved:=oldE 0 prev
         norm_num only [pow_zero,one_mul] at top
-        exfalso;linarith only [bot,top,halved,mp]
+        exfalso; nlinarith only [bot,top,halved,mul_pos (sub_pos.mpr wide) (mp.trans_le bot)]
       | succ q=>
         obtain ⟨X,fee⟩:=ih N smaller prev s q C cn cg (fun l hl=>cert _ (by omega)) (fun i hi=>
-          ⟨(amp i (by omega)).1,(oldE i hi).trans (by
-            have t:=(amp N smaller).2;rw [pow_succ] at t;linarith only [t])⟩)
+          ⟨(amp i (by omega)).1,(le_of_mul_le_mul_left (a:=r) (by
+            have t:=(amp N smaller).2;rw [pow_succ] at t
+            nlinarith only [oldE i hi,t]) rp)⟩)
         obtain ⟨Y,eq⟩:=X.append pp dpos
         rw [←totalN];refine ⟨Y,?_⟩
         rw [eq,Nat.cast_succ];linarith only [fee,cost (s+N)]
@@ -78,6 +80,13 @@ lemma geometry_budget (p d:ℕ→ℝ) (pp:∀i,0<p i) (dp:∀i,1/2≤d i) {G D m
           linarith only [nn,four,Nat.cast_nonneg (α:=ℝ) q]
         · exact max_le bz (by linarith only [ax,Nat.cast_nonneg (α:=ℝ) q])
       linarith only [all]
+
+lemma geometry_budget (p d:ℕ→ℝ) (pp:∀i,0<p i) (dp:∀i,1/2≤d i) {G D m:ℝ} (_gn:0≤G)
+    (globalRoom:4*Real.sqrt G≤D) (four:4≤D) (mp:0<m) :
+    ∀n:ℕ,0<n→∀s q:ℕ,∀C:ℝ, 0≤C→C≤G→tests p (pulseEnergy p d) s n C→
+      (∀i<n,m≤p (s+i) ∧ p (s+i)≤2^(q:ℕ)*m) →
+       ∃X:Grain p d s n,X.R.fee≤C+D+4*q+4:=
+  radix_geometry_budget p d pp dp _gn (r:=2) (by norm_num) (by linarith only [globalRoom]) four mp
 
 theorem arbitrary_geometry (p d:ℕ→ℝ) (pp:∀i,0<p i) (dp:∀i,1/2≤d i) {C m:ℝ} (cn:0≤C) (mp:0<m)
     (s n q:ℕ) (np:0<n) (src:tests p (pulseEnergy p d) s n C)

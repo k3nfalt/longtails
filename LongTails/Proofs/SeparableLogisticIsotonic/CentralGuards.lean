@@ -9,7 +9,7 @@ lemma verify {N J:ℕ} {A b C c Q L h P ε:ℝ} (np:0<(N:ℝ)) (large:16≤(N:�
     (c0:0≤c) (cc:c≤C) (_cq:C≤Q) (qpos:0≤Q) (b1:1≤b) (bal:A=b^2)
     (κpos:0≤20*Real.log P+2)
     (layout:L=16384*(1+C+Q+(J:ℝ)+(20*Real.log P+2))^2)
-    (area:128*(1+c)*A≤(2:ℝ)^J) (fee:c+8*Real.sqrt (C+5)+8*((J:ℝ)+10)+40≤C)
+    (area:128*(1+c)*A≤(2:ℝ)^J) (fee:c+2*LogisticRenewal.Motif.cheapestRadix (C+5) J+40≤C)
     (index:Feasible N h ε C A b (20*Real.log P+2) L (2048*L^3) P) :
     PhysicalGuards N J A b c Q C L (h/(N:ℝ)) P ε := by
   let κ:=20*Real.log P+2
@@ -40,7 +40,7 @@ lemma verify {N J:ℕ} {A b C c Q L h P ε:ℝ} (np:0<(N:ℝ)) (large:16≤(N:�
   · exact b1
   · exact bal
   · exact area
-  · have root:=Real.sqrt_le_sqrt (show c+5≤C+5 by linarith only [cc])
+  · have root:=LogisticRenewal.Motif.cheapestRadix_mono (show c+5≤C+5 by linarith only [cc]) J
     linarith only [root,fee]
   · exact (by dsimp only [S,κ];linarith only [qpos,nn,κpos] : C≤S).trans sl
   · exact index.rows

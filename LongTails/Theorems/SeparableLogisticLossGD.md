@@ -79,14 +79,14 @@ z\ge10^{10},\qquad 2^{31}z\le c\le 2z^4,\qquad
 n^{-7/2}\le\varepsilon\le n^{-5/2}.
 $$
 
-Let $T_*$ be the minimum sufficient worst-case number of queries over all public positive constant steps. Put $M=\max(z^2,c/2)$, $d=\lceil 2^{18}\max(1,z^2/(2c))\rceil$ and $S=c/(h_*\varepsilon)$. The two results give
+Let $T_*$ be the minimum sufficient worst-case number of queries over all public positive constant steps. Put $M=\max(z^2,c/2)$, $w=1+\max(0,\log(z/\sqrt c))/4$, $d=\lceil 2^{18}\max(1,z^2/(2cw))\rceil$ and $S=c/(h_*\varepsilon)$. The two results give
 
 $$
 \left\lfloor S/(2^{3d+143}M^5 z)\right\rfloor < T_*
 \le \left\lceil 2^{37} S\right\rceil .
 $$
 
-For $c\ge z^2/2$, $d=2^{18}$ and the upper-to-lower ratio is $O(zM^5)$. This gives $O(z^{11})$ on $z^2/2\le c\le2z^2$ and $O(z^{27/2})$ at $c=z^{5/2}$ for sufficiently large $z$. For $c<z^2/2$, the ratio grows as at most $z^{11}\exp(O(z^2/c))$. It remains polylogarithmic down to $c=z^2/\log z$ for $z\ge10^{12}$. At $\varepsilon=n^{-3}$ and $c=z^{3/2}$ the exponent in the ratio bound improves from $O(z^{3/4})$ to $O(\sqrt z)$. A polylogarithmic guarantee at that point and a uniform constant-factor guarantee across the band remain open. The prefactors and sample-size thresholds are large. [Explicit polylogarithmic range](../Proofs/SeparableLogisticIsotonic/VariableReserve.lean) The public budgets take the better of this estimate and the earlier estimates. [Upper theorem](SeparableLogisticLossGD.lean) · [Lower theorem](SeparableLogisticLossGDLowerBound.lean)
+For $c\ge z^2/2$, $d=2^{18}$ and the upper-to-lower ratio is $O(zM^5)$. This gives $O(z^{11})$ on $z^2/2\le c\le2z^2$ and $O(z^{27/2})$ at $c=z^{5/2}$ for sufficiently large $z$. For $c<z^2/2$, the ratio grows as at most $z^{11}\exp(O(z^2/(cw)))$. Within the displayed band, it remains polylogarithmic down to $c=z^2/[\log z\,(1+\log\log z)]$ for $z\ge10^{12}$. At that lower edge the preceding comparison allowed $\exp(O(\log z\log\log z))$. At $\varepsilon=n^{-3}$ and $c=z^{3/2}$ the exponent drops from $O(\sqrt z)$ to $O(\sqrt z/\log z)$. A polylogarithmic guarantee at that point and a uniform constant-factor guarantee across the band remain open. The prefactors and sample-size thresholds are large. [Explicit polylogarithmic range](../Proofs/SeparableLogisticIsotonic/VariableReserve.lean) The public budgets take the better of this estimate and the earlier estimates. [Upper theorem](SeparableLogisticLossGD.lean) · [Lower theorem](SeparableLogisticLossGDLowerBound.lean)
 
 The scale $h_*$ uses only the public parameters. For $A\ge1$, let $W(A,c)$ be the maximum length of a sequence $1\le a_i\le A$ such that for every prefix of length $l$ and every $0<v_1\le\cdots\le v_l$,
 
