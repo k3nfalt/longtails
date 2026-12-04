@@ -15,7 +15,8 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
     let N := (p.n : ℝ)-r
     let M := max 4 (max ⌈4*c/N⌉₊ ⌈2*(p.n : ℝ)*c/N^2⌉₊)
     if 2 ≤ r ∧ 2 ≤ N ∧ 2*(r : ℝ) ≤ N^2 ∧ C < c then
-      (⌊(L-25*M*Real.log (2^17*r*c/min (c-C) 1))/(100*M*r*Real.log (48*c/(c-C)))⌋₊-1)^(r-1)
+      (min (⌊(L-24*Real.log (2^17*r*c/min (c-C) 1))/(96*r*Real.log (48*c/(c-C)))⌋₊-1)
+        ⌊Real.exp ((L/(27*M)-Real.log (4096*M))/r)/2⌋₊)^(r-1)
     else 0
 
 theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
