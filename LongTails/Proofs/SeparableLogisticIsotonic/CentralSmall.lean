@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticIsotonic.CentralFactor
 import LongTails.Proofs.SeparableLogisticIsotonic.CentralUnits
 import LongTails.Proofs.SeparableLogisticModerateCrossover
 
@@ -24,26 +25,27 @@ lemma logarithm {T:ℕ} {n ε C h z:ℝ} (eq:z=Real.log n) (large:100000000≤z)
     nlinarith only [t,large,mul_le_mul k huge (by norm_num : (0:ℝ)≤128) (by linarith only [k,large] : 0≤n-1)]
   · exact Or.inr (lt_of_not_ge huge)
 
-lemma hard {p:Params} {z:ℝ} (eq:z=Real.log (p.n:ℝ)) (large:100000000≤z)
-    (floor:z^2≤2*(p.R/p.γ)^2) (price:(p.R/p.γ)^2≤2*z^2)
+lemma hard {p:Params} {z y:ℝ} (eq:z=Real.log (p.n:ℝ)) (large:100000000≤z)
+    (floor:2147483648*z≤(p.R/p.γ)^2) (price:(p.R/p.γ)^2≤2*y) (yl:z^2≤y) (yu:y≤z^4)
     (big:z^2000000≤Real.exp (z/100)) (ep:0<p.ε) (he:p.ε<Real.log 2)
     (rp:0<p.R) (yp:0<p.γ) (left:5*z≤2*(-Real.log p.ε)) (right:2*(-Real.log p.ε)≤7*z)
     {η:ℝ} (step:0<η) {T:ℕ} :
     let C:=(p.R/p.γ)^2
-    let h:=LongTails.Algorithms.SeparableLogisticContactStep.scale (p.n:ℝ) C p.ε*z^11
+    let h:=LongTails.Algorithms.SeparableLogisticContactStep.scale (p.n:ℝ) C p.ε*CentralFactor.boost z y
     η*p.R^2≤h → (T:ℝ)*(h*p.ε)*4096≤C →
     ∃I:Instance p,∀j≤T,p.ε<loss I.val ((stoppedStep I.val η)^[j] 0) := by
   intro C h choice cost
   have nz:0<(p.n:ℝ):=by exact_mod_cast p.n.pos
   have n1:1≤(p.n:ℝ):=by exact_mod_cast (show 1≤(p.n:ℕ) from p.n.pos)
   have z1:1≤z:=by linarith only [large]
-  have c128:128≤C:=by nlinarith only [floor,large,sq_nonneg (z-1)]
+  have c128:128≤C:=by linarith only [floor,large]
   have cp:0<C:=by linarith
-  have c3:C≤z^3:=price.trans (by nlinarith only [mul_nonneg (show 0≤z-2 by linarith only [large]) (sq_nonneg z)])
+  have cs:C≤z^5:=by nlinarith only [price,yu,mul_nonneg (show 0≤z-2 by linarith only [large]) (pow_nonneg (zero_le_one.trans z1) 4)]
   let t:=Real.exp (z/100)
-  have ct:C≤t:=c3.trans (le_monomial z1 big (by decide))
+  have ct:C≤t:=cs.trans (le_monomial z1 big (by decide))
   have cl:Real.log C≤z/100:=by simpa only [t,Real.log_exp] using Real.log_le_log cp ct
-  obtain ⟨_,_,nt,lo,hi,tail⟩:=scales eq large floor price big nz ep left right
+  obtain ⟨_,_,uone,ucap,_⟩:=CentralFactor.factors (by linarith only [large]) yl yu
+  obtain ⟨_,_,nt,lo,hi,tail⟩:=CentralUnits.scales eq large floor ct uone (ucap.trans (le_monomial z1 big (by decide))) nz ep left right
   change (p.n:ℝ)=t^100 at nt;change t^120≤h at lo;change h*p.ε*(p.n:ℝ)*t^12≤1 at tail
   have t1:1≤t:=by linarith only [ct,c128]
   have h1:1≤h:=(one_le_pow₀ t1).trans lo
@@ -66,7 +68,7 @@ lemma hard {p:Params} {z:ℝ} (eq:z=Real.log (p.n:ℝ)) (large:100000000≤z)
   have kp:0<k:=by exact_mod_cast (show (0:ℝ)<k by linarith only [repr,size,large])
   have strong:=cost
   have easy:(T:ℝ)*(h*p.ε)≤C:=by nlinarith only [strong,mul_nonneg (Nat.cast_nonneg T) (mul_nonneg (zero_le_one.trans h1) ep.le)]
-  have logb:=(logarithm eq large nz ep (by linarith : 1≤C) h1 cl left right easy).resolve_right c128.not_gt
+  have logb:=(CentralSmall.logarithm eq large nz ep (by linarith : 1≤C) h1 cl left right easy).resolve_right c128.not_gt
   have acc:h*p.ε*(p.n:ℝ)≤1:=by
     calc
       _ ≤ h*p.ε*(p.n:ℝ)*t^12:=by simpa only [mul_one] using mul_le_mul_of_nonneg_left (one_le_pow₀ (n:=12) t1) (show 0≤h*p.ε*(p.n:ℝ) by positivity)
@@ -89,5 +91,6 @@ lemma hard {p:Params} {z:ℝ} (eq:z=Real.log (p.n:ℝ)) (large:100000000≤z)
     nlinarith only [mul_le_mul hε thin (sq_nonneg g) zero_le_one]
   · nlinarith only [mul_le_mul_of_nonneg_right strong (sq_nonneg g),id]
   · nlinarith only [mul_le_mul_of_nonneg_right logb (sq_nonneg g),show ((p.n:ℝ)-1)*C*g^2=(k:ℝ) by rw [mul_assoc,mul_comm C,id,mul_one];linarith only [repr]]
+
 
 end LongTails.Proofs.SeparableLogisticIsotonic.CentralSmall

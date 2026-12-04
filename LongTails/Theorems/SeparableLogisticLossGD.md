@@ -68,25 +68,25 @@ When the second term wins, $4c\ge32^{64}$, and $H\le(4c)^2$, set $B=H^2/(4c)$ an
 
 At $c=33/4$ the upper proof treats the nearly degenerate configuration where two rows can remain active after initialization. A segment-margin inequality controls their negative inner product, and a bound on total sigmoid weight forces two consecutive small updates within $10^8$ calls. Just above the threshold the same geometric estimate bounds the adverse inner product by a quantity of order $c-c_0$, leading to the denominator $\log(1/(c-c_0))$. [Critical geometry](../Proofs/SeparableLogisticCriticalSegment.lean) · [Threshold and equality](../Proofs/SeparableLogisticTripleHitting.lean) · [Approach from above](../Proofs/SeparableLogisticBoundaryUpper.lean)
 
-An independent binomial window count improves the growing-rank upper bound within $c\le C_k(n)+1/(128n)$, $2^{30}k^4\le n$ and $n\varepsilon<\log 2$. It removes a factor of order $k$ per level. The remaining upper-to-lower comparison there can grow as $\log(c)[A(1+\log(4k))]^{k-1}$ under the accuracy conditions of that comparison, with $A$ universal. Its counting argument does not give a lower bound at the step selected below. [Independent threshold-band result at its research commit](https://github.com/k3nfalt/longtails/blob/4e53c4219b988f07516730e9a57e2dd38303450a/LongTails/Theorems/SeparableLogisticLossGDThresholdBand.md)
+An independent binomial window count improves the growing-rank upper estimate under $2^{30}k^4\le n$, $c>6$ and $n\varepsilon<\log 2$. For $L\ge k$ it removes a factor of order $k$ per level. The full comparison can still grow as $\mathrm{poly}(k)\log(c)[A(1+\log(4k))]^{k-1}$ with $A$ universal. Close to an integer, there is also an upper estimate without the sample-size guard. The step and lower bound in the growing-sample analysis below address a different comparison. [Independent binomial-rank result](https://github.com/k3nfalt/longtails/blob/233f19fe982ab826f12eb1df8c21d3a7ba686fc3/LongTails/Theorems/SeparableLogisticLossGDBinomialRank.md)
 
 ## Growing samples and high accuracy
 
 Write $z=\log n$ and $c=(R/\gamma)^2$. Consider the joint regime
 
 $$
-z\ge10^{10},\qquad \tfrac12 z^2\le c\le 2z^2,\qquad
+z\ge10^{10},\qquad 2^{31}z\le c\le 2z^4,\qquad
 n^{-7/2}\le\varepsilon\le n^{-5/2}.
 $$
 
-Let $T_*$ be the minimum sufficient worst-case number of queries over all public positive constant steps. There is a single quantity $S=c/(h_*\varepsilon)$ for which the two results give
+Let $T_*$ be the minimum sufficient worst-case number of queries over all public positive constant steps. Put $M=\max(z^2,c/2)$, $d=\lceil 2^{18}\max(1,z^2/(2c))\rceil$ and $S=c/(h_*\varepsilon)$. The two results give
 
 $$
-\left\lfloor S/(2^{786575}z^{11})\right\rfloor < T_*
+\left\lfloor S/(2^{3d+143}M^5 z)\right\rfloor < T_*
 \le \left\lceil 2^{37} S\right\rceil .
 $$
 
-All coefficients and the logarithmic exponent are independent of $n,c,\varepsilon$. In particular, the bounds agree up to a fixed power of $\log n$ at $\varepsilon=n^{-3}$ and $c=(\log n)^2$. The previous estimates at that example differed by $\exp(O(\sqrt{\log n}))$ with different constants in the upper and lower exponents. The new comparison is asymptotic. The large universal prefactor and sample-size threshold matter, and a universal constant-factor match is still open. The public budgets take the better of this estimate and the earlier estimates. [Upper theorem](SeparableLogisticLossGD.lean) · [Lower theorem](SeparableLogisticLossGDLowerBound.lean)
+For $c\ge z^2/2$, $d=2^{18}$ and the upper-to-lower ratio is $O(zM^5)$. This gives $O(z^{11})$ on $z^2/2\le c\le2z^2$ and $O(z^{27/2})$ at $c=z^{5/2}$ for sufficiently large $z$. For $c<z^2/2$, the ratio grows as at most $z^{11}\exp(O(z^2/c))$. It remains polylogarithmic down to $c=z^2/\log z$ for $z\ge10^{12}$. At $\varepsilon=n^{-3}$ and $c=z^{3/2}$ the exponent in the ratio bound improves from $O(z^{3/4})$ to $O(\sqrt z)$. A polylogarithmic guarantee at that point and a uniform constant-factor guarantee across the band remain open. The prefactors and sample-size thresholds are large. [Explicit polylogarithmic range](../Proofs/SeparableLogisticIsotonic/VariableReserve.lean) The public budgets take the better of this estimate and the earlier estimates. [Upper theorem](SeparableLogisticLossGD.lean) · [Lower theorem](SeparableLogisticLossGDLowerBound.lean)
 
 The scale $h_*$ uses only the public parameters. For $A\ge1$, let $W(A,c)$ be the maximum length of a sequence $1\le a_i\le A$ such that for every prefix of length $l$ and every $0<v_1\le\cdots\le v_l$,
 
@@ -98,7 +98,7 @@ Testing the constant slope $1/A$ bounds the length by $\lfloor Ac\rfloor$. Thus 
 
 For any dataset with the given exact radius and maximum margin, the proof extracts a scalar sequence from the GD trajectory before it reaches low loss. Each prefix inequality follows from projection on the separating direction and an estimate of cumulative gradient motion. The number of extracted amplitudes is bounded by $W$. Once the loss is at most $1/(8h)$, for normalized step $h=\eta R^2$, stable descent costs at most $\lceil32c/(h\varepsilon)\rceil$ more calls. Balancing these two costs proves the upper bound for the actual stopped iterate. The lower theorem constructs nonlinear logistic objectives with exactly $n$ signed rows to realize a sufficiently long sequence, uniformly over all public constant steps. [Trajectory extraction and stable phase](../Proofs/SeparableLogisticIsotonic/ThermalEnvelope.lean) · [Dyadic balancing](../Proofs/SeparableLogisticIsotonic/Balance.lean) · [Hard instances](SeparableLogisticLossGDLowerBound.md)
 
-At $\varepsilon=n^{-3}$, the earlier constant-factor matches still apply for $100/49<c\le (\log n)/16$ and $c\ge(1+\log(1/\sqrt\varepsilon))^3$ for sufficiently large $n$. The new argument addresses the band around squared logarithmic $c$. The rest of the growing-margin transition, as well as the joint fixed-$n\ge4$ example $1/\sqrt\varepsilon=c\sqrt{\log c}$ as $c\to\infty$, still has unresolved constant-factor gaps. [Earlier estimate across scales](../Proofs/SeparableLogisticGainCount.lean) · [Transport lower bound](../Proofs/SeparableLogisticFineProfile.lean)
+At $\varepsilon=n^{-3}$, the earlier constant-factor matches still apply for $100/49<c\le (\log n)/16$ and $c\ge(1+\log(1/\sqrt\varepsilon))^3$ for sufficiently large $n$. The new comparison covers the upper part of this transition up to polylogarithmic factors down to $c=z^2/\log z$ for sufficiently large $n$. The lower part, including $c=z^{3/2}$, as well as the joint fixed-$n\ge4$ example $1/\sqrt\varepsilon=c\sqrt{\log c}$ as $c\to\infty$, still has unresolved constant-factor gaps. [Earlier estimate across scales](../Proofs/SeparableLogisticGainCount.lean) · [Transport lower bound](../Proofs/SeparableLogisticFineProfile.lean)
 
 The sample-linear upper counts high-mass updates directly and subdivides the remaining low-mass intervals. Moving down one side of a subdivision reduces the remaining squared separator norm. Counting paths with bounded reductions gives a partial binomial sum. In the intermediate-margin range, a separate analysis compares the mass spent on a sequence of dyadic scales with the separation budget and permits a larger constant step. Each branch of the public budget is tied to the actual iterate count for its chosen step. The earlier PR proved the sample-linear regime through $(\log n)/(64\log\log n)$ and the $cH$ regime through $e^H$ under this specialization. Its upper bound at $c=(\log n)^2$ was $O(cH)$. [Binomial count](../Proofs/SeparableLogisticBinomialRegime.lean) · [Step multiplier](../Algorithms/SeparableLogisticDistributionRate.lean) · [PR #295 at its research commit](https://github.com/k3nfalt/longtails/blob/193c905c57233a70a4e771f045d5b0b63dd87c71/LongTails/Theorems/SeparableLogisticLossGD.md)
 

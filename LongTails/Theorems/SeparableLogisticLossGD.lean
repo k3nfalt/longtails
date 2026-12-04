@@ -99,7 +99,7 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
   let j := (Finset.range (K+1)).inf' ⟨0,Finset.mem_range.mpr (Nat.zero_lt_succ K)⟩
     (fun k => if c≤s k*p.ε*(W (131072*s k):ℝ) then k else K)
   let h := s j
-  if 10^10≤z ∧ z^2≤2*c ∧ c≤2*z^2 ∧ 5*z≤2*y ∧ 2*y≤7*z then min B ⌈2^37*c/(h*p.ε)⌉₊ else B
+  if 10^10≤z ∧ 2^31*z≤c ∧ c≤2*z^4 ∧ 5*z≤2*y ∧ 2*y≤7*z then min B ⌈2^37*c/(h*p.ε)⌉₊ else B
 
 set_option maxHeartbeats 500000 in
 theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
@@ -110,7 +110,7 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
         m≤LongTails.Algorithms.SeparableLogisticContactStep.count p) : m≤budget p (0:Fin 1) := by
     unfold budget
     dsimp only
-    rw [show (10:ℝ)^10=10000000000 by norm_num,show (2:ℝ)^37=137438953472 by norm_num]
+    rw [show (10:ℝ)^10=10000000000 by norm_num,show (2:ℝ)^37=137438953472 by norm_num,show (2:ℝ)^31=2147483648 by norm_num]
     apply @LongTails.Proofs.SeparableLogisticIsotonic.CentralUpper.choose_old _ _ m _ _
     · exact central
     apply old.trans

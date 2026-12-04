@@ -4,42 +4,7 @@ namespace LongTails.Proofs.SeparableLogisticIsotonic.CentralCapacity
 
 open CentralDesign CentralUnits
 
-def shrink (z:ℝ) := (2:ℝ)^112*z^16
-
-def donorScale (z:ℝ) := (2:ℝ)^112*z^5
-
-lemma shrink_range {z:ℝ} (large:128≤z) : 1≤shrink z ∧ shrink z≤z^32 := by
-  have z1:1≤z:=by linarith
-  refine ⟨one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by norm_num)) (one_le_pow₀ z1),?_⟩
-  unfold shrink
-  have b:(2:ℝ)^112≤z^16:=by
-    calc
-      _ = (128:ℝ)^16:=by norm_num
-      _ ≤ _:=pow_le_pow_left₀ (by norm_num) large 16
-  simpa only [←pow_add] using mul_le_mul_of_nonneg_right b (pow_nonneg (zero_le_one.trans z1) 16)
-
-lemma amplitude {z t h q:ℝ} (large:100000000≤z) (big:z^2000000≤t)
-    (lo:t^120≤h) (hi:h≤t^190) (qn:0≤q) (eq:shrink z*q^4=h) :
-    1≤t ∧ t≤q ∧ q^4≤h ∧ q^2≤t^95 := by
-  have z1:1≤z:=by linarith only [large]
-  have jt:z≤t:=by simpa only [pow_one] using le_monomial z1 big (show 1≤2000000 by decide)
-  have t1:=z1.trans jt
-  have tp:=zero_lt_one.trans_le t1
-  obtain ⟨F1,Fcap⟩:=shrink_range (by linarith only [large] : 128≤z)
-  have raw:q^4≤h:=by rw [←eq];simpa only [one_mul] using mul_le_mul_of_nonneg_right F1 (pow_nonneg qn 4)
-  refine ⟨t1,?_,raw,?_⟩
-  · by_contra! short
-    have lt:q^4<t^4:=pow_lt_pow_left₀ short qn (by decide)
-    have hh:=mul_lt_mul_of_pos_left lt (zero_lt_one.trans_le F1)
-    have upper:=mul_le_mul_of_nonneg_right (Fcap.trans (le_monomial z1 big (show 32≤2000000 by decide))) (pow_nonneg tp.le 4)
-    rw [eq] at hh
-    have small:t^5≤t^120:=pow_le_pow_right₀ t1 (by decide)
-    rw [show t^5=t*t^4 by ring] at small
-    exact (hh.trans_le (upper.trans (small.trans lo))).false
-  · apply (sq_le_sq₀ (sq_nonneg q) (pow_nonneg tp.le _)).mp
-    convert raw.trans hi using 1 <;> ring
-
-lemma thermometer {z t h n A C:ℝ} (large:100000000≤z) (big:z^2000000≤t)
+private lemma thermometer {z t h n A C:ℝ} (large:100000000≤z) (big:z^2000000≤t)
     (id:t=Real.exp (z/100)) (np:0<n) (hp:0<h) (ap:0≤A) (cp:0<C) (price:C≤2*z^2)
     (nh:n≤h) (ah:A≤h) (top:h≤t^190) :
     let P:=(2+h+n+A+C)^4
@@ -79,5 +44,53 @@ lemma thermometer {z t h n A C:ℝ} (large:100000000≤z) (big:z^2000000≤t)
   constructor
   · dsimp only [L];nlinarith only [sq,mul_nonneg (show 0≤z-589824 by linarith only [large]) (show 0≤z^4 by positivity)]
   · dsimp only [L];nlinarith only [sq]
+lemma temperature {z y n h A C : ℝ} (large : 10000000000 ≤ z)
+    (yz : z^2 ≤ y) (price : C ≤ 2*y) (np : 0<n) (hp : 0<h) (ap : 0≤A) (cp : 0<C)
+    (nh : n≤h) (ah : A≤h) (top : h≤(Real.exp (z/100))^190) :
+    let P := (2+h+n+A+C)^4
+    let κ := 20*Real.log P+2
+    let L := 16384*(1+C+max 16 C+(levels z:ℝ)+κ)^2
+    0≤κ ∧ κ≤162*Real.sqrt y ∧ 0≤L ∧ L≤589824*y^2 := by
+  intro P κ L
+  let u := Real.sqrt y
+  have zp : 0≤z := by linarith only [large]
+  have yn := (sq_nonneg z).trans yz
+  have up : 0≤u := Real.sqrt_nonneg _
+  have us : u^2=y := Real.sq_sqrt yn
+  have zu : z≤u := (sq_le_sq₀ zp up).mp (yz.trans_eq us.symm)
+  have eu : Real.exp (z/100)≤Real.exp (u/100) := Real.exp_le_exp.mpr (by linarith only [zu])
+  have enough := explicit_threshold (large.trans zu)
+  have pc : C≤2*u^2 := by rwa [us]
+  have cap := thermometer (z:=u) (by linarith only [large,zu]) enough rfl np hp ap cp pc nh ah
+    (top.trans (pow_le_pow_left₀ (Real.exp_pos _).le eu 190))
+  obtain ⟨_,kp,lim,_,_,edge⟩ := cap
+  have jj : (levels z:ℝ)≤levels u := Nat.cast_le.mpr (Nat.ceil_mono (mul_le_mul_of_nonneg_left zu (by norm_num : (0:ℝ)≤4)))
+  change 0≤κ at kp
+  have left : 0≤1+C+max 16 C+(levels z:ℝ)+κ := by positivity
+  refine ⟨kp,lim,by dsimp only [L];positivity,?_⟩
+  calc
+    L ≤ 16384*(1+C+max 16 C+(levels u:ℝ)+κ)^2 := by dsimp only [L];gcongr
+    _ ≤ 589824*u^4 := edge
+    _ = 589824*y^2 := by rw [show u^4=(u^2)^2 by ring, us]
+
+lemma amplitude {z t q S h : ℝ} (z1 : 1≤z) (big : z^2000000≤t) (low : t^120≤h)
+    (high : h≤t^190) (qn : 0≤q) (sp : 1≤S) (cap : S≤z^48) (eq : S*q^4=h) :
+    1≤t ∧ t≤q ∧ q^4≤h ∧ q^2≤t^95 := by
+  have jt : z≤t := by simpa only [pow_one] using le_monomial z1 big (show 1≤2000000 by decide)
+  have t1 := z1.trans jt
+  have tp := zero_lt_one.trans_le t1
+  have raw : q^4≤h := by rw [←eq]; simpa only [one_mul] using mul_le_mul_of_nonneg_right sp (pow_nonneg qn 4)
+  refine ⟨t1,?_,raw,?_⟩
+  · by_contra! short
+    have hh := mul_lt_mul_of_pos_left (pow_lt_pow_left₀ short qn (by decide : 4≠0))
+      (zero_lt_one.trans_le sp)
+    have pay := mul_le_mul_of_nonneg_right (cap.trans (le_monomial z1 big (by decide))) (pow_nonneg tp.le 4)
+    rw [eq] at hh
+    have limit := pow_le_pow_right₀ t1 (show 5≤120 by decide)
+    rw [show t^5=t*t^4 by ring] at limit
+    exact (hh.trans_le (pay.trans (limit.trans low))).false
+  · apply (sq_le_sq₀ (sq_nonneg q) (pow_nonneg tp.le _)).mp
+    convert raw.trans high using 1 <;> ring
+
 
 end LongTails.Proofs.SeparableLogisticIsotonic.CentralCapacity

@@ -22,7 +22,7 @@ lemma crude {n C ε:ℝ} (np:1≤n) (cp:1≤C) (ep:0<ε) :
   linarith only [hi,xy,mul_one (H/2*ε),show H*ε=2*(H/2*ε) by ring]
 
 lemma logarithms {n C ε:ℝ} (np:1≤n) (cp:1≤C) (ep:0<ε)
-    (large:100000≤Real.log n) (clow:(Real.log n)^2≤2*C) (chigh:Real.log C≤Real.log n/100)
+    (large:100000≤Real.log n) (clow:2147483648*Real.log n≤C) (chigh:Real.log C≤Real.log n/100)
     (accurate:5*Real.log n≤2*(-Real.log ε)) (range:2*(-Real.log ε)≤7*Real.log n) :
     let H:=scale n C ε
     4096*Real.log (131072*H)+4≤C ∧
@@ -44,7 +44,7 @@ lemma logarithms {n C ε:ℝ} (np:1≤n) (cp:1≤C) (ep:0<ε)
       linarith only [l,chigh,two,large,range]
   have enough:4096*Real.log (131072*H)+4≤C:=by
     rw [Real.log_mul (by norm_num : (131072:ℝ)≠0) hp.ne']
-    nlinarith only [rough,term,clow,large,mul_nonneg (show 0≤Real.log n-100000 by linarith only [large]) (show 0≤Real.log n by linarith only [large])]
+    linarith only [rough,term,clow,large]
   have lb:=Real.log_le_log zero_lt_one (low np cp ep)
   rw [Real.log_one,Real.log_mul (by positivity) ep.ne',Real.log_mul (by norm_num : (131072:ℝ)≠0) (pow_ne_zero _ hp.ne'),Real.log_pow] at lb
   push_cast at lb

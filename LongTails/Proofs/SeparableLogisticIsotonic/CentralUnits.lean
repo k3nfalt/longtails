@@ -46,19 +46,18 @@ lemma scale {z n h ε:ℝ} (ez:z=Real.log n) (np:0<n) (hp:0<h) (ep:0<ε)
 lemma le_monomial {z t:ℝ} (z1:1≤z) (big:z^2000000≤t) {k:ℕ} (bound:k≤2000000) :
     z^k≤t:=(pow_le_pow_right₀ z1 bound).trans big
 
-lemma scales {z n C ε:ℝ} (eq:z=Real.log n) (large:100000000≤z) (floor:z^2≤2*C)
-    (price:C≤2*z^2) (powbound:z^2000000≤Real.exp (z/100))
+lemma scales {z n C ε B:ℝ} (eq:z=Real.log n) (large:100000000≤z) (floor:2147483648*z≤C)
+    (c_le:C≤Real.exp (z/100)) (b1:1≤B) (bc:B≤Real.exp (z/100))
     (np:0<n) (ep:0<ε) (left:5*z≤2*(-Real.log ε)) (right:2*(-Real.log ε)≤7*z) :
     let H:=LongTails.Algorithms.SeparableLogisticContactStep.scale n C ε
     let t:=Real.exp (z/100)
     4096*Real.log (131072*H)+4≤C ∧
     (n=t^100 ∧ t^120≤H ∧ H≤t^190 ∧ H*ε*n*t^12≤1) ∧
-    (n=t^100 ∧ t^120≤H*z^11 ∧ H*z^11≤t^190 ∧ H*z^11*ε*n*t^12≤1) := by
+    (n=t^100 ∧ t^120≤H*B ∧ H*B≤t^190 ∧ H*B*ε*n*t^12≤1) := by
   intro H t
   have z1:1≤z:=by linarith
-  have c1:1≤C:=by nlinarith only [floor,large,sq_nonneg (z-1)]
+  have c1:1≤C:=by linarith only [floor,large]
   have base:1≤n:=(Real.log_nonneg_iff np).mp (by rw [←eq];linarith)
-  have c_le:C≤t:=price.trans ((show 2*z^2≤z^3 by nlinarith only [mul_nonneg (show 0≤z-2 by linarith) (sq_nonneg z)]).trans (le_monomial z1 powbound (by decide)))
   have cl:Real.log C≤z/100:=by simpa only [t,Real.log_exp] using Real.log_le_log (zero_lt_one.trans_le c1) c_le
   obtain ⟨r,hlo,hhi,acc⟩:=CentralBand.logarithms base c1 ep (eq ▸ (show 100000≤z by linarith)) (eq ▸ floor) (eq ▸ cl) (eq ▸ left) (eq ▸ right)
   have hh:0<H:=np.trans_le (Balance.crossing base c1 ep).1
@@ -67,17 +66,18 @@ lemma scales {z n C ε:ℝ} (eq:z=Real.log n) (large:100000000≤z) (floor:z^2�
   change Real.log H≤47/25*z at hhi
   change Real.log (H*ε*n)≤ -(3*z/20) at acc
   have zp:=zero_lt_one.trans_le z1
-  have pp:=pow_pos zp 11
-  have p1:1≤z^11:=one_le_pow₀ z1
-  have lc:=Real.log_le_log pp (le_monomial z1 powbound (show 11≤2000000 by decide))
+  have pp:=zero_lt_one.trans_le b1
+  have lc:=Real.log_le_log pp bc
   rw [Real.log_exp] at lc
-  have warm:0<H*z^11:=mul_pos hh pp
+  have warm:0<H*B:=mul_pos hh pp
   refine ⟨r,scale eq np hh ep hlo (by linarith only [hhi,z1]) (by linarith only [acc,z1]) zp.le,?_⟩
   apply scale eq np warm ep
-  · rw [Real.log_mul hh.ne' pp.ne'];linarith only [hlo,Real.log_nonneg p1]
+  · rw [Real.log_mul hh.ne' pp.ne'];linarith only [hlo,Real.log_nonneg b1]
   · rw [Real.log_mul hh.ne' pp.ne'];linarith only [hhi,lc,z1]
-  · rw [show H*z^11*ε*n=(H*ε*n)*z^11 by ring,Real.log_mul (mul_pos (mul_pos hh ep) np).ne' pp.ne']
+  · rw [show H*B*ε*n=(H*ε*n)*B by ring,Real.log_mul (mul_pos (mul_pos hh ep) np).ne' pp.ne']
     linarith only [acc,lc,z1]
   · exact zp.le
+
+
 
 end LongTails.Proofs.SeparableLogisticIsotonic.CentralUnits

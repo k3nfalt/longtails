@@ -38,7 +38,7 @@ noncomputable def scale (n C ε:ℝ) := (2:ℝ)^(cutoff n C ε)*n
 
 noncomputable def choice (n C ε:ℝ) := max n (scale n C ε/2)
 
-def band (z C ε:ℝ) := 10000000000≤z ∧ z^2≤2*C ∧ C≤2*z^2 ∧
+def band (z C ε:ℝ) := 10000000000≤z ∧ 2147483648*z≤C ∧ C≤2*z^4 ∧
   5*z≤2*(-Real.log ε) ∧ 2*(-Real.log ε)≤7*z
 
 noncomputable def count (p:Params) : ℕ :=

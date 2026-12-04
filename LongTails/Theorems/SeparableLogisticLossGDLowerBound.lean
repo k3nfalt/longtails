@@ -157,7 +157,9 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
   let j := (Finset.range (K+1)).inf' ⟨0,Finset.mem_range.mpr (Nat.zero_lt_succ K)⟩
     (fun k => if c≤s k*p.ε*(W (131072*s k):ℝ) then k else K)
   let h := s j
-  max B (if 10^10≤z ∧ z^2≤2*c ∧ c≤2*z^2 ∧ 5*z≤2*y ∧ 2*y≤7*z then ⌊c/(h*p.ε*(2^786575*z^11))⌋₊ else 0)
+  let M := max (z^2) (c/2)
+  let d := ⌈2^18*max 1 (z^2/(2*c))⌉₊
+  max B (if 10^10≤z ∧ 2^31*z≤c ∧ c≤2*z^4 ∧ 5*z≤2*y ∧ 2*y≤7*z then ⌊c/(h*p.ε*(2^(3*d+143)*(M^5*z)))⌋₊ else 0)
 
 set_option exponentiation.threshold 8192 in
 theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
@@ -168,17 +170,17 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
   dsimp only at bound
   rcases le_max_iff.mp bound with bound|central
   case inr =>
-    rw [show (10:ℝ)^10=10000000000 by norm_num] at central
+    rw [show (10:ℝ)^10=10000000000 by norm_num,show (2:ℝ)^31=2147483648 by norm_num,show (2:ℝ)^18=262144 by norm_num] at central
     let z:=Real.log (p.n:ℝ)
     let c:=(p.R/p.γ)^2
     by_cases reg : LongTails.Algorithms.SeparableLogisticContactStep.band z c p.ε
     · obtain ⟨I⟩:=hp.1.2.2
       obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
       have hit:=LongTails.Proofs.SeparableLogisticIsotonic.CentralResult.hard (T:=b (0:Fin 1)) hp.1.1 hp.2 rp hp.1.2.1 hη reg
-      rw [ite_eq_left (show 10000000000≤z ∧ z^2≤2*c ∧ c≤2*z^2 ∧ 5*z≤2*(-Real.log p.ε) ∧ 2*(-Real.log p.ε)≤7*z from reg)] at central
+      rw [ite_eq_left (show 10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4 ∧ 5*z≤2*(-Real.log p.ε) ∧ 2*(-Real.log p.ε)≤7*z from reg)] at central
       obtain ⟨D,miss⟩:=hit central
       exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (miss _ le_rfl)⟩
-    · rw [ite_eq_right (show ¬(10000000000≤z ∧ z^2≤2*c ∧ c≤2*z^2 ∧ 5*z≤2*(-Real.log p.ε) ∧ 2*(-Real.log p.ε)≤7*z) from reg)] at central
+    · rw [ite_eq_right (show ¬(10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4 ∧ 5*z≤2*(-Real.log p.ε) ∧ 2*(-Real.log p.ε)≤7*z) from reg)] at central
       obtain ⟨D⟩:=hp.1.2.2
       refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b ?_⟩
       rw [Nat.eq_zero_of_le_zero central,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) D.val];exact hp.2

@@ -9,6 +9,7 @@ open LongTails.Algorithms.SeparableLogisticContactStep
 
 
 open LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution CentralDesign CentralUnits CentralCapacity
+open CentralFactor
 open LogisticRenewal.Thermal LogisticRenewal.Motif.Segments LogisticRenewal.Period.Clock
 
 private lemma count_product {x b:ℝ} {i k:ℕ} (h:x≤b*(i:ℝ)*((k:ℝ)+1)) :
@@ -32,44 +33,50 @@ lemma hard {p:Params} (ep:0<p.ε) (he:p.ε<Real.log 2) (rp:0<p.R) (yp:0<p.γ)
     {η:ℝ} (step:0<η) {T:ℕ} :
     let z:=Real.log (p.n:ℝ)
     let C:=(p.R/p.γ)^2
+    let d:=VariableReserve.rounds z C
+    let y:=max (z^2) (C/2)
     let h:=LongTails.Algorithms.SeparableLogisticContactStep.scale (p.n:ℝ) C p.ε
-    band z C p.ε → T≤⌊C/(h*p.ε*(2^786575*z^11))⌋₊ →
+    band z C p.ε → T≤⌊C/(h*p.ε*(2^(3*d+143)*boost z y))⌋₊ →
     ∃I:Instance p,∀j≤T,p.ε<loss I.val ((stoppedStep I.val η)^[j] 0) := by
-  intro z C h ⟨large,floor,price,left,right⟩ cnt
+  intro z C d y h ⟨large,floor,price,left,right⟩ cnt
   have lg:100000000≤z:=by linarith only [large]
   have big:=explicit_threshold large
   have np:0<(p.n:ℝ):=by exact_mod_cast p.n.pos
   have n1:1≤(p.n:ℝ):=by exact_mod_cast (show 1≤(p.n:ℕ) from p.n.pos)
-  have c1:1≤C:=by nlinarith only [lg,floor,sq_nonneg (z-1)]
+  have c1:1≤C:=by linarith only [lg,floor]
   have cp:=zero_lt_one.trans_le c1
   obtain ⟨ge,cross,_⟩:=Balance.crossing n1 c1 ep
   have pos:0<h:=np.trans_le ge
-  let D:=(2:ℝ)^786575*z^11
-  have first:4096≤(2:ℝ)^786575:=(show (4096:ℝ)≤2^12 by norm_num).trans (pow_le_pow_right₀ (by norm_num) (by decide))
   have z1:1≤z:=by linarith only [large]
-  have d4:4096≤D:=first.trans (by simpa only [mul_one] using mul_le_mul_of_nonneg_left (one_le_pow₀ (n:=11) z1) (show 0≤(2:ℝ)^786575 from pow_nonneg (by norm_num) _))
+  have yl:z^2≤y:=le_max_left ..
+  have yu:y≤z^4:=max_le (pow_le_pow_right₀ z1 (by decide)) (by linarith only [price])
+  have pc:C≤2*y:=by linarith only [show C/2≤y from le_max_right ..]
+  have ub:= (factors (by linarith only [large]) yl yu).2.2.1
+  let D:=(2:ℝ)^(3*d+143)*boost z y
+  have first:4096≤(2:ℝ)^(3*d+143):=(show (4096:ℝ)≤2^12 by norm_num).trans (pow_le_pow_right₀ (by norm_num) (by omega))
+  have d4:4096≤D:=first.trans (by simpa only [mul_one] using mul_le_mul_of_nonneg_left ub (show 0≤(2:ℝ)^(3*d+143) from pow_nonneg (by norm_num) _))
   have dp:0<D:=lt_of_lt_of_le (by norm_num : (0:ℝ)<4096) d4
   have ratio:0≤C/(h*p.ε*D):=div_nonneg cp.le (mul_nonneg (mul_pos pos ep).le dp.le)
   have duration: (T:ℝ)≤C/(h*p.ε*D):=(Nat.cast_le.mpr cnt).trans (Nat.floor_le ratio)
   have paid: (T:ℝ)*(h*p.ε)*D≤C:=by simpa only [mul_assoc] using (le_div_iff₀ (mul_pos (mul_pos pos ep) dp)).mp duration
-  let hot:=h*z^11
+  let hot:=h*boost z y
   by_cases low:η*p.R^2≤hot
-  · apply CentralSmall.hard (p:=p) (z:=z) rfl (by linarith only [large]) floor price big ep he rp yp left right step low
-    have thermal:0≤(T:ℝ)*(hot*p.ε):=by dsimp only [hot];positivity
-    have paid':(T:ℝ)*(hot*p.ε)*(2:ℝ)^786575≤C:=(trade (T:ℝ) h (z^11) p.ε ((2:ℝ)^786575)).le.trans paid
+  · apply CentralSmall.hard (p:=p) (z:=z) rfl (by linarith only [large]) floor pc yl yu big ep he rp yp left right step low
+    have thermal:0≤(T:ℝ)*(hot*p.ε):=mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (mul_nonneg pos.le (zero_le_one.trans ub)) ep.le)
+    have paid':(T:ℝ)*(hot*p.ε)*(2:ℝ)^(3*d+143)≤C:=(trade (T:ℝ) h (boost z y) p.ε ((2:ℝ)^(3*d+143))).le.trans paid
     exact (mul_le_mul_of_nonneg_left first thermal).trans paid'
   · let J:=levels z
-    let q:=Real.sqrt (Real.sqrt (h/donorScale z))
+    let q:=Real.sqrt (Real.sqrt (h/donor z y))
     let A:=q^4
     let b:=q^2
-    let c:=C-(rounds:ℝ)*(C/(256*J))
+    let c:=C-(d:ℝ)*(C/(256*J))
     let Q:=max 16 C
     let P:=(2+hot+(p.n:ℝ)+A+C)^4
     let κ:=20*Real.log P+2
     let L:=16384*(1+C+Q+(J:ℝ)+κ)^2
     let σ:=2048*L^3
     obtain ⟨fea,fee,csmall,cC,b1,area,kp,K,a,B,bd,mass,count⟩:=
-      CentralSelected.choose (n:=(p.n:ℝ)) (C:=C) (z:=z) rfl (by linarith only [large]) floor price big np ep left right
+      CentralSelected.choose (n:=(p.n:ℝ)) (C:=C) (z:=z) rfl (by linarith only [large]) floor pc yl yu big np ep left right
     change CentralEngineering.Feasible p.n hot p.ε C A b κ L σ P at fea
     have N16:16≤(p.n:ℝ):=by linarith only [Real.log_le_sub_one_of_pos np,show 100000000≤Real.log (p.n:ℝ) from lg]
     have guards:PhysicalGuards p.n J A b c Q C L (hot/(p.n:ℝ)) P p.ε:=
