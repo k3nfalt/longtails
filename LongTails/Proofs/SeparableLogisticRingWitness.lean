@@ -89,9 +89,9 @@ variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ]
 lemma hard_prefix {p : Params} (index : (ι ⊕ κ) ≃ Fin p.n) (u : Point p) (v : ι → Point p)
     (i₀ : ι) {G : ι → ι → ℝ} {f σ s g R B δ D V : ℝ} (hC : Coupled G f σ) (hg : 0 < g)
     (hr : 1 ≤ (Fintype.card ι : ℝ)) (hN : 1 ≤ (Fintype.card κ : ℝ))
-    (hrow : s=1-σ) (hs' : 2/3 ≤ s) (hρ : 0 < s-(Fintype.card ι : ℝ)*g^2)
+    (hrow : s=1-σ) (hρ : 0 < s-(Fintype.card ι : ℝ)*g^2)
     (hfit : g^2+(Fintype.card ι : ℝ)*(g^2+(s+2*D)/(Fintype.card κ : ℝ))^2/
-      (s-(Fintype.card ι : ℝ)*g^2)+24*D^2 ≤ 1)
+      (s-(Fintype.card ι : ℝ)*g^2)+16*D^2/s ≤ 1)
     (hDg : 8*D < g^2) (hDs : D ≤ s/8)
     (hV : V+6*D ≤ (Fintype.card κ : ℝ)*g^2/2)
     (hu : ‖u‖=1) (ho : ∀ i, ⟪u,v i⟫=0) (hv : ∀ j i, ⟪v j,v i⟫=G j i-g^2)
@@ -107,7 +107,7 @@ lemma hard_prefix {p : Params} (index : (ι ⊕ κ) ≃ Fin p.n) (u : Point p) (
     ∃ I : Instance p, ∀ j < l.length, p.ε < loss I.val ((step I.val (B*(p.n : ℝ)/R^2))^[j+1] 0) := by
   let N := (Fintype.card κ : ℝ)
   have hD0 : 0 ≤ D := (Finset.sum_nonneg (s := Finset.univ) (fun j _ => abs_nonneg (w j))).trans hw
-  obtain ⟨t,d,htpos,hnorm,hcross,hi,hstart,hdb,horth⟩ := ring_helper (N := N) hC hrow hs' u v w hr hN
+  obtain ⟨t,d,htpos,hnorm,hcross,hi,hstart,hdb,horth⟩ := ring_helper (N := N) hC hrow u v w hr hN
     hρ (by linarith) hDg hfit hu ho hv hw
   let h := make u v t g
   let y := fun i => g • u+v i
@@ -160,8 +160,8 @@ lemma horizon {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN
     (i : Fin r) (tail : List (Fin r)) (hnod : (i :: tail).Nodup) (m : ℕ) (hm : 0 < m)
     {G : Fin r → Fin r → ℝ} {f σ s a g δ D Z V B : ℝ} (hC : Coupled G f σ)
     (hlink : linked G a (i :: tail)) (hg : 0 < g) (ha : 0 ≤ a) (ha' : a ≤ 1)
-    (he : s=1-σ) (hs' : 2/3 ≤ s) (hρ : 0 < s-(r : ℝ)*g^2)
-    (hfit : g^2+(r : ℝ)*(g^2+(s+2*D)/(N : ℝ))^2/(s-(r : ℝ)*g^2)+24*D^2 ≤ 1)
+    (he : s=1-σ) (hρ : 0 < s-(r : ℝ)*g^2)
+    (hfit : g^2+(r : ℝ)*(g^2+(s+2*D)/(N : ℝ))^2/(s-(r : ℝ)*g^2)+16*D^2/s ≤ 1)
     (hDg : 8*D < g^2) (hDs : D ≤ s/8) (hD' : D ≤ 1/64) (hDpos : 0 < D)
     (hγ : p.R*g=p.γ) (hR : 0 < p.R) (hB : 1 ≤ B) (hδ : 0 < δ) (hδ' : δ ≤ 1)
     (hl : 2*δ ≤ a^((2*m+1)*tail.length)*(D/2))
@@ -209,7 +209,7 @@ lemma horizon {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN
     positivity
   have hz' : (∑ j, |z j|)=D/2 := by simpa only [abs_of_nonneg (hzp _)] using hz
   obtain ⟨I,hI⟩ := hard_prefix (V := V) index u v i hC hg (by simpa using hr') (by simpa using hN')
-    he hs' (by simpa using hρ) (by simpa using hfit) hDg hDs
+    he (by simpa using hρ) (by simpa using hfit) hDg hDs
     (by simpa using hV₁) hu ho hv hR hγ rfl hBp l z w hwp hw ht err err0
     (fun j _ => by simpa [H,C] using errs j)
     (fun j hj => by

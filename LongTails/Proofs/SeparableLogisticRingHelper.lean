@@ -73,10 +73,10 @@ lemma solve {G : ι → ι → ℝ} {f σ : ℝ} (hG : Coupled G f σ) (hσ : σ
 
 set_option maxHeartbeats 1600000 in
 lemma ring_helper {G : ι → ι → ℝ} {f σ s g N D : ℝ} (hG : Coupled G f σ) (hs : s = 1-σ)
-    (hs' : 2/3 ≤ s) (u : E) (v : ι → E) (z : ι → ℝ)
+    (u : E) (v : ι → E) (z : ι → ℝ)
     (hr : 1 ≤ (Fintype.card ι : ℝ)) (hN : 1 ≤ N)
     (hρ : 0 < s-(Fintype.card ι : ℝ)*g^2) (hD : 2*D ≤ s) (hDg : 8*D < g^2)
-    (hfit : g^2+(Fintype.card ι : ℝ)*(g^2+(s+2*D)/N)^2/(s-(Fintype.card ι : ℝ)*g^2)+24*D^2 ≤ 1)
+    (hfit : g^2+(Fintype.card ι : ℝ)*(g^2+(s+2*D)/N)^2/(s-(Fintype.card ι : ℝ)*g^2)+16*D^2/s ≤ 1)
     (hu : ‖u‖=1) (ho : ∀ j, ⟪u,v j⟫=0) (hv : ∀ j i, ⟪v j,v i⟫=G j i-g^2)
     (hz : (∑ i, |z i|) ≤ D) :
     ∃ t d : ι → ℝ, (∀ i, 0 ≤ t i) ∧ ‖make u v t g‖ ≤ 1 ∧
@@ -88,8 +88,8 @@ lemma ring_helper {G : ι → ι → ℝ} {f σ s g N D : ℝ} (hG : Coupled G f
   have hr' : 0 < Fintype.card ι := by exact_mod_cast lt_of_lt_of_le (by norm_num : (0:ℝ)<1) hr
   have hrp : (0:ℝ) < Fintype.card ι := by linarith
   have hNp : 0 < N := by linarith
-  have hσ : σ < 1 := by linarith
-  have hsp : 0 < s := by linarith
+  have hsp : 0 < s := by nlinarith only [hρ, mul_nonneg hrp.le (sq_nonneg g)]
+  have hσ : σ < 1 := by linarith only [hsp, hs]
   have hD0 : 0 ≤ D := (Finset.sum_nonneg (s := Finset.univ) (fun j _ => abs_nonneg (z j))).trans hz
   set r := (Fintype.card ι : ℝ) with hrdef
   set ρ := s-r*g^2 with hρdef
@@ -106,10 +106,7 @@ lemma ring_helper {G : ι → ι → ℝ} {f σ s g N D : ℝ} (hG : Coupled G f
     have := hxb _ hcb i
     rwa [← hs] at this
   have hN1 : 4*D/N ≤ 4*D := div_le_self (by positivity) hN
-  have hxs' (i : ι) : |x i| ≤ 6*D := by
-    apply (hxs i).trans
-    rw [div_le_iff₀ hsp]
-    nlinarith [hN1]
+  have hxs' (i : ι) : |x i| ≤ 4*D/s := (hxs i).trans (div_le_div_of_nonneg_right hN1 hsp.le)
   have hcsum : ∑ i, c i = 0 := by
     dsimp only [c]
     rw [← Finset.sum_div, ← Finset.mul_sum, centered_sum hr', mul_zero, zero_div]
@@ -179,17 +176,17 @@ lemma ring_helper {G : ι → ι → ℝ} {f σ s g N D : ℝ} (hG : Coupled G f
     rw [← Finset.sum_div, ← Finset.mul_sum]
     apply div_le_div_of_nonneg_right _ hNp.le
     linarith
-  have hQ : Q ≤ 24*D^2 := by
+  have hQ : Q ≤ 16*D^2/s := by
     calc
-      Q ≤ ∑ i, 6*D*|c i| := by
+      Q ≤ ∑ i, 4*D/s*|c i| := by
         apply Finset.sum_le_sum
         intro i _
         calc
           _ ≤ |x i*c i| := le_abs_self _
           _ = |x i| * |c i| := abs_mul _ _
           _ ≤ _ := mul_le_mul_of_nonneg_right (hxs' i) (abs_nonneg _)
-      _ = 6*D*∑ i, |c i| := by rw [Finset.mul_sum]
-      _ ≤ 6*D*(4*D) := mul_le_mul_of_nonneg_left (hcl1.trans hN1) (by positivity)
+      _ = 4*D/s*∑ i, |c i| := by rw [Finset.mul_sum]
+      _ ≤ 4*D/s*(4*D) := mul_le_mul_of_nonneg_left (hcl1.trans hN1) (by positivity)
       _ = _ := by ring
   have hnorm : ‖h‖^2 = g^2+r*L^2*ρ+Q := by
     have h1 : ‖h‖^2 = g*⟪h,u⟫-∑ i, t i*⟪h,v i⟫ := by
@@ -237,10 +234,12 @@ lemma ring_helper {G : ι → ι → ℝ} {f σ s g N D : ℝ} (hG : Coupled G f
     have : ‖h‖^2 ≤ 1 := by rw [hnorm]; linarith only [hmain, hfit, hQ]
     nlinarith only [norm_nonneg h, this]
   have htpos (i : ι) : 0 ≤ t i := by
-    have hgl : g^2 ≤ g^2/ρ := by rw [le_div_iff₀ hρ]; nlinarith [sq_nonneg g]
+    have hρs : ρ ≤ s := by rw [hρdef]; nlinarith only [mul_nonneg hrp.le (sq_nonneg g)]
+    have hgl : g^2/s ≤ g^2/ρ := div_le_div_of_nonneg_left (sq_nonneg g) hρ hρs
+    have h4 : 4*D/s ≤ g^2/s := div_le_div_of_nonneg_right (by linarith only [hDg, hD0]) hsp.le
     have := (abs_le.mp (hxs' i)).2
     dsimp only [t]
-    linarith only [this, hlo, hgl, hDg, hD0]
+    linarith only [this, hlo, hgl, h4]
   have hrows (i : ι) : ⟪∑ j : ι,y j,y i⟫ = s := by
     rw [sum_inner]
     simp_rw [hY]

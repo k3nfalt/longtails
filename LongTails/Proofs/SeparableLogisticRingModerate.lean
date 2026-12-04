@@ -15,14 +15,14 @@ open scoped RealInnerProductSpace
 namespace LongTails.Proofs.SeparableLogisticRingModerate
 
 set_option maxHeartbeats 1600000 in
-lemma symmetric {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN : r ≤ N)
+lemma symmetric {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN : 1 ≤ N)
     {G : Fin r → Fin r → ℝ} {f σ s g θ B : ℝ} (hC : Coupled G f σ) (hg : 0 < g) (hs : 0 < s) (he : s=1-σ)
     (hρ : 0 < s-(r : ℝ)*g^2)
     (hfit : g^2+(r : ℝ)*(g^2+s/(N : ℝ))^2/(s-(r : ℝ)*g^2) ≤ 1)
     (hθ : 0 ≤ θ) (hθ' : 2*θ ≤ s) (hθN : θ ≤ (N : ℝ)*g^2)
     (hγ : p.R*g=p.γ) (hR : 0 < p.R) :
     ∃ (I : Instance p) (x k : ℕ → ℝ) (c₁ c₂ : ℝ), x 0 = θ ∧ (N : ℝ)*g^2/2 ≤ k 0 ∧
-      0 ≤ c₁ ∧ c₁ ≤ s ∧ c₁*(s-2*θ) ≤ s*c₂ ∧
+      0 ≤ c₁ ∧ c₁*(N : ℝ) ≤ (r : ℝ)*s ∧ c₁*(s-2*θ) ≤ s*c₂ ∧
       (∀ t, x (t+1) = x t+s*Real.sigmoid (-(B*x t))-(s-2*θ)*Real.sigmoid (-(B*k t))) ∧
       (∀ t, k (t+1) = k t-c₁*Real.sigmoid (-(B*x t))+c₂*Real.sigmoid (-(B*k t))) ∧
       ∀ t, Real.sigmoid (-(B*x t))/(p.n : ℝ) ≤
@@ -39,8 +39,7 @@ lemma symmetric {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (
   obtain ⟨u,v,hu,ho,hv⟩ := frame emb last hf hC (by linarith : (r : ℝ)*g^2 ≤ 1-σ)
   have hrpos : 0 < Fintype.card (Fin r) := by simp; omega
   have hr1 : (2:ℝ) ≤ r := by exact_mod_cast hr
-  have hNr : (r : ℝ) ≤ N := by exact_mod_cast hN
-  have hNp : (0:ℝ) < N := by linarith
+  have hNp : (0:ℝ) < N := by exact_mod_cast (by omega : 0 < N)
   let τ := s-2*θ
   have hτ : 0 ≤ τ := by dsimp [τ]; linarith
   let ρ := s-(r : ℝ)*g^2
@@ -166,11 +165,10 @@ lemma symmetric {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (
     rw [hexp]
     linarith only [hkey]
   have hc1 : 0 ≤ c₁ := by dsimp [c₁]; positivity
-  have hc1s : c₁ ≤ s := by
-    dsimp only [c₁]
-    rw [← mul_div_assoc,div_le_iff₀ hNp]
-    nlinarith [mul_le_mul_of_nonneg_left hNr hs.le,
-      mul_nonneg (by linarith : (0:ℝ) ≤ r) (show 0 ≤ s-τ by dsimp [τ]; linarith)]
+  have hc1s : c₁*(N : ℝ) ≤ (r : ℝ)*s := by
+    have e : c₁*(N : ℝ) = (r : ℝ)*τ := by dsimp only [c₁]; field_simp
+    rw [e]
+    exact mul_le_mul_of_nonneg_left (by dsimp only [τ]; linarith) (by positivity)
   have hC : c₁*τ ≤ s*c₂ := by
     have hρs : ρ ≤ s := by dsimp [ρ]; nlinarith [sq_nonneg g]
     have hlow : (r : ℝ)*(τ/(N : ℝ))^2/s ≤ ‖h‖^2 := by
