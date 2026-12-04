@@ -37,8 +37,13 @@ The depth threshold is not new. PR #298's lower theorem, in the commit this pull
 on, has a branch with gate `2r√c ≤ k(c−1)−2r` (`k = n−r`), which is the same inequality
 `√c ≥ (n+r)/(n−r)`, with a variable row sum `s < 1` and uniform coupling `a = (1−s)/(r−1)`; it
 already gives exponent `n−2` for fixed `n` and large `c`. The two derivations are independent and
-agree on the threshold (for `n = 4`, `r = 2` both give `c ≥ 9`). An earlier version of this note
-claimed the exponent was new; that was wrong.
+agree on the gate. An earlier version of this note claimed the exponent was new, and described
+`c > 9` as the known depth-2 threshold for four samples; both statements were wrong.
+
+The gate is not sharp for small samples. PR #298 proves for `n = 4` and `8 ≤ c ≤ 10` the rate
+`Θ(L + (L/log(4/max{ε, c−9}))²)`: three active rows (depth 3, exponent 2) are already available
+for `c > 9`, while the gate here (and #298's general branch) needs `c > 49` for `n = 4`, `r = 3`.
+So deeper instances than this family do exist when `n < c ≤ (2n−1)²`, at least for `n = 4`.
 
 The difference is the cost per level: `96·r·log(12/σ)` here (ring coupling, neighbour coupling
 `a = σ·r/(3(r−1))`) against about `200·(r−1)·log((r−1)/(1−s))` there. Evaluated from the two Lean
@@ -66,8 +71,9 @@ enters only the second term of `m_r`.
 
 For fixed `n` and `c > (2n−1)²` both lower bounds have exponent `n−2` in `log(1/ε)`, as do the
 rank-limited upper bounds (Wen–Wen–Teng, arXiv:2610.01459; Gong–Li, arXiv:2610.06675; PR #298).
-The dependence on `c` and `n` is not matched. For `n < c ≤ (2n−1)²` the admissible depth is about
-`n·(√c−1)/(√c+1)`, and it is open whether deeper instances exist.
+The dependence on `c` and `n` is not matched. For `n < c ≤ (2n−1)²` the admissible depth here is
+about `n·(√c−1)/(√c+1)`; the four-sample result of #298 shows this is not the true depth, and the
+sharp depth threshold for general small `n` is open.
 
 ## Non-vacuity
 
