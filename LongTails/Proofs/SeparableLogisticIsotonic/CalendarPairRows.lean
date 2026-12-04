@@ -37,7 +37,7 @@ lemma macroBounds (k64:64≤K) (r1:1≤r) (w1:1≤w) (u1:u≤1) (j:J):
     let p:=L*B.dose j
     let s:=pitch B G j
     let q:=mass A.axis (A.pos A.length) p s
-    p≤2*q ∧ q≤2*p ∧ r*(p-q)≤p/4 ∧ r*(|s| * ‖A.axis‖+‖A.pos A.length‖)≤p/4 :=by
+    p≤2*q ∧ q≤p ∧ r*(p-q)≤p/4 ∧ r*(|s| * ‖A.axis‖+‖A.pos A.length‖)≤p/4 :=by
   intro p s q
   have kp:0<K:=by linarith only [k64]
   have k1:1≤K:=by linarith only [k64]

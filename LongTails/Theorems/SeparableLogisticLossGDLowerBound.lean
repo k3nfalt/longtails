@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticIsotonic.CalendarTreeComparison
 import LongTails.Proofs.SeparableLogisticIsotonic.CalendarDeep
 import LongTails.Proofs.SeparableLogisticIsotonic.PairedPrices
 import LongTails.Proofs.SeparableLogisticFourContactLower
@@ -171,7 +172,15 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
         let m := ⌈2048*z*D/c⌉₊
         let X := fun v : ℝ => v/(h v*p.ε)
         ⌊max (X c/2^(3*m)) (X (c-D)/8)/(2^24*z^4868)⌋₊
-      else 0
+      else
+        let Z := -Real.log p.ε/4
+        let k := ⌈Real.log (32*Z/z)/Real.log 2⌉₊
+        if 6*z<4*Z ∧ 2^34*((2:ℝ)^k)^2*Z≤c ∧ 2^50*(10:ℝ)^k*Real.log Z≤z then
+          let s : ℕ := 2^k
+          let J := ⌈6*Z⌉₊
+          let g := ⌈256*(J:ℝ)*(s:ℝ)*(39+4*Real.sqrt c+4*J)/c⌉₊
+          ⌊1/(2^(3*g+s+20)*Z^(200*10^k+8*(s-1):ℕ)*h c*p.ε)⌋₊
+        else 0
     max ⌊S/(2^143*M^5*z)⌋₊ Q else 0)
 
 set_option exponentiation.threshold 8192 in
@@ -211,9 +220,28 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
             obtain ⟨D,fail⟩:=avoid deep
             exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (fail _ le_rfl)⟩
         · rw [ite_eq_right win] at deep
-          refine ⟨I,exactOracle I,fun _ _ _=>rfl,misses I η b ?_⟩
-          rw [Nat.eq_zero_of_le_zero deep,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) I.val]
-          exact hp.2
+          let Z:= -Real.log p.ε/4
+          let k:=⌈Real.log (32*Z/z)/Real.log 2⌉₊
+          by_cases more:6*z<4*Z ∧ 2^34*((2:ℝ)^k)^2*Z≤c ∧ 2^50*(10:ℝ)^k*Real.log Z≤z
+          · rw [ite_eq_left more] at deep
+            have zp:0<z:=by linarith only [reg.1]
+            have cover:=LongTails.Proofs.SeparableLogisticIsotonic.CutWidth.dyadic_cover
+              (show 1≤32*Z/z by rw [le_div_iff₀ zp];linarith only [more.1,zp])
+            have width:32*Z≤(2:ℝ)^k*z:=(div_le_iff₀ zp).mp cover.1
+            have X:LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.Window (p.n:ℝ) c p.ε z Z k:=
+              ⟨reg.1,by exact_mod_cast p.n.pos,rfl,hp.1.1,by dsimp [Z];ring,more.1.le,width,
+                by convert more.2.2 using 1;norm_num,by convert more.2.1 using 1;norm_num,reg.2.2⟩
+            have miss:=LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.budgetHard X rfl hp.2 rp hp.1.2.1 hη (T:=b (0:Fin 1))
+            have castEq:LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.roundsUsed Z c k=
+                ⌈256*(⌈6*Z⌉₊:ℝ)*((2^k:ℕ):ℝ)*(39+4*Real.sqrt c+4*⌈6*Z⌉₊)/c⌉₊:=by
+              simp only [LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.roundsUsed,
+                LongTails.Proofs.SeparableLogisticIsotonic.CalendarPrice.levels,Nat.cast_pow,Nat.cast_ofNat]
+            obtain ⟨D,fail⟩:=miss (by unfold LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.lossFactor;rw [castEq];exact deep)
+            exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (fail _ le_rfl)⟩
+          · rw [ite_eq_right more] at deep
+            refine ⟨I,exactOracle I,fun _ _ _=>rfl,misses I η b ?_⟩
+            rw [Nat.eq_zero_of_le_zero deep,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) I.val]
+            exact hp.2
     · rw [ite_eq_right (show ¬(10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4) from reg)] at central
       obtain ⟨D⟩:=hp.1.2.2
       refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b ?_⟩

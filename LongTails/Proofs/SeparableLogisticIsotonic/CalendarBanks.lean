@@ -11,8 +11,8 @@ local notation "V" => ((z^8)^3*q^2)
 local notation "J" => levels z
 
 include X in
-lemma leafSize {a:ℝ} (ac:a+5≤C) (v1:1≤V) (area:6*((C+1)*V)≤(2:ℝ)^J):
-    6*((a+1)*V)≤(2:ℝ)^J ∧ 64≤z^7 ∧ 64≤z^32 ∧
+lemma leafSize {a amplitude:ℝ} (ac:a+5≤C) (v1:1≤amplitude) (area:6*((C+1)*amplitude)≤(2:ℝ)^J):
+    6*((a+1)*amplitude)≤(2:ℝ)^J ∧ 64≤z^7 ∧ 64≤z^32 ∧
     (z^7)^2*((a+2)*(J+1:ℝ))≤z^32 ∧ (z^7)^3*(1+z^6)≤z^32 ∧ 8*(a+1)≤z^32 ∧ a+1≤z^6:=by
   have z1:1≤z:=by linarith only [X.large]
   have zp:=zero_lt_one.trans_le z1
@@ -32,9 +32,9 @@ lemma leafSize {a:ℝ} (ac:a+5≤C) (v1:1≤V) (area:6*((C+1)*V)≤(2:ℝ)^J):
   · nlinarith only [ac',mul_le_mul_of_nonneg_right (show 8≤z by linarith only [X.large]) (pow_nonneg zp.le 5),up (by decide:6≤32)]
 
 include X in
-lemma leaf {a:ℝ} (a1:1≤a) (ac:a+5≤C) (v1:1≤V)
-    (area:6*((C+1)*V)≤(2:ℝ)^J):
-    ∃B:Piece V a (z^32) (z^7), ‖B.trace.axis‖^2=CalendarPrice.fee a J/(1-8/z^7)^2:=by
+lemma leaf {a amplitude:ℝ} (a1:1≤a) (ac:a+5≤C) (v1:1≤amplitude)
+    (area:6*((C+1)*amplitude)≤(2:ℝ)^J):
+    ∃B:Piece amplitude a (z^32) (z^7), ‖B.trace.axis‖^2=CalendarPrice.fee a J/(1-8/z^7)^2:=by
   have z1:1≤z:=by linarith only [X.large]
   have zp:=zero_lt_one.trans_le z1
   have up {i j:ℕ} (ij:i≤j):z^i≤z^j:=pow_le_pow_right₀ z1 ij
