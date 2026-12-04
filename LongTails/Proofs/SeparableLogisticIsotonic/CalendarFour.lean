@@ -5,7 +5,7 @@ noncomputable section
 open CalendarLeaf CalendarTrace LogisticRenewal.Motif LogisticRenewal.Thermal
 open scoped RealInnerProductSpace
 
-attribute [local instance] Atom.ng Atom.ip Atom.fd
+attribute [local instance] Piece.ng Piece.ip Piece.fd
 structure Bank (V K:ℝ) where
   I : Type
   [ft:Fintype I]
@@ -19,8 +19,8 @@ structure Bank (V K:ℝ) where
 
 attribute [local instance] Bank.ng Bank.ip Bank.fd Bank.ft Bank.di
 
-lemma four {V K r c a b d:ℝ} {J:ℕ} (k64:64≤K) (r64:64≤r) (rk:r≤K) (v1:1≤V)
-    (A:Atom V c K r J) (B:Atom V a K r J) (D:Atom V b K r J) (F:Atom V d K r J):
+lemma four {V K r c a b d:ℝ} (k64:64≤K) (r64:64≤r) (rk:r≤K) (v1:1≤V)
+    (A:Piece V c K r) (B:Piece V a K r) (D:Piece V b K r) (F:Piece V d K r):
     ∃X:Bank V K, envelope V c*envelope V a*envelope V b*envelope V d≤X.trace.length ∧
       ‖X.trace.axis‖^2=‖A.trace.axis‖^2+‖B.trace.axis‖^2+‖D.trace.axis‖^2+‖F.trace.axis‖^2:=by
   classical

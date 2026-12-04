@@ -5,7 +5,7 @@ noncomputable section
 open CalendarLeaf CalendarTrace LogisticRenewal.Motif LogisticRenewal.Motif.Ladder LogisticRenewal.Period LogisticRenewal.Thermal
 open scoped RealInnerProductSpace
 
-structure Atom (A C K r:ℝ) (J:ℕ) where
+structure Piece (A C K r:ℝ) where
   n : ℕ
   E : Type
   [ng : NormedAddCommGroup E]
@@ -14,26 +14,25 @@ structure Atom (A C K r:ℝ) (J:ℕ) where
   trace : CalendarTrace.Trace (Label n) E
   valid : Shape trace A A K (1/2) (1-4/r)
   len : envelope A C≤trace.length
-  cost : ‖trace.axis‖^2=(C+1+4+cheapestRadix (C+1+4) J)/(1-8/r)^2
 
-lemma atom {A C K r Q:ℝ} {J:ℕ} (a1:1≤A) (c0:0≤C) (qq:16≤Q) (cq:C+1≤Q)
-    (range:6*((C+1)*A)≤(2:ℝ)^J) (r64:64≤r) (k64:64≤K)
+attribute [local instance] Piece.ng Piece.ip Piece.fd
+
+lemma binaryRange {A C Q:ℝ} {J:ℕ} (a1:1≤A) (c0:0≤C) (qq:16≤Q)
+    (range:6*((C+1)*A)≤(2:ℝ)^J) :3*((C+1)*A)<Q^(J+1):=by
+  have qp:0<Q:=by linarith
+  have ap:=zero_lt_one.trans_le a1
+  rw [pow_succ]
+  nlinarith only [range,pow_le_pow_left₀ (by norm_num:(0:ℝ)≤2) (by linarith only [qq]:2≤Q) J,
+    mul_le_mul_of_nonneg_right qq (pow_nonneg qp.le J),mul_nonneg c0 ap.le,ap]
+
+lemma makePiece {A C Q K r F P price:ℝ} {J:ℕ} (a1:1≤A) (c0:0≤C) (qq:16≤Q)
+    (lo:A≤F) (top:F≤(C+1)*A) (M:Core (envelope A C+1) J F Q (3*F) P)
+    (X₀:FiniteBank M.f (fun _=>1) 0 (M.N+1) price) (r64:64≤r) (k64:64≤K)
     (count:r^2*((C+2)*(J+1:ℝ))≤K) (heat:r^3*(1+Q)≤K) (large:8*(C+1)≤K)
-    (axis:4*(C+1+4+cheapestRadix (C+1+4) J)≤K) : Nonempty (Atom A C K r J):=by
-  have qp:0<Q:=by linarith only [qq]
+    (axis:4*price≤K) : ∃B:Piece A C K r, ‖B.trace.axis‖^2=price/(1-8/r)^2:=by
   have rp:0<r:=by linarith only [r64]
   have kp:0<K:=by linarith only [k64]
   have ap:=zero_lt_one.trans_le a1
-  have cap:3*((C+1)*A)<Q^(J+1):=by
-    rw [pow_succ]
-    nlinarith only [range,pow_le_pow_left₀ (by norm_num:(0:ℝ)≤2) (by linarith only [qq]:2≤Q) J,
-      mul_le_mul_of_nonneg_right qq (pow_nonneg qp.le J),mul_nonneg c0 ap.le,ap]
-  obtain ⟨F,lo,top,M⟩:= (source a1 c0 qq cq cap).some
-  let price:=C+1+4+cheapestRadix (C+1+4) J
-  have hprice:0≤price:=by dsimp only [price];linarith only [c0,cheapestRadix_ge (C+1+4) J]
-  obtain ⟨X₀⟩:=economical_bank M.f (fun _=>1) (fun i=>by linarith only [M.low i]) (fun _=>by norm_num)
-    (C:=C+1+4) (by linarith only [c0]) (m:=1/2) (by norm_num) 0 (M.N+1) J (Nat.zero_lt_succ _) M.fee (fun i _=>by
-      rw [Nat.zero_add];exact ⟨M.low i,by linarith only [M.high i,top,range]⟩)
   obtain ⟨X,dim⟩:=euclidean X₀
   let : FiniteDimensional ℝ X.E:=dim
   let p(i:ℕ):=2*M.f i
@@ -69,7 +68,7 @@ lemma atom {A C K r Q:ℝ} {J:ℕ} (a1:1≤A) (c0:0≤C) (qq:16≤Q) (cq:C+1≤Q
     have co: (envelope A C:ℝ)+2≤(C+2)*A:=by linarith only [ea,a1]
     nlinarith only [sz,mul_le_mul_of_nonneg_right co Jp]
   have price_eq:‖D.axis‖^2=price/α^2:=cost Y α
-  refine ⟨⟨M.N,Ambient Y.E M.N,D,?_,?_,price_eq⟩⟩
+  refine ⟨⟨M.N,Ambient Y.E M.N,D,?_,?_⟩,price_eq⟩
   · constructor
     · rw [prog];linarith only [lo,ap]
     · rw [prog];nlinarith only [top,mul_le_mul_of_nonneg_right large ap.le]
@@ -107,6 +106,17 @@ lemma atom {A C K r Q:ℝ} {J:ℕ} (a1:1≤A) (c0:0≤C) (qq:16≤Q) (cq:C+1≤Q
       have kk:K≤K^2:=by nlinarith only [k64,mul_nonneg (sub_nonneg.mpr (by linarith only [k64]:1≤K)) kp.le]
       nlinarith only [mul_le_mul_of_nonneg_right cnt (sq_nonneg r),mul_le_mul_of_nonneg_right count ap.le,mul_le_mul_of_nonneg_right kk ap.le]
   · change envelope A C≤M.N+1;have := M.length;omega
+
+lemma atom {A C K r Q:ℝ} {J:ℕ} (a1:1≤A) (c0:0≤C) (qq:16≤Q) (cq:C+1≤Q)
+    (range:6*((C+1)*A)≤(2:ℝ)^J) (r64:64≤r) (k64:64≤K)
+    (count:r^2*((C+2)*(J+1:ℝ))≤K) (heat:r^3*(1+Q)≤K) (large:8*(C+1)≤K)
+    (axis:4*(C+1+4+cheapestRadix (C+1+4) J)≤K) : ∃B:Piece A C K r, ‖B.trace.axis‖^2=(C+1+4+cheapestRadix (C+1+4) J)/(1-8/r)^2:=by
+  have cap:=binaryRange a1 c0 qq range
+  obtain ⟨F,lo,top,M⟩:= (source a1 c0 qq cq cap).some
+  obtain ⟨X₀⟩:=economical_bank M.f (fun _=>1) (fun i=>by linarith only [M.low i]) (fun _=>by norm_num)
+    (C:=C+1+4) (by linarith only [c0]) (m:=1/2) (by norm_num) 0 (M.N+1) J (Nat.zero_lt_succ _) M.fee (fun i _=>by
+      rw [Nat.zero_add];exact ⟨M.low i,by linarith only [M.high i,top,range]⟩)
+  exact makePiece a1 c0 qq lo top M X₀ r64 k64 count heat large axis
 
 end
 end LongTails.Proofs.SeparableLogisticIsotonic.CalendarSource

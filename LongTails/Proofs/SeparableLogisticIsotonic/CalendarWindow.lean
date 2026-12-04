@@ -4,7 +4,7 @@ noncomputable section
 open LongTails.Algorithms.SeparableLogisticContactStep LogisticRenewal.Thermal
 
 lemma bounds {n C ε z:ℝ} (eq:z=Real.log n) (large:10000000000≤z) (np:0<n) (ep:0<ε)
-    (lo:3*z≤ -Real.log ε) (hi:-Real.log ε≤6*z) (cmin:z^2≤C) (cmax:C≤2*z^4):
+    (lo:3*z≤ -Real.log ε) (hi:-Real.log ε≤6*z) (cmin:2147483648*z≤C) (cmax:C≤2*z^4):
     let t:=Real.exp (z/100)
     let h:=scale n C ε
     n=t^100 ∧ n≤h ∧ h≤t^302 ∧ h*ε*n*t^40≤1 ∧ Real.log h≤4*z :=by
@@ -18,7 +18,7 @@ lemma bounds {n C ε z:ℝ} (eq:z=Real.log n) (large:10000000000≤z) (np:0<n) (
   have t1:1≤t:=Real.one_le_exp_iff.mpr (by positivity)
   have nt:n=t^100:=by rw [←Real.exp_nat_mul];norm_num;rw [show 100*(z/100)=z by ring,eq,Real.exp_log np]
   have nn:1≤n:=nt ▸ one_le_pow₀ t1
-  have c1:1≤C:=(one_le_pow₀ z1).trans cmin
+  have c1:1≤C:=by linarith only [cmin,large]
   have cp:=zero_lt_one.trans_le c1
   have zn: z≤Real.log H:=by rw [hlog];linarith only [lo,zp.le]
   have zh: Real.log H≤3*z:=by rw [hlog];linarith only [hi]
@@ -38,8 +38,8 @@ lemma bounds {n C ε z:ℝ} (eq:z=Real.log n) (large:10000000000≤z) (np:0<n) (
     apply Real.exp_le_exp.mpr
     have lg0:0≤Real.log H:=Real.log_nonneg H1
     have sq:=Real.sq_sqrt (div_nonneg (mul_nonneg (by norm_num : (0:ℝ)≤8) lg0) cp.le)
-    have low:8*Real.log H/C≤(1/10000)^2:=by rw [div_le_iff₀ cp];nlinarith only [zh,cmin,mul_nonneg zp.le (show 0≤z-2400000000 by linarith only [large])]
-    have root:Real.sqrt (8*Real.log H/C)≤1/10000:=by nlinarith only [sq,low,Real.sqrt_nonneg (8*Real.log H/C)]
+    have low:8*Real.log H/C≤(1/8192)^2:=by rw [div_le_iff₀ cp];nlinarith only [zh,cmin,zp.le]
+    have root:Real.sqrt (8*Real.log H/C)≤1/8192:=by nlinarith only [sq,low,Real.sqrt_nonneg (8*Real.log H/C)]
     nlinarith only [mul_le_mul zh root (Real.sqrt_nonneg _) (by linarith only [zp.le]:0≤3*z),zp.le]
   have Ccheap:16*C≤t:=by
     have b:=CentralUnits.le_monomial z1 (CentralUnits.explicit_threshold large) (k:=5) (by decide)

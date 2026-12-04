@@ -14,7 +14,7 @@ structure Window (n C ε z:ℝ) : Prop where
   acc : 0<ε
   left : 3*z≤ -Real.log ε
   right : -Real.log ε≤6*z
-  floor : z^2≤C
+  floor : 2147483648*z≤C
   top : C≤2*z^4
 
 variable {n C ε z:ℝ} (W:Window n C ε z)
@@ -26,7 +26,7 @@ local notation "J" => levels z
 include W in
 lemma roots :
     (q^8*z^4840=h) ∧ t^12≤q ∧ q≤t^38 ∧ 1<t ∧ 1≤q ∧
-    (2:ℝ)^rounds*(131072*h*C)<(2:ℝ)^J ∧ t^400≤(2:ℝ)^J :=by
+    (∀k:ℕ,(k:ℝ)≤z/100 → (2:ℝ)^k*(131072*h*C)<(2:ℝ)^J) ∧ t^400≤(2:ℝ)^J :=by
   have z1:1≤z:=by linarith only [W.large]
   have zp:=zero_lt_one.trans_le z1
   have t1:1<t:=Real.one_lt_exp_iff.mpr (by positivity)
@@ -58,18 +58,20 @@ lemma roots :
     push_cast
     have two:2/3≤Real.log 2:=by linarith only [Real.log_two_gt_d9]
     nlinarith only [mul_le_mul jl two (by norm_num) (Nat.cast_nonneg (α:=ℝ) J),zp.le]
-  have dd:(2:ℝ)^rounds≤t:=by
-    rw [←Real.exp_log (by norm_num:(0:ℝ)<2),←Real.exp_nat_mul]
-    apply Real.exp_le_exp.mpr;unfold rounds;push_cast;linarith only [W.large,Real.log_two_lt_d9]
-  have cp:0<C:=(sq_pos_of_pos zp).trans_le W.floor
+  have cp:0<C:=by linarith only [W.floor,W.large]
   have ca:131072*C≤t:=by
     have c5:131072*C≤z^5:=by nlinarith only [W.top,mul_le_mul_of_nonneg_right (show 262144≤z by linarith only [W.large]) (pow_nonneg zp.le 4)]
     exact c5.trans (mono (k:=5) (by decide))
-  have sz: (2:ℝ)^rounds*(131072*h*C)≤t^304:=by
+  refine ⟨prod,qlo,qhi,t1,(one_le_pow₀ t1.le).trans qlo,?_,top⟩
+  intro k hk
+  have dd:(2:ℝ)^k≤t:=by
+    rw [←Real.exp_log (by norm_num:(0:ℝ)<2),←Real.exp_nat_mul]
+    apply Real.exp_le_exp.mpr
+    nlinarith only [hk,mul_le_mul_of_nonneg_left (by linarith only [Real.log_two_lt_d9]:Real.log 2≤1) (Nat.cast_nonneg (α:=ℝ) k)]
+  have sz: (2:ℝ)^k*(131072*h*C)≤t^304:=by
     have all:=mul_le_mul (mul_le_mul dd ca (by positivity) (Real.exp_pos _).le) L.2.2.1 hp.le (by positivity)
     nlinarith only [all,show t*t*(t^302)=t^304 by ring]
-  exact ⟨prod,qlo,qhi,t1,(one_le_pow₀ t1.le).trans qlo,
-    sz.trans_lt ((pow_lt_pow_right₀ t1 (by decide :304<400)).trans_le top),top⟩
+  exact sz.trans_lt ((pow_lt_pow_right₀ t1 (by decide :304<400)).trans_le top)
 
 end
 end LongTails.Proofs.SeparableLogisticIsotonic.CalendarNumbers

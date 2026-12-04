@@ -15,11 +15,11 @@ structure Core (n j:ℕ) (F Q U C:ℝ) where
   major : 2*F≤f N
   fee : tests f (pulseEnergy f (fun _=>1)) 0 (N+1) (C+4)
 
-lemma lift {n J:ℕ} {F Q U C:ℝ} (a:ℕ→ℝ) (ap:∀i,1≤a i ∧ a i≤U) (q:16≤Q)
-    (uf:U<Q^(J+1)) (cq:C≤Q) (cn:0≤C) (fp:0<F)
+lemma liftLimit {n J:ℕ} {F Q U C P:ℝ} (a:ℕ→ℝ) (ap:∀i,1≤a i ∧ a i≤U) (q:16≤Q)
+    (uf:U<Q^(J+1)) (limit:(C+1)/(cut Q)^2≤P+4) (fp:0<F)
     (middle:(∑i∈Finset.range n,a i)=F) (terminal:a n=3*F)
     (src:tests a (fun i=>(a i)^2) 0 (n+1) C):
-    Nonempty (Core n J F Q U C):=by
+    Nonempty (Core n J F Q U P):=by
   classical
   have qp:0<Q:=by linarith
   have q2:2≤Q:=by linarith
@@ -43,6 +43,11 @@ lemma lift {n J:ℕ} {F Q U C:ℝ} (a:ℕ→ℝ) (ap:∀i,1≤a i ∧ a i≤U) (
      (by simpa only [tests,Nat.zero_add] using src) t (ht.trans_eq len.symm) v vp vm
     have zp:0<cut Q:=by unfold cut;linarith only [one_div_le_one_div_of_le (by norm_num:0<(16:ℝ)) q]
     have adj:=(le_div_iff₀ (sq_pos_of_pos zp)).mpr (by simpa only [mul_comm ((cut Q)^2)] using test)
-    simpa only [pulseEnergy,Nat.zero_add,mul_one,f] using adj.trans (axis_price q cn cq)
+    simpa only [pulseEnergy,Nat.zero_add,mul_one,f] using adj.trans limit
+lemma lift {n J:ℕ} {F Q U C:ℝ} (a:ℕ→ℝ) (ap:∀i,1≤a i ∧ a i≤U) (q:16≤Q)
+    (uf:U<Q^(J+1)) (cq:C≤Q) (cn:0≤C) (fp:0<F)
+    (middle:(∑i∈Finset.range n,a i)=F) (terminal:a n=3*F)
+    (src:tests a (fun i=>(a i)^2) 0 (n+1) C):
+    Nonempty (Core n J F Q U C):=liftLimit a ap q uf (axis_price q cn cq) fp middle terminal src
 end LogisticRenewal.Motif.Ladder
 end

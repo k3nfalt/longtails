@@ -20,7 +20,7 @@ lemma widths :
   have z1:1≤z:=by linarith only [X.large]
   have zp:=zero_lt_one.trans_le z1
   have tp:=zero_lt_one.trans t1
-  have cp:= (sq_pos_of_pos zp).trans_le X.floor
+  have cp:0<C:=by linarith only [X.floor,X.large]
   have q0:0≤q:=Real.sqrt_nonneg _
   have Kp:=pow_pos zp 8
   have J2:(J:ℝ)+2≤8*z:=by linarith only [(index z1).2,X.large]
@@ -41,7 +41,7 @@ lemma widths :
     convert mul_le_mul ct (pow_le_pow_left₀ (mul_nonneg Kp.le q0) (mul_le_mul kt qh q0 tp.le) 2) (sq_nonneg _) tp.le using 1;ring
   have tail:q^8≤t^304:=by simpa only [←pow_mul] using pow_le_pow_left₀ q0 qh 8
   have cut:C*q^4≤t^153:=by convert mul_le_mul ct (pow_le_pow_left₀ q0 qh 4) (pow_nonneg q0 4) tp.le using 1;ring
-  have six:6*(C+1)≤t:=by linarith only [ct,kt,ck,cp, show 1≤C from (one_le_pow₀ z1).trans X.floor]
+  have six:6*(C+1)≤t:=by linarith only [ct,kt,ck,cp, show 1≤C from by linarith only [X.floor,X.large]]
   have slots:6*((C+1)*(K^3*q^2))≤t^80:=by
     have prod:=mul_le_mul six (mul_le_mul (pow_le_pow_left₀ Kp.le kt 3) (pow_le_pow_left₀ q0 qh 2) (sq_nonneg _) (pow_nonneg tp.le 3)) (mul_nonneg (pow_nonneg Kp.le 3) (sq_nonneg q)) tp.le
     nlinarith only [prod,show t*(t^3*(t^38)^2)=t^80 by ring]
@@ -50,20 +50,19 @@ lemma widths :
     slots.trans ((pow_le_pow_right₀ t1.le (by decide)).trans top)⟩
 
 include X in
-lemma heavy :8*K^11*q^7<W (q^8) c:=by
+lemma heavy {v:ℝ} (lo:C/2≤v) :8*K^11*q^7<W (q^8) v:=by
   obtain ⟨_,ql,qh,t1,q1,_,_⟩:=roots X
-  obtain ⟨_,lo,_,_,_⟩:=reserve X.large X.floor
   have z1:1≤z:=by linarith only [X.large]
   have zp:=zero_lt_one.trans_le z1
   have tp:=zero_lt_one.trans t1
   have qp:=zero_lt_one.trans_le q1
   have lq:=Real.log_le_log qp qh
   rw [Real.log_pow,Real.log_exp] at lq;push_cast at lq
-  have lg:4096*Real.log (q^8)+4≤c:=by
+  have lg:4096*Real.log (q^8)+4≤v:=by
     rw [Real.log_pow];push_cast
-    nlinarith only [lq,lo,X.floor,mul_nonneg zp.le (show 0≤z-30000 by linarith only [X.large]),X.large]
+    nlinarith only [lq,lo,X.floor,X.large]
   have strong:=CrossoverSize.ruler_power (one_le_pow₀ q1) lg
-  change (q^8)^10≤(2048:ℝ)^10*(W (q^8) c)^11 at strong
+  change (q^8)^10≤(2048:ℝ)^10*(W (q^8) v)^11 at strong
   have scalar: (2048:ℝ)^10*(8*K^11)^11≤q:=by
     have cmp:8*K^11≤z^89:=by nlinarith only [mul_le_mul_of_nonneg_right (show 8≤z by linarith only [X.large]) (pow_nonneg zp.le 88),show K^11=z^88 by ring]
     calc
@@ -73,7 +72,7 @@ lemma heavy :8*K^11*q^7<W (q^8) c:=by
       _ ≤ _:= le_trans (by simpa only [pow_one] using pow_le_pow_right₀ t1.le (by decide:1≤12)) ql
   have big:1<q:=(one_lt_pow₀ t1 (by decide: (12:ℕ)≠0)).trans_le ql
   by_contra! weak
-  have wa:=pow_le_pow_left₀ (Nat.cast_nonneg (envelope (q^8) c)) weak 11
+  have wa:=pow_le_pow_left₀ (Nat.cast_nonneg (envelope (q^8) v)) weak 11
   have bound:q^80≤q^78:=by
     calc
       _ = (q^8)^10:=by ring

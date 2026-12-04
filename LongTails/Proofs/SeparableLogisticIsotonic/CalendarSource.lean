@@ -9,14 +9,14 @@ open SeparableLogisticScalarReserve CalendarLeaf
 open scoped RealInnerProductSpace
 variable {A C Q:ℝ} {J:ℕ}
 
-structure Source (A C Q : ℝ) (J:ℕ) where
+structure Source (A C Q : ℝ) (J:ℕ) (P:ℝ := C+1) where
   F : ℝ
   lower : A≤F
   upper : F≤(C+1)*A
-  core : Core (envelope A C+1) J F Q (3*F) (C+1)
+  core : Core (envelope A C+1) J F Q (3*F) P
 
-lemma source (a1:1≤A) (c0:0≤C) (q:16≤Q) (cq:C+1≤Q)
-    (cap:3*((C+1)*A)<Q^(J+1)) : Nonempty (Source A C Q J):=by
+lemma sourceLimit {P:ℝ} (a1:1≤A) (c0:0≤C) (q:16≤Q) (limit:(C+2)/(cut Q)^2≤P+4)
+    (cap:3*((C+1)*A)<Q^(J+1)) : Nonempty (Source A C Q J P):=by
   let m:=envelope A C
   have ap:0<A:=zero_lt_one.trans_le a1
   obtain ⟨a,bd,tests0⟩:=Balance.extremum (A:=A) c0
@@ -55,13 +55,18 @@ lemma source (a1:1≤A) (c0:0≤C) (q:16≤Q) (cq:C+1≤Q)
       rw [Finset.sum_range_succ,first m le_rfl (fun x i=>contact (x*v i))]
       have one:contact (s m*v m)≤1:=sub_le_self _ (sq_nonneg _)
       linarith only [one,tests0 m le_rfl v vp vm]
-  obtain ⟨D⟩:=lift (U:=3*F) (n:=m+1) (F:=F) (C:=C+1) (J:=J) s (fun i=>by
+  obtain ⟨D⟩:=liftLimit (U:=3*F) (n:=m+1) (F:=F) (C:=C+1) (J:=J) s (fun i=>by
     dsimp only [s];split_ifs with h e
     · exact ⟨(bd i h).1,(bd i h).2.trans (by linarith only [low,ap.le])⟩
     · exact ⟨a1,by linarith only [low,ap.le]⟩
     · exact ⟨by linarith only [low,a1],le_rfl⟩) q (lt_of_le_of_lt (by linarith only [top]) cap)
-    cq (by linarith only [c0]) (ap.trans_le low) mass last cert
+    (by convert limit using 2; ring) (ap.trans_le low) mass last cert
   exact ⟨⟨F,low,top,D⟩⟩
+
+lemma source (a1:1≤A) (c0:0≤C) (q:16≤Q) (cq:C+1≤Q)
+    (cap:3*((C+1)*A)<Q^(J+1)) : Nonempty (Source A C Q J):=by
+  apply sourceLimit a1 c0 q _ cap
+  convert axis_price q (by linarith only [c0]:0≤C+1) cq using 2; ring
 
 end
 end LongTails.Proofs.SeparableLogisticIsotonic.CalendarSource
