@@ -25,27 +25,27 @@ lemma logarithm {T:ℕ} {n ε C h z:ℝ} (eq:z=Real.log n) (large:100000000≤z)
     nlinarith only [t,large,mul_le_mul k huge (by norm_num : (0:ℝ)≤128) (by linarith only [k,large] : 0≤n-1)]
   · exact Or.inr (lt_of_not_ge huge)
 
-lemma hard {p:Params} {z y:ℝ} (eq:z=Real.log (p.n:ℝ)) (large:100000000≤z)
-    (floor:2147483648*z≤(p.R/p.γ)^2) (price:(p.R/p.γ)^2≤2*y) (yl:z^2≤y) (yu:y≤z^4)
+lemma hard {p:Params} {z y C₀:ℝ} (subprice:C₀≤(p.R/p.γ)^2) (eq:z=Real.log (p.n:ℝ)) (large:100000000≤z)
+    (floor:2147483648*z≤C₀) (price:(p.R/p.γ)^2≤2*y) (yl:z^2≤y) (yu:y≤z^4)
     (big:z^2000000≤Real.exp (z/100)) (ep:0<p.ε) (he:p.ε<Real.log 2)
     (rp:0<p.R) (yp:0<p.γ) (left:5*z≤2*(-Real.log p.ε)) (right:2*(-Real.log p.ε)≤7*z)
     {η:ℝ} (step:0<η) {T:ℕ} :
     let C:=(p.R/p.γ)^2
-    let h:=LongTails.Algorithms.SeparableLogisticContactStep.scale (p.n:ℝ) C p.ε*CentralFactor.boost z y
+    let h:=LongTails.Algorithms.SeparableLogisticContactStep.scale (p.n:ℝ) C₀ p.ε*CentralFactor.boost z y
     η*p.R^2≤h → (T:ℝ)*(h*p.ε)*4096≤C →
     ∃I:Instance p,∀j≤T,p.ε<loss I.val ((stoppedStep I.val η)^[j] 0) := by
   intro C h choice cost
   have nz:0<(p.n:ℝ):=by exact_mod_cast p.n.pos
   have n1:1≤(p.n:ℝ):=by exact_mod_cast (show 1≤(p.n:ℕ) from p.n.pos)
   have z1:1≤z:=by linarith only [large]
-  have c128:128≤C:=by linarith only [floor,large]
+  have c128:128≤C:=by linarith only [floor,large,subprice]
   have cp:0<C:=by linarith
   have cs:C≤z^5:=by nlinarith only [price,yu,mul_nonneg (show 0≤z-2 by linarith only [large]) (pow_nonneg (zero_le_one.trans z1) 4)]
   let t:=Real.exp (z/100)
   have ct:C≤t:=cs.trans (le_monomial z1 big (by decide))
   have cl:Real.log C≤z/100:=by simpa only [t,Real.log_exp] using Real.log_le_log cp ct
   obtain ⟨_,_,uone,ucap,_⟩:=CentralFactor.factors (by linarith only [large]) yl yu
-  obtain ⟨_,_,nt,lo,hi,tail⟩:=CentralUnits.scales eq large floor ct uone (ucap.trans (le_monomial z1 big (by decide))) nz ep left right
+  obtain ⟨_,_,nt,lo,hi,tail⟩:=CentralUnits.scales eq large floor (subprice.trans ct) uone (ucap.trans (le_monomial z1 big (by decide))) nz ep left right
   change (p.n:ℝ)=t^100 at nt;change t^120≤h at lo;change h*p.ε*(p.n:ℝ)*t^12≤1 at tail
   have t1:1≤t:=by linarith only [ct,c128]
   have h1:1≤h:=(one_le_pow₀ t1).trans lo

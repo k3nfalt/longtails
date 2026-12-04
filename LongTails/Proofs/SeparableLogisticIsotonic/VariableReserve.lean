@@ -191,4 +191,18 @@ lemma extended {z C:ℝ} (size:1000000000000≤z) (cp:0<C)
   change _≤4000000*s
   linarith only [sl,d,h,Real.log_two_lt_d9]
 
+def Fits (z C K:ℝ) (d:ℕ):Prop :=
+  let J:=levels z
+  let c:=C-(d:ℝ)*(C/(256*J))
+  (d:ℝ)≤z/10000 ∧ 16777216*(J:ℝ)≤C ∧ (d:ℝ)≤128*J ∧ 1≤c ∧
+    c+(2*LogisticRenewal.Motif.cheapestRadix (K+5) J+40)≤K
+
+lemma direct {z C K:ℝ} (large:10000000000≤z) (floor:2147483648*z≤C)
+    (margin:C+(2*LogisticRenewal.Motif.cheapestRadix (K+5) (levels z)+40)≤K):
+    Fits z C K 0 := by
+  have j:=(levels_bounds (show 1≤z by linarith only [large])).2
+  have jp:0≤(levels z:ℝ):=Nat.cast_nonneg _
+  simp only [Fits,Nat.cast_zero,zero_mul,sub_zero]
+  exact ⟨by linarith only [large],by linarith only [j,floor],by linarith only [jp],by linarith only [large,floor],margin⟩
+
 end LongTails.Proofs.SeparableLogisticIsotonic.VariableReserve

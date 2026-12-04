@@ -52,6 +52,22 @@ The small-step bound loses a factor $M^5z$ through the dividing step. The large-
 
 The lower construction enforces the exact sigmoid gradient from zero. Perturbing cross inner products corrects the logit at each intended update, while a simultaneous fixed-point argument accounts for every other row's nonzero sigmoid response. Private directions preserve the Gram matrix under these perturbations. An additional short row attains the margin, and the repeated helper rows enforce the first update and fill the remaining sample slots. Rescaling the construction covers every larger step while preserving the necessary loss contributions. A single resulting dataset fails at all the claimed budgets for its step. No trajectory, private row, or oracle response enters the algorithm's step selection. [Score corrections](../Proofs/SeparableLogisticPeriodicResponse.lean) · [Exact sample and stopped execution](../Proofs/SeparableLogisticIsotonic/PeriodSelectedHard.lean) · [Both step ranges](../Proofs/SeparableLogisticIsotonic/CentralResult.lean)
 
+## Variation across margin prices
+
+Write $h(v)$ for the public dyadic scale using the original sample count and accuracy with inverse squared margin $v$. For physical price $c\le z^2$, let $u=c-100z/w$. If $2^{31}z\le u$, the public lower budget also includes
+$$
+\left\lfloor\frac{u}{2^{143}h(u)\varepsilon z^{11}}\right\rfloor .
+$$
+The construction takes its uncompressed sequence from the scalar constraint at $u$. The difference $c-u$ covers the separator cost for its realization at physical price $c$. The algorithm, samples, radius, margin and target in the theorem are those at $c$. The common-step upper bound still uses $h(c)$. [Reserve cost](../Proofs/SeparableLogisticIsotonic/RadixReserve.lean) · [All positive steps and stopping budgets](../Proofs/SeparableLogisticIsotonic/PairedPrices.lean)
+
+The ratio can be bounded in measure even when its worst-case pointwise bound is superpolylogarithmic. Under the displayed sample and accuracy conditions, fix $C\ge2^{31}z$, $C\le V$, and $D>0$. Put $E=V+D\le\min(2C,z^2)$, assume $\log E\le z/100$, and choose $D\ge100z/[1+\max(0,\log(z/\sqrt E))/4]$. For integer $K\ge1$, on physical prices $c=a+D$, $C<a\le V$, the unrounded upper bound is at most $2^{K+182}z^{11}$ times the unrounded second lower bound except on a set of Lebesgue measure at most
+$$
+\frac D K\left[2\log(4E)+32z\sqrt{8z/C}+1\right].
+$$
+The rounded sufficient call count is at most twice the unrounded upper scale here. The inclusive lower bound implies that the necessary number of calls exceeds its unrounded scale. [Budget comparison and exceptional measure](../Proofs/SeparableLogisticIsotonic/PriceRatio.lean)
+
+To see where the estimate gains, use $V=3C/2$ and $D$ of order $z/\log z$ with a sufficiently large universal multiplier. For $C=z^{5/3}/(\log z)^{2/3}$ and sufficiently large $z$, choose $K=\lceil\log z\rceil$. The exceptional fraction is $O(1/\log z)$, and elsewhere the ratio is polynomial in $z$. For $C=z^{3/2}$ and $t\ge1$, a fraction at least $1-O(1/t)$ has ratio $z^{11}\exp(O(1+t z^{1/4}/\log z))$. Neither conclusion determines the ratio at a prescribed exceptional price. The argument compares the public dyadic index to a monotone index with a fixed target. The integral of its decrease across a sliding interval telescopes. An explicit sequence with binary branching bounds the total variation across $[C,E]$. [Sequence construction](../Proofs/SeparableLogisticIsotonic/CutRuler.lean) · [Total variation](../Proofs/SeparableLogisticIsotonic/CutTypical.lean) · [Integral estimate](../Proofs/SeparableLogisticIsotonic/CutLebesgue.lean)
+
 ## Transfer to larger samples and remaining limitations
 
 For $n\ge4$, an active three-example dataset can use inverse squared margin $c/2$ and target $4\varepsilon$. Its scale is $H/2$ and its ratio of accuracy scale to inverse squared margin is still $H/c$. Repeating its rows and adding an orthogonal filler gives precisely $n$ rows and restores the requested margin and radius. The projection of each full GD update follows the smaller dataset at a rescaled constant step. The active rows occupy at least half the sample, so a failure above $2\varepsilon$ on that core forces failure above $\varepsilon$ on the full sample. The transfer and the comparison between the two stopping thresholds are both included in the proof. [Padding and stopped execution](../Proofs/SeparableLogisticPaddedHighWindow.lean) · [Accuracy transfer](../Proofs/SeparableLogisticThermalAccuracy.lean)
