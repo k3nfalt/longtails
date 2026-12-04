@@ -1,0 +1,260 @@
+import LongTails.Proofs.SeparableLogisticPaddedHighWindow
+import LongTails.Proofs.SeparableLogisticThreeSamplePadding
+import LongTails.Proofs.SeparableLogisticThreeSampleBudget
+import LongTails.Proofs.SeparableLogisticSquareHorizon
+import LongTails.Proofs.SeparableLogisticFeasibleRegime
+import LongTails.Proofs.SeparableLogisticBoundaryLower
+import LongTails.Proofs.SeparableLogisticPracticalLower
+import LongTails.Setups.SeparableLogisticLossGD
+import LongTails.Proofs.SeparableLogisticFirstWitness
+import LongTails.Proofs.SeparableLogisticMinority
+import LongTails.Proofs.SeparableLogisticAngles
+import LongTails.Proofs.SeparableLogisticLowerExecution
+import LongTails.Proofs.SeparableLogisticFiniteBudget
+import LongTails.Proofs.SeparableLogisticPaddedPolynomial
+import LongTails.Proofs.SeparableLogisticFineProfile
+import LongTails.Proofs.SeparableLogisticRepeatedBudget
+import LongTails.Proofs.SeparableLogisticBalancedHorizon
+
+open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticLowerExecution
+
+namespace OracleTemplate.SeparableLogisticLossGDLowerBound
+
+noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ) := fun p _ =>
+  let c := (p.R/p.γ)^2
+  let L := Real.log (1/p.ε)
+  let C₀ := if (p.n:ℕ)≤2 then 9 else 2+2/((p.n:ℝ)-2)
+  let E := if 2≤(p.n:ℕ) ∧ C₀≤c ∧ (p.n:ℝ)*p.ε≤Real.log 2 then 1 else 0
+  let H := 1/Real.sqrt p.ε
+  let L₀ := 1+Real.log H
+  let H₀ := max (p.n:ℝ) H
+  let g₀ := p.γ/(2*p.R)
+  let Z := H₀/(128*Real.log (16*H₀))
+  let X := max 1 Z
+  let G := X^(min 1 (g₀*Real.sqrt (Real.log X))/2^30)
+  let S := L-2*Real.log c-Real.log L
+  let J := if 4≤(p.n:ℕ) ∧ 37/4+1/10^6≤c ∧ 16385≤L ∧ 322≤S then
+    ⌊c^2*min L (256*S)/2^83⌋₊
+  else if 4≤(p.n:ℕ) then
+    ⌊min 1 (2*(Real.log 2-p.ε))*c*min c H/Real.exp (10^34)⌋₊ else 0
+  let d : ℝ := if (p.n:ℕ)=3 then 1 else 2
+  let u := c/d
+  let h := H/d
+  let K := if 3≤(p.n:ℕ) ∧ 33/4+1/10^6≤u ∧ 3≤h then
+    let A := min u h
+    let D := 10^10*Real.exp (2*10^31)
+    let C := if h^2≤10^45*u then (if 10^200≤h then (10:ℝ)^97 else (10:ℝ)^215)
+      else if u*Real.exp 100≤A^2 ∧ D≤Real.log A then (10:ℝ)^102 else Real.exp (10*D)
+    ⌊c*min H (c*(1+Real.log (max 1 (H/c))))/(d^2*C)⌋₊ else 0
+  max (max (max E J) K) <| if (p.n:ℕ)=3 ∧ 33/4+1/10^6≤c ∧ 16384≤L ∧ 2*Real.log c+Real.log L+320≤L then ⌊c^2*min L (256*S)/2^80⌋₊
+  else if 128*L₀≤(p.n:ℝ) ∧ (p.n:ℝ)≤H ∧ 2^76*L₀^3≤c then ⌊c*H/2^18000⌋₊
+  else if H₀≤(p.n:ℝ)*G then
+    let β := max 0 (1-2/c)
+    let M := min (p.n:ℝ) (max 1 (β*Real.log (2/p.ε))/p.ε)
+    ⌊max 0 (c-2)*(Real.log 2-p.ε)*M/2^40⌋₊
+  else if (p.n:ℕ)=3 ∧ 33/4<c ∧ c≤33/4+1/10^6 then
+    let d := c-33/4
+    ⌊Real.log (2/p.ε)/(6400*Real.log (1/d))⌋₊
+  else if (p.n:ℕ)=2 then
+    ⌊(Real.log 2-p.ε)*c*(1+Real.log (min c (1/p.ε)))/2^34⌋₊
+  else if 7*p.R ≤ 10*p.γ then
+    let β := 1-2*(p.γ/p.R)^2
+    ⌊β*min (p.n : ℝ) (max 1 (β*Real.log (2/p.ε))/p.ε)/2^17⌋₊
+  else
+    let g := p.γ/p.R
+    let A := if 512 ≤ (p.n : ℕ) ∧ p.ε ≤ 1/512 ∧ g ≤ 7/10 then
+        ⌊c*min (p.n : ℝ) (Real.log (2/p.ε)/p.ε)/2^35⌋₊
+      else if 2 ≤ (p.n : ℕ) ∧ g ≤ 1/8 then
+        ⌊(Real.log 2-p.ε)*(p.R/p.γ)^2/2^20⌋₊
+      else if 2 ≤ (p.n : ℕ) ∧ (p.n : ℝ)*p.ε < Real.log 2 ∧ 2*(g)^2 ≤ 1 then
+        ⌊((p.n : ℝ)-1)*(1-2*(g)^2)/2⌋₊ else 0
+    let F := (Finset.range ((p.n:ℕ)-2)).sup fun i =>
+      let r := i+2
+      let full := (p.n:ℕ)=(r+1)*⌊(p.n:ℝ)/((r:ℝ)+1)⌋₊
+      let C := if full then c else c-1
+      let e := if full then p.ε else 2*p.ε
+      let A := if 24*(r:ℝ)^2 ≤ C then
+        let m := max 1 ⌊Real.log (1/(2*((r:ℝ)+1)*e))/(400*r*Real.log (2^22*r*C))⌋₊
+        (m-1)^(r-1)
+        else 0
+      let k := (p.n:ℕ)-r
+      let b := k*(c-1)-2*r
+      let s := 2*r*k/(b+Real.sqrt (b^2-4*r^2*c))
+      let Q := (1/(2*(p.n:ℝ)*p.ε))^(1/100:ℝ)
+      let B := if 2*r*(p.R/p.γ) ≤ b ∧ s<1 then
+        let d := r-1
+        let a := (1-s)/((r:ℝ)-1)
+        let V := Q/(1024*max (r:ℝ) (max (c/r) (1/a)))
+        let m := max 1 ⌊min (V^(1/(d:ℝ))/2) (Real.log V/(2*d*Real.log (1/a)))⌋₊
+        (m-1)^(r-1)
+        else 0
+      let J := ⌈Real.sqrt (1+(r:ℝ)/k^2)/2⌉₊
+      let u := 2*(J:ℝ)+1
+      let C := (r:ℝ)+(u-2)*(k*u+r)^2/(2*r)
+      let W := if C<c then
+        let s := (1+C/c)/2
+        let V := Q/(1024*max (c/r) ((p.n:ℝ)*u^2/(1-s)))
+        let m := max 1 ⌊Real.log V/(4*(r-1:ℕ)*Real.log (((r:ℝ)-1)/(1-s)))⌋₊
+        (m-1)^(r-1)
+        else 0
+      max A (max B W)
+    let full := (p.n:ℕ)=10*⌊(p.n:ℝ)/10⌋₊
+    let a := if full then g else g/Real.sqrt (1-g^2)
+    let e := if full then p.ε else 2*p.ε
+    let P := if 10 ≤ (p.n:ℕ) ∧ g ≤ 1/2 ∧ a ≤ 1/2^128 ∧ e ≤ a^17/65536 then ⌊1/(256*a^2)⌋₊^4 else 0
+    let C := Real.exp (min ((p.n:ℝ)/128) (c/(81*2^78))-1)
+    let Y := min H C
+    let L := 1+Real.log Y
+    let X := 2^40*g*L*Real.sqrt L
+    let Z := min C (min (Y^2) (Y*Real.exp (3*max 0 (X-4)/2)))
+    let L' := 1+Real.log Z
+    let X' := 2^40*g*L'*Real.sqrt L'
+    let Q := if (p.n:ℝ) ≤ Y then
+      ⌊c*min (Y^2/Z) (Z/Real.exp (3*max 0 (X'-4)))/2^18000⌋₊ else 0
+    let B := if 2<(p.n:ℕ) ∧ g ≤ 1/2 ∧ p.ε ≤ 1/8 then
+      ⌊c*(1+Real.log (min c (1/p.ε)))/2^40⌋₊ else 0
+    max B (max Q (max P (max A F)))
+
+set_option exponentiation.threshold 8192 in
+theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
+  intro p hp A hA b hb
+  obtain ⟨η,hη,rfl⟩ := hA
+  by_cases hfirst : b (0 : Fin 1)≤LongTails.Proofs.SeparableLogisticFirstWitness.count p
+  · obtain ⟨I⟩ := hp.1.2.2
+    obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+    obtain ⟨D,hD⟩ := LongTails.Proofs.SeparableLogisticFirstWitness.at_budget I hR hp.1.2.1 hp.2 η hη _ hfirst
+    exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b hD⟩
+  by_cases pad : b (0 : Fin 1)≤LongTails.Proofs.SeparableLogisticThreeSamplePadding.count p
+  · obtain ⟨P⟩ := hp.1.2.2
+    obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled P hp.1.2.1
+    have pos : 0<b (0 : Fin 1) := (Nat.zero_le _).trans_lt (not_le.mp hfirst)
+    obtain ⟨D,hD⟩ := LongTails.Proofs.SeparableLogisticThreeSamplePadding.at_budget P hR hp.1.2.1 hp.1.1 hp.2 hη pos pad
+    exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b hD⟩
+  by_cases seam : b (0 : Fin 1)≤LongTails.Proofs.SeparableLogisticPaddedHighWindow.count p
+  · obtain ⟨I⟩ := hp.1.2.2
+    obtain ⟨rp,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+    obtain ⟨D,hD⟩ := LongTails.Proofs.SeparableLogisticPaddedHighWindow.hard I rp hp.1.2.1 hp.1.1 hp.2 hη _ seam
+    exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b hD⟩
+  have horig := (le_max_iff.mp (hb (0 : Fin 1))).resolve_left
+    (fun h => pad ((le_max_iff.mp ((le_max_iff.mp h).resolve_right seam)).resolve_left hfirst))
+  by_cases triple : LongTails.Algorithms.SeparableLogisticThreeSampleRate.regime p
+  · have range : (p.n:ℕ)=3 ∧ 33/4+1/10^6≤((p.R/p.γ)^2) ∧ 16384≤Real.log (1/p.ε) ∧ 2*Real.log ((p.R/p.γ)^2)+Real.log (Real.log (1/p.ε))+320≤Real.log (1/p.ε) := triple
+    rw [ite_eq_left range] at horig
+    obtain ⟨I⟩ := hp.1.2.2
+    obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+    obtain ⟨D,h⟩ := LongTails.Proofs.SeparableLogisticThreeSampleBudget.hard I hR hp.1.2.1 hp.1.1 hp.2 triple.1 triple.2.1 triple.2.2.1 triple.2.2.2 hη _ horig
+    exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b h⟩
+  have neg : ¬((p.n:ℕ)=3 ∧ 33/4+1/10^6≤((p.R/p.γ)^2) ∧ 16384≤Real.log (1/p.ε) ∧ 2*Real.log ((p.R/p.γ)^2)+Real.log (Real.log (1/p.ε))+320≤Real.log (1/p.ε)) := triple
+  rw [ite_eq_right neg] at horig
+  by_cases square : LongTails.Algorithms.SeparableLogisticDistributionRate.squareRange p
+  · dsimp only [LongTails.Algorithms.SeparableLogisticDistributionRate.squareRange] at square
+    rw [ite_eq_left square] at horig
+    obtain ⟨I⟩ := hp.1.2.2
+    obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+    obtain ⟨D,hD⟩ := LongTails.Proofs.SeparableLogisticSquareHorizon.hard I hR hp.1.2.1 hp.1.1 hp.2 square hη _ horig
+    exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b hD⟩
+  dsimp only [LongTails.Algorithms.SeparableLogisticDistributionRate.squareRange] at square
+  rw [ite_eq_right square] at horig
+  have rangeEq := LongTails.Proofs.SeparableLogisticFeasibleRegime.range_formula p
+  dsimp only at rangeEq
+  by_cases hot : LongTails.Algorithms.SeparableLogisticDistributionRate.sampleRange p
+  · rw [ite_eq_left (rangeEq.mp hot)] at horig
+    obtain ⟨I⟩ := hp.1.2.2
+    obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+    have hn := LongTails.Proofs.SeparableLogisticFeasibleRegime.two_of_range hp.1.1 hp.2 hot
+    obtain ⟨D,hD⟩ := LongTails.Proofs.SeparableLogisticPracticalLower.hard I hR hp.1.2.1
+      hp.1.1 hp.2 hn hη _ horig
+    exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b hD⟩
+  rw [ite_eq_right (fun h => hot (rangeEq.mpr h))] at horig
+  by_cases hbnd : (p.n:ℕ)=3 ∧ 33/4<(p.R/p.γ)^2 ∧ (p.R/p.γ)^2≤33/4+1/10^6
+  · rw [ite_eq_left hbnd] at horig
+    obtain ⟨I⟩ := hp.1.2.2
+    obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+    obtain ⟨D,hD⟩ := LongTails.Proofs.SeparableLogisticBoundaryLower.hard I hbnd.1 hR hp.1.2.1 hp.1.1 hp.2
+      ((p.R/p.γ)^2-33/4) (by ring) (sub_pos.mpr hbnd.2.1) (by linarith only [hbnd.2.2]) η hη _ horig
+    exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b hD⟩
+  rw [ite_eq_right hbnd] at horig
+  by_cases hn₂ : (p.n:ℕ)=2
+  · obtain ⟨I⟩ := hp.1.2.2
+    obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+    have h := horig
+    simp only [ite_eq_left hn₂] at h
+    obtain ⟨D,hD⟩ := LongTails.Proofs.SeparableLogisticPlanarBudget.hard I hn₂ hR hp.1.2.1 hp.1.1 hp.2 η hη _ h
+    exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b hD⟩
+  by_cases hc : 7*p.R ≤ 10*p.γ
+  · obtain ⟨I⟩ := hp.1.2.2
+    obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+    have h := horig
+    simp only [ite_eq_right hn₂,ite_eq_left hc] at h
+    obtain ⟨D,hD⟩ := LongTails.Proofs.SeparableLogisticMinority.critical_at_budget I hp.1.1 hp.2 hp.1.2.1 hR
+      hη hc _ h
+    exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b hD⟩
+  let F := LongTails.Proofs.SeparableLogisticRepeatedBudget.count p
+  by_cases ht : b (0 : Fin 1) ≤ F
+  · obtain ⟨P⟩ := hp.1.2.2
+    obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled P hp.1.2.1
+    obtain ⟨D,hD⟩ := LongTails.Proofs.SeparableLogisticRepeatedBudget.hard P hR hp.1.2.1 hp.1.1 hp.2 η hη _ ht
+    exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b hD⟩
+  · have hh := horig
+    simp only [ite_eq_right hn₂,ite_eq_right hc] at hh
+    obtain hb'|hh := le_max_iff.mp hh
+    · split at hb'
+      next h₁ =>
+        obtain ⟨I⟩ := hp.1.2.2
+        obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+        obtain ⟨D,hD⟩ := LongTails.Proofs.SeparableLogisticPaddedBounds.planar h₁.1 hR hp.1.2.1
+          h₁.2.1 hp.1.1 h₁.2.2 η hη _ hb'
+        exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b hD⟩
+      next _ => exact (ht (hb'.trans (Nat.zero_le _))).elim
+    obtain h|hh := le_max_iff.mp hh
+    · split at h
+      next hn =>
+        obtain ⟨I⟩ := hp.1.2.2
+        obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+        have hg := div_pos hp.1.2.1 hR
+        have hγR : p.γ/p.R ≤ 1 := by
+          rw [div_le_one hR]
+          let i : Fin p.n := 0
+          have hr := (LongTails.Proofs.SeparableLogisticComparator.norm_signed_le I.val i).trans_eq I.property.2
+          have hm := (LongTails.Proofs.SeparableLogisticAngles.pair_margin I i i).trans (norm_add_le _ _)
+          linarith only [hr,hm]
+        have hc : (p.R/p.γ)^2=1/(p.γ/p.R)^2 := by field_simp
+        rw [hc] at hn h
+        obtain ⟨D,hD⟩ := LongTails.Proofs.SeparableLogisticBalancedHorizon.proxy I hg hγR hR
+          (by field_simp) hη (H := 1/Real.sqrt p.ε)
+          (by rw [div_pow,one_pow,Real.sq_sqrt hp.1.1.le]; field_simp [hp.1.1.ne'])
+          (by positivity [hp.1.1]) (b (0 : Fin 1)) hn h
+        exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b hD⟩
+      next _ => exact (ht (h.trans (Nat.zero_le _))).elim
+    obtain h|h := le_max_iff.mp hh
+    · obtain ⟨I⟩ := hp.1.2.2
+      obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+      obtain ⟨D,hD⟩ := LongTails.Proofs.SeparableLogisticPaddedPolynomial.hard I hR hp.1.2.1
+        hp.1.1 hp.2 η hη _ h
+      exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b hD⟩
+    · obtain h|h := le_max_iff.mp h
+      · obtain ⟨I⟩ := hp.1.2.2
+        obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+        by_cases hm : 512 ≤ (p.n : ℕ) ∧ p.ε ≤ 1/512 ∧ p.γ/p.R ≤ 7/10
+        · rw [ite_eq_left hm] at h
+          by_cases hs : p.γ/p.R ≤ 1/8
+          · obtain ⟨D,hD⟩ := instance_at_budget p hp.1.1 hp.2 hp.1.2.1 hp.1.2.2 η hη (b (0 : Fin 1))
+              (by
+                rw [ite_eq_left ⟨hm.1,hm.2.1,hs⟩]
+                exact h.trans (profile_floor (by positivity) hp.1.1 hm.2.1 hR hp.1.2.1))
+            exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b hD⟩
+          · obtain ⟨D,hD⟩ := LongTails.Proofs.SeparableLogisticMinority.at_budget I hm.1 hp.1.1 hp.2
+              hp.1.2.1 hR (le_of_not_ge hs) hm.2.2 hη _ h
+            exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b hD⟩
+        · rw [ite_eq_right hm] at h
+          obtain ⟨D,hD⟩ := instance_at_budget p hp.1.1 hp.2 hp.1.2.1 hp.1.2.2 η hη (b (0 : Fin 1))
+            (by
+              rw [ite_eq_right (show ¬(512 ≤ (p.n : ℕ) ∧ p.ε ≤ 1/512 ∧ p.γ/p.R ≤ 1/8) from
+                fun w => hm ⟨w.1,w.2.1,by linarith only [w.2.2]⟩)]
+              convert h using 1; norm_num)
+          exact ⟨D,exactOracle D,fun _ _ _ => rfl,misses D η b hD⟩
+      · apply (ht _).elim
+        simpa only [F,LongTails.Proofs.SeparableLogisticRepeatedBudget.count,LongTails.Proofs.SeparableLogisticRepeatedBudget.term,LongTails.Proofs.SeparableLogisticHotBudget.term,LongTails.Proofs.SeparableLogisticPaddedDepth.depth,show (2:ℝ)^22=4194304 by norm_num, show ∀ a : ℕ,max 1 a-1=a-1 from fun _ => by omega] using h
+
+end OracleTemplate.SeparableLogisticLossGDLowerBound
