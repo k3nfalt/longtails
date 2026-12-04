@@ -1,6 +1,6 @@
 import LongTails.Proofs.SeparableLogisticIsotonic.CalendarTreeComparison
 import LongTails.Proofs.SeparableLogisticIsotonic.CalendarTreeDiscount
-import LongTails.Proofs.SeparableLogisticIsotonic.CalendarDeep
+import LongTails.Proofs.SeparableLogisticIsotonic.VirtualPopulation
 import LongTails.Proofs.SeparableLogisticIsotonic.PairedPrices
 import LongTails.Proofs.SeparableLogisticFourContactLower
 import LongTails.Proofs.SeparableLogisticFourSeedHard
@@ -168,15 +168,19 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
   let P := fun v : ℝ => min (v/(h v*p.ε)) (W (131072*t) v:ℝ)
   let S := max (P c/2^(3*d)) (if c≤z^2 ∧ 2^31*z≤u then P u else 0)
   max B (if 10^10≤z ∧ 2^31*z≤c ∧ c≤2*z^4 then
-    let Q := if 2^33*z≤c ∧ 3*z≤ -Real.log p.ε ∧ -Real.log p.ε≤6*z then
-      if z^2≤c then ⌊c/(2^786456*z^4868*h c*p.ε)⌋₊ else
-        let D₀ := min (1024*z/w) (4096*c^(2/3:ℝ))
+    let L := -Real.log p.ε
+    let v := min z (L/3)
+    let Q := if 10^10≤v ∧ 2^33*v≤c ∧ c≤2*v^4 ∧ 2*z≤L ∧ L≤6*z then
+      let K : ℕ := if 3*z≤L then 24 else 169
+      if v^2≤c then ⌊c/(2^(786432+K)*v^4868*h c*p.ε)⌋₊ else
+        let w := 1+max 0 (Real.log (v/Real.sqrt c))/4
+        let D₀ := min (1024*v/w) (4096*c^(2/3:ℝ))
         let D₁ := min D₀ (2^62*c^(6/11:ℝ))
         let D := min D₁ (2^96*Real.sqrt c)
-        let m := ⌈2048*z*D/c⌉₊
-        let X := fun v : ℝ => v/(h v*p.ε)
+        let m := ⌈2048*v*D/c⌉₊
+        let X := fun u : ℝ => u/(h u*p.ε)
         let Y := fun t : ℝ => X (c-t)
-        ⌊max (X c/2^(3*m)) (max (Y D) (max (Y D₁) (Y D₀))/8)/(2^24*z^4868)⌋₊
+        ⌊max (X c/2^(3*m)) (max (Y D) (max (Y D₁) (Y D₀))/8)/(2^K*v^4868)⌋₊
       else
         let Z := -Real.log p.ε/4
         let k := ⌈Real.log (32*Z/z)/Real.log 2⌉₊
@@ -218,24 +222,25 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
         obtain ⟨D,avoid⟩:=miss
         exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (avoid _ le_rfl)⟩
       · rw [show (2:ℝ)^33=8589934592 by norm_num] at deep
-        by_cases win:8589934592*z≤c ∧ 3*z≤ -Real.log p.ε ∧ -Real.log p.ε≤6*z
+        let v:=min z (-Real.log p.ε/3)
+        by_cases win:10000000000≤v ∧ 8589934592*v≤c ∧ c≤2*v^4 ∧ 2*z≤ -Real.log p.ε ∧ -Real.log p.ε≤6*z
         · rw [ite_eq_left win] at deep
-          have X:LongTails.Proofs.SeparableLogisticIsotonic.CalendarNumbers.Window (p.n:ℝ) c p.ε z:=
-            ⟨reg.1,rfl,by exact_mod_cast p.n.pos,hp.1.1,win.2.1,win.2.2,reg.2.1,reg.2.2⟩
-          by_cases rich:z^2≤c
+          obtain ⟨m,X,run⟩:=LongTails.Proofs.SeparableLogisticIsotonic.VirtualPopulation.window (v:=v) (z:=z) (T:=b (0:Fin 1))
+            rfl rfl win.1 win.2.1 win.2.2.1 win.2.2.2.1 win.2.2.2.2 rfl hp.1.1 hp.2 rp hp.1.2.1 hp.1.2.2 hη
+          by_cases rich:v^2≤c
           · rw [ite_eq_left rich] at deep
-            obtain ⟨D,avoid⟩:=LongTails.Proofs.SeparableLogisticIsotonic.CalendarResult.hard X rich rfl hp.2 rp hp.1.2.1 hη deep
+            obtain ⟨D,avoid⟩:=run X le_rfl (LongTails.Proofs.SeparableLogisticIsotonic.CalendarNumbers.duration X rich) deep
             exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (avoid _ le_rfl)⟩
           · rw [ite_eq_right rich] at deep
-            have avoid:=LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.hard X win.1 (le_of_not_ge rich) rfl hp.2 rp hp.1.2.1 hη (T:=b (0:Fin 1))
+            have avoid:=LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.hard X win.2.1 (le_of_not_ge rich) run
             dsimp only at avoid
             have non:0≤c:=sq_nonneg _
             rw [←LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.power non] at deep
-            have fee : LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.spare z c =
-                min (LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.pilotSpare z c) (2^96*Real.sqrt c) :=
+            have fee : LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.spare v c =
+                min (LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.pilotSpare v c) (2^96*Real.sqrt c) :=
               LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.spare_form ..
-            have older : LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.pilotSpare z c =
-                min (min (1024*z/LongTails.Proofs.SeparableLogisticIsotonic.RadixReserve.width z c)
+            have older : LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.pilotSpare v c =
+                min (min (1024*v/LongTails.Proofs.SeparableLogisticIsotonic.RadixReserve.width v c)
                   (4096*(LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.pitch c)^2)) (2^62*c^(6/11:ℝ)) :=
               (min_assoc ..).symm
             obtain ⟨D,fail⟩:=avoid (by
