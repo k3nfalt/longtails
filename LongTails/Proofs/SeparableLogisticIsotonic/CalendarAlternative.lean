@@ -1,4 +1,4 @@
-import LongTails.Proofs.SeparableLogisticIsotonic.LogisticPilotSource
+import LongTails.Proofs.SeparableLogisticIsotonic.SquareLeaf
 import LongTails.Proofs.SeparableLogisticIsotonic.RampAtom
 import LongTails.Proofs.SeparableLogisticIsotonic.CalendarDuration
 import LongTails.Proofs.SeparableLogisticIsotonic.CalendarPurchase
@@ -38,8 +38,8 @@ lemma alternative {P a amplitude:ℝ} (src:C≤P) (cap:P≤z^2) (a1:1≤a) (ac:a
     nlinarith only [ref,zero,sq,cap,src,ac,z24,lim,pow_le_pow_right₀ z1 (by decide:5≤32)]
 
 include X in
-lemma priced {P:ℝ} (src:C≤P) (low:4294967296*z≤P) (cap:P≤z^2) {d:ℕ}
-    (pos:1≤d) (ds:(d:ℝ)≤z/100) (spent:discounted z C d+spare z P≤P):
+lemma pilotPriced {P:ℝ} (src:C≤P) (low:4294967296*z≤P) (cap:P≤z^2) {d:ℕ}
+    (pos:1≤d) (ds:(d:ℝ)≤z/100) (spent:discounted z C d+pilotSpare z P≤P):
     ∃B:Bank V (z^32),16+‖B.trace.axis‖^2≤P ∧ W (131072*h) C≤(2:ℝ)^(3*d+24)*z^4868*B.trace.length:=by
   let v:=discounted z C d
   have z1:1≤z:=by linarith only [X.large]
@@ -48,7 +48,7 @@ lemma priced {P:ℝ} (src:C≤P) (low:4294967296*z≤P) (cap:P≤z^2) {d:ℕ}
   have high:P≤2*z^4:=by linarith only [cap,pow_le_pow_right₀ z1 (by decide:2≤4),pow_nonneg zp.le 4]
   obtain ⟨half,extra⟩:=coin X.large X.floor pos ds
   apply durationWith X d ds
-  have form : spare z P = min (min (1024*z/RadixReserve.width z P) (4096*(pitch P)^2)) (2^62*P^(6/11:ℝ)) := (min_assoc ..).symm
+  have form : pilotSpare z P = min (min (1024*z/RadixReserve.width z P) (4096*(pitch P)^2)) (2^62*P^(6/11:ℝ)) := (min_assoc ..).symm
   rw [form] at spent
   by_cases old : min (1024*z/RadixReserve.width z P) (4096*(pitch P)^2) ≤ 2^62*P^(6/11:ℝ)
   · rw [min_eq_left old] at spent
@@ -95,6 +95,31 @@ lemma priced {P:ℝ} (src:C≤P) (low:4294967296*z≤P) (cap:P≤z^2) {d:ℕ}
       change a+b+e+f=v+27 at sum
       change v+2^62*P^(6/11:ℝ)≤P at spent
       linarith only [sum,spent]
+
+
+include X in
+lemma priced {P:ℝ} (src:C≤P) (low:4294967296*z≤P) (cap:P≤z^2) {d:ℕ}
+    (pos:1≤d) (ds:(d:ℝ)≤z/100) (spent:discounted z C d+spare z P≤P):
+    ∃B:Bank V (z^32),16+‖B.trace.axis‖^2≤P ∧ W (131072*h) C≤(2:ℝ)^(3*d+24)*z^4868*B.trace.length:=by
+  rw [spare_form] at spent
+  by_cases cheaper:pilotSpare z P≤2^96*Real.sqrt P
+  · rw [min_eq_left cheaper] at spent
+    exact pilotPriced X src low cap pos ds spent
+  rw [min_eq_right (le_of_not_ge cheaper)] at spent
+  have z0:0<z:=by linarith only [X.large]
+  have cp:0<C:=by linarith only [X.floor,z0]
+  obtain ⟨half,extra⟩:=coin X.large X.floor pos ds
+  have small:pilotSpare z P≤2^62*P^(6/11:ℝ):=(min_le_right _ _).trans (min_le_right _ _)
+  have strict:2^94*Real.sqrt P<2^60*P^(6/11:ℝ):=by linarith only [lt_of_not_ge cheaper,small]
+  have paid:2^94*Real.sqrt P≤P:=by linarith only [spent,half,cp,Real.sqrt_nonneg P]
+  apply durationWith X d ds
+  apply banksWith X half extra (fun a=>a+(2^94*Real.sqrt P-26))
+  · intro a a1 ac v1 area
+    apply PilotBridge.squareLeaf X.large cap a1 (ac.trans src) v1 _ strict paid
+    nlinarith only [area,mul_le_mul_of_nonneg_right (show a≤C by linarith only [ac]) (zero_le_one.trans v1)]
+  · intro a b e f _ _ _ _ sum
+    change a+b+e+f=discounted z C d+27 at sum
+    linarith only [sum,spent]
 
 end
 end LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch

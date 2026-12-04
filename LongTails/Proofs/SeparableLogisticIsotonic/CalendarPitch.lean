@@ -5,7 +5,11 @@ noncomputable section
 open CalendarPrice LogisticRenewal.Motif
 
 def pitch (C:ℝ):ℝ:=C^(1/3:ℝ)
-def spare (z C:ℝ):ℝ:=min (1024*z/RadixReserve.width z C) (min (4096*(pitch C)^2) (2^62*C^(6/11:ℝ)))
+def pilotSpare (z C:ℝ):ℝ:=min (1024*z/RadixReserve.width z C) (min (4096*(pitch C)^2) (2^62*C^(6/11:ℝ)))
+def spare (z C:ℝ):ℝ:=min (1024*z/RadixReserve.width z C) (min (4096*(pitch C)^2) (min (2^62*C^(6/11:ℝ)) (2^96*Real.sqrt C)))
+lemma spare_form (z C:ℝ):spare z C=min (pilotSpare z C) (2^96*Real.sqrt C):=by
+  simp only [spare,pilotSpare,min_assoc]
+
 def passes (z C:ℝ):ℕ:=⌈2048*z*spare z C/C⌉₊
 
 lemma cube {C:ℝ} (cp:0<C):(pitch C)^3=C:=by

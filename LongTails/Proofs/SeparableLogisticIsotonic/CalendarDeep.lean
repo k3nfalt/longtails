@@ -46,10 +46,11 @@ lemma hard {p:Params} {z P:ℝ} (X:Window (p.n:ℝ) P p.ε z) (low:8589934592*z�
     let k:=passes z P
     let u:=P-spare z P
     let v:=P-min (1024*z/RadixReserve.width z P) (4096*(pitch P)^2)
+    let mv:=P-pilotSpare z P
     let Xc:=fun s:ℝ=>s/(scale (p.n:ℝ) s p.ε*p.ε)
-    T≤⌊max (Xc P/2^(3*k)) (max (Xc u) (Xc v)/8)/(2^24*z^4868)⌋₊ →
+    T≤⌊max (Xc P/2^(3*k)) (max (Xc u) (max (Xc mv) (Xc v))/8)/(2^24*z^4868)⌋₊ →
     ∃I:Instance p,∀j≤T,p.ε<loss I.val ((stoppedStep I.val η)^[j] 0):=by
-  intro k u v Xc fund
+  intro k u v mv Xc fund
   have zp:0<z:=by linarith only [X.large]
   have ep:=X.acc
   have n1:1≤(p.n:ℝ):=by exact_mod_cast (show 1≤(p.n:ℕ) from p.n.pos)
@@ -57,20 +58,25 @@ lemma hard {p:Params} {z P:ℝ} (X:Window (p.n:ℝ) P p.ε z) (low:8589934592*z�
   have half:4294967296*z≤P:=by linarith only [low,zp.le]
   have hp(s:ℝ)(sv:2147483648*z≤s):0<scale (p.n:ℝ) s p.ε:=
     X.pop.trans_le (Balance.crossing n1 (by linarith only [sv,X.large]:1≤s) ep).1
-  rcases le_total (max (Xc u) (Xc v)/8) (Xc P/2^(3*k)) with old|shift
+  rcases le_total (max (Xc u) (max (Xc mv) (Xc v))/8) (Xc P/2^(3*k)) with old|shift
   · rw [max_eq_left old] at fund
     change T≤⌊(P/(scale (p.n:ℝ) P p.ε*p.ε)/2^(3*k))/(2^24*z^4868)⌋₊ at fund
     rw [priceForm ep (hp _ X.floor) zp k] at fund
     exact CalendarResult.realized X le_rfl X.top ex (priced X le_rfl half cap k1 kcap kcash) he rp yp step fund
   · rw [max_eq_right shift] at fund
     have orig:=div_le_self (show 0≤1024*z by positivity) (RadixReserve.positive z P)
-    have both:spare z P≤min (1024*z/RadixReserve.width z P) (4096*(pitch P)^2):=by
-      unfold spare; rw [←min_assoc];exact min_le_left ..
-    rcases le_total (Xc v) (Xc u) with near|far
+    have mid:spare z P≤pilotSpare z P:=by rw [spare_form];exact min_le_left ..
+    have both:pilotSpare z P≤min (1024*z/RadixReserve.width z P) (4096*(pitch P)^2):=by
+      unfold pilotSpare;rw [←min_assoc];exact min_le_left ..
+    rcases le_total (max (Xc mv) (Xc v)) (Xc u) with near|far
     · rw [max_eq_left near] at fund
       exact shiftedAt X low cap le_rfl ((min_le_left _ _).trans orig) ex he rp yp step fund
     · rw [max_eq_right far] at fund
-      exact shiftedAt X low cap both ((min_le_left _ _).trans orig) ex he rp yp step fund
+      rcases le_total (Xc v) (Xc mv) with middle|legacy
+      · rw [max_eq_left middle] at fund
+        exact shiftedAt X low cap mid ((min_le_left _ _).trans orig) ex he rp yp step fund
+      · rw [max_eq_right legacy] at fund
+        exact shiftedAt X low cap (mid.trans both) ((min_le_left _ _).trans orig) ex he rp yp step fund
 
 end
 end LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch

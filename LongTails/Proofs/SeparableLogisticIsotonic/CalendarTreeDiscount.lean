@@ -40,7 +40,9 @@ lemma discounted (large:17179869184*s^2*Z≤P) :
     · apply le_min
       · have root:1≤CalendarPitch.pitch P:=Real.one_le_rpow p1 (by norm_num)
         nlinarith only [one_le_pow₀ (n:=2) root]
-      · nlinarith only [Real.one_le_rpow p1 (by norm_num : (0:ℝ)≤6/11)]
+      · apply le_min
+        · nlinarith only [Real.one_le_rpow p1 (by norm_num : (0:ℝ)≤6/11)]
+        · nlinarith only [(Real.le_sqrt (by norm_num : (0:ℝ)≤1) (zero_le_one.trans p1)).mpr (by simpa using p1)]
   have small:tariff Z P≤128*Z:=(min_le_left _ _).trans (div_le_self (by positivity) (RadixReserve.positive _ _))
   exact shiftedWindow Y huge small large
 
@@ -178,7 +180,7 @@ lemma compressedHard {p:Params} {P z Z:ℝ} {d:ℕ} (Y:Window (p.n:ℝ) P p.ε z
 def effective (n Z P ε:ℝ) (d:ℕ):ℝ:=
   let g:=roundsUsed Z P d
   let a:=fun k:ℕ=>(2:ℝ)^(3*k)*scale n P ε
-  if P≤Z^2 then min (a (min g (discountedRounds Z P d))) (min (scale n (subPrice Z P d) ε) (scale n (P-(2:ℝ)^d*rampTariff Z P) ε)) else a g
+  if P≤Z^2 then min (a (min g (discountedRounds Z P d))) (min (scale n (subPrice Z P d) ε) (min (scale n (P-(2:ℝ)^d*pilotTariff Z P) ε) (scale n (P-(2:ℝ)^d*rampTariff Z P) ε))) else a g
 
 lemma pairedHard {p:Params} {P z Z:ℝ} {d:ℕ} (Y:Window (p.n:ℝ) P p.ε z Z d)
     (large:17179869184*((2:ℝ)^d)^2*Z≤P)
@@ -194,10 +196,11 @@ lemma pairedHard {p:Params} {P z Z:ℝ} {d:ℕ} (Y:Window (p.n:ℝ) P p.ε z Z d
     rw [show 3*roundsUsed Z P d+2^d+20=3*roundsUsed Z P d+(2^d+20) by omega,pow_add]
     simpa only [a,g,B,mul_assoc,mul_left_comm,mul_comm] using ok
   let current:=scale (p.n:ℝ) (subPrice Z P d) p.ε
+  let middle:=scale (p.n:ℝ) (P-(2:ℝ)^d*pilotTariff Z P) p.ε
   let previous:=scale (p.n:ℝ) (P-(2:ℝ)^d*rampTariff Z P) p.ε
   by_cases cap:P≤Z^2
-  · have allow:T≤B (min (a (min g k)) (min current previous)):=by simpa only [effective,ite_eq_left cap] using fund
-    by_cases left:a (min g k)≤min current previous
+  · have allow:T≤B (min (a (min g k)) (min current (min middle previous))):=by simpa only [effective,ite_eq_left cap] using fund
+    by_cases left:a (min g k)≤min current (min middle previous)
     · rw [min_eq_left left] at allow
       rcases le_total g k with before|after
       · rw [min_eq_left before] at allow
@@ -207,12 +210,17 @@ lemma pairedHard {p:Params} {P z Z:ℝ} {d:ℕ} (Y:Window (p.n:ℝ) P p.ε z Z d
     · rw [min_eq_right (le_of_not_ge left)] at allow
       have lo:= (basic Y).1
       have free:=div_le_self (show 0≤128*Z by linarith only [lo]) (RadixReserve.positive Z P)
-      have compare:tariff Z P≤rampTariff Z P:=by unfold tariff rampTariff;rw [←min_assoc];exact min_le_left ..
-      rcases le_total current previous with near|far
+      have mid:tariff Z P≤pilotTariff Z P:=by rw [tariff_form];exact min_le_left ..
+      have compare:pilotTariff Z P≤rampTariff Z P:=by unfold pilotTariff rampTariff;rw [←min_assoc];exact min_le_left ..
+      rcases le_total current (min middle previous) with near|far
       · rw [min_eq_left near] at allow
         exact shiftedHardAt Y large cap le_rfl ((min_le_left _ _).trans free) ex he rp yp step allow
       · rw [min_eq_right far] at allow
-        exact shiftedHardAt Y large cap compare ((min_le_left _ _).trans free) ex he rp yp step allow
+        rcases le_total middle previous with new|old
+        · rw [min_eq_left new] at allow
+          exact shiftedHardAt Y large cap mid ((min_le_left _ _).trans free) ex he rp yp step allow
+        · rw [min_eq_right old] at allow
+          exact shiftedHardAt Y large cap (mid.trans compare) ((min_le_left _ _).trans free) ex he rp yp step allow
   · exact budgetHard Y ex he rp yp step (old (by simpa only [effective,ite_eq_right cap] using fund))
 
 end

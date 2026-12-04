@@ -14,7 +14,7 @@ lemma prices {z P:ℝ} (large:10000000000≤z) (low:8589934592*z≤P):
   have pp:0<P:=by linarith only [low,zp]
   have wp:=zero_lt_one.trans_le (RadixReserve.positive z P)
   have qp:0<pitch P:=Real.rpow_pos_of_pos pp _
-  have dp:0<D:=lt_min (by positivity:0<1024*z/RadixReserve.width z P) (lt_min (by positivity:0<4096*(pitch P)^2) (by positivity))
+  have dp:0<D:=lt_min (by positivity:0<1024*z/RadixReserve.width z P) (lt_min (by positivity:0<4096*(pitch P)^2) (lt_min (by positivity) (by positivity)))
   have upper:D≤1024*z:=(min_le_left ..).trans (div_le_self (by positivity) (RadixReserve.positive z P))
   have zz: 2048*z*D/P≤z/4096:=by
     rw [div_le_iff₀ pp]

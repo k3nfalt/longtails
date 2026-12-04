@@ -81,12 +81,12 @@ lemma rampLeaf {n P ε z Z:ℝ} {d:ℕ} (Y:Window n P ε z Z d) (top:P≤Z^2) {A
     have non:0≤x+rampTariff Z P-27:=by rw [eqt];nlinarith only [x1,pow_le_pow_left₀ (by norm_num:(0:ℝ)≤16) q16 2]
     refine ⟨B,?_⟩;rw [eq];linarith only [contract low non maxFee bound]
 
-def tariff (Z P : ℝ) := min (128*Z/RadixReserve.width Z P) (min (1024*(cubeRoot P)^2) (2^60*P^(6/11:ℝ)))
+def pilotTariff (Z P : ℝ) := min (128*Z/RadixReserve.width Z P) (min (1024*(cubeRoot P)^2) (2^60*P^(6/11:ℝ)))
 
-lemma chosenLeaf {n P ε z Z:ℝ} {d:ℕ} (Y:Window n P ε z Z d) (top:P≤Z^2) {A x:ℝ}
+lemma pilotLeaf {n P ε z Z:ℝ} {d:ℕ} (Y:Window n P ε z Z d) (top:P≤Z^2) {A x:ℝ}
     (x1:1≤x) (xc:x+5≤P) (a1:1≤A) (area:6*((P+1)*A)≤(2:ℝ)^(levels Z)):
-    ∃B:Piece A x (Z^32) (Z^7),‖B.trace.axis‖^2≤x+(tariff Z P-26):=by
-  have form : tariff Z P = min (rampTariff Z P) (2^60*P^(6/11:ℝ)) := (min_assoc ..).symm
+    ∃B:Piece A x (Z^32) (Z^7),‖B.trace.axis‖^2≤x+(pilotTariff Z P-26):=by
+  have form : pilotTariff Z P = min (rampTariff Z P) (2^60*P^(6/11:ℝ)) := (min_assoc ..).symm
   by_cases old : rampTariff Z P ≤ 2^60*P^(6/11:ℝ)
   · rw [form,min_eq_left old]
     exact rampLeaf Y top x1 xc a1 area
@@ -99,6 +99,28 @@ lemma chosenLeaf {n P ε z Z:ℝ} {d:ℕ} (Y:Window n P ε z Z d) (top:P≤Z^2) 
     nlinarith only [Y.floor,mul_le_mul_of_nonneg_right (one_le_pow₀ (n:=2) s) zp,zp]
   apply PilotBridge.atPrice Z0 top x1 xc a1 _ ((lt_of_not_ge old).trans_le (min_le_right _ _))
     (scaled.trans ((div_le_self (by positivity) (RadixReserve.positive _ _)).trans full))
+  nlinarith only [area,mul_le_mul_of_nonneg_right (show x≤P by linarith only [xc]) (zero_le_one.trans a1)]
+
+def tariff (Z P:ℝ):=min (128*Z/RadixReserve.width Z P) (min (1024*(cubeRoot P)^2) (min (2^60*P^(6/11:ℝ)) (2^94*Real.sqrt P)))
+
+lemma tariff_form (Z P:ℝ):tariff Z P=min (pilotTariff Z P) (2^94*Real.sqrt P):=by
+  simp only [tariff,pilotTariff,min_assoc]
+
+lemma chosenLeaf {n P ε z Z:ℝ} {d:ℕ} (Y:Window n P ε z Z d) (top:P≤Z^2) {A x:ℝ}
+    (x1:1≤x) (xc:x+5≤P) (a1:1≤A) (area:6*((P+1)*A)≤(2:ℝ)^(levels Z)):
+    ∃B:Piece A x (Z^32) (Z^7),‖B.trace.axis‖^2≤x+(tariff Z P-26):=by
+  rw [tariff_form]
+  by_cases cheaper:pilotTariff Z P≤2^94*Real.sqrt P
+  · rw [min_eq_left cheaper];exact pilotLeaf Y top x1 xc a1 area
+  rw [min_eq_right (le_of_not_ge cheaper)]
+  have strict:2^94*Real.sqrt P<2^60*P^(6/11:ℝ):=
+    (lt_of_not_ge cheaper).trans_le ((min_le_right _ _).trans (min_le_right _ _))
+  have low:0≤Z:=by linarith only [(basic Y).1]
+  have paid:2^94*Real.sqrt P≤P:=by
+    have l:pilotTariff Z P≤128*Z:=(min_le_left _ _).trans (div_le_self (by positivity) (RadixReserve.positive _ _))
+    have s:1≤(2:ℝ)^d:=(exponents d).1
+    nlinarith only [lt_of_not_ge cheaper,l,Y.floor,mul_le_mul_of_nonneg_right (one_le_pow₀ (n:=2) s) low,low]
+  apply PilotBridge.squareLeaf (basic Y).1 top x1 xc a1 _ strict paid
   nlinarith only [area,mul_le_mul_of_nonneg_right (show x≤P by linarith only [xc]) (zero_le_one.trans a1)]
 
 end

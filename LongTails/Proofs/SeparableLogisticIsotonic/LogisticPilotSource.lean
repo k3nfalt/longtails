@@ -57,53 +57,6 @@ lemma majorityLine {p : ℕ → ℝ} (pp : ∀ i, 0 < p i) {N : ℕ} {d : ℝ} (
   · exact (line j old).trans (mul_le_mul_of_nonneg_right strong (Finset.sum_nonneg fun _ _ => (pp _).le))
   · rw [show j=N+1 by omega,height,div_mul_cancel₀ _ (roll_pos p pp 0 (Nat.zero_lt_succ _)).ne']
 
-lemma sourceBlock (c : Settings) (f : ℕ → ℝ) {N : ℕ} {x : ℝ}
-    (low : ∀i, 1/2≤f i) (high : ∀i, 2*f i≤c.U) (up : ∀i, f (i+1) ≤ c.R*f i)
-    (cert : tests f (fun i => (f i)^2) 0 (N+1) (x+5)) (maj : 2*roll f 0 N ≤ f N)
-    (capacity : x+2^52*c.A^6 ≤ c.root) (nominal : x ≤ c.A^11) :
-    let p i := 2*f i
-    ∃ B : Block, B.tree.mass = roll p 0 (N+1) ∧ B.tree.fee ≤ x+2^52*c.A^6 ∧ Output p 0 (N+1) B.tree.word c.sizes := by
-  intro p
-  let d := Real.sqrt (1-c.α)
-  let e := pulseEnergy p (fun _ => d)
-  let Q := x+2^52*c.A^6
-  have a5 : 2 ≤ c.A^5 := by nlinarith only [c.big,pow_le_pow_right₀ c.one (by decide : 1≤5)]
-  have al : c.α ≤ 1/2 := by dsimp [Settings.α];rw [div_le_div_iff₀ (by positivity [c.positive]) (by norm_num)];linarith only [a5]
-  have rad : 0<d := Real.sqrt_pos.mpr (by linarith only [al])
-  have energy : d^2=1-c.α := Real.sq_sqrt (by linarith only [al])
-  have lim : d≤1 := by nlinarith only [energy,c.alpha_pos,sq_nonneg (d-1),rad]
-  have start : 1/2≤d := by apply le_of_sq_le_sq _ rad.le; nlinarith only [energy,al]
-  have pp i : 0<p i := by dsimp [p];linarith only [low i]
-  have costs := unitPrice (v:=2) (by norm_num) rad cert
-  have pay : (x+5)/d^2 ≤ Q-c.reserve := by
-    rw [div_le_iff₀ (sq_pos_of_pos rad),energy]
-    have tax : c.α*c.A^11=c.A^6 := by dsimp [Settings.α];field_simp [c.positive.ne']
-    have one := one_le_pow₀ (n:=6) c.one
-    dsimp only [Settings.reserve,Q]
-    nlinarith only [mul_le_mul_of_nonneg_left nominal c.alpha_pos.le,tax,
-      mul_le_mul_of_nonneg_right al (pow_nonneg c.positive.le 6),one]
-  have state : State c.D c.T c.root c.reserve p e 0 (0+(N+1)) Q := {
-    under := capacity
-    spent := fun _ => 0
-    credit := fun _ _ _ => .fresh le_rfl
-    bill := by
-      intro i _ hi v vp vm
-      simp only [Nat.sub_zero,add_zero]
-      exact (costs i (by omega) v vp vm).trans pay
-    raw := by
-      intro i _ _
-      exact add_nonneg (mul_nonneg c.T.floor_pos.le (Real.log_nonneg (by dsimp [p];linarith only [low i]))) le_rfl }
-  let I : Input c p (fun _ => d) 0 (N+1) Q :=
-    ⟨state,pp,high,(fun _ => ⟨start,lim,by linarith only [energy,al],by linarith only [energy]⟩),
-      fun i => by dsimp only [p];nlinarith only [up i]⟩
-  obtain ⟨P⟩ := construct c (N+1) (Nat.zero_lt_succ _) I
-  have mp (j : ℕ) : roll p 0 j = 2*roll f 0 j := by simp [p,roll,Finset.mul_sum]
-  have last : 2*roll p 0 N ≤ p N := by rw [mp];dsimp only [p];linarith only [maj]
-  have line := majorityLine pp (d:=d) last
-  have covered := inclusive I.energy I.radiusFour (Nat.zero_lt_succ N) I.cert
-  obtain ⟨B,eq,fee,seg⟩ := sealBlock pp I.energy P.span (Nat.zero_lt_succ N) P.decreasing
-    covered (by linarith only [c.tariffLarge]) P.price line (div_mul_cancel₀ _ (roll_pos p pp 0 (Nat.zero_lt_succ _)).ne')
-  exact ⟨B,seg.mass,fee,eq ▸ P.output⟩
 
 end
 end LogisticRenewal.PilotLedger
@@ -315,7 +268,7 @@ lemma pieces {A C Z F price head bottom top:ℝ} (Z0:10000000000≤Z) (a1:1≤A)
     (len:envelope A C≤R.word.length)
     (size:R.word.length+1≤(envelope A C+2)*(⌈Z^6⌉₊+1)) (mass:R.mass=F)
     (edge:Edges R.word (2*Z^10) head bottom top) (endp:3*F≤2*Z^10*bottom)
-    (rails:∀x∈R.word,1/2048≤x.1 ∧ 0<x.2 ∧ x.2≤1)
+    (rails:∀x∈R.word,1/2≤Z^16*x.1 ∧ 0<x.2 ∧ x.2≤1)
     (fee:R.fee+1≤price) (np:0≤price) (priceCap:price≤2*Z^2):
     ∃B:Piece A C (Z^32) (Z^7),‖B.trace.axis‖^2≤price+1:=by
   have z:1≤Z:=by linarith only [Z0]
@@ -346,12 +299,16 @@ lemma pieces {A C Z F price head bottom top:ℝ} (Z0:10000000000≤Z) (a1:1≤A)
         _ = 2*Z^10:=by ring
         _ ≤ Z^11:=double (j:=10)
     nlinarith only [mul_le_mul_of_nonneg_left upper (pow_nonneg zn 21)]
-  have cap:8*(1024*(8*(C+1)))≤Z^32:=by
-    nlinarith only [cp,zz,Z0,pow_le_pow_right₀ z (by decide:3≤32),mul_le_mul_of_nonneg_left Z0 sq]
+  have cap:8*(Z^16*(8*(C+1)))≤Z^32:=by
+    have scale:64*(C+1)≤Z^4:=by
+      have z3 : 64*Z^2≤Z^3 := by nlinarith only [mul_le_mul_of_nonneg_right Z0 sq]
+      have z4:=double (j:=3)
+      nlinarith only [cp,z3,z4,Z0,pow 3 (by decide)]
+    nlinarith only [mul_le_mul_of_nonneg_left scale (pow_nonneg zn 16),pow_le_pow_right₀ z (by decide:20≤32)]
   have axis:4*price≤Z^32:=by linarith only [cost,np,pow_le_pow_right₀ z (by decide:7≤32)]
   obtain ⟨B,paid⟩:=deliverWord a1 cn (show 16≤Z^10 by linarith only [Z0,pow 10 (by decide)])
-    lo massCap (by norm_num:(1:ℝ)≤1024) R ok len size mass edge endp
-    (fun x hx=>⟨by linarith only [(rails x hx).1],(rails x hx).2⟩) fee r64
+    lo massCap (one_le_pow₀ (n:=16) z) R ok len size mass edge endp
+    rails fee r64
     (by linarith only [Z0,pow 32 (by decide)]) count heat cap axis
   exact ⟨B,paid.le.trans (privateTax r64 np cost)⟩
 
@@ -361,6 +318,129 @@ end LongTails.Proofs.SeparableLogisticIsotonic.PilotBridge
 namespace LongTails.Proofs.SeparableLogisticIsotonic.PilotBridge
 open LogisticRenewal.PilotLedger LogisticRenewal.PilotFrontier LogisticRenewal.Motif LogisticRenewal.Seal LogisticRenewal.Thermal
 open CalendarSource CalendarPrice
+noncomputable section
+attribute [local instance] Piece.ng Piece.ip
+
+end
+end LongTails.Proofs.SeparableLogisticIsotonic.PilotBridge
+
+namespace LongTails.Proofs.SeparableLogisticIsotonic.PilotBridge
+open LogisticRenewal LogisticRenewal.PilotLedger LogisticRenewal.Motif LogisticRenewal.PilotFrontier
+open LogisticRenewal.Seal LogisticRenewal.Thermal CalendarSource CalendarPrice
+noncomputable section
+attribute [local instance] Piece.ng Piece.ip
+
+lemma physicalSource (c : PilotStage.Settings) (f : ℕ → ℝ) {N : ℕ} {x Q : ℝ}
+    (low : ∀i, 1/2≤f i) (high : ∀i, 2*f i≤c.U) (up : ∀i, f (i+1) ≤ c.R*f i)
+    (cert : tests f (fun i => (f i)^2) 0 (N+1) (x+5)) (maj : 2*roll f 0 N ≤ f N)
+    (capacity : Q ≤ c.root) (al:c.α≤1/2) (money:x+5≤(Q-c.reserve)*(1-c.α))
+    (solver:let p i:=2*f i;let d:=fun _:ℕ=>Real.sqrt (1-c.α);
+       PilotStage.Input c p d 0 (N+1) Q → Nonempty (Prepared p (pulseEnergy p d) 0 (N+1) Q c.sizes)) :
+    let p i := 2*f i
+    ∃ B : Block, B.tree.mass = roll p 0 (N+1) ∧ B.tree.fee ≤ Q ∧ Output p 0 (N+1) B.tree.word c.sizes := by
+  intro p
+  let d := Real.sqrt (1-c.α)
+  let e := pulseEnergy p (fun _ => d)
+  have rad : 0<d := Real.sqrt_pos.mpr (by linarith only [al])
+  have energy : d^2=1-c.α := Real.sq_sqrt (by linarith only [al])
+  have lim : d≤1 := by nlinarith only [energy,c.alpha_pos,sq_nonneg (d-1),rad]
+  have start : 1/2≤d := by apply le_of_sq_le_sq _ rad.le; nlinarith only [energy,al]
+  have pp i : 0<p i := by dsimp [p];linarith only [low i]
+  have costs := unitPrice (v:=2) (by norm_num) rad cert
+  have pay : (x+5)/d^2 ≤ Q-c.reserve := (div_le_iff₀ (sq_pos_of_pos rad)).mpr (energy.symm ▸ money)
+  have state : State c.D c.T c.root c.reserve p e 0 (0+(N+1)) Q :=
+    PilotStage.stateAt c capacity (fun i _=>by dsimp only [p];linarith only [low (0+i)])
+      (fun i hi v vp vm=>(costs i hi v vp vm).trans pay)
+  let I : PilotStage.Input c p (fun _ => d) 0 (N+1) Q :=
+    ⟨state,pp,high,(fun _ => ⟨start,lim,by linarith only [energy,al],by linarith only [energy]⟩),
+      fun i => by dsimp only [p];nlinarith only [up i]⟩
+  obtain ⟨P⟩ := solver I
+  have mp (j : ℕ) : roll p 0 j = 2*roll f 0 j := by simp [p,roll,Finset.mul_sum]
+  have last : 2*roll p 0 N ≤ p N := by rw [mp];dsimp only [p];linarith only [maj]
+  have line := majorityLine pp (d:=d) last
+  have covered := inclusive I.energy I.radiusFour (Nat.zero_lt_succ N) I.cert
+  obtain ⟨B,eq,fee,seg⟩ := sealBlock pp I.energy P.span (Nat.zero_lt_succ N) P.decreasing
+    covered (by linarith only [c.tariffLarge]) P.price line (div_mul_cancel₀ _ (roll_pos p pp 0 (Nat.zero_lt_succ _)).ne')
+  exact ⟨B,seg.mass,fee,eq ▸ P.output⟩
+
+
+lemma supplyStage {P A x Z:ℝ} (c:PilotStage.Settings) {Q:ℝ} (z0:10000000000≤Z)
+    (top:P≤Z^2) (x1:1≤x) (xc:x+5≤P) (a1:1≤A)
+    (area:6*((x+1)*A)≤(2:ℝ)^(levels Z))
+    (capacity:Q≤c.root) (al:c.α≤1/2) (money:x+5≤(Q-c.reserve)*(1-c.α))
+    (limit:Q+1≤2*Z^2) (qp:0≤Q)
+    (amp:6*(x+1)*A≤c.U) (rate:2*(P+16)≤c.R)
+    (jump:c.sizes.jump≤2*Z^10) (ratio:c.sizes.ratio≤Z^8)
+    (raw:1/2≤Z^16*c.sizes.base) (rows:(levels Z+1)*c.sizes.steps≤⌈Z^6⌉₊)
+    (solver:∀ {p : ℕ→ℝ} {n:ℕ}, 0<n →
+      let d:=fun _:ℕ=>Real.sqrt (1-c.α);
+      PilotStage.Input c p d 0 n Q → Nonempty (Prepared p (pulseEnergy p d) 0 n Q c.sizes)) :
+    ∃B:Piece A x (Z^32) (Z^7), ‖B.trace.axis‖^2≤Q+2:=by
+  let J:=levels Z
+  have area':6*((x+1)*A)≤(2:ℝ)^J:=area
+  have pp:0<P:=by linarith only [x1,xc]
+  have z1:1≤Z:=by linarith only [z0]
+  have zn:=zero_lt_one.trans_le z1
+  have ap:=zero_lt_one.trans_le a1
+  obtain ⟨S⟩ := CalendarSource.source (A:=A) (C:=x) (Q:=P+16) (J:=J) a1 (zero_le_one.trans x1)
+    (by linarith only [pp]) (by linarith only [xc]) (by
+      have boot := binaryRange (A:=A) (C:=x) (Q:=P+16) a1 (zero_le_one.trans x1) (by linarith only [pp]) area'
+      exact boot)
+  let M := S.core
+  let p i := 2*M.f i
+  have bare : tests M.f (fun i => (M.f i)^2) 0 (M.N+1) (x+5) := by
+    have h := M.fee
+    rw [show pulseEnergy M.f (fun _ => 1)=(fun i => (M.f i)^2) by funext i;simp [pulseEnergy]] at h
+    simpa only [show x+1+4=x+5 by ring] using h
+  have major : 2*roll M.f 0 M.N ≤ M.f M.N := by simpa [roll] using M.last
+  obtain ⟨B,bmass,bfee,out⟩:=physicalSource c M.f M.low (N:=M.N) (x:=x)
+    (fun i=>le_trans (by nlinarith only [M.high i,S.upper] : 2*M.f i≤6*(x+1)*A) amp)
+    (fun i=>(M.next i).trans (mul_le_mul_of_nonneg_right rate (by linarith only [M.low i]))) bare major
+    capacity al money (solver (Nat.zero_lt_succ _))
+  have mass : B.tree.mass=8*S.F := by
+    rw [bmass]
+    have h := M.mass
+    change ∑ i ∈ Finset.range (M.N+1), 2*M.f (0+i) = _
+    rw [←Finset.mul_sum];simp only [Nat.zero_add];rw [h];ring
+  obtain ⟨front,first,head⟩ := out.edges.first
+  obtain ⟨last,ending,bot,ceiling⟩ := out.edges.last
+  let bottom := p M.N/c.sizes.ratio
+  have edge : Edges B.tree.word (2*Z^10) (p 0) bottom (c.sizes.ratio*p M.N) := by
+    refine ⟨out.edges.chain.imp_of_mem_imp (fun i j hi _ h => h.trans (mul_le_mul_of_nonneg_right jump
+      ((c.base.1 : 0≤c.sizes.base).trans (out.dose i hi).1))),
+      ⟨front,first,head⟩,⟨last,ending,?_,?_⟩⟩
+    · simpa only [bottom,p,Nat.zero_add,Nat.add_sub_cancel] using bot
+    · simpa only [p,Nat.zero_add,Nat.add_sub_cancel] using ceiling
+  have size : B.tree.word.length+1≤(envelope A x+2)*(⌈Z^6⌉₊+1) := by
+    have cnt:=out.length_max
+    have ml:M.N+1≤(envelope A x+2)*(J+1):=M.size
+    have pre: B.tree.word.length≤(envelope A x+2)*⌈Z^6⌉₊:=by
+      apply (cnt.trans (Nat.mul_le_mul_right _ ml)).trans
+      rw [Nat.mul_assoc]
+      exact Nat.mul_le_mul_left _ rows
+    rw [Nat.mul_succ];omega
+  have Fp:=ap.trans_le S.lower
+  have terminal:3*(8*S.F)≤2*Z^10*bottom:=by
+    change 3*(8*S.F)≤2*Z^10*(2*M.f M.N/c.sizes.ratio)
+    rw [←mul_div_assoc,le_div_iff₀ (by linarith only [c.rails.1])]
+    have power: 3*Z^8≤Z^10:=by
+      have sq:3≤Z^2:=by nlinarith only [z0,sq_nonneg (Z-1)]
+      nlinarith only [mul_le_mul_of_nonneg_left sq (pow_nonneg zn.le 8)]
+    nlinarith only [mul_le_mul_of_nonneg_left ratio Fp.le,mul_le_mul_of_nonneg_right power Fp.le,
+      mul_le_mul_of_nonneg_right M.major (pow_nonneg zn.le 10)]
+  obtain ⟨B,paid⟩:=pieces z0 a1 (zero_le_one.trans x1) (by linarith only [xc,top])
+    (by linarith only [S.lower,Fp]:A≤8*S.F) (by nlinarith only [S.upper]) B.tree B.valid
+    (by have a:=M.length;have b:=out.length_min;omega)
+    size mass edge terminal (fun y hy=>⟨raw.trans (mul_le_mul_of_nonneg_left (out.dose y hy).1
+      (pow_nonneg zn.le 16)),(out.dose y hy).2⟩) (add_le_add bfee le_rfl)
+    (by linarith only [qp]) limit
+  refine ⟨B,?_⟩;linarith only [paid]
+
+end
+end LongTails.Proofs.SeparableLogisticIsotonic.PilotBridge
+
+namespace LongTails.Proofs.SeparableLogisticIsotonic.PilotBridge
+open CalendarSource CalendarPrice LogisticRenewal.PilotLedger LogisticRenewal.Thermal
 noncomputable section
 attribute [local instance] Piece.ng Piece.ip
 
@@ -384,12 +464,7 @@ lemma supply {V P A x Z : ℝ} (z0 : 10000000000≤Z) (vp : 2^30≤V) (master : 
   have pp : 1≤P := by linarith only [xc,x1]
   have zn : 0<Z := by linarith only [z0]
   have z1 : 1≤Z := by linarith only [z0]
-  have ap := zero_lt_one.trans_le a1
   have area' := area
-  obtain ⟨S⟩ := CalendarSource.source (A:=A) (C:=x) (Q:=P+16) (J:=J) a1 (zero_le_one.trans x1)
-    (by linarith only [pp]) (by linarith only [xc]) (by
-      have boot := binaryRange (A:=A) (C:=x) (Q:=P+16) a1 (zero_le_one.trans x1) (by linarith only [pp]) area'
-      exact boot)
   let c : Settings := {
     A:=V, root:=V^11, U:=6*(x+1)*A, R:=2*(P+16), J:=J+4, big:=vp
     floor:=pow_le_pow_right₀ v1 (by decide), ceiling:=le_rfl, rise:=by linarith only [pp]
@@ -397,23 +472,6 @@ lemma supply {V P A x Z : ℝ} (z0 : 10000000000≤Z) (vp : 2^30≤V) (master : 
       rw [show J+4+1=J+5 by omega,pow_add]
       have pos := one_le_pow₀ (n:=J) (by norm_num : (1:ℝ)≤2)
       nlinarith only [area',pos] }
-  let M := S.core
-  let p i := 2*M.f i
-  have bare : tests M.f (fun i => (M.f i)^2) 0 (M.N+1) (x+5) := by
-    have h := M.fee
-    rw [show pulseEnergy M.f (fun _ => 1)=(fun i => (M.f i)^2) by funext i;simp [pulseEnergy]] at h
-    simpa only [show x+1+4=x+5 by ring] using h
-  have major : 2*roll M.f 0 M.N ≤ M.f M.N := by simpa [roll] using M.last
-  obtain ⟨B,bmass,bfee,out⟩ := sourceBlock c M.f M.low (N:=M.N) (x:=x) (fun i => by
-    change 2*M.f i ≤ 6*(x+1)*A
-    nlinarith only [M.high i,S.upper]) (fun i => M.next i) bare major
-    (by change x+2^52*V^6≤V^11;rw [master];linarith only [guard,xc,pp])
-    (by change x≤V^11;rw [master];linarith only [xc,pp])
-  have mass : B.tree.mass=8*S.F := by
-    rw [bmass]
-    have h := M.mass
-    change ∑ i ∈ Finset.range (M.N+1), 2*M.f (0+i) = _
-    rw [←Finset.mul_sum];simp only [Nat.zero_add];rw [h];ring
   have maxQ : V^11≤2048*Z^2 := by rw [master];linarith only [top]
   have v3 : V^3≤V^11 := pow_le_pow_right₀ v1 (by decide)
   have z2 := one_le_pow₀ (n:=2) z1
@@ -424,44 +482,31 @@ lemma supply {V P A x Z : ℝ} (z0 : 10000000000≤Z) (vp : 2^30≤V) (master : 
       (by linarith only [maxQ,z2] : 1+V^11≤2049*Z^2) (by linarith only [pos]) (by positivity)
     have z5 := pow_le_pow_right₀ z1 (by decide : 5≤10)
     nlinarith only [prod,z5,mul_le_mul_of_nonneg_right z0 (pow_nonneg zn.le 4),pow_nonneg zn.le 4]
-  obtain ⟨front,first,head⟩ := out.edges.first
-  obtain ⟨last,ending,bot,ceiling⟩ := out.edges.last
-  let bottom := p M.N/c.sizes.ratio
-  have edge : Edges B.tree.word (2*Z^10) (p 0) bottom (c.sizes.ratio*p M.N) := by
-    refine ⟨out.edges.chain.imp_of_mem_imp (fun i j hi _ h => h.trans (mul_le_mul_of_nonneg_right jump
-      ((by norm_num [c,Settings.sizes] : 0≤c.sizes.base).trans (out.dose i hi).1))),
-      ⟨front,first,head⟩,⟨last,ending,?_,?_⟩⟩
-    · simpa only [bottom,p,Nat.zero_add,Nat.add_sub_cancel] using bot
-    · simpa only [p,Nat.zero_add,Nat.add_sub_cancel] using ceiling
-  have size : B.tree.word.length+1≤(envelope A x+2)*(⌈Z^6⌉₊+1) := by
-    have step : c.sizes.steps=J+6 := rfl
-    have count := out.length_max
-    rw [step] at count
-    have ml : M.N+1 ≤ (envelope A x+2)*(J+1) := M.size
-    have nn : 1≤envelope A x+2 := by omega
-    have endp := Nat.mul_le_mul_left (envelope A x+2) (rowLimit z0)
-    change (envelope A x+2)*((J+1)*(J+6)+1) ≤ _ at endp
-    apply le_trans _ endp
-    rw [Nat.mul_succ,←Nat.mul_assoc]
-    exact Nat.add_le_add (count.trans (Nat.mul_le_mul_right _ ml)) nn
-  have Fp := ap.trans_le S.lower
-  have terminal : 3*(8*S.F) ≤ 2*Z^10*bottom := by
-    change 3*(8*S.F) ≤ 2*Z^10*(2*M.f M.N/(4*(V^11+4)))
-    have pr := pow_nonneg (zero_le_one.trans v1) 11
-    rw [←mul_div_assoc,le_div_iff₀ (by linarith only [pr])]
-    have z3 := pow_le_pow_right₀ z1 (by decide : 3≤10)
-    have zbig := mul_le_mul_of_nonneg_right z0 (sq_nonneg Z)
-    have ample : 24*(4*(V^11+4)) ≤ 8*Z^10 := by nlinarith only [maxQ,z2,zbig,z3]
-    nlinarith only [mul_le_mul_of_nonneg_right ample Fp.le,mul_le_mul_of_nonneg_right M.major (pow_nonneg zn.le 10)]
-  have physical := pieces z0 a1 (zero_le_one.trans x1) (by linarith only [xc,top])
-    (by linarith only [S.lower,Fp] : A ≤ 8*S.F)
-    (by nlinarith only [S.upper]) B.tree B.valid (by have t:=M.length;have h:=out.length_min;omega)
-    size mass edge terminal (fun z hz => ⟨(by norm_num [c,Settings.sizes] : 1/2048 ≤ c.sizes.base).trans (out.dose z hz).1,(out.dose z hz).2⟩)
-    (price:=x+2^52*V^6+1) (by exact add_le_add bfee le_rfl) (by nlinarith only [x1,pow_nonneg (zero_le_one.trans v1) 6])
-    (by linarith only [guard,top,xc])
-
-  obtain ⟨X,bill⟩ := physical
-  exact ⟨X,by linarith only [bill]⟩
+  let Q:=x+2^52*V^6
+  have u:0≤V^6:=pow_nonneg (zero_le_one.trans v1) 6
+  have cap:Q≤V^11:=by dsimp only [Q];rw [master];linarith only [guard,xc,pp]
+  have a5:2≤V^5:=by nlinarith only [vp,pow_le_pow_right₀ v1 (by decide : 1≤5)]
+  have al:c.α≤1/2:=by
+    change 1/V^5≤_;rw [div_le_div_iff₀ (by positivity [show 0<V by linarith only [vp]]) (by norm_num)]
+    linarith only [a5]
+  have money:x+5≤(Q-c.reserve)*(1-c.α):=by
+    have tax:c.α*V^11=V^6:=by change 1/V^5*V^11=_;field_simp [show V≠0 by linarith only [vp]]
+    have debit:=mul_le_mul_of_nonneg_right cap c.alpha_pos.le
+    rw [mul_comm (V^11) c.α,tax] at debit
+    change x+5≤(Q-2^51*V^6)*(1-c.α)
+    dsimp only [Q] at *
+    nlinarith only [debit,one_le_pow₀ (n:=6) v1,mul_nonneg u c.alpha_pos.le]
+  have ratio:c.sizes.ratio≤Z^8:=by
+    change 4*(V^11+4)≤Z^8
+    nlinarith only [maxQ,z2,mul_le_mul_of_nonneg_right z0 (sq_nonneg Z),
+      pow_le_pow_right₀ z1 (by decide:3≤8)]
+  have raw:1/2≤Z^16*c.sizes.base:=by
+    change 1/2≤Z^16*(1/80)
+    nlinarith only [pow_le_pow_right₀ z1 (by decide:1≤16),z0]
+  have rows:(J+1)*c.sizes.steps≤⌈Z^6⌉₊:=Nat.le_of_succ_le_succ (rowLimit z0)
+  exact supplyStage c.stage z0 top x1 xc a1 area cap al money
+    (by linarith only [x1,xc,guard,top]) (by linarith only [x1,u])
+    le_rfl le_rfl jump ratio raw rows (fun np I=>construct c _ np I)
 
 end
 end LongTails.Proofs.SeparableLogisticIsotonic.PilotBridge

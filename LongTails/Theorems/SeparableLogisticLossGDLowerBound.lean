@@ -35,6 +35,7 @@ open LongTails.Algorithms.SeparableLogisticPrecisionRates (firstRange nextRange 
 
 namespace OracleTemplate.SeparableLogisticLossGDLowerBound
 
+set_option maxHeartbeats 600000 in
 open scoped Classical in
 noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ) := fun p _ =>
   let c := (p.R/p.γ)^2
@@ -170,10 +171,12 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
     let Q := if 2^33*z≤c ∧ 3*z≤ -Real.log p.ε ∧ -Real.log p.ε≤6*z then
       if z^2≤c then ⌊c/(2^786456*z^4868*h c*p.ε)⌋₊ else
         let D₀ := min (1024*z/w) (4096*c^(2/3:ℝ))
-        let D := min D₀ (2^62*c^(6/11:ℝ))
+        let D₁ := min D₀ (2^62*c^(6/11:ℝ))
+        let D := min D₁ (2^96*Real.sqrt c)
         let m := ⌈2048*z*D/c⌉₊
         let X := fun v : ℝ => v/(h v*p.ε)
-        ⌊max (X c/2^(3*m)) (max (X (c-D)) (X (c-D₀))/8)/(2^24*z^4868)⌋₊
+        let Y := fun t : ℝ => X (c-t)
+        ⌊max (X c/2^(3*m)) (max (Y D) (max (Y D₁) (Y D₀))/8)/(2^24*z^4868)⌋₊
       else
         let Z := -Real.log p.ε/4
         let k := ⌈Real.log (32*Z/z)/Real.log 2⌉₊
@@ -185,9 +188,11 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
           let A := if c≤Z^2 then
             let w := 1+max 0 (Real.log (Z/Real.sqrt c))/4
             let F := min (128*Z/w) (1024*c^(2/3:ℝ))
-            let δ := (s:ℝ)*min F (2^60*c^(6/11:ℝ))
-            let m := ⌈256*(J:ℝ)*δ/c⌉₊
-            min (a (min g m)) (min (h (c-δ)) (h (c-s*F))) else a g
+            let G := min F (2^60*c^(6/11:ℝ))
+            let d := min G (2^94*Real.sqrt c)
+            let m := ⌈256*(J:ℝ)*((s:ℝ)*d)/c⌉₊
+            let H := fun f : ℝ => h (c-s*f)
+            min (a (min g m)) (min (H d) (min (H G) (H F))) else a g
           ⌊1/(2^(s+20)*Z^(200*10^k+8*(s-1):ℕ)*A*p.ε)⌋₊
         else 0
     max ⌊S/(2^143*M^5*z)⌋₊ Q else 0)
@@ -227,11 +232,14 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
             have non:0≤c:=sq_nonneg _
             rw [←LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.power non] at deep
             have fee : LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.spare z c =
+                min (LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.pilotSpare z c) (2^96*Real.sqrt c) :=
+              LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.spare_form ..
+            have older : LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.pilotSpare z c =
                 min (min (1024*z/LongTails.Proofs.SeparableLogisticIsotonic.RadixReserve.width z c)
                   (4096*(LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.pitch c)^2)) (2^62*c^(6/11:ℝ)) :=
               (min_assoc ..).symm
             obtain ⟨D,fail⟩:=avoid (by
-              simp only [LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.passes,fee]
+              simp only [LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.passes,fee,older]
               exact deep)
             exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (fail _ le_rfl)⟩
         · rw [ite_eq_right win] at deep
@@ -260,10 +268,13 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
                 LongTails.Proofs.SeparableLogisticIsotonic.RadixReserve.width
               unfold LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.discountedRounds
               have fee : LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.tariff Z c =
+                  min (LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.pilotTariff Z c) (2^94*Real.sqrt c) :=
+                LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.tariff_form ..
+              have older : LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.pilotTariff Z c =
                   min (min (128*Z/LongTails.Proofs.SeparableLogisticIsotonic.RadixReserve.width Z c)
                     (1024*(LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.pitch c)^2)) (2^60*c^(6/11:ℝ)) :=
                 (min_assoc ..).symm
-              rw [fee]
+              rw [fee,older]
               rw [castEq,LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.power (sq_nonneg (p.R/p.γ))]
               have coef:((2^k:ℕ):ℝ)=(2:ℝ)^k:=by push_cast;rfl
               rw [←coef]
