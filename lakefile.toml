@@ -3,6 +3,11 @@ version = "0.1.0"
 defaultTargets = ["LongTails"]
 
 [[require]]
+name = "fixed-point-theorems"
+git = "https://github.com/harfe/fixed-point-theorems-lean4"
+rev = "93a3eed3364281a9dbf9652bb52356a8db65057c"
+
+[[require]]
 name = "mathlib"
 scope = "leanprover-community"
 git = "https://github.com/leanprover-community/mathlib4"
