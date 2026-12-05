@@ -182,4 +182,36 @@ lemma rise (z : Rows x g) (i j : ι) (ij : i≠j) (hg : 0≤g) (B τ σ : ℝ) {
     linarith only [full,rest,z.used_mono hg B sm]
   exact rate.trans (mul_le_mul_of_nonneg_left (by linarith only [pair,c,tail]) Ω)
 
+lemma push (z : Rows x g) (i j : ι) (ij : i≠j) (hg : 0≤g) (B τ σ W : ℝ) {s m t : ℕ}
+    (sm : s≤m) (mt : m≤t) (pos : 0<W) (Wi : z.w i≤W) (Wj : z.w j≤W)
+    (hi : ∃ a,m≤a ∧ a≤t ∧ z.score B a i≤τ) (hj : ∃ a,m≤a ∧ a≤t ∧ z.score B a j≤τ)
+    (pi : 0≤z.score B m i) (pj : 0≤z.score B m j)
+    (before : ∀ k ∈ (Finset.univ.erase i).erase j,-σ≤z.score B s k)
+    (after : ∀ k ∈ (Finset.univ.erase i).erase j,z.score B t k≤τ) :
+    stored z i j B s+stored z i j B m/(2*W)≤stored z i j B t+τ+
+      (τ+σ)*∑ k ∈ (Finset.univ.erase i).erase j,z.w k := by
+  have st := sm.trans mt
+  have W0 : 0≤W := pos.le
+  have c := clock z hg B st
+  rw [potential_split z i j ij,potential_split z i j ij] at c
+  have tail : ∑ k ∈ (Finset.univ.erase i).erase j,z.w k*z.score B t k-
+      ∑ k ∈ (Finset.univ.erase i).erase j,z.w k*z.score B s k≤
+      (τ+σ)*∑ k ∈ (Finset.univ.erase i).erase j,z.w k := by
+    rw [← Finset.sum_sub_distrib,Finset.mul_sum]
+    refine Finset.sum_le_sum fun k hk => ?_
+    nlinarith only [z.wn k,before k hk,after k hk]
+  have ti := z.touched_by hg B i hi
+  have tj := z.touched_by hg B j hj
+  have mono := z.used_mono hg B sm
+  have cap : stored z i j B m≤2*W*(τ+(z.used B t-z.used B m)) := by
+    dsimp only [stored]
+    have a := mul_le_mul_of_nonneg_right Wi pi
+    have b := mul_le_mul_of_nonneg_right Wj pj
+    have a' := mul_le_mul_of_nonneg_left ti W0
+    have b' := mul_le_mul_of_nonneg_left tj W0
+    linarith only [a,b,a',b']
+  have d : stored z i j B m/(2*W)≤τ+(z.used B t-z.used B m) := by
+    rw [div_le_iff₀ (by linarith only [pos])];linarith only [cap]
+  linarith only [d,c,tail,mono]
+
 end LongTails.Proofs.SeparableLogisticPairLeak
