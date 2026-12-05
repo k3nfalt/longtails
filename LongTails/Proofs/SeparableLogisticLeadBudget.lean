@@ -222,7 +222,7 @@ lemma lead_at {p : Params} (P' : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε) (he :
     exact ⟨I,by simpa only [hη'] using hI t hbound⟩
   next _ => omega
 
-noncomputable def relayCount (p : Params) (r j : ℕ) : ℕ :=
+noncomputable def relayCount (p : Params) (r j i : ℕ) : ℕ :=
   let g := p.γ/p.R
   let k := (p.n:ℝ)-r
   let x₀ := g^2+3/(5*k)
@@ -230,7 +230,7 @@ noncomputable def relayCount (p : Params) (r j : ℕ) : ℕ :=
   let P₀ := j*x₀+((r:ℝ)-j)*y₀
   let ν₀ := g^2+j*x₀^2+((r:ℝ)-j)*y₀^2+g^2*P₀^2/(1-r*g^2)
   let σ := min (1-ν₀) (min (((r:ℝ)+2*j)/(5*k)-k*ν₀) (min (3*(k*ν₀)-((r:ℝ)+2*j)/(5*k)) (((r:ℝ)+8*j)/(5*k)-3*(k*ν₀))))
-  let a := min (1/(4*(r:ℝ))) (σ*(1-r*g^2)^2/((r:ℝ)+2*j)^2)
+  let a := min (1/(4*(r:ℝ))) (σ*(1-r*g^2)^2/((r:ℝ)+2*j)^2+i/(64*r))
   let s := 1-((r:ℝ)-1)*a
   let x := g^2+(s-2*j*a+2*(1+a))/(5*k)
   let y := g^2+(s-2*j*a)/(5*k)
@@ -246,7 +246,7 @@ noncomputable def relayCount (p : Params) (r j : ℕ) : ℕ :=
 
 set_option maxHeartbeats 1600000 in
 lemma relay_at {p : Params} (P' : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε) (he : p.ε<Real.log 2)
-    (η : ℝ) (hη : 0<η) (r j t : ℕ) (hbound : t≤relayCount p r j) :
+    (η : ℝ) (hη : 0<η) (r j i t : ℕ) (hbound : t≤relayCount p r j i) :
     ∃ I : Instance p,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   by_cases ht0 : t=0
   · exact ⟨P',by simpa only [ht0,Function.iterate_zero_apply,loss_zero] using he⟩
@@ -258,7 +258,7 @@ lemma relay_at {p : Params} (P' : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε) (he 
   let P₀ := j*x₀+((r:ℝ)-j)*y₀
   let ν₀ := g^2+j*x₀^2+((r:ℝ)-j)*y₀^2+g^2*P₀^2/(1-r*g^2)
   let σ := min (1-ν₀) (min (((r:ℝ)+2*j)/(5*k₀)-k₀*ν₀) (min (3*(k₀*ν₀)-((r:ℝ)+2*j)/(5*k₀)) (((r:ℝ)+8*j)/(5*k₀)-3*(k₀*ν₀))))
-  let a := min (1/(4*(r:ℝ))) (σ*(1-r*g^2)^2/((r:ℝ)+2*j)^2)
+  let a := min (1/(4*(r:ℝ))) (σ*(1-r*g^2)^2/((r:ℝ)+2*j)^2+i/(64*r))
   let s := 1-((r:ℝ)-1)*a
   let x := g^2+(s-2*j*a+2*(1+a))/(5*k₀)
   let y := g^2+(s-2*j*a)/(5*k₀)
