@@ -84,8 +84,8 @@ The algorithm compares budgets using the public parameters, chooses one positive
 | --- | --- | --- | --- |
 | $n=4,\ \varepsilon=c^{-4},\ c\to\infty$ | $\Omega(c^2\log c)$ | $O(c^2\log^3 c)$ | At most $O(\log^2 c)$ |
 | $n=5,\ \varepsilon=c^{-\kappa}$, fixed $\kappa>5$, $c\to\infty$ | $\Omega(c^3)$ | $O_\kappa(c^3\log^4 c)$ | At most $O_\kappa(\log^4 c)$. [Five-point proof](SeparableLogisticLossGDLowerBound.md#five-and-more-observations-at-polynomial-accuracy) |
-| $n=5,\ \varepsilon=c^{-5},\ c\to\infty$ | $\Omega(c^3/(\log c)^{2/3})$ | $O(c^3\log^4 c)$ | At most $O((\log c)^{14/3})$. |
-| $n=5,\ \varepsilon=c^{-4},\ c\to\infty$ | $\Omega(c^{7/3}/(\log c)^{2/3})$ | $O(c^3)$ | At most $O(c^{2/3}(\log c)^{2/3})$. |
+| $n=5,\ \varepsilon=c^{-5},\ c\to\infty$ | $\Omega(c^3/\sqrt{\log c})$ | $O(c^3\log^4 c)$ | At most $O((\log c)^{9/2})$. |
+| $n=5,\ \varepsilon=c^{-4},\ c\to\infty$ | $\Omega(c^{5/2}/\sqrt{\log c})$ | $O(c^3)$ | At most $O(\sqrt{c\log c})$. [Five-point lower proof](../Proofs/SeparableLogisticOneLink/Precision.lean) |
 | $n=6,\ \varepsilon=c^{-4},\ c\to\infty$ | $\Omega(c^{5/2}/\sqrt{\log c})$ | $O(c^3)$ | At most $O(c^{1/2}\sqrt{\log c})$. |
 | Fixed $n\ge6,\ \varepsilon=c^{-4n},\ c\to\infty$ | $\Omega(c^3)$ at $n=6$, $\Omega(c^4)$ at $n\ge7$ | $O_n(c^{n-2}\log^{n-1}c)$ | The earlier full upper was $\Theta_n(c^{n-1}\log^{n-1}c)$ here. The lower power of $c$ remains open. |
 
