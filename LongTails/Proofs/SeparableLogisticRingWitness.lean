@@ -157,21 +157,20 @@ lemma hard_prefix {p : Params} (index : (ι ⊕ κ) ≃ Fin p.n) (u : Point p) (
 
 set_option maxHeartbeats 1600000 in
 lemma horizon {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN : 1 ≤ N)
-    (i : Fin r) (tail : List (Fin r)) (hnod : (i :: tail).Nodup) (m : ℕ) (hm : 0 < m)
-    {G : Fin r → Fin r → ℝ} {f σ s a g δ D Z V B : ℝ} (hC : Coupled G f σ)
-    (hlink : linked G a (i :: tail)) (hg : 0 < g) (ha : 0 ≤ a) (ha' : a ≤ 1)
+    (i : Fin r) (l : List (Fin r))
+    {G : Fin r → Fin r → ℝ} {f σ s g δ D Z V B : ℝ} (hC : Coupled G f σ)
+    (hab : above G (2*δ) l (fun j => if j=i then D/2 else 0)) (hg : 0 < g)
     (he : s=1-σ) (hρ : 0 < s-(r : ℝ)*g^2)
     (hfit : g^2+(r : ℝ)*(g^2+(s+2*D)/(N : ℝ))^2/(s-(r : ℝ)*g^2)+16*D^2/s ≤ 1)
     (hDg : 8*D < g^2) (hDs : D ≤ s/8) (hD' : D ≤ 1/64) (hDpos : 0 < D)
     (hγ : p.R*g=p.γ) (hR : 0 < p.R) (hB : 1 ≤ B) (hδ : 0 < δ) (hδ' : δ ≤ 1)
-    (hl : 2*δ ≤ a^((2*m+1)*tail.length)*(D/2))
     (hacc : (p.n : ℝ)*p.ε < δ/4) (h0 : p.ε < Real.log 2)
     (hZ : (r : ℝ)+2 ≤ Z) (hZδ : 8 ≤ δ*Z) (hZD : 4 ≤ D*Z)
     (hV : 0 < V) (hV₁ : V+6*D ≤ (N : ℝ)*g^2/2) (hV₂ : V ≤ f*δ/4)
-    (hscale : 4*Z*(((schedule m i tail).length : ℝ)+4)^2 ≤ B*V^2)
-    (hsmall : ((schedule m i tail).length : ℝ)*(2*Real.log (2/δ)/B)
+    (hscale : 4*Z*((l.length : ℝ)+4)^2 ≤ B*V^2)
+    (hsmall : (l.length : ℝ)*(2*Real.log (2/δ)/B)
       ≤ min (D/2) (min (f*δ/4) (min δ (1/4)))) (hscl : Real.log (2/δ)/B ≤ δ/2) :
-    ∃ I : Instance p, ∀ j ≤ (schedule m i tail).length, p.ε <
+    ∃ I : Instance p, ∀ j ≤ l.length, p.ε <
       loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
   classical
   let index : (Fin r ⊕ Fin N) ≃ Fin p.n := Fintype.equivOfCardEq (by simp; omega)
@@ -184,11 +183,9 @@ lemma horizon {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN
     omega
   obtain ⟨u,v,hu,ho,hv⟩ := frame emb last hf hC (by linarith : (r : ℝ)*g^2 ≤ 1-σ)
   let z := fun j : Fin r => if j=i then D/2 else 0
-  let l := schedule m i tail
   have hzp (j : Fin r) : 0 ≤ z j := by dsimp [z]; split <;> positivity
   have hz : (∑ j,z j)=D/2 := by simp [z]
-  have hab := above_mono G (hl.trans_eq (by simp [z] : _ = a^((2*m+1)*tail.length)*z i)) _ _
-    (schedule_above hC ha ha' m hm i tail hnod hlink z hzp)
+  have hab : above G (2*δ) l z := hab
   have hBp : 0 < B := by linarith
   have hr' : 1 ≤ (r : ℝ) := by exact_mod_cast (by omega : 1 ≤ r)
   have hN' : 1 ≤ (N : ℝ) := by exact_mod_cast hN

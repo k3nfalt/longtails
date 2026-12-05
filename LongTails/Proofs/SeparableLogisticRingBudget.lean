@@ -5,7 +5,7 @@ open LongTails.Setups.SeparableLogisticLossGD
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticSchedule
 open LongTails.Proofs.SeparableLogisticRingFiring
-open LongTails.Proofs.SeparableLogisticRingPath (linked)
+open LongTails.Proofs.SeparableLogisticRingPath (linked above)
 open LongTails.Proofs.SeparableLogisticRingHelper (off_sum)
 open LongTails.Proofs.SeparableLogisticRingFrame
 open LongTails.Proofs.SeparableLogisticRingModerate
@@ -16,10 +16,10 @@ open LongTails.Proofs.SeparableLogisticStaircaseBudget (miss_of_scores misses)
 namespace LongTails.Proofs.SeparableLogisticRingBudget
 
 set_option maxHeartbeats 1600000 in
-lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN1 : 1 ≤ N)
-    (i : Fin r) (tail : List (Fin r)) (hnod : (i :: tail).Nodup) (m : ℕ) (hm : 0 < m)
-    {G : Fin r → Fin r → ℝ} {f σ s a g D Q U : ℝ} (hC : Coupled G f σ)
-    (hlink : linked G a (i :: tail)) (hg : 0 < g) (ha : 0 < a) (ha' : a ≤ 1)
+lemma combined_list {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN1 : 1 ≤ N)
+    (i : Fin r) (l : List (Fin r))
+    {G : Fin r → Fin r → ℝ} {f σ s g D Q U : ℝ} (hC : Coupled G f σ)
+    (hab : above G (16/Q) l (fun j => if j=i then D/2 else 0)) (hg : 0 < g)
     (hs : 0 < s) (he : s=1-σ) (hρ : 0 < s-(r : ℝ)*g^2)
     (hfit : g^2+(r : ℝ)*(g^2+(s+2*D)/(N : ℝ))^2/(s-(r : ℝ)*g^2)+16*D^2/s ≤ 1)
     (hfit0 : g^2+(r : ℝ)*(g^2+s/(N : ℝ))^2/(s-(r : ℝ)*g^2) ≤ 1)
@@ -29,20 +29,18 @@ lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (h
     (hV1 : 1/Q^2+6*D ≤ (N : ℝ)*g^2/2) (hγ : p.R*g=p.γ) (hR : 0 < p.R)
     (hε : 0 < p.ε) (h0 : p.ε < Real.log 2)
     (hQ : 1024 ≤ Q) (hrQ : (r : ℝ)+2 ≤ Q) (haQ : 4 ≤ f*Q) (hdQ : 4 ≤ D*Q)
-    (hfire : 32 ≤ a^((2*m+1)*tail.length)*D*Q)
-    (hTQ : ((schedule m i tail).length : ℝ)+4 ≤ Q)
+    (hTQ : (l.length : ℝ)+4 ≤ Q)
     (hU : 1024 ≤ U)
-    (hUT : 1+11*(M : ℝ)*Real.log U*(1+3*((schedule m i tail).length : ℝ)) ≤ U^11)
+    (hUT : 1+11*(M : ℝ)*Real.log U*(1+3*(l.length : ℝ)) ≤ U^11)
     (hacc : (p.n : ℝ)*p.ε*Q^12 < 1) (hacc2 : (p.n : ℝ)*p.ε*(U^(25*M)*Q) < 1)
     (B : ℝ) (hB : 0 < B) :
-    ∃ I : Instance p, ∀ j ≤ m^tail.length,
+    ∃ I : Instance p, ∀ j ≤ l.length,
       p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
-  let T := (schedule m i tail).length
+  let T := l.length
   let w := (p.n : ℝ)*p.ε
   have hw : 0 < w := by dsimp only [w]; positivity
   have hq : 0 < Q := by linarith
   have hq1 : 1 ≤ Q := by linarith
-  have hlo : m^tail.length ≤ T := schedule_length m i tail
   change (T : ℝ)+4 ≤ Q at hTQ
   change w*Q^12 < 1 at hacc
   change w*(U^(25*M)*Q) < 1 at hacc2
@@ -120,13 +118,13 @@ lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (h
         simpa using pow_le_pow_right₀ hq1 (show 1 ≤ 12 by norm_num))
       dsimp only [δ]; rw [div_div,lt_div_iff₀ (by positivity)]
       nlinarith
-    obtain ⟨I,hI⟩ := SeparableLogisticRingWitness.horizon hn hr hN1 i tail hnod m hm
-      hC hlink hg ha.le ha' he hρ hfit hDg hDs hD' hDpos hγ hR ((one_le_pow₀ hq1).trans hlarge) hδ hδ'
-      (by apply (mul_le_mul_iff_left₀ hq).mp; nlinarith only [hprod,hfire]) hwδ h0 hrQ
+    obtain ⟨I,hI⟩ := SeparableLogisticRingWitness.horizon hn hr hN1 i l
+      hC (by rw [show 2*δ=16/Q by dsimp only [δ]; ring]; exact hab) hg he hρ hfit hDg hDs hD' hDpos
+      hγ hR ((one_le_pow₀ hq1).trans hlarge) hδ hδ' hwδ h0 hrQ
       hprod.ge hdQ hV hv₁ hv₂ hbscale
       (htime.trans (le_min hvD (le_min hv₂ (le_min (by linarith) hv4))))
       (by rw [show Real.log (2/δ)/B=(2*Real.log (2/δ)/B)/2 by ring]; linarith [hvδ,hfirst])
-    exact ⟨I,fun j hj => hI j (hj.trans hlo)⟩
+    exact ⟨I,hI⟩
   · have hBQ : B ≤ Q^8 := le_of_not_ge hlarge
     have hlogQ : 0 < Real.log Q := Real.log_pos (by linarith)
     have hlogQle : Real.log Q ≤ Q := (Real.log_le_sub_one_of_pos hq).trans (by linarith)
@@ -152,7 +150,7 @@ lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (h
         linarith only [h1,hsmall]
       let E := 1+B*Real.exp B+3*B*T
       refine ⟨I,fun j hj => miss_of_scores (E := E) I x T hε h0 hloss (fun t ht => ?_)
-        (weaken2 ?_) j (hj.trans hlo)⟩
+        (weaken2 ?_) j hj⟩
       · have htT : (t : ℝ) ≤ T := by exact_mod_cast ht.le
         exact (hup t).trans (by dsimp only [E]; nlinarith [mul_le_mul_of_nonneg_left htT hB.le])
       · dsimp only [E]
@@ -267,7 +265,7 @@ lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (h
         hx0 hx hk hroom
       let E := 1+B+3*B*T
       refine ⟨I,fun j hj => miss_of_scores (E := E) I x T hε h0 hloss (fun t ht => ?_)
-        (weaken ?_) j (hj.trans hlo)⟩
+        (weaken ?_) j hj⟩
       · have htT : (t : ℝ) ≤ T := by exact_mod_cast ht.le
         exact (hup t ht.le).2.trans (by
           dsimp only [E]; nlinarith [mul_le_mul_of_nonneg_left htT hB.le])
@@ -278,6 +276,41 @@ lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (h
             _ ≤ Q*Q^11 := mul_le_mul_of_nonneg_right (by linarith) (by positivity)
             _ = Q^12 := by ring
         linarith only [harg,hp11,hfinal]
+
+set_option maxHeartbeats 400000 in
+lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN1 : 1 ≤ N)
+    (i : Fin r) (tail : List (Fin r)) (hnod : (i :: tail).Nodup) (m : ℕ) (hm : 0 < m)
+    {G : Fin r → Fin r → ℝ} {f σ s a g D Q U : ℝ} (hC : Coupled G f σ)
+    (hlink : linked G a (i :: tail)) (hg : 0 < g) (ha : 0 < a) (ha' : a ≤ 1)
+    (hs : 0 < s) (he : s=1-σ) (hρ : 0 < s-(r : ℝ)*g^2)
+    (hfit : g^2+(r : ℝ)*(g^2+(s+2*D)/(N : ℝ))^2/(s-(r : ℝ)*g^2)+16*D^2/s ≤ 1)
+    (hfit0 : g^2+(r : ℝ)*(g^2+s/(N : ℝ))^2/(s-(r : ℝ)*g^2) ≤ 1)
+    (hDg : 8*D < g^2) (hDs : D ≤ s/8) (hD' : D ≤ 1/64) (hDpos : 0 < D)
+    (M : ℕ) (hM4 : 4 ≤ M) (hM : 4 ≤ (M : ℝ)*((N : ℝ)*g^2)) (hMs : 2 ≤ (M : ℝ)*s)
+    (hMr : 2*((N : ℝ)+r) ≤ (M : ℝ)*((N : ℝ)*g^2)*N)
+    (hV1 : 1/Q^2+6*D ≤ (N : ℝ)*g^2/2) (hγ : p.R*g=p.γ) (hR : 0 < p.R)
+    (hε : 0 < p.ε) (h0 : p.ε < Real.log 2)
+    (hQ : 1024 ≤ Q) (hrQ : (r : ℝ)+2 ≤ Q) (haQ : 4 ≤ f*Q) (hdQ : 4 ≤ D*Q)
+    (hfire : 32 ≤ a^((2*m+1)*tail.length)*D*Q)
+    (hTQ : ((schedule m i tail).length : ℝ)+4 ≤ Q)
+    (hU : 1024 ≤ U)
+    (hUT : 1+11*(M : ℝ)*Real.log U*(1+3*((schedule m i tail).length : ℝ)) ≤ U^11)
+    (hacc : (p.n : ℝ)*p.ε*Q^12 < 1) (hacc2 : (p.n : ℝ)*p.ε*(U^(25*M)*Q) < 1)
+    (B : ℝ) (hB : 0 < B) :
+    ∃ I : Instance p, ∀ j ≤ m^tail.length,
+      p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
+  let z := fun j : Fin r => if j=i then D/2 else 0
+  have hzp (j : Fin r) : 0 ≤ z j := by dsimp [z]; split <;> positivity
+  have hq : 0 < Q := by linarith only [hQ]
+  have hl : 16/Q ≤ a^((2*m+1)*tail.length)*z i := by
+    rw [div_le_iff₀ hq]
+    simp only [z,ite_true]
+    linarith only [hfire]
+  have hab := SeparableLogisticRingPath.above_mono G hl _ _
+    (SeparableLogisticRingPath.schedule_above hC ha.le ha' m hm i tail hnod hlink z hzp)
+  obtain ⟨I,hI⟩ := combined_list hn hr hN1 i (schedule m i tail) hC hab hg hs he hρ hfit hfit0
+    hDg hDs hD' hDpos M hM4 hM hMs hMr hV1 hγ hR hε h0 hQ hrQ haQ hdQ hTQ hU hUT hacc hacc2 B hB
+  exact ⟨I,fun j hj => hI j (hj.trans (schedule_length m i tail))⟩
 
 lemma geometry {R q G N x s D : ℝ} (hR : 2 ≤ R) (hN2 : 2 ≤ N) (hRN : 2*R ≤ N^2) (hq : 0 < q)
     (hG0 : 0 < G) (hG : G*(R+(N+R)^2/(N^2-R)+q) ≤ 1) (hx0 : 0 ≤ x) (hx : x ≤ q*G/4)
