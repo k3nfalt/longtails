@@ -1,23 +1,24 @@
 import LongTails.Proofs.SeparableLogisticNestedPair.ShootingScales
 
 namespace LongTails.Proofs.SeparableLogisticNestedPair.Shooting
+variable {Q : ℝ}
 open SeparableLogisticBoxInverse (odds)
 open SeparableLogisticMixedPivots (Gate)
 open ExpandedClock (horizon)
 variable {K P : ℕ} {τ : ℝ}
 noncomputable section
 
-def sourceErr (δ r c B : ℝ) (N : ℤ) (burn : ℕ) (x : Controls K P τ c) (p : Pivot K P (sweepLength c)) :=
+def sourceErr (δ r c B : ℝ) (N : ℤ) (burn : ℕ) (x : Controls K P τ c Q) (p : Pivot K P (sweepLength c)) :=
   let j := sourceAddress burn p
-  thermalError δ r c B (1/c^6) N burn x j.1 j.2
+  thermalError δ r c B (1/Q) N burn x j.1 j.2
 
-def desired (δ r c B : ℝ) (N : ℤ) (burn : ℕ) (x : Controls K P τ c) (p : Pivot K P (sweepLength c)) :=
+def desired (δ r c B : ℝ) (N : ℤ) (burn : ℕ) (x : Controls K P τ c Q) (p : Pivot K P (sweepLength c)) :=
   odds ((physical δ r N c x).weight p)/B-sourceErr δ r c B N burn x p
 
-def factor (δ r c N : ℝ) (x : Controls K P τ c) :=
+def factor (δ r c N : ℝ) (x : Controls K P τ c Q) :=
   1-priceScale δ r N c x*(slope N x)^2
 
-def feedback (δ r c B : ℝ) (N : ℤ) (burn : ℕ) (x : Controls K P τ c) :
+def feedback (δ r c B : ℝ) (N : ℤ) (burn : ℕ) (x : Controls K P τ c Q) :
     Axis K P (sweepLength c) → ℝ :=
   let w:=physical δ r N c x
   let a:=(gates x).source.target δ r ((N:ℝ)/2)
@@ -28,20 +29,20 @@ def feedback (δ r c B : ℝ) (N : ℤ) (burn : ℕ) (x : Controls K P τ c) :
 
 variable {δ r c B : ℝ} {N : ℤ} {burn : ℕ}
 
-lemma sourceErr_bound (S : Scales δ r N c τ P K) (hot : c^16≤B)
+lemma sourceErr_bound (S : Scales δ r N c τ Q P K) (hot : ThermalResolution.heat Q≤B)
     (len : (horizon burn K P (sweepLength c):ℝ)≤c^4)
-    (x : Controls K P τ c) (p : Pivot K P (sweepLength c)) :
+    (x : Controls K P τ c Q) (p : Pivot K P (sweepLength c)) :
     |sourceErr δ r c B N burn x p|≤1/(10*B) := by
   let j := sourceAddress burn p
   have cp : 0<c := by linarith only [S.cap]
-  have bp : 0≤B := (pow_nonneg cp.le 16).trans hot
+  have bp : 0≤B := by linarith only [S.hot hot,S.large]
   have cap : (j.1.val:ℝ)≤c^4 := (Nat.cast_le.mpr j.1.isLt.le).trans len
   apply (ghost_bound bp _ _ (gram_unit S.core S.time S.size S.separated x) _ j.1 j.2).trans
-  exact thermal_scale (by linarith only [S.cap]) hot cap
+  exact S.temperature hot _ cap
 
-lemma feedback_box (S : Scales δ r N c τ P K) (hot : c^16≤B)
-    (len : (horizon burn K P (sweepLength c):ℝ)≤c^4) (x : Controls K P τ c) :
-    feedback δ r c B N burn x ∈ Controls K P τ c := by
+lemma feedback_box (S : Scales δ r N c τ Q P K) (hot : ThermalResolution.heat Q≤B)
+    (len : (horizon burn K P (sweepLength c):ℝ)≤c^4) (x : Controls K P τ c Q) :
+    feedback δ r c B N burn x ∈ Controls K P τ c Q := by
   let w:=physical δ r N c x
   have win:=tuned S x
   have first:=Model.chart_at win (K*(2*P)) le_rfl
@@ -56,15 +57,15 @@ lemma feedback_box (S : Scales δ r N c τ P K) (hot : c^16≤B)
   have mfit:=lo _ ms (by linarith only [cap,ps])
   have target:=SeparableLogisticShiftedOutput.target_box S.core S.time _ (gateFit x S.time.noise.le).core
   have gatesOK (p : Pivot K P (sweepLength c)) :
-      low τ (1/c^7) (.inr p)≤feedback δ r c B N burn x (.inr p) ∧
-        feedback δ r c B N burn x (.inr p)≤high τ (1/c^7) (.inr p) := by
+      low τ (1/Q) (.inr p)≤feedback δ r c B N burn x (.inr p) ∧
+        feedback δ r c B N burn x (.inr p)≤high τ (1/Q) (.inr p) := by
     have er:=sourceErr_bound S hot len x p
     have range:=Model.all_weights win p
-    have wid:=feedback_width (by linarith only [S.cap] : 100≤c) hot ((min_weight S x).trans range.1) range.2 er
+    have wid:=ThermalResolution.inverse S.large hot ((unit_weight S x).trans range.1) range.2 er
     cases p with
     | core k a =>
       have bounds:=slope_room S x
-      exact abs_le.mp (Model.coreFeedback win (by linarith only [S.cap]) hot (min_weight S x)
+      exact abs_le.mp (Model.coreFeedback win S.large hot (unit_weight S x)
         ⟨S.small,bounds.1⟩ bounds.2 k a er)
     | joint k plus => exact abs_le.mp wid.1
     | aux k s j plus =>
@@ -72,7 +73,7 @@ lemma feedback_box (S : Scales δ r N c τ P K) (hot : c^16≤B)
       have u : w.weight (.aux k s j plus)≤1/4 := val.2.trans (by linarith only [win.bk,win.ku])
       exact ⟨wid.2 u,(abs_le.mp wid.1).2⟩
   have all (i : Axis K P (sweepLength c)) :
-    low τ (1/c^7) i≤feedback δ r c B N burn x i ∧ feedback δ r c B N burn x i≤high τ (1/c^7) i := by
+    low τ (1/Q) i≤feedback δ r c B N burn x i ∧ feedback δ r c B N burn x i≤high τ (1/Q) i := by
     cases i with
     | inr p => exact gatesOK p
     | inl i =>
@@ -96,10 +97,10 @@ lemma correction_cont {X : Type*} [TopologicalSpace X] {J : ℕ} {w : X→Model 
   | third => exact (((cw.g.div cw.kx k0).mul av).add ((cw.h.div (continuous_const.sub cw.kx) k1).mul sk))
   | initial | pair _ _ => exact ((cw.b.div cw.kx k0).neg).mul av
 
-lemma feedback_cont (S : Scales δ r N c τ P K) (i : Axis K P (sweepLength c)) :
-    Continuous (fun x : Controls K P τ c=>feedback δ r c B N burn x i) := by
-  let X:=Controls K P τ c
-  let w:=physical δ r N c (K:=K) (P:=P) (J:=sweepLength c) (τ:=τ) (t:=1/c^7)
+lemma feedback_cont (S : Scales δ r N c τ Q P K) (i : Axis K P (sweepLength c)) :
+    Continuous (fun x : Controls K P τ c Q=>feedback δ r c B N burn x i) := by
+  let X:=Controls K P τ c Q
+  let w:=physical δ r N c (K:=K) (P:=P) (J:=sweepLength c) (τ:=τ) (t:=1/Q)
   have cp : 0<c := by linarith only [S.cap]
   have cw : ContinuousModel w := physicalContinuous S.core S.time S.size cp S.separated
   have ea (p : Pivot K P (sweepLength c)) : Continuous (fun x:X=>sourceErr δ r c B N burn x p) :=
@@ -136,11 +137,11 @@ lemma feedback_cont (S : Scales δ r N c τ P K) (i : Axis K P (sweepLength c)) 
         (fun x=>(lt_of_lt_of_le (by norm_num : (0:ℝ)<1/2) (slope_room S x).2).ne')
     | aux _ _ _ _ | joint _ _ => exact target _
 
-lemma fixed (S : Scales δ r N c τ P K) (hot : c^16≤B)
+lemma fixed (S : Scales δ r N c τ Q P K) (hot : ThermalResolution.heat Q≤B)
     (len : (horizon burn K P (sweepLength c):ℝ)≤c^4) :
-    ∃ x : Controls K P τ c,feedback δ r c B N burn x=x.val := by
+    ∃ x : Controls K P τ c Q,feedback δ r c B N burn x=x.val := by
   have cp : 0<c := by linarith only [S.cap]
-  exact simultaneous S.time.noise.le (by positivity) _ (feedback_cont S) (feedback_box S hot len)
+  exact simultaneous S.time.noise.le (by positivity [show 0<Q by linarith only [S.large]]) _ (feedback_cont S) (feedback_box S hot len)
 
 end
 end LongTails.Proofs.SeparableLogisticNestedPair.Shooting

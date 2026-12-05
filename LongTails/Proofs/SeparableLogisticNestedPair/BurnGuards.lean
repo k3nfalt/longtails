@@ -1,12 +1,13 @@
 import LongTails.Proofs.SeparableLogisticNestedPair.PhysicalPivots
 
 namespace LongTails.Proofs.SeparableLogisticNestedPair.Shooting
+variable {Q : ℝ}
 open SeparableLogisticMixedPivots (lower)
 open SeparableLogisticMixedBurn (Good terminal)
 open SeparableLogisticMixedBurnScores (pos)
 open Startup (excess integerState)
 noncomputable section
-variable {K P burn : ℕ} {τ δ r c B : ℝ} {N : ℤ} {x : Controls K P τ c}
+variable {K P burn : ℕ} {τ δ r c B : ℝ} {N : ℤ} {x : Controls K P τ c Q}
 
 lemma Prepared.raw_burn (D : Prepared x δ r B N burn) {j : ℕ} (hj : j<burn) (i : Fin 5) :
     let w:=physical δ r N c x

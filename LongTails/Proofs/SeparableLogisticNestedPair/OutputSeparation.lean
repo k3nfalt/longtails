@@ -3,6 +3,7 @@ import LongTails.Proofs.SeparableLogisticNestedPair.ShootingScales
 import LongTails.Proofs.SeparableLogisticNestedPair.GramReplay
 
 namespace LongTails.Proofs.SeparableLogisticNestedPair
+variable {Q : ℝ}
 open ExpandedClock
 open SeparableLogisticPivotClock (Tick)
 noncomputable section
@@ -59,26 +60,20 @@ lemma half_zero (w : Model K P J) (N : ℤ) (b : ℕ) (s : Fin (horizon b K P J)
     exact pp
 
 namespace Shooting
-variable {δ r c B τ ε : ℝ} {N : ℤ} {b : ℕ} {x : Controls K P τ c}
+variable {δ r c B τ ε : ℝ} {N : ℤ} {b : ℕ} {x : Controls K P τ c Q}
 
-lemma hot_witness (S : Scales δ r N c τ P K) (bp : 0≤B) (acc : ε*c^20≤1)
+lemma hot_witness (S : Scales δ r N c τ Q P K) (bp : 0≤B) (gap : 5*ε<max (1/c^4) (1/Q))
     (t : Fin (horizon b K P (sweepLength c))) (z : Fin 5→ℝ)
     (proper : ∀i,tailAt (K:=K) (P:=P) (J:=sweepLength c) N b t i=none →
       (physical δ r N c x).amount ((physical δ r N c x).calendarMark N b t i)=Real.sigmoid (-(B*z i)))
-    (sat : ∀i,tailAt (K:=K) (P:=P) (J:=sweepLength c) N b t i=some true → z i≤ -(1/c^6)) :
+    (sat : ∀i,tailAt (K:=K) (P:=P) (J:=sweepLength c) N b t i=some true → z i≤ -(1/Q)) :
     ∃i,5*ε<Real.sigmoid (-(B*z i)) := by
   let w:=physical δ r N c x
-  have cp:0<c:=by linarith only [S.cap]
   have one:1≤c:=by linarith only [S.cap]
-  have k16:5<c^16:=(by linarith only [S.cap] : 5<c).trans_le (by simpa using pow_le_pow_right₀ one (show 1≤16 by decide))
   have k4:2≤c^4:=(by linarith only [S.cap] : 2≤c).trans (by simpa using pow_le_pow_right₀ one (show 1≤4 by decide))
-  have gap:5*ε<1/c^4:=by
-    have ev:= (le_div_iff₀ (pow_pos cp 20)).mpr acc
-    refine (mul_le_mul_of_nonneg_left ev (by norm_num : (0:ℝ)≤5)).trans_lt ?_
-    rw [mul_one_div,div_lt_div_iff₀ (pow_pos cp 20) (pow_pos cp 4)]
-    have e:=mul_lt_mul_of_pos_right k16 (pow_pos cp 4)
-    linarith only [show 5*c^4<c^20 by convert e using 1; ring]
-  have half:=gap.trans_le (one_div_le_one_div_of_le (by norm_num : (0:ℝ)<2) k4)
+  have qp:0<Q:=by linarith only [S.large]
+  have half:=gap.trans_le (max_le (one_div_le_one_div_of_le (by norm_num : (0:ℝ)<2) k4)
+    (one_div_le_one_div_of_le (by norm_num : (0:ℝ)<2) (by linarith only [S.large] : 2≤Q)))
   have tag (i : Fin 5) : tailAt (K:=K) (P:=P) (J:=sweepLength c) N b t i=(w.calendarMark N b t i).tail := by
     simp only [tailAt,Model.calendarMark,dite_eq_left t.isLt]
   obtain ⟨i,hh|⟨p,hp⟩|hs⟩:=activeMark w N b t
@@ -88,7 +83,7 @@ lemma hot_witness (S : Scales δ r N c τ P K) (bp : 0≤B) (acc : ε*c^20≤1)
   · refine ⟨i,?_⟩
     have E:=proper i (by rw [tag,hp];rfl)
     rw [←E,show (physical δ r N c x).calendarMark N b t i=_ from hp]
-    exact gap.trans_le ((min_weight S x).trans (Model.all_weights (tuned S x) p).1)
+    exact gap.trans_le ((max_le (min_weight S x) (unit_weight S x)).trans (Model.all_weights (tuned S x) p).1)
   · refine ⟨i,?_⟩
     have H:=sat i (by rw [tag,hs];rfl)
     have zn:z i≤0:=H.trans (neg_nonpos.mpr (by positivity))
@@ -96,20 +91,20 @@ lemma hot_witness (S : Scales δ r N c τ P K) (bp : 0≤B) (acc : ε*c^20≤1)
     rw [Real.sigmoid_zero] at hh
     exact half.trans_le (by simpa only [one_div] using hh)
 
-lemma true_hot (S : Scales δ r N c τ P K) (bp : 0≤B) (acc : ε*c^20≤1)
+lemma true_hot (S : Scales δ r N c τ Q P K) (bp : 0≤B) (gap : 5*ε<max (1/c^4) (1/Q))
     (t : Fin (horizon b K P (sweepLength c)))
     (proper : ∀i,tailAt (K:=K) (P:=P) (J:=sweepLength c) N b t i=none →
       (physical δ r N c x).amount ((physical δ r N c x).calendarMark N b t i)=
       Real.sigmoid (-(B*(readout δ r N c x ((physical δ r N c x).coefficients N b t) i+
-        thermalError δ r c B (1/c^6) N b x t i))))
+        thermalError δ r c B (1/Q) N b x t i))))
     (sat : ∀i,tailAt (K:=K) (P:=P) (J:=sweepLength c) N b t i=some true →
       readout δ r N c x ((physical δ r N c x).coefficients N b t) i+
-        thermalError δ r c B (1/c^6) N b x t i≤ -(1/c^6))
+        thermalError δ r c B (1/Q) N b x t i≤ -(1/Q))
     (clock : ∀i,readout δ r N c x (FiveGram.counts B (readout δ r N c x) t) i=
       readout δ r N c x ((physical δ r N c x).coefficients N b t) i+
-        thermalError δ r c B (1/c^6) N b x t i) :
+        thermalError δ r c B (1/Q) N b x t i) :
     ∃i,5*ε<Real.sigmoid (-(B*readout δ r N c x (FiveGram.counts B (readout δ r N c x) t) i)) := by
-  obtain ⟨i,h⟩:=hot_witness S bp acc t _ proper sat
+  obtain ⟨i,h⟩:=hot_witness S bp gap t _ proper sat
   exact ⟨i,by rw [clock];exact h⟩
 
 end Shooting

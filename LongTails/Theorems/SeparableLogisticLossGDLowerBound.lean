@@ -1,4 +1,4 @@
-import LongTails.Proofs.SeparableLogisticNestedPair.FivePadding
+import LongTails.Proofs.SeparableLogisticNestedPair.PaddedPrecision
 import LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentHardness
 import LongTails.Proofs.SeparableLogisticIsotonic.Recovery.ShallowExecution
 import LongTails.Proofs.SeparableLogisticIsotonic.Recovery.EmpiricalExecution
@@ -150,8 +150,16 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
     let K := ⌈Real.log (16*c/v)⌉₊+12
     max ⌊(p.n:ℝ)*c/2^143⌋₊ ⌊(Real.exp 1*(Λ-64*c*x)/((d:ℝ)*K))^d/(3*Real.sqrt (d:ℝ))⌋₊
     else 0
+  let E := p.ε*(1+Real.log c)
+  let F := if (p.n:ℕ)=5 then
+      let v := min c ((1/(10^60*c^2*E))^(1/(5:ℝ)))
+      if 10^100≤v then ⌊c*v^2/10^22⌋₊ else 0
+    else if 5<(p.n:ℕ) ∧ p.ε≤1/4 then
+      let v := min (c/2) ((c/(10^52*E))^(1/(8:ℝ)))
+      if 10^100≤v then ⌊v^3/10^22⌋₊ else 0
+    else 0
   let B :=
-    max T <| max V <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
+    max T <| max V <| max F <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤C₃+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L)/2^19⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L+(L/Real.log (4/max p.ε (c-C₃)))^2)/2^40⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 5≤c ∧ c≤6 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L^2+(L/Real.log (4/max p.ε (c-C₄)))^3)/2^64⌋₊
@@ -165,7 +173,6 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
       let a := min ((c-7)/64) (1/32)
       max ⌊(L+X^2)/2^30⌋₊ ⌊Real.log (1/p.ε)/(2000*Real.log (1/a))⌋₊
     else if (p.n:ℕ)=4 ∧ 7<c ∧ c≤9 then ⌊Real.log (1/p.ε)/(2000*Real.log (64/(c-7)))⌋₊
-    else if 5≤(p.n:ℕ) ∧ 2*10^100≤c ∧ p.ε*c^20≤1 then ⌊c^3/10^23⌋₊
     else 0
   let z := Real.log (p.n:ℝ)
   let W := fun A v : ℝ => (Finset.range (⌊A*v⌋₊+1)).sup (fun k => if LongTails.Theorems.SeparableLogisticContact.admissible A v k then k else 0)
@@ -354,6 +361,17 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
         refine ⟨I,exactOracle I,fun _ _ _=>rfl,misses I η b ?_⟩
         rw [Nat.eq_zero_of_le_zero bank,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) I.val]
         exact hp.2
+    rcases le_max_iff.mp fresh with nested|fresh
+    case inl =>
+      obtain ⟨I⟩:=hp.1.2.2
+      obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+      let T:=b (0:Fin 1)
+      by_cases tp:0<T
+      · obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticNestedPair.atPrecision rp hp.1.2.1 hp.1.1 hp.2 η hη T tp nested
+        exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b miss⟩
+      · refine ⟨I,exactOracle I,fun _ _ _=>rfl,misses I η b ?_⟩
+        rw [show b (0:Fin 1)=0 from Nat.eq_zero_of_not_pos tp,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) I.val]
+        exact hp.2
     by_cases region : firstRange p
     · obtain ⟨I⟩:=hp.1.2.2
       obtain ⟨hn,hc,cu,acc⟩:=region
@@ -435,19 +453,6 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
       refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (miss _ ?_)⟩
       rwa [show (1:ℝ)/(((p.R/p.γ)^2-7)/64)=64/((p.R/p.γ)^2-7) by rw [div_div_eq_mul_div];norm_num]
     rw [ite_eq_right four] at fresh
-    by_cases five : 5≤(p.n:ℕ) ∧ 2*10^100≤(p.R/p.γ)^2 ∧ p.ε*((p.R/p.γ)^2)^20≤1
-    · rw [ite_eq_left five] at fresh
-      obtain ⟨I⟩:=hp.1.2.2
-      obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
-      by_cases exactFive:(p.n:ℕ)=5
-      · obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticNestedPair.fiveLower exactFive rp hp.1.2.1 hp.1.1 hp.2
-          (by linarith only [five.2.1]) five.2.2 η hη _ (fresh.trans (Nat.floor_mono
-            (div_le_div_of_nonneg_left (by positivity) (by norm_num) (by norm_num))))
-        exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (fail _ le_rfl)⟩
-      obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticNestedPair.fivePadded (lt_of_le_of_ne five.1 (Ne.symm exactFive))
-        rp hp.1.2.1 hp.1.1 five.2.1 five.2.2 η hη _ fresh
-      exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b fail⟩
-    rw [ite_eq_right five] at fresh
     obtain ⟨D⟩:=hp.1.2.2
     refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b ?_⟩
     rw [Nat.le_zero.mp fresh,Function.iterate_zero_apply]

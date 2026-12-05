@@ -21,10 +21,12 @@ lemma tailFloor {δ : ℝ} (dp : 0<δ) (tiny : δ≤1/10^7) :
   rw [Real.exp_neg] at d
   exact l.trans (by simpa only [one_div] using d)
 
-lemma resource_scales {δ r N c : ℝ} (S : Scale δ r (N/2)) (big : (10:ℝ)^100≤c)
-    (hn : 100000≤N) (nc : N≤c) (cn : c≤10^9*N) (pitch : 10^6≤c*δ) :
-    Scales δ r N c (noise δ 16384) (pairs δ 16384) (epochs δ) := by
-  have cp : 0<c := by linarith only [big]
+def resolution (c v:ℝ):=10^50*c^2*v^3
+
+lemma resource_scales {δ r N v c : ℝ} (S : Scale δ r (N/2)) (big : (10:ℝ)^100≤v)
+    (phys:v≤c) (hn : 100000≤N) (nc : N≤v) (cn : v≤10^9*N) (pitch : 10^6≤v*δ) :
+    Scales δ r N c (noise δ 16384) (resolution c v) (pairs δ 16384) (epochs δ) := by
+  have cp : 0<v := by linarith only [big]
   have d:=depth S.pos S.tiny (show (16384:ℝ)≤16384 by norm_num)
   let ρ:=tail δ 16384
   have rp : 0<ρ := (Real.exp_pos _).trans_le d.1
@@ -34,19 +36,22 @@ lemma resource_scales {δ r N c : ℝ} (S : Scale δ r (N/2)) (big : (10:ℝ)^10
   let m:=lower δ (pairs δ 16384)
   have mEq : m=ρ*δ/3 := rfl
   have tEq : τ=ρ*δ/2^20 := rfl
-  have pd : (1:ℝ)≤c*δ := by linarith only [pitch]
-  have bottom : 1/(10:ℝ)^31≤ρ*(c*δ) :=
+  have pd : (1:ℝ)≤v*δ := by linarith only [pitch]
+  have bottom : 1/(10:ℝ)^31≤ρ*(v*δ) :=
     le_trans tl (le_mul_of_one_le_right rp.le pd)
-  have tm : 1/(10:ℝ)^38≤τ*c := by rw [tEq];nlinarith only [bottom]
-  have mm : 1/(10:ℝ)^33≤m*c := by rw [mEq];nlinarith only [bottom]
+  have tm : 1/(10:ℝ)^38≤τ*v := by rw [tEq];nlinarith only [bottom]
+  have mm : 1/(10:ℝ)^33≤m*v := by rw [mEq];nlinarith only [bottom]
   have nlarge : 10^90≤N := by linarith only [cn,big]
   have bound := mul_le_mul tm nlarge (by norm_num : (0:ℝ)≤10^90) (mul_nonneg (by rw [tEq];positivity [S.pos]) cp.le)
-  have c2 : c≤c^2 := by nlinarith only [mul_le_mul_of_nonneg_right (show 1≤c by linarith only [big]) cp.le]
-  have cube : 32768*c ≤ c^2/(10:ℝ)^33 := by nlinarith only [mul_le_mul_of_nonneg_right big cp.le]
-  have mcube := mul_le_mul_of_nonneg_right mm (sq_nonneg c)
-  have ts := mul_le_mul_of_nonneg_right tm (pow_nonneg cp.le 6)
-  have c6 : c≤c^6 := by simpa using pow_le_pow_right₀ (by linarith only [big] : 1≤c) (show 1≤6 by decide)
-  refine ⟨S,?_,by linarith only [hn],by linarith only [big],by linarith only [pitch],?_,?_,?_⟩
+  have c2 : v≤v^2 := by nlinarith only [mul_le_mul_of_nonneg_right (show 1≤v by linarith only [big]) cp.le]
+  have cube : 32768*v ≤ v^2/(10:ℝ)^33 := by nlinarith only [mul_le_mul_of_nonneg_right big cp.le]
+  have mcube := mul_le_mul_of_nonneg_right mm (sq_nonneg v)
+  have m0:0≤m:=by rw [mEq];positivity [S.pos]
+  have tau0:0≤τ:=by rw [tEq];positivity [S.pos]
+  have cpos:0<c:=cp.trans_le phys
+  have v1:1≤v:=by linarith only [big]
+  have c1:1≤c:=v1.trans phys
+  refine ⟨S,?_,by linarith only [hn],by linarith only [big,phys],by linarith only [pitch,mul_le_mul_of_nonneg_right phys S.pos.le],?_,?_,?_,?_,?_⟩
   · refine ⟨by change 0<ρ*δ/2^20;positivity [S.pos],?_,ru,?_,(rounds S.pos S.tiny).2⟩
     · change ρ*δ/2^20≤δ/2^20
       gcongr
@@ -54,22 +59,34 @@ lemma resource_scales {δ r N c : ℝ} (S : Scale δ r (N/2)) (big : (10:ℝ)^10
     · change 100*(ρ*δ/2^20)≤ρ*δ
       nlinarith only [mul_nonneg rp.le S.pos.le]
   · change 32768*N≤c^3*m
-    nlinarith only [nc,cube,mcube]
-  · change 16*(1/c^7)≤τ
-    rw [mul_one_div,div_le_iff₀ (pow_pos cp _)]
-    nlinarith only [ts,c6,big]
+    exact (by nlinarith only [nc,cube,mcube] : 32768*N≤v^3*m).trans
+      (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ cp.le phys 3) m0)
+  · dsimp only [resolution]
+    nlinarith only [mul_le_mul_of_nonneg_left (one_le_pow₀ (n:=3) v1) (sq_nonneg c),sq_nonneg c]
+  · change 2^24*(c*N)^2≤10^50*c^2*v^3*m
+    have a:=mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by linarith only [hn] : 0≤N) nc 2) (sq_nonneg c)
+    have b:=mul_le_mul_of_nonneg_right mm (mul_nonneg (sq_nonneg c) (sq_nonneg v))
+    nlinarith only [a,b,mul_nonneg (sq_nonneg c) (sq_nonneg v)]
+  · change 16*(1/(10^50*c^2*v^3))≤τ
+    rw [mul_one_div,div_le_iff₀ (by positivity)]
+    have a:=mul_le_mul (one_le_pow₀ (n:=2) c1) (one_le_pow₀ (n:=2) v1) zero_le_one (sq_nonneg c)
+    have b:=mul_le_mul tm a (by norm_num) (mul_nonneg tau0 cp.le)
+    nlinarith only [b]
   · change 80≤τ*c*N
-    linarith only [bound]
+    have a:=mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left phys tau0) (by linarith only [hn] : 0≤N)
+    linarith only [bound,a]
 
-lemma actualHorizon {δ c N : ℝ} (big : (10:ℝ)^100≤c) (dp : 0<δ) (tiny : δ≤1/10^7)
-    (hn : 100000≤N) (eq : δ*(107*N+1)=1) (pitch : 10^6≤c*δ ∧ c*δ≤10^7)
+lemma actualHorizon {δ c v N : ℝ} (vbig : (10:ℝ)^100≤v) (phys:v≤c) (dp : 0<δ) (tiny : δ≤1/10^7)
+    (hn : 100000≤N) (eq : δ*(107*N+1)=1) (pitch : 10^6≤v*δ ∧ v*δ≤10^7)
     (b : ℕ) (bu : (b:ℝ)≤24*N+10) :
     let A:=horizon b (epochs δ) (pairs δ 16384) (sweepLength c)
-    c^3/10^22 < (A:ℝ) ∧ (A:ℝ)≤c^4 := by
+    c*v^2/10^22 < (A:ℝ) ∧ (A:ℝ)≤c^4 := by
   intro A
   let K := epochs δ
   let P := pairs δ 16384
   let J := sweepLength c
+  have big:(10:ℝ)^100≤c:=vbig.trans phys
+  have vp:0<v:=by linarith only [vbig]
   have cp : 0<c := by linarith only [big]
   have jp : 9*c/5≤(J:ℝ) := Nat.le_ceil _
   have ju : (J:ℝ)≤9*c/5+1 := (Nat.ceil_lt_add_one (by positivity : 0≤9*c/5)).le
@@ -79,14 +96,14 @@ lemma actualHorizon {δ c N : ℝ} (big : (10:ℝ)^100≤c) (dp : 0<δ) (tiny : 
   change (16384:ℝ)≤P*(1024*δ) at lp
   have p0 : (16:ℝ)≤P*δ := by linarith only [lp]
   have joint := mul_le_mul lo p0 (by norm_num : (0:ℝ)≤16) (mul_nonneg (Nat.cast_nonneg _) dp.le)
-  have d2 := pow_le_pow_left₀ (mul_nonneg cp.le dp.le) pitch.2 2
+  have d2 := pow_le_pow_left₀ (mul_nonneg vp.le dp.le) pitch.2 2
   have positive : (0:ℝ)≤K*P := by positivity
   have mult := mul_le_mul_of_nonneg_left d2 positive
-  have dcap : c^2≤10^20*((K:ℝ)*P) := by
-    have lower := mul_le_mul_of_nonneg_right joint (sq_nonneg c)
+  have dcap : v^2≤10^20*((K:ℝ)*P) := by
+    have lower := mul_le_mul_of_nonneg_right joint (sq_nonneg v)
     nlinarith only [lower,mult]
   have count := SeparableLogisticCorrectedTime.count dp tiny (show (16384:ℝ)≤16384 by norm_num) hn eq
-    (show 4≤c*δ by linarith only [pitch.1]) bu
+    (show 4≤c*δ by linarith only [pitch.1,mul_le_mul_of_nonneg_right phys dp.le]) bu
   let A0:=SeparableLogisticPivotClock.length b K P
   change (A0:ℝ)≤2*c^2*16384 at count
   have factor : (ExpandedClock.stride J:ℝ)≤5*c := by
@@ -106,7 +123,7 @@ lemma actualHorizon {δ c N : ℝ} (big : (10:ℝ)^100≤c) (dp : 0<δ) (tiny : 
   have loR : (K:ℝ)*P*J≤A := by exact_mod_cast mincost
   have fin:=mul_le_mul count factor (Nat.cast_nonneg _) (by positivity : 0≤2*c^2*16384)
   constructor
-  · nlinarith only [mul_le_mul_of_nonneg_right dcap cp.le,mul_le_mul_of_nonneg_left jp positive,loR,pow_pos cp 3]
+  · nlinarith only [mul_le_mul_of_nonneg_right dcap cp.le,mul_le_mul_of_nonneg_left jp positive,loR,mul_pos cp (sq_pos_of_pos vp)]
   · nlinarith only [capR,fin,mul_le_mul_of_nonneg_right big (pow_nonneg cp.le 3)]
 
 end

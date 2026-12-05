@@ -1,6 +1,7 @@
 import LongTails.Proofs.SeparableLogisticNestedPair.CalendarSize
 import LongTails.Proofs.SeparableLogisticNestedPair.ScheduleCoverage
 namespace LongTails.Proofs.SeparableLogisticNestedPair.Shooting
+variable {Q : ℝ}
 open SeparableLogisticMixedBurn (Good terminal)
 open SeparableLogisticMixedPivots (Gate lower)
 open SeparableLogisticMixedEpoch (Frame)
@@ -11,8 +12,8 @@ open ExpandedClock
 variable {K P : ℕ} {τ δ r c B : ℝ} {N : ℤ} {burn : ℕ}
 noncomputable section
 
-structure Prepared (x : Controls K P τ c) (δ r B : ℝ) (N : ℤ) (burn : ℕ) : Prop where
-  S : Scales δ r N c τ P K
+structure Prepared (x : Controls K P τ c Q) (δ r B : ℝ) (N : ℤ) (burn : ℕ) : Prop where
+  S : Scales δ r N c τ Q P K
   matched : Matches x δ r B N burn
   integers : 100000≤N
   odd : Odd N
@@ -21,7 +22,7 @@ structure Prepared (x : Controls K P τ c) (δ r B : ℝ) (N : ℤ) (burn : ℕ)
   kp : 0<K
   pp : 0<P
 
-variable {x : Controls K P τ c}
+variable {x : Controls K P τ c Q}
 
 lemma Prepared.run (D : Prepared x δ r B N burn) :
     let w:=physical δ r N c x

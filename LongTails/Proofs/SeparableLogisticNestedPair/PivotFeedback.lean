@@ -1,5 +1,5 @@
 import LongTails.Proofs.SeparableLogisticNestedPair.CalendarBounds
-import LongTails.Proofs.SeparableLogisticNestedPair.FeedbackScale
+import LongTails.Proofs.SeparableLogisticNestedPair.ThermalResolution
 
 namespace LongTails.Proofs.SeparableLogisticNestedPair.Model
 
@@ -78,14 +78,14 @@ lemma old_correction (W : Windows w τ t) (k : Fin K) (a : Gate P) :
     have cap : s.p+s.m≤5*w.b := p.2.2
     dsimp only [avg];linarith only [cap,W.bp]
 
-lemma coreFeedback {c B err L : ℝ} (W : Windows w τ (1/c^7)) (hc : 100≤c) (hot : c^16≤B)
-    (minDose : 1/c^4 ≤ w.b*lower w.δ P/8192) (margin : 16*(1/c^7)≤τ ∧ 20*w.b≤τ)
+lemma coreFeedback {c B err L : ℝ} (W : Windows w τ (1/c)) (hc : 4≤c) (hot : ThermalResolution.heat c≤B)
+    (minDose : 1/c ≤ w.b*lower w.δ P/8192) (margin : 16*(1/c)≤τ ∧ 20*w.b≤τ)
     (slack : 1/2≤L) (k : Fin K) (a : Gate P) (er : |err|≤1/(10*B)) :
     |((odds (w.coreWeight k a)/B-err)-w.correction k a)/L|≤τ := by
   have cap := all_weights W (.core k a)
-  have a1 := (feedback_width hc hot (minDose.trans cap.1) cap.2 er).1
+  have a1 := (ThermalResolution.inverse hc hot (minDose.trans cap.1) cap.2 er).1
   have c1 := old_correction W k a
-  have nn : 0≤1/c^7 := by positivity [show 0≤c by linarith only [hc]]
+  have nn : 0≤1/c := by positivity [show 0≤c by linarith only [hc]]
   have c2 : |w.correction k a|≤τ/4 := c1.trans (max_le (by linarith only [margin.2]) (by linarith only [margin.1,nn]))
   have l0 : 0<L := by linarith
   rw [abs_div,abs_of_pos l0,div_le_iff₀ l0]

@@ -1,4 +1,4 @@
-import LongTails.Proofs.SeparableLogisticNestedPair.FiveExecution
+import LongTails.Proofs.SeparableLogisticNestedPair.VariableHorizon
 import LongTails.Proofs.SeparableLogisticNestedPair.ModerateSteps
 
 namespace LongTails.Proofs.SeparableLogisticNestedPair
@@ -28,18 +28,23 @@ lemma fiveLower {p:Params} (hn:(p.n:ℕ)=5) (rp:0<p.R) (gp:0<p.γ)
   by_cases mid:B≤c^16
   · exact five hn (by linarith only [large] : 100000≤c) gpos fee rp gam bp mid ep small acc T
       (tu.trans (div_le_self (by positivity) (by norm_num)))
-  obtain ⟨A⟩:=Shooting.chooseCalendar large
-  have hot:c^16≤B:=le_of_not_ge mid
-  obtain ⟨x,match'⟩:=Shooting.fixed A.scale hot A.high
-  have Kp:0<epochs A.δ:=by
-    by_contra! e
-    have z:=Nat.le_zero.mp e
-    have q:=(SeparableLogisticThreeSampleTime.rounds A.scale.core.pos A.scale.core.tiny).1
-    rw [z] at q;norm_num at q
-  have Pp:0<pairs A.δ 16384:=by dsimp only [pairs];exact Nat.ceil_pos.mpr (by positivity [A.scale.core.pos])
-  have prep:Shooting.Prepared x A.δ A.r B A.N A.burn:=
-    ⟨A.scale,match',A.integer,A.odd,A.term,A.live,Kp,Pp⟩
-  exact prep.miss hot A.high hn gpos rp gam fee acc T (Nat.cast_lt.mp (tu.trans_lt A.low))
+  have c1:1≤c:=by linarith only [large]
+  have capStep:ThermalResolution.heat (Shooting.resolution c c)≤c^16:=by
+    have l:1+Real.log c≤c:=by linarith only [Real.log_le_sub_one_of_pos cp]
+    calc
+      _≤10^52*c^2*c^3*(1+Real.log c):=heatUpper large le_rfl
+      _≤c*c^2*c^3*c:=by gcongr <;> linarith only [large,Real.log_nonneg c1]
+      _=c^7:=by ring
+      _≤c^16:=pow_le_pow_right₀ c1 (by decide)
+  have gap:5*p.ε<1/c^4:=by
+    have e:5<c^16:=(by linarith only [large] : 5<c).trans_le (by simpa only [pow_one] using pow_le_pow_right₀ (by linarith only [large] : 1≤c) (show 1≤16 by decide))
+    rw [lt_div_iff₀ (pow_pos cp _)]
+    have q:=mul_lt_mul_of_pos_right e (mul_pos ep (pow_pos cp 4))
+    change p.ε*c^20≤1 at acc
+    nlinarith only [q,acc]
+  rw [eq]
+  exact highAtSize hn rp gp large le_rfl η rate T (by change T≤⌊c*c^2/10^22⌋₊;rwa [show c*c^2=c^3 by ring])
+    (capStep.trans (le_of_not_ge mid)) (gap.trans_le (le_max_left _ _))
 
 end
 end LongTails.Proofs.SeparableLogisticNestedPair

@@ -48,8 +48,8 @@ lemma burn_counts {K P J : ℕ} (w : Model K P J) (N : ℤ) (b : ℕ)
     rw [ih hj.le,burn_dose w N hj,Startup.integer_succ,Startup.excess]
     exact (Startup.actualCounts (excess N j) (live j hj) i).symm
 
-lemma entrance {K P : ℕ} {τ δ r c B : ℝ} {N : ℤ} {b : ℕ} (x : Shooting.Controls K P τ c)
-    (S : Shooting.Scales δ r N c τ P K) (M : Shooting.Matches x δ r B N b)
+lemma entrance {K P : ℕ} {τ δ r c B Q : ℝ} {N : ℤ} {b : ℕ} (x : Shooting.Controls K P τ c Q)
+    (S : Shooting.Scales δ r N c τ Q P K) (M : Shooting.Matches x δ r B N b)
     (hn : 100≤N) (odd : Odd N)
     (live : ∀j<b,Good N (integerState N j) ∧ ¬terminal N (integerState N j))
     (end' : terminal N (integerState N b)) :

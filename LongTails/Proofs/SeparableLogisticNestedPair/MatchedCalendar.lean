@@ -2,6 +2,7 @@ import LongTails.Proofs.SeparableLogisticNestedPair.JointShooting
 import LongTails.Proofs.SeparableLogisticNestedPair.ProjectedCounts
 
 namespace LongTails.Proofs.SeparableLogisticNestedPair.Shooting
+variable {Q : ℝ}
 
 open SeparableLogisticShiftedCalibration (gateLog inverse)
 open SeparableLogisticShiftedScale (base)
@@ -10,10 +11,10 @@ open SeparableLogisticBoxInverse (odds)
 variable {K P : ℕ} {τ δ r c B : ℝ} {N : ℤ} {burn : ℕ}
 noncomputable section
 
-def Matches (x : Controls K P τ c) (δ r B : ℝ) (N : ℤ) (burn : ℕ) :=
+def Matches (x : Controls K P τ c Q) (δ r B : ℝ) (N : ℤ) (burn : ℕ) :=
   feedback δ r c B N burn x=x.val
 
-lemma start_core {x : Controls K P τ c} (S : Scales δ r N c τ P K)
+lemma start_core {x : Controls K P τ c Q} (S : Scales δ r N c τ Q P K)
     (M : Matches x δ r B N burn) :
     let v := (N:ℝ)/2
     let w := (gates x).source
@@ -40,7 +41,7 @@ lemma start_core {x : Controls K P τ c} (S : Scales δ r N c τ P K)
     nlinarith only [B1]
   · rw [e₃];linarith only [s2]
 
-lemma start_hidden {x : Controls K P τ c} (S : Scales δ r N c τ P K) (M : Matches x δ r B N burn) :
+lemma start_hidden {x : Controls K P τ c Q} (S : Scales δ r N c τ Q P K) (M : Matches x δ r B N burn) :
     let w := physical δ r N c x
     let start:=w.after (K*(2*P))
     start.p=w.b*launch x true ∧ start.m=w.b*launch x false := by
@@ -50,13 +51,13 @@ lemma start_hidden {x : Controls K P τ c} (S : Scales δ r N c τ P K) (M : Mat
   have nz : w.b≠0 := (tuned S x).bp.ne'
   exact ⟨((div_eq_iff nz).mp p).trans (mul_comm ..),((div_eq_iff nz).mp m).trans (mul_comm ..)⟩
 
-def prescribed (δ r c : ℝ) (N : ℤ) (x : Controls K P τ c) : Pivot K P (sweepLength c)→ℝ
+def prescribed (δ r c : ℝ) (N : ℤ) (x : Controls K P τ c Q) : Pivot K P (sweepLength c)→ℝ
   | .core k a => factor δ r c N x*gateLog ((gates x).source.inputs k) a+
       (physical δ r N c x).correction k a
   | .joint k plus => if plus then ((gates x).mid k).p else ((gates x).mid k).m
   | .aux k s j plus => (gates x).smallRead k s j plus
 
-lemma coreAddress (x : Controls K P τ c) (k : Fin K) (a : Gate P) :
+lemma coreAddress (x : Controls K P τ c Q) (k : Fin K) (a : Gate P) :
     gateLog ((gates x).source.inputs k) a=x.val (.inr (.core k a)) := by
   cases a with
   | third | initial => simp [gateLog,gates,SeparableLogisticShiftedShooting.tape,
@@ -64,7 +65,7 @@ lemma coreAddress (x : Controls K P τ c) (k : Fin K) (a : Gate P) :
   | pair i fst => cases fst <;> simp [gateLog,gates,SeparableLogisticShiftedShooting.tape,
       SeparableLogisticShiftedShooting.fill,SeparableLogisticShiftedShooting.read,embedOld]
 
-lemma matched_read {x : Controls K P τ c} (S : Scales δ r N c τ P K)
+lemma matched_read {x : Controls K P τ c Q} (S : Scales δ r N c τ Q P K)
     (M : Matches x δ r B N burn) (p : Pivot K P (sweepLength c)) :
     prescribed δ r c N x p + sourceErr δ r c B N burn x p =
     odds ((physical δ r N c x).weight p)/B := by
@@ -89,7 +90,7 @@ lemma matched_read {x : Controls K P τ c} (S : Scales δ r N c τ P K)
     change x.val _+E _=odds (w.weight _)/B
     linarith only [eq]
 
-lemma matched_sigmoid {x : Controls K P τ c} (S : Scales δ r N c τ P K) (bp : 0<B)
+lemma matched_sigmoid {x : Controls K P τ c Q} (S : Scales δ r N c τ Q P K) (bp : 0<B)
     (M : Matches x δ r B N burn) (p : Pivot K P (sweepLength c)) :
     Real.sigmoid (-(B*(prescribed δ r c N x p+sourceErr δ r c B N burn x p)))=
       (physical δ r N c x).weight p := by
