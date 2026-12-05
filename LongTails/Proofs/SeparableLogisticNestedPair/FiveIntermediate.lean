@@ -120,10 +120,10 @@ lemma boundedCurvature {p : Params} {k : ℕ} (hk : 2 ≤ k) (hn : k+1=(p.n : �
     · apply lt_of_le_of_lt _ h₂
       gcongr
 
-lemma atPolynomialStep {p : Params} {k : ℕ} (hn : k+1=(p.n:ℕ)) (two : 2≤k) {c g B : ℝ} (hc : 100000 ≤ c)
+lemma atFifthPowerStep {p : Params} {k : ℕ} (hn : k+1=(p.n:ℕ)) (two : 2≤k) {c g B : ℝ} (hc : 100000 ≤ c)
     (hg : 0<g) (gc : c*g^2=1) (hR : 0<p.R) (hγ : p.R*g=p.γ)
     (bp : 0<B) (ep : 0<p.ε) (e0 : p.ε<Real.log 2)
-    (T : ℕ) (tp : 0<T) (tu : (T:ℝ)≤c^4)
+    (T : ℕ) (tp : 0<T) (tu : (T:ℝ)≤c^5)
     (cost : ((p.n:ℝ)*p.ε)*T*(1+2*B*g^2)≤1/1000) :
     ∃ I : Instance p, ∀ j ≤ T, p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
   have npos : 0≤(p.n:ℝ):=by positivity
@@ -137,9 +137,9 @@ lemma atPolynomialStep {p : Params} {k : ℕ} (hn : k+1=(p.n:ℕ)) (two : 2≤k)
     rw [ev]
     exact (pow_le_pow_left₀ (Real.exp_pos _).le Real.exp_one_lt_three.le 6).trans_eq (by norm_num)
   have e2 : Real.exp 2 ≤ 729 := (Real.exp_le_exp.mpr (by norm_num)).trans e6
-  have c4 := one_le_pow₀ (n:=4) big
+  have c5 := one_le_pow₀ (n:=5) big
   have t0 : 0≤(T:ℝ) := Nat.cast_nonneg T
-  have hlog : Real.log ((T:ℝ)+1) ≤ 1+4*(6+c/64) := by
+  have hlog : Real.log ((T:ℝ)+1) ≤ 1+5*(6+c/64) := by
     have lc : Real.log c ≤ 6+c/64 := by
       have u := Real.log_le_sub_one_of_pos (show 0<c/64 by positivity)
       rw [Real.log_div cp.ne' (by norm_num)] at u
@@ -148,7 +148,7 @@ lemma atPolynomialStep {p : Params} {k : ℕ} (hn : k+1=(p.n:ℕ)) (two : 2≤k)
         norm_num only [Nat.cast_ofNat]
         linarith only [Real.log_two_lt_d9]
       linarith
-    have v : (T:ℝ)+1 ≤ 2*c^4 := by linarith
+    have v : (T:ℝ)+1 ≤ 2*c^5 := by linarith
     have a := Real.log_le_log (by positivity : 0<(T:ℝ)+1) v
     rw [Real.log_mul (by norm_num) (pow_ne_zero _ cp.ne'),Real.log_pow] at a
     norm_num at a
@@ -170,6 +170,15 @@ lemma atPolynomialStep {p : Params} {k : ℕ} (hn : k+1=(p.n:ℕ)) (two : 2≤k)
     change ((p.n:ℝ)*p.ε)*T*F≤1/1000 at cost
     change (p.n:ℝ)*p.ε*(1+F*(1+(T:ℝ)*(Real.exp 6-1)))<1
     nlinarith only [mul_le_mul_of_nonneg_left u (mul_nonneg npos ep.le),cost]
+
+lemma atPolynomialStep {p : Params} {k : ℕ} (hn : k+1=(p.n:ℕ)) (two : 2≤k) {c g B : ℝ} (hc : 100000 ≤ c)
+    (hg : 0<g) (gc : c*g^2=1) (hR : 0<p.R) (hγ : p.R*g=p.γ)
+    (bp : 0<B) (ep : 0<p.ε) (e0 : p.ε<Real.log 2)
+    (T : ℕ) (tp : 0<T) (tu : (T:ℝ)≤c^4)
+    (cost : ((p.n:ℝ)*p.ε)*T*(1+2*B*g^2)≤1/1000) :
+    ∃ I : Instance p, ∀ j ≤ T, p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
+  apply atFifthPowerStep hn two hc hg gc hR hγ bp ep e0 T tp _ cost
+  exact tu.trans (pow_le_pow_right₀ (by linarith only [hc]) (by decide))
 
 lemma fiveAtStep {p : Params} (hn : (p.n:ℕ)=5) {c g B : ℝ} (hc : 100000 ≤ c)
     (hg : 0<g) (gc : c*g^2=1) (hR : 0<p.R) (hγ : p.R*g=p.γ)

@@ -172,7 +172,7 @@ open LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution
 noncomputable section
 set_option exponentiation.threshold 1024
 
-private lemma coarse {p:Params} (hn:2≤(p.n:ℕ)) (rp:0<p.R) (gp:0<p.γ) (ep:0<p.ε) (small:p.ε≤1/4)
+lemma coarse {p:Params} (hn:2≤(p.n:ℕ)) (rp:0<p.R) (gp:0<p.γ) (ep:0<p.ε) (small:p.ε≤1/4)
     {c:ℝ} (price:(p.R/p.γ)^2=c) (large:100≤c) (η:ℝ) (pos:0<η) (T:ℕ) (cap:(T:ℝ)≤c/10^7) :
     ∃I:Instance p,p.ε<loss I.val ((stoppedStep I.val η)^[T] 0) := by
   have cr:8≤p.R/p.γ:=by
