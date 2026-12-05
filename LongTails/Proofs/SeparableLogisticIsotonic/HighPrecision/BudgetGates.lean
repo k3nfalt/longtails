@@ -2,13 +2,29 @@ import LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.UpperEstimate
 
 namespace LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision
 
-lemma commonGates {n c ε:ℝ} (h:Inputs n c ε) :
+structure Geometry (n c ε:ℝ):Prop where
+  margin : 128≤c
+  samples : 10*c≤n
+  pos : 0<ε
+  precision : ε*n^2<1
+  positive : 0<span n ε
+  room : 2^18*c^2≤Real.sqrt (span n ε)
+
+lemma Geometry.facts {n c ε:ℝ} (h:Geometry n c ε) : 0<n ∧ 0<c ∧ 0<ε ∧ 0<span n ε ∧ 2^18*c^2≤span n ε := by
+  have cm:=h.margin
+  have ns:=h.samples
+  have room:=h.room
+  have sq:=Real.sq_sqrt h.positive.le
+  have one:1≤Real.sqrt (span n ε):=by nlinarith only [room,cm,sq_nonneg (c-1)]
+  exact ⟨by linarith,by linarith,h.pos,h.positive,by nlinarith only [room,sq,mul_le_mul_of_nonneg_right one (Real.sqrt_nonneg (span n ε))]⟩
+
+lemma geometricGates {n c ε:ℝ} (h:Geometry n c ε) :
     let H:=1/Real.sqrt ε
     let L:=span n ε
     512≤n ∧ 0<H ∧ n<H ∧ 2*Real.log H≥L ∧ ε≤1/512 ∧
       1/2≤Real.log 2-ε ∧ n*ε≤1 ∧ c<2^76*(1+Real.log H)^3 ∧ n≤Real.log (2/ε)/ε := by
   intro H L
-  obtain ⟨np,cp,ep,lp,_,_,_,_⟩:=accuracy h
+  obtain ⟨np,cp,ep,lp,big⟩:=h.facts
   have sp:=Real.sqrt_pos.mpr ep
   have cm:=h.margin
   have ns:=h.samples
@@ -24,8 +40,7 @@ lemma commonGates {n c ε:ℝ} (h:Inputs n c ε) :
       one_div,Real.log_inv,Real.log_sqrt ep.le];ring
   have l2:0≤Real.log (2*n):=Real.log_nonneg (by linarith)
   have lH:0≤Real.log H:=Real.log_nonneg (by linarith)
-  have grow:c≤Real.log L:=h.growing
-  have cL:c≤L:=by linarith only [grow,Real.log_le_sub_one_of_pos lp]
+  have cL:c≤L:=by nlinarith only [big,cm,sq_nonneg (c-1)]
   have h3: 1+Real.log H≤(1+Real.log H)^3:=by
     simpa only [pow_one] using pow_le_pow_right₀ (show 1≤1+Real.log H by linarith) (by decide : 1≤3)
   have ne:n*ε≤1:=by nlinarith only [prec,mul_le_mul_of_nonneg_right (show n≤n^2 by nlinarith only [nn,sq_nonneg (n-1)]) ep.le]
@@ -38,14 +53,14 @@ lemma commonGates {n c ε:ℝ} (h:Inputs n c ε) :
     simpa only [Real.log_exp] using Real.log_le_log (Real.exp_pos _) le
   exact ⟨nn,hp,nh,by linarith, e512,small,ne,by linarith only [h3,lH,LL,l2,cL],nle⟩
 
-lemma sampleDominates {n c ε g:ℝ} (h:Inputs n c ε) :
+lemma geometricSample {n c ε g:ℝ} (h:Geometry n c ε) :
     let H:=1/Real.sqrt ε
     let Z:=max n H/(128*Real.log (16*max n H))
     let G:=(max 1 Z)^(min 1 (g*Real.sqrt (Real.log (max 1 Z)))/2^30)
     max n H≤n*G → (unitPrice n c ε)^(level c)≤n/2^42 := by
   intro H Z G practical
-  obtain ⟨nn,hp,hn,hL,_,_,_,_,_⟩:=commonGates h
-  obtain ⟨np,cp,ep,lp,_,_,_,_⟩:=accuracy h
+  obtain ⟨nn,hp,hn,hL,_,_,_,_,_⟩:=geometricGates h
+  obtain ⟨np,cp,ep,lp,big⟩:=h.facts
   let L:=span n ε
   let M:=unitPrice n c ε
   let s:=level c
@@ -55,7 +70,6 @@ lemma sampleDominates {n c ε g:ℝ} (h:Inputs n c ε) :
   have s1:(1:ℝ)≤s:=by exact_mod_cast (show 1≤s by dsimp only [s];omega)
   have q1:(1:ℝ)≤q:=by exact_mod_cast (show 1≤q by dsimp only [q];omega)
   have mpos:0<M:=div_pos lp (by positivity)
-  have grow:c≤Real.log L:=h.growing
   have ml:M≤L:=by
     have d:1≤2^16*((s:ℝ)+1)*(q:ℝ):=one_le_mul_of_one_le_of_one_le (by linarith only [s1]) q1
     apply (div_le_iff₀ (by positivity : 0<2^16*((s:ℝ)+1)*(q:ℝ))).mpr
@@ -84,7 +98,7 @@ lemma sampleDominates {n c ε g:ℝ} (h:Inputs n c ε) :
     have e:=Real.log_le_sub_one_of_pos t
     rw [Real.log_sqrt z.le,Real.log_sqrt lp.le] at e
     linarith only [e,t]
-  have room:= (bigCosts cm lp h.growing).1
+  have room:= h.room
   have rt:=Real.sq_sqrt lp.le
   have tt:=Real.sq_sqrt (Real.sqrt_nonneg L)
   have croot:32*c≤Real.sqrt (Real.sqrt L):=by
@@ -100,7 +114,21 @@ lemma sampleDominates {n c ε g:ℝ} (h:Inputs n c ε) :
   apply (Real.log_le_log_iff (pow_pos mpos s) (div_pos np (by positivity))).mp
   rw [Real.log_div np.ne' (by norm_num), Real.log_pow,Real.log_pow]
   push_cast
-  have big:2^18*c^2≤L:=(bigCosts cm lp h.growing).2
   nlinarith only [cost,logn,Real.log_two_lt_d9,big,cm,sq_nonneg (c-1)]
+
+lemma Inputs.geometry {n c ε:ℝ} (h:Inputs n c ε) : Geometry n c ε :=
+  ⟨h.margin,h.samples,h.pos,h.precision,(accuracy h).2.2.2.1,(bigCosts h.margin (accuracy h).2.2.2.1 h.growing).1⟩
+
+lemma commonGates {n c ε:ℝ} (h:Inputs n c ε) :
+    let H:=1/Real.sqrt ε
+    let L:=span n ε
+    512≤n ∧ 0<H ∧ n<H ∧ 2*Real.log H≥L ∧ ε≤1/512 ∧
+      1/2≤Real.log 2-ε ∧ n*ε≤1 ∧ c<2^76*(1+Real.log H)^3 ∧ n≤Real.log (2/ε)/ε := geometricGates h.geometry
+
+lemma sampleDominates {n c ε g:ℝ} (h:Inputs n c ε) :
+    let H:=1/Real.sqrt ε
+    let Z:=max n H/(128*Real.log (16*max n H))
+    let G:=(max 1 Z)^(min 1 (g*Real.sqrt (Real.log (max 1 Z)))/2^30)
+    max n H≤n*G → (unitPrice n c ε)^(level c)≤n/2^42 := geometricSample h.geometry
 
 end LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision

@@ -149,7 +149,8 @@ end LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision
 namespace LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision
 open LongTails.Setups.SeparableLogisticLossGD LongTails.Proofs
 
-lemma nativeLower {p:Params} (h:Inputs p.n ((p.R/p.γ)^2) p.ε) (rp:0<p.R) (yp:0<p.γ) :
+lemma repeatedLower {p:Params} (margin:128≤(p.R/p.γ)^2) (samples:10*(p.R/p.γ)^2≤(p.n:ℝ))
+    (ep:0<p.ε) (lp:0<span p.n p.ε) (room:2^18*((p.R/p.γ)^2)^2≤Real.sqrt (span p.n p.ε)) (rp:0<p.R) (yp:0<p.γ) :
     let c:=(p.R/p.γ)^2
     let r:=level c+1
     (unitPrice p.n c p.ε)^(level c) ≤ (SeparableLogisticRepeatedBudget.term p r ((p.n:ℕ)-r):ℝ) := by
@@ -160,8 +161,9 @@ lemma nativeLower {p:Params} (h:Inputs p.n ((p.R/p.γ)^2) p.ε) (rp:0<p.R) (yp:0
   let k:=(p.n:ℕ)-r
   let N:ℝ:=k
   let L:=span n p.ε
-  obtain ⟨np,cp,ep,lp,_,_,_,_⟩:=accuracy h
-  obtain ⟨s125,sc,cs,q6,qc,lq⟩:=rankFacts h.margin
+  have np:0<n:=by dsimp only [n];exact_mod_cast p.n.pos
+  have cp:0<c:=by dsimp only [c];linarith only [margin]
+  obtain ⟨s125,sc,cs,q6,qc,lq⟩:=rankFacts margin
   have se:(s:ℝ)+3≤c:=sc
   have sn:125≤s:=s125
   have q1:(1:ℝ)≤q:=by exact_mod_cast (show 1≤q by dsimp only [q,c] at *;omega)
@@ -169,7 +171,7 @@ lemma nativeLower {p:Params} (h:Inputs p.n ((p.R/p.γ)^2) p.ε) (rp:0<p.R) (yp:0
   have re:(r:ℝ)=(s:ℝ)+1:=by dsimp only [r,s];push_cast;rfl
   have r2:2≤(r:ℝ):=by linarith
   have rc:(r:ℝ)+2≤c:=by linarith
-  have cn:10*c≤n:=h.samples
+  have cn:10*c≤n:=samples
   have rn:(r:ℝ)≤n:=by linarith
   have nk:r≤(p.n:ℕ):=by dsimp only [n] at rn;exact_mod_cast rn
   have eq:N=n-r:=by dsimp only [N,k,n];rw [Nat.cast_sub nk]
@@ -177,7 +179,7 @@ lemma nativeLower {p:Params} (h:Inputs p.n ((p.R/p.γ)^2) p.ε) (rp:0<p.R) (yp:0
   let B:=N*(c-1)-2*r
   let d:=2*r*N/(B+Real.sqrt (B^2-4*r^2*c))
   let a:=(1-d)/((r:ℝ)-1)
-  obtain ⟨gate,dp,d1,ap,_,ac⟩:=nativeFit h.margin r2 rc big
+  obtain ⟨gate,dp,d1,ap,_,ac⟩:=nativeFit margin r2 rc big
   change 2*(r:ℝ)*Real.sqrt c≤B at gate
   change 0<d at dp
   change d<1 at d1
@@ -188,12 +190,12 @@ lemma nativeLower {p:Params} (h:Inputs p.n ((p.R/p.γ)^2) p.ε) (rp:0<p.R) (yp:0
   have a1:a<1:=by dsimp only [a];rw [div_lt_one (by linarith : 0<(r:ℝ)-1)];linarith
   let X:=max (r:ℝ) (max (c/r) (1/a))
   have x4:X≤4*c^2:=by
-    have cm:=h.margin
+    have cm:=margin
     have c4:c≤4*c^2:=by nlinarith only [sq_nonneg (c-1),cm]
     apply max_le (by linarith only [rc,c4]) (max_le _ ac)
     rw [div_le_iff₀ (by linarith : 0<(r:ℝ))]
     nlinarith only [c4,mul_le_mul_of_nonneg_right r2 (sq_nonneg c),sq_nonneg c]
-  have rad:=nativeRadix (c:=c) (L:=L) (a:=a) (X:=X) h.margin lp (bigCosts h.margin lp h.growing).1
+  have rad:=nativeRadix (c:=c) (L:=L) (a:=a) (X:=X) margin lp room
     s1 (by linarith only [se]) q1 qc lq ap a1 ac (re ▸ le_max_left ..) x4
   have ri:r-1=s:=by dsimp [r,s]
   have qeq:(1/(2*n*p.ε))^(1/100:ℝ)=Real.exp (L/100):=by
@@ -208,5 +210,11 @@ lemma nativeLower {p:Params} (h:Inputs p.n ((p.R/p.γ)^2) p.ε) (rp:0<p.R) (yp:0
     (Real.log ((1/(2*n*p.ε))^(1/100:ℝ)/(1024*X))/(2*s*Real.log (1/a)))⌋₊-1:ℕ):ℝ)
   rw [qeq]
   exact rad
+
+lemma nativeLower {p:Params} (h:Inputs p.n ((p.R/p.γ)^2) p.ε) (rp:0<p.R) (yp:0<p.γ) :
+    let c:=(p.R/p.γ)^2
+    let r:=level c+1
+    (unitPrice p.n c p.ε)^(level c) ≤ (SeparableLogisticRepeatedBudget.term p r ((p.n:ℕ)-r):ℝ) :=
+  repeatedLower h.margin h.samples h.pos (accuracy h).2.2.2.1 (bigCosts h.margin (accuracy h).2.2.2.1 h.growing).1 rp yp
 
 end LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision

@@ -7,7 +7,7 @@ namespace LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision
 open LongTails.Setups.SeparableLogisticLossGD LongTails.Proofs OracleTemplate
 open LongTails.Algorithms.SeparableLogisticContactStep
 
-lemma publicLower {p:Params} (h:Inputs p.n ((p.R/p.γ)^2) p.ε) (rp:0<p.R) (yp:0<p.γ) :
+lemma geometricLower {p:Params} (h:Geometry p.n ((p.R/p.γ)^2) p.ε) (rp:0<p.R) (yp:0<p.γ) :
     lower p.n ((p.R/p.γ)^2) p.ε≤SeparableLogisticLossGDLowerBound.budget p (0:Fin 1) := by
   let n:ℝ:=p.n
   let c:=(p.R/p.γ)^2
@@ -19,9 +19,9 @@ lemma publicLower {p:Params} (h:Inputs p.n ((p.R/p.γ)^2) p.ε) (rp:0<p.R) (yp:0
   let G:=X^(min 1 (g₀*Real.sqrt (Real.log X))/2^30)
   let s:=level c
   let M:=unitPrice n c p.ε
-  obtain ⟨nn,hp,hn,_,eps,delta,small,cold,nle⟩:=commonGates h
+  obtain ⟨nn,hp,hn,_,eps,delta,small,cold,nle⟩:=geometricGates h
   have cm:128≤c:=h.margin
-  obtain ⟨np,cp,ep,_,_,_,_,_⟩:=accuracy h
+  obtain ⟨np,cp,ep,lp,big⟩:=h.facts
   have n512:512≤(p.n:ℕ):=by exact_mod_cast nn
   have n512':512≤n:=nn
   have n3:(p.n:ℕ)≠3:=by omega
@@ -47,7 +47,7 @@ lemma publicLower {p:Params} (h:Inputs p.n ((p.R/p.γ)^2) p.ε) (rp:0<p.R) (yp:0
   rw [ite_eq_right (fun ht=>n3 ht.1),ite_eq_right (fun ht=>not_le_of_gt cold ht.2.2)]
   by_cases practical:Y₀≤n*G
   · rw [ite_eq_left practical,min_eq_left maxTarget]
-    have both:=sampleDominates (g:=g₀) h practical
+    have both:=geometricSample (g:=g₀) h practical
     change M^s≤n/2^42 at both
     apply max_le <;> apply Nat.floor_le_floor
     · change n*c/2^143≤max 0 (c-2)*(Real.log 2-p.ε)*n/2^40
@@ -77,8 +77,11 @@ lemma publicLower {p:Params} (h:Inputs p.n ((p.R/p.γ)^2) p.ε) (rp:0<p.R) (yp:0
       rw [Nat.sub_add_cancel r2]
       apply le_trans _ (le_max_right ..)
       apply le_trans _ (le_max_left ..)
-      have gate:=nativeLower h rp yp
+      have gate:=repeatedLower h.margin h.samples ep lp h.room rp yp
       exact (Nat.floor_le_floor gate).trans (by rw [Nat.floor_natCast];rfl)
+
+lemma publicLower {p:Params} (h:Inputs p.n ((p.R/p.γ)^2) p.ε) (rp:0<p.R) (yp:0<p.γ) :
+    lower p.n ((p.R/p.γ)^2) p.ε≤SeparableLogisticLossGDLowerBound.budget p (0:Fin 1) := geometricLower h.geometry rp yp
 
 lemma publicUpper (p:Params) :
     SeparableLogisticLossGD.budget p (0:Fin 1)≤count p := by

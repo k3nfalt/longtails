@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentHardness
 import LongTails.Proofs.SeparableLogisticIsotonic.Recovery.ShallowExecution
 import LongTails.Proofs.SeparableLogisticIsotonic.Recovery.EmpiricalExecution
 import LongTails.Proofs.SeparableLogisticIsotonic.CalendarTreeComparison
@@ -139,8 +140,17 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
       let B := if 2<(p.n:ℕ) ∧ g ≤ 1/2 ∧ p.ε ≤ 1/8 then
         ⌊c*(1+Real.log (min c (1/p.ε)))/2^40⌋₊ else 0
       max B (max Q (max P (max A F)))
+  let Λ := Real.log (1/(2*(p.n:ℝ)*p.ε))
+  let x := Real.log Λ
+  let q := Real.log x
+  let V := if 1<Λ ∧ 64≤q ∧ 128≤c ∧ 2^16*c^2*x≤Λ ∧ max (10*c) (20*x)≤(p.n:ℝ) then
+    let v := max 1 (c/(x*q))
+    let d := ⌊c-4-v⌋₊
+    let K := ⌈Real.log (16*c/v)⌉₊+12
+    max ⌊(p.n:ℝ)*c/2^143⌋₊ ⌊(Real.exp 1*Λ/((d:ℝ)*K))^d/(8*Real.sqrt (d:ℝ))⌋₊
+    else 0
   let B :=
-    max T <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
+    max T <| max V <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤C₃+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L)/2^19⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L+(L/Real.log (4/max p.ε (c-C₃)))^2)/2^40⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 5≤c ∧ c≤6 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L^2+(L/Real.log (4/max p.ε (c-C₄)))^3)/2^64⌋₊
@@ -322,6 +332,26 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
       rw [Nat.eq_zero_of_le_zero central,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) D.val];exact hp.2
   rcases le_max_iff.mp bound with bound|fresh
   case inr =>
+    rcases le_max_iff.mp fresh with bank|fresh
+    case inl =>
+      let Λ:=Real.log (1/(2*(p.n:ℝ)*p.ε))
+      let c:=(p.R/p.γ)^2
+      let x:=Real.log Λ
+      let q:=Real.log x
+      obtain ⟨I⟩:=hp.1.2.2
+      obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+      by_cases gate:1<Λ ∧ 64≤q ∧ 128≤c ∧ 2^16*c^2*x≤Λ ∧ max (10*c) (20*x)≤(p.n:ℝ)
+      · rw [ite_eq_left gate] at bank
+        have adm:LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate.Inputs Λ c:=
+          ⟨zero_lt_one.trans gate.1,Real.log_pos gate.1,gate.2.1,gate.2.2.1,gate.2.2.2.1⟩
+        obtain ⟨samples,many⟩:=max_le_iff.mp gate.2.2.2.2
+        obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate.hard I rp hp.1.2.1 hp.1.1 hp.2 rfl adm samples many hη (b (0:Fin 1))
+          (bank.trans (max_le_max_left _ (LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate.comparisonClock adm).1))
+        exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b miss⟩
+      · rw [ite_eq_right gate] at bank
+        refine ⟨I,exactOracle I,fun _ _ _=>rfl,misses I η b ?_⟩
+        rw [Nat.eq_zero_of_le_zero bank,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) I.val]
+        exact hp.2
     by_cases region : firstRange p
     · obtain ⟨I⟩:=hp.1.2.2
       obtain ⟨hn,hc,cu,acc⟩:=region

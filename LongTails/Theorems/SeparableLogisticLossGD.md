@@ -89,6 +89,24 @@ With $P=128\Lambda/((s+1)q)$ and $\delta=1/(2\sqrt{\log P})$, the factor from $(
 
 Fixed-sample upper bounds with powers or constants depending on $n$ do not give this uniform comparison. An alternative derivation uses the free level parameter of the charged-level formula developed on PR #299, taking $s=\lfloor c\rfloor-3$ also immediately above integers. The scalar argument here also applies to other choices of $P,\delta$ outside the comparison range. For example, $n=2^{30}k^4,\ \varepsilon=e^{-k^3},\ c=k+n^2/((n-k)^2-k)$ has $\log\Lambda\sim3\log k$ and $c\sim k$, so this matching theorem leaves that family open. [Wen, Wen and Teng, Corollaries 2–3](https://arxiv.org/html/2610.01459v1) · [Gong and Li, Proposition B.13](https://arxiv.org/html/2610.06675v1#A2.SS4) · [Free level bound, PR #299](https://github.com/k3nfalt/longtails/blob/f60404982a3d622f846a63a89067affeb29ff47c/LongTails/Proofs/SeparableLogisticChargedLevelFormula.lean)
 
+### A wider interval with a universal exponent
+
+Write $z=\log\Lambda$ and $Q=\log z$ in this section. Throughout $\Lambda>1$, $Q\ge64$, $128\le c\le zQ$, and $n\ge10c$,
+$$
+                         B<T\le U\le 2^{185}\Lambda^{48}(B+1).
+$$
+This estimate holds at every positive accuracy satisfying the displayed conditions. To see how much wider the interval is, take $z\to\infty$, $c=zQ$, $n=\lceil10c\rceil$ and $\varepsilon=\exp(-e^z)/(2n)$. The previous endpoint was $c=z$. The explicit threshold on $Q$ makes this an asymptotic result. [Uniform comparison](../Proofs/SeparableLogisticIsotonic/HighPrecision/UniformComparison.lean)
+
+A more quantitative comparison holds for $\Lambda>1$, $Q\ge64$, $c\ge128$, $2^{16}c^2z\le\Lambda$ and $n\ge\max(10c,20z)$. In this larger region set
+$$
+P=1+nc+\left(\frac{e\Lambda}{c(Q+\log Q+1)}\right)^c.
+$$
+The lower budget satisfies $P\le2^{145}\Lambda^9 e^{20c/Q}(B+1)$, and the upper budget satisfies $U\le2^{45}e^{2c/Q}P$. A direct comparison gives $U/(B+1)\le2^{185}\Lambda^{10}e^{24c/Q}$. For $\log n>2cz$, the separate estimates $B\ge\lfloor nc/2^{143}\rfloor$ and $U\le2^{37}(1+nc)$ give $T=\Theta(nc)$ with universal constants. For $n=2^{30}k^4$, $\varepsilon=e^{-k^3}$ and $k\le c\le k+2$, the ratio bound is $\mathrm{poly}(k)\exp(O(k/\log\log k))$. A polylogarithmic match on that family remains open. [Budget comparisons](../Proofs/SeparableLogisticIsotonic/HighPrecision/UniformComparison.lean) · [Sample estimate](../Proofs/SeparableLogisticIsotonic/HighPrecision/TournamentRate.lean)
+
+The upper proof strengthens the charge at a dominant entry of the scalar sequence. If the mass of its preceding prefix is a fraction $x$ of the total, a single admissible slope test charges at least $1+2x(1-x)$ in the marker case. Keeping this dependence on $x$ in the recursion gives the denominator $Q+\log Q+1$ in the comparison profile. The lower proof realizes a family of sequences on interacting logistic examples. The differing costs of interactions enter through their geometric mean over a balanced elimination tree. The construction covers every permitted constant step and the stopping rule of the supplied setup. [Upper recursion](../Proofs/SeparableLogisticIsotonic/HighPrecision/MarkerPotential.lean) · [Choice of exponents](../Proofs/SeparableLogisticIsotonic/HighPrecision/MarkerEstimate.lean) · [Hard instances and budget](SeparableLogisticLossGDLowerBound.md#balanced-elimination-at-high-precision)
+
+Gong and Li's Proposition B.13 already gives factorial dependence in an upper estimate for reaching loss $1/\eta$ at sufficiently large $\eta$. Wen, Wen and Teng analyze transition time at fixed sample size and give matching powers of $\log\eta$ in their margin regime. Neither comparison supplies the lower bound here for an accuracy fixed before the algorithm chooses its step, with constants uniform as the sample size and inverse margin grow together. The criterion here is empirical logistic loss, with exact gradient and loss-threshold information. [Gong and Li, Proposition B.13](https://arxiv.org/html/2610.06675v1#A2.SS4) · [Wen, Wen and Teng, Theorem 1 and Corollaries 2–3](https://arxiv.org/html/2610.01459v1)
+
 ## How the algorithm attains the three-row bound
 
 In the fifth line of the table the explicit upper budget is
