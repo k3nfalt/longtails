@@ -68,6 +68,27 @@ $$
 $$
 This covers the $H<3$ line above. A sharper statement about a single call applies when $n\varepsilon\le\log 2$. For $n=2$ the exact condition is $c<9$. For $n\ge3$ it is $c<2+2/(n-2)$. The sufficient direction holds at every valid accuracy. The proof bounds the least possible inner product of a row with the initial mean row. A dataset with one exceptional row attains the boundary. [First update](../Proofs/SeparableLogisticFirstScore.lean) · [Converse](../Proofs/SeparableLogisticFirstWitness.lean) · [All sample counts at $n^2\varepsilon\ge1$](../Proofs/SeparableLogisticPracticalUpper.lean)
 
+## Uniform comparison at high precision and growing inverse margin
+
+Let $\Lambda=\log(1/(2n\varepsilon))$. For every $n\ge10c$, $0<\varepsilon<n^{-2}$, and $128\le c\le\log\Lambda$, let $U$ and $B$ denote the public sufficient and inclusive failure budgets. The comparison of the two Lean definitions gives
+$$
+                 B<T\le U\le 2^{180}\Lambda^{33}(B+1).
+$$
+The exponent 33 and multiplier $2^{180}$ are universal, including at integral $c$ and when $c$ grows with $n$ and accuracy. Up to universal powers of $\Lambda$, the common rate is
+$$
+                nc+\left(\frac{\Lambda}{c\log c}\right)^c .
+$$
+For the unrounded comparison put $s=\lfloor c\rfloor-3,\ q=\lfloor\log_2(s+1)\rfloor,\ M=\Lambda/(2^{16}(s+1)q)$. The sufficient budget is at most $2^{35}(1+nc+\Lambda^{33}M^s)+1$; the failure budget is at least $\max\{\lfloor nc/2^{143}\rfloor,\lfloor M^s\rfloor\}$. Replacing $M^s$ by the displayed expression with exponent $c$ costs at most $\Lambda^{21}$. These comparisons use the budgets governing the original GD execution. [Comparison and change of parameters](../Proofs/SeparableLogisticIsotonic/HighPrecision/Comparison.lean) · [Upper estimate](../Proofs/SeparableLogisticIsotonic/HighPrecision/UpperEstimate.lean) · [Lower construction](SeparableLogisticLossGDLowerBound.md#uniform-comparison-at-high-precision)
+
+The upper proof counts positive scalar sequences extracted from the GD trajectory. A sequence $a_1,\dots,a_N\in[1,A]$ must keep every prefix test $\sum_i[1-(a_i v_i-1)^2]$ below $c$ for positive nondecreasing $v_i$. Split at the first prefix reaching half the total mass. A prefix with no atom larger than $1-\delta$ times its mass pays at least $1+\delta$, and both remaining masses are at most half the original. If it contains such an atom, the prefix before that atom has mass at most $\delta$ times the original. A constant test through the atom charges at least $1-4\delta^2$ and leaves the entire suffix available to a single subsequent test. Matching the constant prefix slope to a lower bound on all future slopes makes the concatenated test admissible. For $P>1,\ 0<\delta\le1/4$, the resulting count is bounded by $(2/\delta+1)(Ac)^u P^c$, where
+$$
+u=\max\left\{\frac{\log(1+P^{-1-\delta})}{\log 2},
+              \frac{-\log(1-P^{-1+4\delta^2})}{\log(1/\delta)}\right\}.
+$$
+With $P=128\Lambda/((s+1)q)$ and $\delta=1/(2\sqrt{\log P})$, the factor from $(Ac)^u$ is absorbed by a fixed power of $\Lambda$. [Prefix tests](../Proofs/SeparableLogisticIsotonic/HighPrecision/PrefixTests.lean) · [Two-case length proof](../Proofs/SeparableLogisticIsotonic/HighPrecision/WordLength.lean) · [Exponent and step execution](../Proofs/SeparableLogisticIsotonic/HighPrecision/Execution.lean) · [Choice of exponent](../Proofs/SeparableLogisticIsotonic/HighPrecision/PriceChoice.lean)
+
+Fixed-sample upper bounds with powers or constants depending on $n$ do not give this uniform comparison. An alternative derivation uses the free level parameter of the charged-level formula developed on PR #299, taking $s=\lfloor c\rfloor-3$ also immediately above integers. The scalar argument here also applies to other choices of $P,\delta$ outside the comparison range. For example, $n=2^{30}k^4,\ \varepsilon=e^{-k^3},\ c=k+n^2/((n-k)^2-k)$ has $\log\Lambda\sim3\log k$ and $c\sim k$, so this matching theorem leaves that family open. [Wen, Wen and Teng, Corollaries 2–3](https://arxiv.org/html/2610.01459v1) · [Gong and Li, Proposition B.13](https://arxiv.org/html/2610.06675v1#A2.SS4) · [Free level bound, PR #299](https://github.com/k3nfalt/longtails/blob/f60404982a3d622f846a63a89067affeb29ff47c/LongTails/Proofs/SeparableLogisticChargedLevelFormula.lean)
+
 ## How the algorithm attains the three-row bound
 
 In the fifth line of the table the explicit upper budget is
