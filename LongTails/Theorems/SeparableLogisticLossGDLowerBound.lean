@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticTower.Padding
 import LongTails.Proofs.SeparableLogisticOneLink.Precision
 import LongTails.Proofs.SeparableLogisticPairExtension.Precision
 import LongTails.Proofs.SeparableLogisticNestedLifts.Precision
@@ -168,13 +169,23 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
       let v := min (c/2) ((c/E)^(1/(16:ℝ)))
       if 10^300≤v then ⌊v^4/10^625⌋₊ else 0
     else 0
+  let D := (Finset.range (p.n:ℕ)).sup fun j =>
+    let s := j+1
+    let m := 5+2*s
+    let h := 10+4*s
+    let K : ℝ := 10^(100*s*(s+5)+25)
+    if m=(p.n:ℕ) ∧ 10^(400*s)≤c then
+      ⌊min (c^(s+3)/K) (1/(10^6*(m:ℝ)*h*c^(h-1)*E))⌋₊
+    else
+      let v := min (c-1) ((c/E)^(1/((5*s+13:ℕ):ℝ)))
+      if m<(p.n:ℕ) ∧ p.ε≤1/4 ∧ 10^(400*s)≤v then ⌊v^(s+3)/K⌋₊ else 0
   let D₉ := if (p.n:ℕ)=9 ∧ 10^500≤c then ⌊min (c^5/10^1425) (1/(10^8*c^19*E))⌋₊
     else if 9<(p.n:ℕ) ∧ p.ε≤1/4 then
       let v := min (c/2) ((c/E)^(1/(25:ℝ)))
       if 10^500≤v then ⌊v^5/10^1425⌋₊ else 0
     else 0
   let B :=
-    max T <| max V <| max (max D₉ (max A (max F G))) <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
+    max T <| max V <| max (max (max D D₉) (max A (max F G))) <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤C₃+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L)/2^19⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L+(L/Real.log (4/max p.ε (c-C₃)))^2)/2^40⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 5≤c ∧ c≤6 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L^2+(L/Real.log (4/max p.ε (c-C₄)))^3)/2^64⌋₊
@@ -383,8 +394,11 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
       let T:=b (0:Fin 1)
       by_cases tp:0<T
       · rcases le_max_iff.mp nested with nine|rest
-        · obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticPairExtension.Nine.precision rp hp.1.2.1 hp.1.1 η hη T tp nine
-          exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b miss⟩
+        · rcases le_max_iff.mp nine with tower|nine
+          · obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticPairExtension.Tower.budget rp hp.1.2.1 hp.1.1 hp.2 η hη T tp tower
+            exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b miss⟩
+          · obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticPairExtension.Nine.precision rp hp.1.2.1 hp.1.1 η hη T tp nine
+            exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b miss⟩
         · rcases le_max_iff.mp rest with single|nested
           · obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticNestedPair.OneLinkFamily.precision
               rp hp.1.2.1 hp.1.1 hp.2 η hη T tp single
