@@ -222,4 +222,168 @@ lemma lead_at {p : Params} (P' : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε) (he :
     exact ⟨I,by simpa only [hη'] using hI t hbound⟩
   next _ => omega
 
+noncomputable def relayCount (p : Params) (r j : ℕ) : ℕ :=
+  let g := p.γ/p.R
+  let k := (p.n:ℝ)-r
+  let x₀ := g^2+3/(5*k)
+  let y₀ := g^2+1/(5*k)
+  let P₀ := j*x₀+((r:ℝ)-j)*y₀
+  let ν₀ := g^2+j*x₀^2+((r:ℝ)-j)*y₀^2+g^2*P₀^2/(1-r*g^2)
+  let σ := min (1-ν₀) (min (((r:ℝ)+2*j)/(5*k)-k*ν₀) (min (3*(k*ν₀)-((r:ℝ)+2*j)/(5*k)) (((r:ℝ)+8*j)/(5*k)-3*(k*ν₀))))
+  let a := min (1/(4*(r:ℝ))) (σ*(1-r*g^2)^2/((r:ℝ)+2*j)^2)
+  let s := 1-((r:ℝ)-1)*a
+  let x := g^2+(s-2*j*a+2*(1+a))/(5*k)
+  let y := g^2+(s-2*j*a)/(5*k)
+  let P := j*x+((r:ℝ)-j)*y
+  let ν := g^2+(j*x^2+((r:ℝ)-j)*y^2+(a+g^2)*P^2/(s-r*g^2))/(1+a)
+  let D := min (a/2) (min ((p.n:ℝ)*g^2/4) (min (5*k*a/(4*((r:ℝ)+2*j))) (5*(s-r*g^2)*a/(24*P))))
+  if 2≤r ∧ r<(p.n:ℕ) ∧ 1≤j ∧ j<r ∧ 4*g^2≤1 ∧ 0<a ∧ r*g^2<s ∧ ν≤1 ∧
+      k*ν+a≤P-r*g^2 ∧ P-r*g^2+a≤3*(k*ν) ∧ 3*(k*ν)+a≤P-r*g^2+2*j*(x-g^2) then
+    let Q := (1/(2*(p.n:ℝ)*p.ε))^(1/100:ℝ)
+    let V := Q/(1024*max (p.n:ℝ) (1/D))
+    (⌊Real.log V/(4*(r-1:ℕ)*Real.log (1/a))⌋₊-1)^(r-1)
+  else 0
+
+set_option maxHeartbeats 1600000 in
+lemma relay_at {p : Params} (P' : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε) (he : p.ε<Real.log 2)
+    (η : ℝ) (hη : 0<η) (r j t : ℕ) (hbound : t≤relayCount p r j) :
+    ∃ I : Instance p,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+  by_cases ht0 : t=0
+  · exact ⟨P',by simpa only [ht0,Function.iterate_zero_apply,loss_zero] using he⟩
+  obtain ⟨hR,_⟩ := LongTails.Proofs.SeparableLogisticNormalization.rows_scaled P' hγ
+  let g := p.γ/p.R
+  let k₀ := (p.n:ℝ)-r
+  let x₀ := g^2+3/(5*k₀)
+  let y₀ := g^2+1/(5*k₀)
+  let P₀ := j*x₀+((r:ℝ)-j)*y₀
+  let ν₀ := g^2+j*x₀^2+((r:ℝ)-j)*y₀^2+g^2*P₀^2/(1-r*g^2)
+  let σ := min (1-ν₀) (min (((r:ℝ)+2*j)/(5*k₀)-k₀*ν₀) (min (3*(k₀*ν₀)-((r:ℝ)+2*j)/(5*k₀)) (((r:ℝ)+8*j)/(5*k₀)-3*(k₀*ν₀))))
+  let a := min (1/(4*(r:ℝ))) (σ*(1-r*g^2)^2/((r:ℝ)+2*j)^2)
+  let s := 1-((r:ℝ)-1)*a
+  let x := g^2+(s-2*j*a+2*(1+a))/(5*k₀)
+  let y := g^2+(s-2*j*a)/(5*k₀)
+  let P := j*x+((r:ℝ)-j)*y
+  let ν := g^2+(j*x^2+((r:ℝ)-j)*y^2+(a+g^2)*P^2/(s-r*g^2))/(1+a)
+  let D := min (a/2) (min ((p.n:ℝ)*g^2/4) (min (5*k₀*a/(4*((r:ℝ)+2*j))) (5*(s-r*g^2)*a/(24*P))))
+  let U := max (p.n:ℝ) (1/D)
+  let Q := (1/(2*(p.n:ℝ)*p.ε))^(1/100:ℝ)
+  let V := Q/(1024*U)
+  let M := Real.log V/(4*(r-1:ℕ)*Real.log (1/a))
+  let m := ⌊M⌋₊-1
+  have hg : 0<g := div_pos hγ hR
+  unfold relayCount at hbound
+  dsimp only at hbound
+  split at hbound
+  next h =>
+    obtain ⟨hr,hrn,hj1,hjr,hg4,ha,hgap,hcap,hfire,hquiet,hagain⟩ := h
+    change 4*g^2≤1 at hg4
+    change 0<a at ha
+    change r*g^2<s at hgap
+    change ν≤1 at hcap
+    change k₀*ν+a≤P-r*g^2 at hfire
+    change P-r*g^2+a≤3*(k₀*ν) at hquiet
+    change 3*(k₀*ν)+a≤P-r*g^2+2*j*(x-g^2) at hagain
+    change t≤m^(r-1) at hbound
+    let k := (p.n:ℕ)-r
+    have hk : 0<k := by dsimp only [k]; omega
+    have hn : r+k=(p.n:ℕ) := by dsimp only [k]; omega
+    have hkc : k₀=(k:ℝ) := by dsimp only [k,k₀]; rw [Nat.cast_sub hrn.le]
+    have hr' : 2≤(r:ℝ) := by exact_mod_cast hr
+    have hk' : 1≤k₀ := by rw [hkc]; exact_mod_cast hk
+    have hj' : (1:ℝ)≤j := by exact_mod_cast hj1
+    have hjr' : (j:ℝ)+1≤r := by exact_mod_cast hjr
+    have hnp : 0<(p.n:ℝ) := by exact_mod_cast p.n.pos
+    have hrn' : (r:ℝ)≤p.n := by exact_mod_cast hrn.le
+    have ha4 : a≤1/(4*(r:ℝ)) := min_le_left ..
+    have hra : (r:ℝ)*a≤1/4 := by
+      have := (le_div_iff₀ (by positivity : 0<4*(r:ℝ))).mp ha4
+      linarith
+    have ha8 : a≤1/8 := by nlinarith only [hra,hr',ha]
+    have hs34 : 3/4≤s := by dsimp only [s]; nlinarith only [hra,ha]
+    have hs1 : s≤1 := by dsimp only [s]; nlinarith only [ha,hr']
+    have hgap' : 0<s-r*g^2 := sub_pos.mpr hgap
+    have hG : 0<g^2 := by positivity
+    have hja : (j:ℝ)*a≤1/4 := by nlinarith only [hra,hjr',ha]
+    have hy0 : 0<y := by
+      have : 0≤(s-2*j*a)/(5*k₀) := div_nonneg (by linarith) (by positivity)
+      dsimp only [y]; linarith
+    have hx0 : 0<x := by
+      have : 0≤(s-2*j*a+2*(1+a))/(5*k₀) := div_nonneg (by linarith) (by positivity)
+      dsimp only [x]; linarith
+    have hP0 : 0<P := by
+      dsimp only [P]
+      nlinarith only [mul_pos (show (0:ℝ)<j by linarith) hx0,mul_nonneg (show (0:ℝ)≤r-j by linarith) hy0.le]
+    have hrj : 0<(r:ℝ)+2*j := by linarith
+    have hD₁ : 0<5*k₀*a/(4*((r:ℝ)+2*j)) := by positivity
+    have hD₂ : 0<5*(s-r*g^2)*a/(24*P) := by positivity
+    have hDp : 0<D := lt_min (by positivity) (lt_min (by positivity) (lt_min hD₁ hD₂))
+    have hDa : D≤a/2 := min_le_left ..
+    have hDn : D≤(p.n:ℝ)*g^2/4 := (min_le_right ..).trans (min_le_left ..)
+    have hDk : D≤5*k₀*a/(4*((r:ℝ)+2*j)) := (min_le_right ..).trans ((min_le_right ..).trans (min_le_left ..))
+    have hDP : D≤5*(s-r*g^2)*a/(24*P) := (min_le_right ..).trans ((min_le_right ..).trans (min_le_right ..))
+    have hUn : (p.n:ℝ)≤U := le_max_left ..
+    have hUD : 1/D≤U := le_max_right ..
+    have hDU : 1≤D*U := by
+      have := mul_le_mul_of_nonneg_left hUD hDp.le
+      rwa [mul_one_div_cancel hDp.ne'] at this
+    have hUp : 0<U := hnp.trans_le hUn
+    have hUa : 1/a≤U := (one_div_le_one_div_of_le hDp (by linarith)).trans hUD
+    have hm : 0<m := by
+      by_contra! hw
+      rw [show m=0 by omega,zero_pow (by omega : r-1≠0)] at hbound
+      omega
+    have hF : 0<⌊M⌋₊ := by dsimp only [m] at hm; omega
+    have hf := Nat.floor_le ((Nat.floor_pos.mp hF).trans' (by norm_num : (0:ℝ)≤1))
+    have hm' : m+1≤⌊M⌋₊ := by dsimp only [m]; omega
+    have hsteps : (m:ℝ)+1≤M := by simpa using (Nat.cast_le.mpr hm').trans hf
+    obtain ⟨hQ,hacc⟩ := SeparableLogisticRepeatTuning.normalized hnp hε
+    have hVp : 0<V := by dsimp only [V]; positivity
+    have hfinal := SeparableLogisticHotTuning.logarithmic (m:= (m:ℝ)) (Nat.cast_nonneg _)
+      (d:=((r-1:ℕ):ℝ)) (by exact_mod_cast (by omega : 0<r-1)) hVp ha (by linarith) hsteps
+    let d := (p.n:ℕ)-1
+    have hd : d+1=(p.n:ℕ) := by dsimp only [d]; omega
+    have hd' : 2≤d := by omega
+    have hnG : 1≤(d:ℝ)*(1-2*g^2) := by
+      have hdR : (2:ℝ)≤d := by exact_mod_cast hd'
+      nlinarith only [hg4,hdR]
+    let B := η*p.R^2/(p.n:ℝ)
+    have hB : 0<B := by dsimp only [B]; positivity
+    have hη' : B*(p.n:ℝ)/p.R^2=η := by dsimp only [B]; field_simp
+    have hxk : x=g^2+(s-2*j*a+2*(1+a))/(5*(k:ℝ)) := by rw [← hkc]
+    have hyk : y=g^2+(s-2*j*a)/(5*(k:ℝ)) := by rw [← hkc]
+    obtain ⟨I,hI⟩ := with_start hk hn hr hg ha (by linarith) (by linarith) rfl hgap' 3 D U
+      (hrn'.trans hUn) hUa (by nlinarith only [hDU]) hDp (by linarith) (by linarith)
+      (by push_cast; linarith) (by dsimp only [g]; field_simp) hR hε he m hm hQ hacc hfinal hd' hd hnG B hB
+      (fun hsize V' hV' hsmall room => by
+        have hQp : 0<Q := hQ
+        have hV8 : V'*(2048/a)≤1 := by
+          have h1 : 2048/a≤Q := by
+            have : 2/a≤1/D := by
+              rw [div_le_div_iff₀ ha hDp]; linarith
+            have e : 2048/a=1024*(2/a) := by ring
+            rw [e]; nlinarith only [this,hUD,hsize]
+          have h2 := mul_le_mul hsmall h1 (by positivity) (by positivity : (0:ℝ)≤1/Q)
+          rwa [one_div_mul_cancel hQp.ne'] at h2
+        have hV'a : 2048*V'≤a := by
+          have := mul_le_mul_of_nonneg_right hV8 ha.le
+          rw [mul_assoc,div_mul_cancel₀ _ ha.ne'] at this
+          linarith
+        have e1 : 2*D*((r:ℝ)+2*j)/(5*k₀)≤a/2 := by
+          rw [div_le_iff₀ (by positivity)]
+          have := (le_div_iff₀ (by positivity : 0<4*((r:ℝ)+2*j))).mp hDk
+          nlinarith only [this]
+        have e0 : 2*D*r/(5*k₀)≤2*D*((r:ℝ)+2*j)/(5*k₀) :=
+          div_le_div_of_nonneg_right (by nlinarith only [hDp,hj']) (by positivity)
+        have e2 : 12*D*P/(5*(s-r*g^2))≤a/2 := by
+          rw [div_le_iff₀ (by positivity)]
+          have := (le_div_iff₀ (by positivity : 0<24*P)).mp hDP
+          nlinarith only [this]
+        rw [hkc] at e0 e1 hfire hquiet hagain
+        exact SeparableLogisticLeadStart.relay_starts hjr hj1 hk ha rfl hs34 hgap' hxk hyk rfl rfl hcap
+          (by linarith only [hfire,e0,e1,hV'a,hV']) (by linarith only [hquiet,e2,hV'a,hV'])
+          (by linarith only [hagain,e1,hV'a,hV']) hDa hB hV'
+          (by linarith only [hV'a,hV']) (by simpa using room))
+    exact ⟨I,by simpa only [hη'] using hI t hbound⟩
+  next _ => omega
+
 end LongTails.Proofs.SeparableLogisticLeadBudget

@@ -9,21 +9,26 @@ open scoped RealInnerProductSpace
 
 namespace LongTails.Proofs.SeparableLogisticLeadStart
 noncomputable section
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 set_option maxHeartbeats 1600000 in
-lemma starts {p : Params} {r k j : ℕ} (hj : j<r) (hj1 : 1≤j) (hk : 0<k)
-    {a s g D B V xh yl P ν : ℝ} (ap : 0<a) (hs : s=1-((r:ℝ)-1)*a) (hs' : 3/4≤s)
+lemma helper_row {r k j : ℕ} (hj : j<r) (hj1 : 1≤j) (hk : 0<k)
+    {a s g D b xh yl P ν : ℝ} (hb : 0<b) (ap : 0<a) (hs : s=1-((r:ℝ)-1)*a) (hs' : 3/4≤s)
     (hgap : 0<s-r*g^2)
-    (hx : xh=g^2+(s-2*j*a+2*(1+a))/(3*k)) (hy : yl=g^2+(s-2*j*a)/(3*k))
+    (hx : xh=g^2+(s-2*j*a+2*(1+a))/(b*k)) (hy : yl=g^2+(s-2*j*a)/(b*k))
     (hP : P=j*xh+((r:ℝ)-j)*yl)
     (hν : ν=g^2+(j*xh^2+((r:ℝ)-j)*yl^2+(a+g^2)*P^2/(s-r*g^2))/(1+a))
-    (cap : ν≤1)
-    (hotc : k*ν+8*V+2*D*(r+2*j)/(3*k)≤P-r*g^2+2*j*(xh-g^2))
-    (coldc : P-r*g^2+8*V+4*D*P/(3*(s-r*g^2))≤k*ν)
-    (hD : D≤a/2) (bp : 0<B) (vp : 0<V) (va : 24*V≤a)
-    (room : (p.n:ℝ)*(2:ℕ)*Real.exp (-(B*(2*V)))≤min (2*V) (Real.exp (-(B*V)))) :
-    LongTails.Proofs.SeparableLogisticRepeatedHorizon.Starts (p:=p) r k 2 a g D B V := by
-  intro index u v w hu ho hv bound
+    (u : E) (v : Fin r → E) (w : Fin r → ℝ) (hu : ‖u‖=1) (ho : ∀ i,⟪u,v i⟫=0)
+    (hv : ∀ l i,⟪v l,v i⟫=column a l i-g^2) (bound : ∀ i,0≤w i ∧ w i≤D) (hD : D≤a/2) :
+    ∃ t : Fin r → ℝ,(∀ i,0≤t i) ∧
+      (∀ i,⟪make u v t g,g • u+v i⟫=aim a s k b r j w i) ∧
+      ‖make u v t g‖^2≤ν ∧
+      (ν-g^2)*(s-r*g^2)-2*(2*D/(b*k))*P≤(‖make u v t g‖^2-g^2)*(s-r*g^2) ∧
+      r*g^2-P≤(∑ i,aim a s k b r j w i) ∧
+      (∑ i,aim a s k b r j w i)≤r*g^2-P+r*(2*D/(b*k)) ∧
+      (∑ i,lead r j i*aim a s k b r j w i)≤j*g^2-j*xh+j*(2*D/(b*k)) ∧
+      (∀ i,aim a s k b r j w i≤0 ∧ g^2-xh≤aim a s k b r j w i) ∧ 0≤P := by
+  have bne : b≠0 := hb.ne'
   have lo i := (bound i).1
   have hi i := (bound i).2
   have kp : 0<(k:ℝ) := by exact_mod_cast hk
@@ -33,27 +38,26 @@ lemma starts {p : Params} {r k j : ℕ} (hj : j<r) (hj1 : 1≤j) (hk : 0<k)
   have a4 : a≤1/4 := by nlinarith only [ja,j1,ap]
   have G0 : 0≤g^2 := sq_nonneg g
   let d := s-r*g^2
-  let Δ := 2*D/(3*k)
+  let Δ := 2*D/(b*k)
   have D0 : 0≤D := (lo ⟨0,by omega⟩).trans (hi ⟨0,by omega⟩)
   have Δ0 : 0≤Δ := by positivity
-  let c := aim a s k r j w
+  let c := aim a s k b r j w
   let q := fun i => g^2-c i
   let q0 : Fin r → ℝ := fun i => if (i:ℕ)<j then xh else yl
-  have yl0 : g^2+a/(3*k)≤yl := by
+  have yl0 : g^2+a/(b*k)≤yl := by
     rw [hy]
-    have : a/(3*k)≤(s-2*j*a)/(3*k) := div_le_div_of_nonneg_right (by linarith) (by positivity)
+    have : a/(b*k)≤(s-2*j*a)/(b*k) := div_le_div_of_nonneg_right (by linarith) (by positivity)
     linarith
   have xy : yl≤xh := by
     rw [hx,hy]
-    have : (s-2*j*a)/(3*k)≤(s-2*j*a+2*(1+a))/(3*k) := div_le_div_of_nonneg_right (by linarith) (by positivity)
+    have : (s-2*j*a)/(b*k)≤(s-2*j*a+2*(1+a))/(b*k) := div_le_div_of_nonneg_right (by linarith) (by positivity)
     linarith
-  have qq i : q i=q0 i-2*w i/(3*k) := by
+  have qq i : q i=q0 i-2*w i/(b*k) := by
     simp only [q,q0,c,aim,lead]
     split_ifs <;> (first | rw [hx] | rw [hy]) <;> field_simp <;> ring
-  have qq' i : q i=q0 i-2*w i/(3*k) := qq i
-  have wΔ i : 2*w i/(3*k)≤Δ := div_le_div_of_nonneg_right (by linarith [hi i]) (by positivity)
-  have w0 i : 0≤2*w i/(3*k) := div_nonneg (by linarith [lo i]) (by positivity)
-  have wa i : 2*w i/(3*k)≤a/(3*k) := div_le_div_of_nonneg_right (by linarith [hi i]) (by positivity)
+  have wΔ i : 2*w i/(b*k)≤Δ := div_le_div_of_nonneg_right (by linarith [hi i]) (by positivity)
+  have w0 i : 0≤2*w i/(b*k) := div_nonneg (by linarith [lo i]) (by positivity)
+  have wa i : 2*w i/(b*k)≤a/(b*k) := div_le_div_of_nonneg_right (by linarith [hi i]) (by positivity)
   have q0y i : yl≤q0 i := by simp only [q0]; split_ifs <;> linarith
   have qn i : 0≤q i := by rw [qq]; linarith [q0y i,wa i]
   have qle i : q i≤q0 i := by rw [qq]; linarith [w0 i]
@@ -131,10 +135,10 @@ lemma starts {p : Params} {r k j : ℕ} (hj : j<r) (hj1 : 1≤j) (hk : 0<k)
   have sumc : (∑l,c l)=r*g^2-Qs := by
     simp only [Qs,q,Finset.sum_sub_distrib,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
     ring
-  have sumew0 : 0≤∑l,lead r j l*(2*w l/(3*k)) :=
+  have sumew0 : 0≤∑l,lead r j l*(2*w l/(b*k)) :=
     Finset.sum_nonneg fun l _ => by rcases lead_cases r j l with e|e <;> rw [e] <;> simp [w0 l]
-  have sumew : (∑l,lead r j l*(2*w l/(3*k)))≤j*Δ := by
-    have hh : (∑l,lead r j l*(2*w l/(3*k)))≤∑l,lead r j l*Δ := Finset.sum_le_sum fun l _ => by
+  have sumew : (∑l,lead r j l*(2*w l/(b*k)))≤j*Δ := by
+    have hh : (∑l,lead r j l*(2*w l/(b*k)))≤∑l,lead r j l*Δ := Finset.sum_le_sum fun l _ => by
       rcases lead_cases r j l with e|e <;> rw [e] <;> simp [wΔ l]
     rwa [← Finset.sum_mul,sum_lead hj.le] at hh
   have sumeq0 : (∑l,lead r j l*q0 l)=j*xh := by
@@ -142,47 +146,122 @@ lemma starts {p : Params} {r k j : ℕ} (hj : j<r) (hj1 : 1≤j) (hk : 0<k)
     rw [mul_zero,add_zero] at hh
     rw [← hh]
     exact Finset.sum_congr rfl fun l _ => by simp only [lead,q0]; split_ifs <;> simp
-  have sumec : (∑l,lead r j l*c l)=j*g^2-j*xh+∑l,lead r j l*(2*w l/(3*k)) := by
-    have e l : lead r j l*c l=lead r j l*g^2-lead r j l*q0 l+lead r j l*(2*w l/(3*k)) := by
+  have sumec : (∑l,lead r j l*c l)=j*g^2-j*xh+∑l,lead r j l*(2*w l/(b*k)) := by
+    have e l : lead r j l*c l=lead r j l*g^2-lead r j l*q0 l+lead r j l*(2*w l/(b*k)) := by
       have hh := qq l
       simp only [q] at hh
       linear_combination -lead r j l*hh
     rw [Finset.sum_congr rfl fun l _ => e l,Finset.sum_add_distrib,Finset.sum_sub_distrib,
       ← Finset.sum_mul,sum_lead hj.le,sumeq0]
+  refine ⟨t,ht,hc,up,?_,?_,?_,?_,?_,P0⟩
+  · rw [norm,add_sub_cancel_left]; exact down
+  · change r*g^2-P≤∑l,c l
+    rw [sumc]; linarith only [Qle]
+  · change (∑l,c l)≤_
+    rw [sumc]; linarith only [Qge]
+  · change (∑l,lead r j l*c l)≤_
+    rw [sumec]; linarith only [sumew]
+  · intro i
+    have e1 : g^2-c i=q0 i-2*w i/(b*k) := qq i
+    have q0x : q0 i≤xh := by simp only [q0]; split_ifs <;> linarith
+    exact ⟨by linarith only [e1,q0y i,wa i,yl0],by linarith only [e1,q0x,w0 i]⟩
+
+set_option maxHeartbeats 1600000 in
+lemma starts {p : Params} {r k j : ℕ} (hj : j<r) (hj1 : 1≤j) (hk : 0<k)
+    {a s g D B V xh yl P ν : ℝ} (ap : 0<a) (hs : s=1-((r:ℝ)-1)*a) (hs' : 3/4≤s)
+    (hgap : 0<s-r*g^2)
+    (hx : xh=g^2+(s-2*j*a+2*(1+a))/(3*k)) (hy : yl=g^2+(s-2*j*a)/(3*k))
+    (hP : P=j*xh+((r:ℝ)-j)*yl)
+    (hν : ν=g^2+(j*xh^2+((r:ℝ)-j)*yl^2+(a+g^2)*P^2/(s-r*g^2))/(1+a))
+    (cap : ν≤1)
+    (hotc : k*ν+8*V+2*D*(r+2*j)/(3*k)≤P-r*g^2+2*j*(xh-g^2))
+    (coldc : P-r*g^2+8*V+4*D*P/(3*(s-r*g^2))≤k*ν)
+    (hD : D≤a/2) (bp : 0<B) (vp : 0<V) (va : 24*V≤a)
+    (room : (p.n:ℝ)*(2:ℕ)*Real.exp (-(B*(2*V)))≤min (2*V) (Real.exp (-(B*V)))) :
+    LongTails.Proofs.SeparableLogisticRepeatedHorizon.Starts (p:=p) r k 2 a g D B V := by
+  intro index u v w hu ho hv bound
+  obtain ⟨t,ht,hc,up,down,S₁,S₂,E₂,cb,P0⟩ := helper_row hj hj1 hk (b:=3) (by norm_num) ap hs hs'
+    hgap hx hy hP hν u v w hu ho hv bound hD
+  have kp : 0<(k:ℝ) := by exact_mod_cast hk
+  have jr : (j:ℝ)+1≤r := by exact_mod_cast hj
+  have j1 : (1:ℝ)≤j := by exact_mod_cast hj1
+  let h := make u v t g
+  let y := fun i => g • u+v i
+  have dp : 0<s-r*g^2 := hgap
   have hnorm1 : ‖h‖≤1 := by nlinarith only [up,cap,norm_nonneg h]
-  have ΔD : (k:ℝ)*Δ=2*D/3 := by simp only [Δ]; field_simp
-  have dD : 4*D*P/(3*d)*d=4*D*P/3 := by field_simp
-  have coldw : 8*V≤(∑i,aim a s k r j w i)+k*‖h‖^2 := by
-    change 8*V≤(∑l,c l)+k*‖h‖^2
-    rw [sumc,norm]
-    have h1 : (k:ℝ)*((ν-g^2)*d-2*Δ*P)≤k*((∑l,t l*q l)*d) := mul_le_mul_of_nonneg_left down kp.le
-    have h2 : (P-r*g^2+8*V+4*D*P/(3*d))*d≤k*ν*d := mul_le_mul_of_nonneg_right coldc dp.le
+  have ΔP : (k:ℝ)*(2*(2*D/(3*k))*P)=4*D*P/3 := by field_simp; ring
+  have dD : 4*D*P/(3*(s-r*g^2))*(s-r*g^2)=4*D*P/3 := by field_simp
+  have coldw : 8*V≤(∑i,aim a s k 3 r j w i)+k*‖h‖^2 := by
+    have h1 := mul_le_mul_of_nonneg_left down kp.le
+    have h2 := mul_le_mul_of_nonneg_right coldc dp.le
     rw [add_mul,dD] at h2
-    have ΔP : (k:ℝ)*(2*Δ*P)=4*D*P/3 := by linear_combination 2*P*ΔD
-    have h3 : (8*V)*d≤(r*g^2-Qs+k*(g^2+∑l,t l*q l))*d := by
-      linarith only [h1,h2,ΔP,mul_le_mul_of_nonneg_right Qle dp.le]
+    have h3 : (8*V)*(s-r*g^2)≤((∑i,aim a s k 3 r j w i)+k*‖h‖^2)*(s-r*g^2) := by
+      linarith only [h1,h2,ΔP,mul_le_mul_of_nonneg_right S₁ dp.le]
     exact le_of_mul_le_mul_right h3 dp
-  have hotw : (∑i,aim a s k r j w i)+k*‖h‖^2+2*∑i,lead r j i*aim a s k r j w i≤ -(8*V) := by
-    change (∑l,c l)+k*‖h‖^2+2*∑l,lead r j l*c l≤_
-    rw [sumc,sumec]
+  have hotw : (∑i,aim a s k 3 r j w i)+k*‖h‖^2+2*∑i,lead r j i*aim a s k 3 r j w i≤ -(8*V) := by
     have h1 : (k:ℝ)*‖h‖^2≤k*ν := mul_le_mul_of_nonneg_left up kp.le
-    have e : 2*D*(r+2*j)/(3*k)=r*Δ+2*(j*Δ) := by simp only [Δ]; field_simp
-    linarith only [h1,hotc,e,Qge,sumew]
+    have e : 2*D*(r+2*j)/(3*k)=r*(2*D/(3*k))+2*(j*(2*D/(3*k))) := by field_simp
+    linarith only [h1,hotc,e,S₂,E₂]
   have gram (l i : Fin r) : ⟪y l,y i⟫=column a l i := centered_gram a g u v hu ho hv i l
-  obtain ⟨entry,early⟩ := burn index y h hj hj1 ap hs hs' bp vp va room w lo
-    (fun i => (hi i).trans hD) gram hc hk hnorm1 coldw hotw
+  obtain ⟨entry,early⟩ := burn index y h hj hj1 ap hs hs' bp vp va room w (fun i => (bound i).1)
+    (fun i => (bound i).2.trans hD) gram hc hk hnorm1 coldw hotw
   refine ⟨t,ht,hnorm1,?_,entry,?_⟩
   · intro i
     change (k:ℝ)*|⟪h,y i⟫|≤1
-    rw [show ⟪h,y i⟫=c i from hc i]
-    have e1 : g^2-c i=q0 i-2*w i/(3*k) := qq i
-    have cn : c i≤0 := by linarith only [e1,q0y i,wa i,yl0]
-    have q0x : q0 i≤xh := by simp only [q0]; split_ifs <;> linarith
+    rw [show ⟪h,y i⟫=_ from hc i,abs_of_nonpos (cb i).1]
     have e3 : (k:ℝ)*(xh-g^2)=(s-2*j*a+2*(1+a))/3 := by rw [hx]; field_simp; ring
-    have e4 : (k:ℝ)*(g^2-c i)≤k*(xh-g^2)+k*g^2 := by
-      nlinarith only [mul_le_mul_of_nonneg_left (show g^2-c i≤xh by linarith only [e1,q0x,w0 i]) kp.le]
-    rw [abs_of_nonpos cn]
-    nlinarith only [e3,e4,hs,jr,j1,ap,mul_nonneg kp.le G0]
+    nlinarith only [e3,mul_le_mul_of_nonneg_left (cb i).2 kp.le,hs,jr,j1,ap]
+  · intro l hl; exact early (l+1) (by omega) (by omega)
+
+set_option maxHeartbeats 1600000 in
+lemma relay_starts {p : Params} {r k j : ℕ} (hj : j<r) (hj1 : 1≤j) (hk : 0<k)
+    {a s g D B V xh yl P ν : ℝ} (ap : 0<a) (hs : s=1-((r:ℝ)-1)*a) (hs' : 3/4≤s)
+    (hgap : 0<s-r*g^2)
+    (hx : xh=g^2+(s-2*j*a+2*(1+a))/(5*k)) (hy : yl=g^2+(s-2*j*a)/(5*k))
+    (hP : P=j*xh+((r:ℝ)-j)*yl)
+    (hν : ν=g^2+(j*xh^2+((r:ℝ)-j)*yl^2+(a+g^2)*P^2/(s-r*g^2))/(1+a))
+    (cap : ν≤1)
+    (c₁ : k*ν+8*V+2*D*r/(5*k)≤P-r*g^2)
+    (c₂ : P-r*g^2+8*V+12*D*P/(5*(s-r*g^2))≤3*(k*ν))
+    (c₃ : 3*(k*ν)+8*V+2*D*(r+2*j)/(5*k)≤P-r*g^2+2*j*(xh-g^2))
+    (hD : D≤a/2) (bp : 0<B) (vp : 0<V) (va : 24*V≤a)
+    (room : (p.n:ℝ)*(3:ℕ)*Real.exp (-(B*(2*V)))≤min (2*V) (Real.exp (-(B*V)))) :
+    LongTails.Proofs.SeparableLogisticRepeatedHorizon.Starts (p:=p) r k 3 a g D B V := by
+  intro index u v w hu ho hv bound
+  obtain ⟨t,ht,hc,up,down,S₁,S₂,E₂,cb,P0⟩ := helper_row hj hj1 hk (b:=5) (by norm_num) ap hs hs'
+    hgap hx hy hP hν u v w hu ho hv bound hD
+  have kp : 0<(k:ℝ) := by exact_mod_cast hk
+  have jr : (j:ℝ)+1≤r := by exact_mod_cast hj
+  have j1 : (1:ℝ)≤j := by exact_mod_cast hj1
+  let h := make u v t g
+  let y := fun i => g • u+v i
+  have dp : 0<s-r*g^2 := hgap
+  have hnorm1 : ‖h‖≤1 := by nlinarith only [up,cap,norm_nonneg h]
+  have h1 : (k:ℝ)*‖h‖^2≤k*ν := mul_le_mul_of_nonneg_left up kp.le
+  have ΔP : (k:ℝ)*(2*(2*D/(5*k))*P)=4*D*P/5 := by field_simp; ring
+  have dD : 12*D*P/(5*(s-r*g^2))*(s-r*g^2)=12*D*P/5 := by field_simp
+  have fire : (∑i,aim a s k 5 r j w i)+k*‖h‖^2≤ -(8*V) := by
+    have e : 2*D*r/(5*k)=r*(2*D/(5*k)) := by field_simp
+    linarith only [h1,c₁,e,S₂]
+  have quiet : 8*V≤(∑i,aim a s k 5 r j w i)+3*(k*‖h‖^2) := by
+    have h2 := mul_le_mul_of_nonneg_left down kp.le
+    have h3 := mul_le_mul_of_nonneg_right c₂ dp.le
+    rw [add_mul,dD] at h3
+    have h4 : (8*V)*(s-r*g^2)≤((∑i,aim a s k 5 r j w i)+3*(k*‖h‖^2))*(s-r*g^2) := by
+      linarith only [h2,h3,ΔP,mul_le_mul_of_nonneg_right S₁ dp.le]
+    exact le_of_mul_le_mul_right h4 dp
+  have again : (∑i,aim a s k 5 r j w i)+3*(k*‖h‖^2)+2*∑i,lead r j i*aim a s k 5 r j w i≤ -(8*V) := by
+    have e : 2*D*(r+2*j)/(5*k)=r*(2*D/(5*k))+2*(j*(2*D/(5*k))) := by field_simp
+    linarith only [h1,c₃,e,S₂,E₂]
+  have gram (l i : Fin r) : ⟪y l,y i⟫=column a l i := centered_gram a g u v hu ho hv i l
+  obtain ⟨entry,early⟩ := relay index y h hj hj1 ap hs hs' bp vp va room w (fun i => (bound i).1)
+    (fun i => (bound i).2.trans hD) gram hc hk hnorm1 fire quiet again
+  refine ⟨t,ht,hnorm1,?_,entry,?_⟩
+  · intro i
+    change (k:ℝ)*|⟪h,y i⟫|≤1
+    rw [show ⟪h,y i⟫=_ from hc i,abs_of_nonpos (cb i).1]
+    have e3 : (k:ℝ)*(xh-g^2)=(s-2*j*a+2*(1+a))/5 := by rw [hx]; field_simp; ring
+    nlinarith only [e3,mul_le_mul_of_nonneg_left (cb i).2 kp.le,hs,jr,j1,ap]
   · intro l hl; exact early (l+1) (by omega) (by omega)
 
 end
