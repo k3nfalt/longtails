@@ -81,6 +81,11 @@ lemma shifted {p:Params} {z v c:ℝ} (lz:z=Real.log (p.n:ℝ)) (eq:v=min z (-Rea
       show (2:ℝ)^33=8589934592 by norm_num,←ex,←lz,←eq,ite_eq_left base]
     apply le_trans _ (le_max_right ..)
     rw [ite_eq_left win,ite_eq_right thin.not_ge]
+    have keep {old fresh : ℕ} (gate : Prop) [Decidable gate] : old≤(if gate then max old fresh else old) := by
+      split
+      · exact le_max_left ..
+      · exact le_rfl
+    apply le_trans _ (keep _)
     apply Nat.floor_mono
     apply div_le_div_of_nonneg_right _ (mul_nonneg (by positivity) (pow_nonneg (by linarith only [win.1]) _))
     apply le_trans _ (le_max_right ..)
@@ -245,12 +250,17 @@ lemma deepShifted {p:Params} {z Z c:ℝ} {d:ℕ} (Y:CalendarDepth.Window (p.n:�
     apply one_div_le_one_div_of_le
     · apply mul_pos _ ep
       apply mul_pos denom
-      apply lt_min
-      · exact mul_pos (pow_pos (by norm_num) _) (positive c)
-      · exact lt_min (positive _) (lt_min (positive _) (positive _))
+      split
+      · apply lt_min _ (positive _)
+        exact lt_min (mul_pos (pow_pos (by norm_num) _) (positive c))
+          (lt_min (positive _) (lt_min (positive _) (positive _)))
+      · exact lt_min (mul_pos (pow_pos (by norm_num) _) (positive c))
+          (lt_min (positive _) (lt_min (positive _) (positive _)))
     · apply mul_le_mul_of_nonneg_right _ ep.le
       apply mul_le_mul_of_nonneg_left _ denom.le
-      exact (min_le_right ..).trans (min_le_left ..)
+      split
+      · exact (min_le_left ..).trans ((min_le_right ..).trans (min_le_left ..))
+      · exact (min_le_right ..).trans (min_le_left ..)
   exact (Nat.lt_floor_add_one _).le.trans (add_le_add ((Nat.cast_le (α:=ℝ)).mpr count) le_rfl)
 
 lemma deepBudgetRatio {p:Params} {z Z c:ℝ} {d:ℕ} (Y:CalendarDepth.Window (p.n:ℝ) c p.ε z Z d)
