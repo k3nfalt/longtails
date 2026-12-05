@@ -172,12 +172,12 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
   let D := (Finset.range (p.n:ℕ)).sup fun j =>
     let s := j+1
     let m := 5+2*s
-    let h := 10+4*s
+    let h := 4+2*s
     let K : ℝ := 10^(100*s*(s+5)+25)
     if m=(p.n:ℕ) ∧ 10^(400*s)≤c then
-      ⌊min (c^(s+3)/K) (1/(10^6*(m:ℝ)*h*c^(h-1)*E))⌋₊
+      ⌊min (c^(s+3)/K) (1/(10^12*(m:ℝ)*h*c^(h-1)*E))⌋₊
     else
-      let v := min (c-1) ((c/E)^(1/((5*s+13:ℕ):ℝ)))
+      let v := min (c-1) ((c/E)^(1/((3*s+7:ℕ):ℝ)))
       if m<(p.n:ℕ) ∧ p.ε≤1/4 ∧ 10^(400*s)≤v then ⌊v^(s+3)/K⌋₊ else 0
   let D₉ := if (p.n:ℕ)=9 ∧ 10^500≤c then ⌊min (c^5/10^1425) (1/(10^8*c^19*E))⌋₊
     else if 9<(p.n:ℕ) ∧ p.ε≤1/4 then

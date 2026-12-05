@@ -259,17 +259,17 @@ def goal {n:ℕ} (A:Program n) (N B:ℝ) (r l h j:ℕ) (b:Bool) (e:ℝ):=
   let t:=birthDate A.C A.f A.J l h j b
   (odds ((A.D l).amount h j b)/B-e-drift S t d)/(multiplier S d*width (A.D l) (1/(10^6*N)) h)
 
-lemma Feasible.goal {n m r l h j:ℕ} {A:Program n} {N P:ℝ} (F:Feasible A N P m r) (lr:l<r)
-    (large:4≤P) {B H e:ℝ} (heat:P^(m+4*r+6)≤H) (hot:ThermalResolution.heat H≤B)
-    (err:|e|≤1/(10*B)) (hc:h<blocks A.C A.J l) (jc:j<A.J l) (b:Bool):goal A N B r l h j b e∈Set.Icc 0 1:=by
+lemma Feasible.local_goal {n m r l h j:ℕ} {A:Program n} {N P:ℝ} (F:Feasible A N P m r) (lr:l<r)
+    {B H e:ℝ} (hp:4≤H) (hot:ThermalResolution.heat H≤B)
+    (err:|e|≤1/(10*B)) (hc:h<blocks A.C A.J l) (jc:j<A.J l) (b:Bool)
+    (low:1/H≤(A.D l).amount h j b) (floor:4/H≤width (A.D l) (1/(10^6*N)) h):Tower.goal A N B r l h j b e∈Set.Icc 0 1:=by
   let d:=r-l-1
   let S:=A.suffix l
   have bd:l+(d+1)≤r:=by dsimp only [d];omega
   have g:Feasible S N P (m+4*l) (d+1):=F.suffix bd
   have len:(S.D 0).length=A.J l:=F.len l lr
   have j':j<(S.D 0).length:=len ▸ jc
-  have temp:P^((m+4*l)+6)≤H:=(pow_le_pow_right₀ (show 1≤P by linarith only [large]) (show m+4*l+6≤m+4*r+6 by omega)).trans heat
-  have a:=(g.birth_target large hc j' b temp hot err).1
+  have a:=(g.local_target hc j' b hp low floor hot err).1
   rw [len] at a
   exact a
 

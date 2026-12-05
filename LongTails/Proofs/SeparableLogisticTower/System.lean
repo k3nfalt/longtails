@@ -1,4 +1,4 @@
-import LongTails.Proofs.SeparableLogisticTower.Continuity
+import LongTails.Proofs.SeparableLogisticTower.Resolution
 
 namespace LongTails.Proofs.SeparableLogisticPairExtension.Tower
 open StackClock Envelope SeparableLogisticNestedPair
@@ -33,36 +33,9 @@ lemma Physical.time {I:Type} {L:Layout I} (Z:Physical L) (base:(L.f L.C:ℝ)≤L
   have b:(L.J j:ℝ)<9*L.q j/5+1:=Nat.ceil_lt_add_one (by positivity)
   linarith only [b,(Z.sched j jr).2.1,Z.price]
 
-lemma thermal_cap {P H:ℝ} {n r m t:ℕ} (large:5≤P) (heat:P^(m+4*r+6)≤H)
-    (rows:(n:ℝ)≤P) (time:(t:ℝ)≤P^(6+2*r)):
-    (t:ℝ)*(countRows n r:ℝ)≤H^2:=by
-  have one:1≤P:=by linarith only [large]
-  have count(r':ℕ):(n:ℝ)+2*(r':ℝ)≤P^(r'+1):=by
-    induction r' with
-    | zero=>simpa only [Nat.cast_zero,Nat.zero_add,mul_zero,add_zero,pow_one] using rows
-    | succ i ih=>
-      have p:1≤P^(i+1):=one_le_pow₀ one
-      rw [Nat.cast_succ,pow_succ P (i+1)]
-      nlinarith only [ih,p,mul_le_mul_of_nonneg_left large (pow_nonneg (zero_le_one.trans one) (i+1))]
-  have cnt:(countRows n r:ℝ)≤P^(r+1):=by rw [rows_formula];push_cast;exact count r
-  have h:0≤H:=(pow_nonneg (zero_le_one.trans one) _).trans heat
-  have pow: P^(6+2*r)*P^(r+1)≤(P^(m+4*r+6))^2:=by
-    rw [←pow_add,←pow_mul];exact pow_le_pow_right₀ one (by omega)
-  exact (mul_le_mul time cnt (Nat.cast_nonneg _) (pow_nonneg (zero_le_one.trans one) _)).trans
-    (pow.trans (pow_le_pow_left₀ (pow_nonneg (zero_le_one.trans one) _) heat 2))
-
 def actualError {n:ℕ} (A:Program n) (G:Fin n→Fin n→ℝ) (bits:ℕ→Fin n→Option Bool) (B H:ℝ) (r t:ℕ) (i:Fin (countRows n r)):=
   ghost B (1/H) (tags A.C A.f A.J bits r) (grams G A.u A.k r)
     (orbit (grams G A.u A.k r) (weights A.C A.f A.J A.D A.w r)) t i
-
-lemma Feasible.errorBound {m r n:ℕ} {A:Program n} {N P B H:ℝ} (F:Feasible A N P m r) (large:5≤P)
-    (heat:P^(m+4*r+6)≤H) (hot:ThermalResolution.heat H≤B) (rows:(n:ℝ)≤P)
-    (time:(Tower.clock A.f A.J r (blocks A.C A.J r):ℝ)≤P^(6+2*r))
-    (G:Fin n→Fin n→ℝ) (unit:∀i j,|G i j|≤1) (bits:ℕ→Fin n→Option Bool) {t:ℕ}
-    (tc:t≤Tower.clock A.f A.J r (blocks A.C A.J r)) (i:Fin (countRows n r)):
-    |actualError A G bits B H r t i|≤1/(10*B):=by
-  have hp:1≤H:=(one_le_pow₀ (show 1≤P by linarith only [large])).trans heat
-  exact F.ghost G unit bits hp hot t (thermal_cap large heat rows ((Nat.cast_le.mpr tc).trans time)) i
 
 end
 end LongTails.Proofs.SeparableLogisticPairExtension.Tower
@@ -93,7 +66,8 @@ structure Certified (V:Family L n):Prop where
   layout:Physical L
   small:(n:ℝ)≤L.P
   span:(L.f L.C:ℝ)≤L.P^6
-  heat:L.P^(L.m+4*L.r+6)≤V.H
+  heat:100000*L.P^(4+2*L.r)≤V.H
+  mass2:0<L.r→∀x,∀h<L.C,1/L.P^2≤V.mass x h
   hot:ThermalResolution.heat V.H≤V.B
   price:0≤V.price
   head:0<L.r→1024*V.price≤L.q 0
@@ -109,11 +83,41 @@ variable {V}
 lemma Certified.feasible (Z:Certified V) (x:L.X):Feasible (V.A x) L.N L.P L.m L.r:=
   Z.layout.construct x (V.w x) (V.mass x) (Z.nonneg x) (Z.bill x) (fun h hc=>(Z.range x h hc).1) (fun h hc=>(Z.range x h hc).2)
 
+lemma Certified.sharp_receipt (Z:Certified V) (x:L.X) (m:ℕ)
+    (seed:∀h<L.C,1/L.P^m≤V.mass x h) (l:Fin L.r) (h:Fin (L.Cj l)) (j:Fin (L.J l)) (b:Bool):
+    let D:=(V.A x).D l
+    let R:=16384*L.P^(m+2*L.r)
+    1/R≤D.amount h j b ∧ 8192/(10^6*(L.N:ℝ)*R)≤width D (1/(10^6*(L.N:ℝ))) h:=by
+  intro D R
+  let F:=Z.feasible x
+  have p:=F.price
+  have income:=F.cost_income (pow_pos p m) (fun _ k kc=>seed k kc) l.isLt
+  have nc:0<(L.N:ℝ):=F.positive
+  have got:=F.cost_step (pow_pos p m) l.isLt income h.isLt (show (j:ℕ)<((V.A x).D l).length by rw [F.len l l.isLt];exact j.isLt) b
+  have pos:=F.cost_pos (pow_pos p m) ((l:ℕ)+1) l.isLt
+  have cap:=Z.layout.last_charge l.isLt m
+  exact ⟨(one_div_le_one_div_of_le pos cap).trans got.1,
+    (div_le_div_of_nonneg_left (by norm_num) (mul_pos (show 0<10^6*(L.N:ℝ) by positivity) pos)
+      (mul_le_mul_of_nonneg_left cap (by positivity))).trans got.2⟩
+
+lemma Certified.resolved (Z:Certified V):
+    let R:=16384*L.P^(2+2*L.r)
+    4≤V.H ∧ 3/V.H≤1/(2*L.P^2)*(1/R) ∧ 1/V.H≤1/R ∧ 4/V.H≤8192/(10^6*(L.N:ℝ)*R):=
+  thermal_floors Z.layout.price (by exact_mod_cast (show 0<L.N by have:=Z.layout.Nbig;omega)) Z.layout.affordable Z.heat
+
+lemma Certified.local_bounds (Z:Certified V) (x:L.X) (l:Fin L.r) (h:Fin (L.Cj l)) (j:Fin (L.J l)) (b:Bool):
+    let D:=(V.A x).D l
+    1/V.H≤D.amount h j b ∧ 4/V.H≤width D (1/(10^6*(L.N:ℝ))) h:=by
+  have t:=Z.sharp_receipt x 2 (Z.mass2 (by have:=l.isLt;omega) x) l h j b
+  exact ⟨Z.resolved.2.2.1.trans t.1,Z.resolved.2.2.2.trans t.2⟩
+
 lemma Certified.regular (Z:Certified V):Regular V.A L.C L.f L.J:=Z.layout.regular Z.wc Z.mc
 
 lemma Certified.budget (Z:Certified V) (x:L.X) {t:ℕ} (live:t≤clock L.f L.J L.r (L.Cj L.r)) (i:Fin (countRows n L.r)):
-    |V.error x t i|≤1/(10*V.B):=(Z.feasible x).errorBound (by linarith only [Z.layout.price]) Z.heat Z.hot Z.small
-      (Z.layout.time Z.span) (V.G x) (Z.unit x) V.bits live i
+    |V.error x t i|≤1/(10*V.B):=by
+  have f:=Z.feasible x
+  apply f.ghost (V.G x) (Z.unit x) V.bits (by have:=Z.resolved.1; linarith only [this]) Z.hot
+  exact thermal_count (by linarith only [Z.layout.price]) Z.heat Z.small ((Nat.cast_le.mpr live).trans (Z.layout.time Z.span))
 
 lemma Certified.error_cont (Z:Certified V) (t:ℕ) (i:Fin (countRows n L.r)):Continuous (fun x=>V.error x t i):=
   Z.regular.error V.B (1/V.H) V.bits Z.gc L.r t i
@@ -122,7 +126,8 @@ lemma Certified.receipt (Z:Certified V) (x:L.X) (l:Fin L.r) (h:Fin (L.Cj l)) (j:
     V.receipt x l h j b∈Set.Icc 0 1:=by
   have F:=Z.feasible x
   have live:=final_live Z.layout.order l.isLt h.isLt j.isLt b (fun i hi=>F.length hi)
-  exact F.goal l.isLt (by linarith only [Z.layout.price]) Z.heat Z.hot (Z.budget x live.le _) h.isLt j.isLt b
+  have localB:=Z.local_bounds x l h j b
+  exact F.local_goal l.isLt Z.resolved.1 Z.hot (Z.budget x live.le _) h.isLt j.isLt b localB.1 localB.2
 
 lemma Certified.receipt_cont (Z:Certified V) (l:Fin L.r) (h:Fin (L.Cj l)) (j:Fin (L.J l)) (b:Bool):
     Continuous (fun x=>V.receipt x l h j b):=Z.regular.goal Z.feasible l.isLt h.isLt j.isLt b V.B (Z.error_cont _ _)

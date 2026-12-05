@@ -53,7 +53,7 @@ lemma Run.nativeAgreement (A:Run e x) {t:ℕ} (tc:t<e.layout.f e.layout.C) (i:Fi
     change w.weight p=Real.sigmoid (-(e.B*(e.family.raw x (e.day t) _+e.family.error x (e.day t) _)))
     change e.family.raw x (e.day t) (e.axis i)+e.family.error x (e.day t) (e.axis i)=_ at hit
     rw [hit]
-    apply (LogisticUniformCollision.HighBox.inverse Z.seed.posB _).symm
+    apply (LogisticUniformCollision.HighBox.inverse Z.posB _).symm
     have w':=Model.all_weights (tuned Z.seed.scales (e.core x)) p
     exact ⟨(one_div_pos.mpr (by linarith only [Z.seed.scales.large]:0<e.Q)).trans_le ((unit_weight Z.seed.scales (e.core x)).trans w'.1),w'.2.trans_lt (by norm_num)⟩
 
@@ -109,16 +109,6 @@ lemma Run.silent (A:Run e x) {t h:ℕ} (tc:t<e.layout.stop)
   intro s sc same
   exact root_disjoint A.ready.physics.order jp sc ⟨same ▸ lo,same ▸ hi⟩
 
-lemma seedPrice {P H:ℝ} {m:ℕ} (big:6≤P) (heat:P^(m+6)≤H):
-    2/H+1/H≤1/(2*P^2)*(1/P^m):=by
-  have pp:0<P:=by linarith only [big]
-  have hp:0<H:=(pow_pos pp _).trans_le heat
-  have p4:6≤P^4:=big.trans (by simpa only [pow_one] using pow_le_pow_right₀ (show 1≤P by linarith only [big]) (show 1≤4 by decide))
-  have prod:=mul_le_mul_of_nonneg_right p4 (mul_nonneg (pow_nonneg pp.le m) (sq_nonneg P))
-  rw [pow_add] at heat
-  field_simp
-  nlinarith only [prod,heat]
-
 lemma Run.intervalGuard (A:Run e x) {h t:ℕ} (hc:h<e.layout.C)
     (lo:rootStart e.layout.f (extraDays e.layout.J e.depth) h≤t)
     (hi:t<rootStop e.layout.f (extraDays e.layout.J e.depth) h) (i:Fin 5):
@@ -155,10 +145,10 @@ lemma Run.intervalGuard (A:Run e x) {h t:ℕ} (hc:h<e.layout.C)
       rw [index_number] at id;omega
     have symmetry:G u (e.axis i)=G (e.axis i) u:=(q.dot ..).symm.trans ((real_inner_comm ..).trans (q.dot ..))
     rw [symmetry];exact uniform_angles Z x u young _ ne
-  obtain ⟨j,cash⟩:=Z.amountAt x A.origin.1 (fun _ h=>A.seed_supply h) (top.trans sc)
+  obtain ⟨j,cash⟩:=Z.chargedAt x 2 (fun _ hc=>A.ready.sharp_mass A.ready.more x hc) A.origin.1 (fun _ h=>A.sharp_supply A.ready.more h) (top.trans sc)
   have paid:=cash.trans (Finset.single_le_sum (s:=Finset.univ) (f:=e.family.action x t) (fun a _=>nn t a) (Finset.mem_univ j))
-  have p:10^6≤e.d:=A.ready.physics.price
-  have cap:=seedPrice (by linarith only [p]:6≤e.d) A.ready.heat
+  have cap:2/e.H+1/e.H≤1/(2*e.d^2)*(1/(16384*e.d^(2+2*e.depth))):=by
+    rw [show 2/e.H+1/e.H=3/e.H by ring];exact Z.resolved.2.1
   exact accumulated_guard (raw:=e.family.raw x) (d:=e.family.action x) (G:=G) (first:=t) (count:=count)
     (by positivity:0≤1/(2*e.d^2)) (fun _ _=>rfl) (fun s _=>nn (t+s)) neg floor (s:=0) (by omega)
     (cap.trans (mul_le_mul_of_nonneg_left paid (by positivity)))
@@ -203,16 +193,17 @@ lemma Run.run (A:Run e x) (real:ℕ→Fin (countRows 5 e.depth)→ℝ) (T:ℕ) (
     have q:=A.agreement (ht.trans live) i
     unfold Family.agree at q;rw [h] at q;exact q
 
-lemma Run.witness (A:Run e x) (t:ℕ) (tc:t<e.layout.stop):
-    ∃i,1/e.d^(4+4*e.depth)≤Real.sigmoid (-(e.B*(e.corrected x) t i)):=by
-  obtain ⟨i,paid⟩:=A.ready.bounded.amountAt x A.origin.1 (fun _ h=>A.seed_supply h) tc
-  change 1/e.d^(4+4*e.depth)≤e.family.action x t i at paid
+lemma Run.sharp_witness {e:Five} {x:e.X} (A:Run e x) (depth:0<e.depth) (t:ℕ) (tc:t<e.layout.stop):
+    ∃i,1/(16384*e.d^(2+2*e.depth))≤Real.sigmoid (-(e.B*(e.corrected x) t i)):=by
+  obtain ⟨i,paid⟩:=A.ready.bounded.chargedAt x 2 (fun _ hc=>A.ready.sharp_mass depth x hc) A.origin.1
+    (fun _ h=>A.sharp_supply depth h) tc
+  change 1/(16384*e.d^(2+2*e.depth))≤e.family.action x t i at paid
   refine ⟨i,?_⟩
   have qr:=A.agreement tc i
   have Z:=A.ready
   have cap:10^6≤e.d:=Z.physics.price
   have dp:1≤e.d:=by linarith only [cap]
-  have pp:0<1/e.d^(4+4*e.depth):=one_div_pos.mpr (pow_pos (zero_lt_one.trans_le dp) _)
+  have pp:0<1/(16384*e.d^(2+2*e.depth)):=one_div_pos.mpr (mul_pos (by norm_num) (pow_pos (zero_lt_one.trans_le dp) _))
   unfold Family.agree at qr
   cases tag:e.family.mark t i with
   | none =>rw [tag] at qr;exact paid.trans_eq qr
@@ -223,10 +214,10 @@ lemma Run.witness (A:Run e x) (t:ℕ) (tc:t<e.layout.stop):
       linarith only [no,pp,paid]
     · have guard:(e.corrected x) t i≤ -(1/e.H):=qr.2
       have non:(e.corrected x) t i≤0:=guard.trans (neg_nonpos.mpr (one_div_pos.mpr ((by have h:4≤e.H:=Z.bounded.Hpos;linarith only [h]:0<e.H))).le)
-      have above:Real.sigmoid 0≤Real.sigmoid (-(e.B*(e.corrected x) t i)):=
-        Real.sigmoid_monotone (neg_nonneg.mpr (mul_nonpos_of_nonneg_of_nonpos Z.seed.posB.le non))
-      have half:1/e.d^(4+4*e.depth)≤1/2:=one_div_le_one_div_of_le (by norm_num)
-        ((show 2≤e.d by linarith only [cap]).trans (by simpa using pow_le_pow_right₀ dp (show 1≤4+4*e.depth by omega)))
+      have above:Real.sigmoid 0≤Real.sigmoid (-(e.B*(e.corrected x) t i)) :=
+        Real.sigmoid_monotone (neg_nonneg.mpr (mul_nonpos_of_nonneg_of_nonpos Z.posB.le non))
+      have half:1/(16384*e.d^(2+2*e.depth))≤1/2:=one_div_le_one_div_of_le (by norm_num)
+        (by linarith only [one_le_pow₀ (n:=2+2*e.depth) dp])
       exact half.trans (by simpa [one_div] using above)
 
 section
@@ -234,7 +225,7 @@ variable {base:Five} {l:ℕ}
 def Five.levels (base:Five) (l:ℕ):Five:={base with depth:=l+1}
 variable {y:(base.levels l).X}
 lemma missDepth (A:Run (base.levels l) y) {p:Params} (hn:(p.n:ℕ)=countRows 5 (base.levels l).depth) {g:ℝ}
-    (gp:0<g) (rp:0<p.R) (actual:p.R*g=p.γ) (fee:(base.levels l).priceAt (base.levels l).depth*g^2=1) (gap:(p.n:ℝ)*p.ε<1/(base.levels l).d^(4+4*(base.levels l).depth))
+    (gp:0<g) (rp:0<p.R) (actual:p.R*g=p.γ) (fee:(base.levels l).priceAt (base.levels l).depth*g^2=1) (gap:(p.n:ℝ)*p.ε<1/(16384*(base.levels l).d^(2+2*(base.levels l).depth)))
     (T:ℕ) (live:T<(base.levels l).layout.stop):
     ∃I:Instance p,∀t≤T,p.ε<loss I.val ((stoppedStep I.val ((base.levels l).B*(p.n:ℝ)/p.R^2))^[t] 0):=by
   obtain ⟨r₀,valid,dot⟩:=A.physical (show l<(base.levels l).depth by change l<l+1;omega) hn gp rp actual fee
@@ -254,7 +245,7 @@ lemma missDepth (A:Run (base.levels l) y) {p:Params} (hn:(p.n:ℕ)=countRows 5 (
   have norm(i:Fin p.n):signed D₀ i=p.R • ξ i:=signed_data hn r₀ i
   have np:0<(p.n:ℝ):=by exact_mod_cast p.n.pos
   have raw (j:ℕ) (jt:j≤T):p.ε<loss D₀ ((step D₀ ((base.levels l).B*(p.n:ℝ)/p.R^2))^[j] 0):=by
-    obtain ⟨i,hi⟩:=A.witness j (jt.trans_lt live)
+    obtain ⟨i,hi⟩:=A.sharp_witness A.ready.more j (jt.trans_lt live)
     rw [←re j jt i] at hi
     have lo:=SeparableLogisticActiveData.row_loss D₀ (((base.levels l).B/p.R) • point ξ (base.levels l).B j) (idx i)
     rw [SeparableLogisticNormalization.score_scaled D₀ ξ rp.ne' norm (base.levels l).B] at lo

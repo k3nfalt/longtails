@@ -50,11 +50,24 @@ def Five.family:Tower.Family e.layout 5 where
   w:=fun x t i=>(e.model x).amount ((e.model x).calendarMark e.N e.b t i)
   mass:=fun x=>reversedWeight (e.model x) e.N e.b
 
+structure SeedData (e:Five):Prop where
+  scales:Scales e.δ e.r e.N e.v e.τ e.Q e.P e.K
+  large:(10:ℝ)^100≤e.v
+  cheap:10^200*e.v≤e.price 0
+  lo:e.v≤10^9*(e.N:ℝ)
+  kp:0<e.K
+  pp:0<e.P
+  calibrated:e.Q=Shooting.resolution e.v e.v
+  len:(ExpandedClock.horizon e.b e.K e.P e.J:ℝ)≤e.v^4
+
+lemma SeedData.jp (Z:SeedData e):0<e.J:=Nat.ceil_pos.mpr (by have:=Z.large;positivity)
+
 structure ReadyFive (e:Five):Prop where
-  seed:SeparableLogisticPairExtension.Family.Parameters e.δ e.r e.v (e.price 0) e.B e.τ e.Q e.N e.b e.K e.P
+  seed:SeedData e
   physics:Physical e.layout
   cap:e.v≤e.d
-  heat:e.d^(4+4*e.depth+6)≤e.H
+  more:0<e.depth
+  heat:100000*e.d^(4+2*e.depth)≤e.H
   hot:ThermalResolution.heat e.H≤e.B
 
 lemma Five.core_cont:Continuous e.core:=by
@@ -62,6 +75,40 @@ lemma Five.core_cont:Continuous e.core:=by
   exact (continuous_pi (fun i=>v (.inl i))).subtype_mk _
 
 variable {e}
+lemma ReadyFive.sharp_floor (Z:ReadyFive e) (depth:0<e.depth) (x:e.X):
+    1/e.d^2≤(e.model x).b*SeparableLogisticMixedPivots.lower e.δ e.P/8192:=by
+  let S:=Z.seed.scales
+  let w:=e.model x
+  let u:=w.b*SeparableLogisticMixedPivots.lower e.δ e.P/8192
+  have vp:0<e.v:=by linarith only [Z.seed.large]
+  have dp:0<e.d:=vp.trans_le Z.cap
+  have qp:0<e.Q:=by linarith only [S.large]
+  have gain:64/e.Q≤w.b*u:=heat_gain S (e.core x)
+  have pc:=physicalPrice S.core S.size S.separated S.time.noise.le (e.core x)
+  have st:=source S.size (e.core x)
+  have bk:w.b≤priceScale e.δ e.r e.N e.v (e.core x):=by
+    exact mul_le_of_le_one_right pc.1.le (by linarith only [st.2.2.2.1])
+  have bv:e.v*w.b≤2:=(mul_le_mul_of_nonneg_left bk vp.le).trans (by linarith only [pc.2.2.2.1])
+  have up:0≤u:=(one_div_pos.mpr (pow_pos vp 4)).le.trans (min_weight S (e.core x))
+  have high:10^200*e.v≤e.d:=Z.seed.cheap.trans (Z.physics.sched 0 depth).2.1
+  have den:e.Q≤e.d^2*e.v:=by
+    rw [Z.seed.calibrated]
+    dsimp only [Shooting.resolution]
+    apply mul_le_mul_of_nonneg_right _ vp.le
+    have sq:=pow_le_pow_left₀ (by positivity:(0:ℝ)≤10^200*e.v) high 2
+    nlinarith only [sq,sq_nonneg e.v]
+  have A:=mul_le_mul_of_nonneg_right ((div_le_iff₀ qp).mp gain) vp.le
+  have D:=mul_le_mul_of_nonneg_right bv (mul_nonneg up qp.le)
+  have E:=mul_le_mul_of_nonneg_left den (show 0≤2*u by positivity)
+  change 1/e.d^2≤u
+  apply (div_le_iff₀ (pow_pos dp 2)).mpr
+  apply le_of_mul_le_mul_right _ vp
+  nlinarith only [A,D,E,vp]
+
+lemma ReadyFive.sharp_mass (Z:ReadyFive e) (depth:0<e.depth) (x:e.X) {h:ℕ} (hc:h<e.layout.C):
+    1/e.d^2≤e.family.mass x h:=(Z.sharp_floor depth x).trans
+      (reversedBounds (tuned Z.seed.scales (e.core x)) e.N e.b h hc Z.seed.pp Z.seed.jp).1
+
 lemma ReadyFive.bounded (A:ReadyFive e):Certified e.family:=by
   let Z:=A.seed
   have core:=Z.scales
@@ -76,7 +123,7 @@ lemma ReadyFive.bounded (A:ReadyFive e):Certified e.family:=by
   have ending:e.layout.f e.layout.C=ExpandedClock.horizon e.b e.K e.P e.J:=Dates.endDate e.b e.K e.P e.J Z.pp Z.jp
   have PP:10^6≤e.d:=A.physics.price
   have one:1≤e.d:=by linarith only [PP]
-  refine ⟨A.physics,by change (5:ℝ)≤e.d;linarith only [PP],?_,A.heat,A.hot,vp.le,?_,?_,?_,wcont,?_,?_,?_,?_⟩
+  refine ⟨A.physics,by change (5:ℝ)≤e.d;linarith only [PP],?_,A.heat,(fun depth x _ h=>A.sharp_mass depth x h),A.hot,vp.le,?_,?_,?_,wcont,?_,?_,?_,?_⟩
   · rw [ending]
     exact Z.len.trans ((pow_le_pow_left₀ vp.le A.cap 4).trans (pow_le_pow_right₀ one (by decide)))
   · intro _
@@ -125,6 +172,10 @@ def Five.target (x:e.X) (p:Pivot e.K e.P e.J):=
 def Five.root (x:e.X):=adjustOld e.δ e.r e.v e.B e.N e.b (e.core x) (e.target x)
 
 variable {e}
+lemma ReadyFive.posB (Z:ReadyFive e):0<e.B:=by
+  have hp:4≤e.H:=Z.bounded.Hpos
+  exact (by linarith only [hp]:0<e.H).trans_le (ThermalResolution.above (by linarith only [hp]) Z.hot)
+
 lemma ReadyFive.reserve (Z:ReadyFive e):10^6*e.Q≤(e.N.toNat:ℝ)*e.price 0*e.layout.s:=by
   have vp:0<e.v:=by linarith only [Z.seed.large]
   have np:0<(e.N:ℝ):=by linarith only [Z.seed.lo,vp]
@@ -148,8 +199,8 @@ lemma ReadyFive.qscale (Z:ReadyFive e):8*e.Q≤e.H:=by
   have coef:=mul_le_mul_of_nonneg_left three (show 0≤8*(10:ℝ)^150 by positivity)
   rw [Z.seed.calibrated]
   dsimp only [Shooting.resolution]
-  have top:=pow_le_pow_right₀ dp (show 5≤4+4*e.depth+6 by omega)
-  nlinarith only [Z.heat,five,coef,top]
+  have top:=pow_le_pow_right₀ dp (show 5≤4+2*e.depth by have:=Z.more;omega)
+  nlinarith only [Z.heat,five,coef,top,pow_pos (zero_lt_one.trans_le dp) (4+2*e.depth)]
 
 lemma ReadyFive.before (Z:ReadyFive e) (t:Fin (ExpandedClock.horizon e.b e.K e.P e.J)):
     e.day t<e.layout.stop:=by
@@ -294,26 +345,24 @@ lemma Run.seed_contact (A:Run e x) (p:Pivot e.K e.P e.J):
   change orbit _ _ _ _+_=_
   exact (congrArg (fun z=>z+e.family.error x (e.day a.1) (e.axis a.2)) re).trans (A.ready.fit_target x p).2.2
 
-lemma Run.seed_supply (A:Run e x) {t:ℕ} (tc:t<e.layout.f e.layout.C):∃i,1/e.d^4≤e.family.w x t i:=by
+lemma Run.sharp_supply {x:e.X} (A:Run e x) (depth:0<e.depth) {t:ℕ}
+    (tc:t<e.layout.f e.layout.C):∃i,1/e.d^2≤e.family.w x t i:=by
   let Z:=A.ready.seed
   have live:t<ExpandedClock.horizon e.b e.K e.P e.J:=by rwa [←show e.layout.f e.layout.C=_ from Dates.endDate e.b e.K e.P e.J Z.pp Z.jp]
   obtain ⟨i,hit⟩:=activeMark (e.model x) e.N e.b ⟨t,live⟩
   refine ⟨i,?_⟩
-  change 1/e.d^4≤(e.model x).amount ((e.model x).calendarMark e.N e.b t i)
-  have vp:0<e.v:=by linarith only [Z.large]
-  have one:1≤e.d:=by linarith only [A.ready.cap,Z.large]
-  have half:1/e.d^4≤(1:ℝ)/2:=one_div_le_one_div_of_le (by norm_num)
-    ((show 2≤e.d by linarith only [A.ready.cap,Z.large]).trans (by simpa only [pow_one] using pow_le_pow_right₀ one (show 1≤4 by decide)))
+  change 1/e.d^2≤(e.model x).amount ((e.model x).calendarMark e.N e.b t i)
+  have two:2≤e.d:=by linarith only [Z.large,A.ready.cap]
+  have half:1/e.d^2≤(1:ℝ)/2:=one_div_le_one_div_of_le (by norm_num) (by nlinarith only [two, sq_nonneg (e.d-1)])
   rcases hit with s|⟨p,s⟩|s
   · rw [show (e.model x).calendarMark e.N e.b t i=.half from s];exact half
   · rw [show (e.model x).calendarMark e.N e.b t i=.gate p from s]
-    exact (one_div_le_one_div_of_le (pow_pos vp 4) (pow_le_pow_left₀ vp.le A.ready.cap 4)).trans
-      ((min_weight Z.scales (e.core x)).trans (Model.all_weights (tuned Z.scales (e.core x)) p).1)
+    exact (A.ready.sharp_floor depth x).trans (Model.all_weights (tuned Z.scales (e.core x)) p).1
   · rw [show (e.model x).calendarMark e.N e.b t i=.sat true from s];exact half.trans (by norm_num [Model.amount])
 
 lemma Run.extra (A:Run e x) {t:ℕ} (live:t<e.layout.stop) (i:Fin (countRows 5 e.depth)) (added:i.val<2*e.depth):
     e.family.agree x t i:=extra_agree A.ready.bounded A.fixed A.origin.1 A.origin.2
-      (fun _ h=>A.seed_supply h) live i added
+      (fun _ h=>A.sharp_supply A.ready.more h) live i added
 
 end
 end LongTails.Proofs.SeparableLogisticPairExtension.Tower

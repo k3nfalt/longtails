@@ -69,12 +69,12 @@ lemma billing {n C:ℕ} {f J:ℕ→ℕ} {D:ℕ→Schedule} {w:ℕ→Fin n→ℝ}
     rw [len]
     exact x.symm
 
-lemma paid {n C:ℕ} {f J:ℕ→ℕ} {D:ℕ→Schedule} {w:ℕ→Fin n→ℝ} {m:ℕ}
-    {P:ℝ} (pp:1≤P) (M:StrictMono f) (fp:0<f 0)
-    (seed:∀t<f C,∃i,1/P^m≤w t i)
+lemma paid_level {n C:ℕ} {f J:ℕ→ℕ} {D:ℕ→Schedule} {w:ℕ→Fin n→ℝ} {δ:ℝ}
+    (M:StrictMono f) (fp:0<f 0)
+    (seed:∀t<f C,∃i,δ≤w t i)
     (r:ℕ) (length:∀j<r,(D j).length=J j) (positive:∀j<r,0<J j)
-    (receipts:∀j<r,∀h<blocks C J j,∀v<(D j).length,∀b,1/P^(m+4*(j+1))≤(D j).amount h v b):
-    ∀t<clock f J r (blocks C J r),∃i,1/P^(m+4*r)≤weights C f J D w r t i:=by
+    (receipts:∀j<r,∀h<blocks C J j,∀v<(D j).length,∀b,δ≤(D j).amount h v b):
+    ∀t<clock f J r (blocks C J r),∃i,δ≤weights C f J D w r t i:=by
   induction r with
   | zero=>simpa only [Nat.mul_zero,Nat.add_zero,weights,clock,blocks,countRows] using seed
   | succ r ih=>
@@ -96,9 +96,7 @@ lemma paid {n C:ℕ} {f J:ℕ→ℕ} {D:ℕ→Schedule} {w:ℕ→Fin n→ℝ} {m
       have W:=(Nine.stamped_actions mono c D' w' (fun _ _=>none) sc start).1
       change _≤extended f' c D' w' _ i.succ.succ
       rw [W]
-      have fee:1/P^(m+4*(r+1))≤1/P^(m+4*r):=one_div_le_one_div_of_le (pow_pos (zero_lt_one.trans_le pp) _)
-        (pow_le_pow_right₀ pp (by omega))
-      exact fee.trans hit
+      exact hit
     · refine ⟨Nine.row b,?_⟩
       have W:=(Nine.proper_actions mono c D' w' (fun _ _=>none) hc jc b).1
       change _≤extended f' c D' w' _ _

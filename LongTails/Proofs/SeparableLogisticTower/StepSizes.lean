@@ -84,15 +84,32 @@ lemma heat_charge {d g B:ℝ} {m:ℕ} (dp:1≤d) (fee:d*g^2=1)
   rw [fix] at line
   nlinarith only [line,pow,mul_nonneg (zero_le_one.trans pow) lg,mul_nonneg (zero_le_one.trans pow) nn,mul_nonneg (mul_nonneg nn (zero_le_one.trans pow)) lg]
 
+lemma heat_scale {x:ℝ} (large:100000≤x):
+    ThermalResolution.heat (100000*x)≤200000*ThermalResolution.heat x:=by
+  have xp:0<x:=by linarith only [large]
+  have log:=Real.log_le_log (by norm_num:(0:ℝ)<100000) large
+  dsimp only [ThermalResolution.heat]
+  rw [Real.log_mul (by norm_num) xp.ne']
+  nlinarith only [mul_le_mul_of_nonneg_left log xp.le,xp]
+
+lemma larger_charge {d g B:ℝ} {m:ℕ} (dp:100000≤d) (fee:d*g^2=1)
+    (small:B≤ThermalResolution.heat (100000*d^(m+1))):
+    1+2*B*g^2≤20000000*((m:ℝ)+1)*d^m*(1+Real.log d):=by
+  have one:1≤d:=by linarith only [dp]
+  have big:100000≤d^(m+1):=dp.trans (by simpa only [pow_one] using pow_le_pow_right₀ one (show 1≤m+1 by omega))
+  have adj:B/200000≤ThermalResolution.heat (d^(m+1)):=by
+    rw [div_le_iff₀ (by norm_num)];linarith only [small.trans (heat_scale big)]
+  linarith only [heat_charge one fee adj]
+
 lemma all_steps {p:Params} {s:ℕ} (sp:0<s) (hn:(p.n:ℕ)=5+2*s) (rp:0<p.R) (gp:0<p.γ) (ep:0<p.ε)
     (below:p.ε<Real.log 2) {d:ℝ} (geom:(p.R/p.γ)^2=d) (big:(10:ℝ)^(400*s)≤d)
     (η:ℝ) (pos:0<η) (T:ℕ) (tp:0<T)
     (time:(T:ℝ)<d^(s+3)/(10:ℝ)^(100*s*(s+5)+24))
-    (trade:((p.n:ℝ)*p.ε*T)*(((9+4*s:ℕ):ℝ)+1)*d^(9+4*s)*(1+Real.log d)≤1/10^6):
+    (trade:((p.n:ℝ)*p.ε*T)*(((3+2*s:ℕ):ℝ)+1)*d^(3+2*s)*(1+Real.log d)≤1/10^12):
     ∃I:Instance p,∀t≤T,p.ε<loss I.val ((stoppedStep I.val η)^[t] 0):=by
   let g:=p.γ/p.R
   let B:=η*p.R^2/(p.n:ℝ)
-  let m:=9+4*s
+  let m:=3+2*s
   have ppos:0<(p.n:ℝ):=by exact_mod_cast p.n.pos
   have bp:0<B:=by dsimp only [B];positivity
   have back:B*(p.n:ℝ)/p.R^2=η:=by dsimp only [B];field_simp
@@ -106,22 +123,22 @@ lemma all_steps {p:Params} {s:ℕ} (sp:0<s) (hn:(p.n:ℕ)=5+2*s) (rp:0<p.R) (gp:
   have t1:1≤(T:ℝ):=by exact_mod_cast tp
   have k1:1≤(m:ℝ)+1:=by linarith only [Nat.cast_nonneg (α:=ℝ) m]
   have cash:0≤(p.n:ℝ)*p.ε:=mul_nonneg ppos.le ep.le
-  change ((p.n:ℝ)*p.ε*T)*((m:ℝ)+1)*d^m*(1+Real.log d)≤1/10^6 at trade
-  have risk:(p.n:ℝ)*p.ε<1/d^(4+4*s):=by
-    apply (lt_div_iff₀ (pow_pos dpos _)).mpr
-    have k:4+4*s≤m:=by dsimp only [m];omega
+  change ((p.n:ℝ)*p.ε*T)*((m:ℝ)+1)*d^m*(1+Real.log d)≤1/10^12 at trade
+  have risk:(p.n:ℝ)*p.ε<1/(16384*d^(2+2*s)):=by
+    apply (lt_div_iff₀ (mul_pos (by norm_num) (pow_pos dpos _))).mpr
+    have k:2+2*s≤m:=by dsimp only [m];omega
     have h₁:=le_mul_of_one_le_right cash t1
     have h₂:=le_mul_of_one_le_right (mul_nonneg cash (Nat.cast_nonneg T)) k1
     have h₃:=mul_le_mul (h₁.trans h₂) (pow_le_pow_right₀ dp k) (pow_nonneg dpos.le _) (mul_nonneg (mul_nonneg cash (Nat.cast_nonneg T)) (zero_le_one.trans k1))
     have h₄:=le_mul_of_one_le_right (mul_nonneg (mul_nonneg (mul_nonneg cash (Nat.cast_nonneg T)) (zero_le_one.trans k1)) (pow_nonneg dpos.le m)) (show 1≤1+Real.log d by linarith only [lg])
-    exact (h₃.trans (h₄.trans trade)).trans_lt (by norm_num)
+    nlinarith only [h₃.trans (h₄.trans trade)]
   rw [←back]
-  by_cases hot:ThermalResolution.heat (d^(4+4*s+6))≤B
+  by_cases hot:ThermalResolution.heat (100000*d^(4+2*s))≤B
   · exact high sp hn big (div_pos gp rp) rp gr Fee risk hot T time
-  · have low:B≤ThermalResolution.heat (d^(m+1)):=by rw [show m+1=4+4*s+6 by dsimp only [m];omega];exact (not_le.mp hot).le
+  · have low:B≤ThermalResolution.heat (100000*d^(m+1)):=by rw [show m+1=4+2*s by dsimp only [m];omega];exact (not_le.mp hot).le
     apply moderate (k:=4+2*s) (by omega) (by omega) (by linarith only [Y.large,Y.order]:100000≤d)
       (div_pos gp rp) Fee rp gr bp ep below T tp (short_log sp big limit)
-    have u:=mul_le_mul_of_nonneg_left (heat_charge dp Fee low) (mul_nonneg cash (Nat.cast_nonneg T))
+    have u:=mul_le_mul_of_nonneg_left (larger_charge (by linarith only [Y.large,Y.order]) Fee low) (mul_nonneg cash (Nat.cast_nonneg T))
     nlinarith only [u,trade]
 end
 end LongTails.Proofs.SeparableLogisticPairExtension.Tower

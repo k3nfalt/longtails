@@ -104,9 +104,9 @@ lemma Feasible.birth_signal (F:Feasible A N P m (r+1)) {h j:ℕ} (hc:h<A.C) (jc:
   exact shrink R.windows W R.positive R.bound eq (F.cells 0 (by omega)) H (F.margin 0 (by omega))
     (F.gain 0 (by omega)) (F.gain 1 (by omega)) hc d.1
 
-lemma Feasible.birth_target (F:Feasible A N P m (r+1)) (large:4≤P) {h j:ℕ}
+lemma Feasible.local_target (F:Feasible A N P m (r+1)) {h j:ℕ}
     (hc:h<A.C) (jc:j<(A.D 0).length) (b:Bool) {B H e:ℝ}
-    (temp:P^(m+6)≤H) (hot:ThermalResolution.heat H≤B) (ghost:|e|≤1/(10*B)):
+    (hp:4≤H) (low:1/H≤(A.D 0).amount h j b) (floor:4/H≤width (A.D 0) (1/(10^6*N)) h) (hot:ThermalResolution.heat H≤B) (ghost:|e|≤1/(10*B)):
     let t:=Nine.properDate A.f A.C (A.D 0).length h j b
     let θ:=width (A.D 0) (1/(10^6*N)) h
     let w:=(A.D 0).amount h j b
@@ -116,13 +116,7 @@ lemma Feasible.birth_target (F:Feasible A N P m (r+1)) (large:4≤P) {h j:ℕ}
         (θ*x) r+e=SeparableLogisticBoxInverse.odds w/B:=by
   intro t θ w x
   have R:=F.funds 0 (by omega)
-  have p1:1≤P:=by linarith only [large]
-  have small:P^(m+4)≤H:=(pow_le_pow_right₀ p1 (show m+4≤m+6 by omega)).trans temp
-  have hp:4≤H:=large.trans ((show P≤P^(m+4) by simpa only [pow_one] using pow_le_pow_right₀ p1 (show 1≤m+4 by omega)).trans small)
-  have dose:1/H≤w ∧ w≤1/4:=by
-    have hit:=R.active h hc j jc b
-    exact ⟨(one_div_le_one_div_of_le (pow_pos F.price _) small).trans hit.1,hit.2⟩
-  have floor:4/H≤θ:=(div_le_div_of_nonneg_left (by norm_num) (pow_pos F.price _) temp).trans (R.width h hc)
+  have dose:1/H≤w ∧ w≤1/4:=⟨low,(R.active h hc j jc b).2⟩
   have at':=birth F.order hc jc b
   have F0:A.tail.f=StackClock.next A.f (2*(A.D 0).length):=by rw [F.len 0 (by omega)];rfl
   have C0:A.tail.C=A.C*(2*(A.D 0).length):=by rw [F.len 0 (by omega)];rfl

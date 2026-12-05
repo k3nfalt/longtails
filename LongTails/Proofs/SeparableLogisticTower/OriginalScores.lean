@@ -187,8 +187,8 @@ lemma Run.burnGuard (A:Run e x) {j:ℕ} (early:j<e.b) (i:Fin 5) (h:Bool)
   have sq:=pow_le_pow_left₀ vp.le Z.cap 2
   have capH:64*e.v^2≤e.H:=by
     have g:=mul_le_mul cap' sq (sq_nonneg e.v) (zero_le_one.trans dp)
-    have m:=pow_le_pow_right₀ dp (show 3≤4+4*e.depth+6 by omega)
-    nlinarith only [g,m,Z.heat]
+    have m:=pow_le_pow_right₀ dp (show 3≤4+2*e.depth by omega)
+    nlinarith only [g,m,Z.heat,pow_pos (zero_lt_one.trans_le dp) (4+2*e.depth)]
   have small:2/e.H≤(1/(16*e.v^2))/2:=by rw [div_div];exact (div_le_div_iff₀ (by linarith only [capH,sq_pos_of_pos vp]) (by positivity)).mpr (by nlinarith only [capH])
   have good:=singleGuard (by positivity) F.retention shifts base
   rw [A.native live]

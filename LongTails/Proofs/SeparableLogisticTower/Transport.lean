@@ -133,10 +133,9 @@ lemma correct_contact {I:Type} {L:Layout I} {n:ℕ} {V:Family L n} (Z:Certified 
   rw [eq]
   have sr:(l:ℕ)+(d+1)≤L.r:=by omega
   have BF:Feasible B L.N L.P (L.m+4*l) (d+1):=F.suffix sr
-  have temp:L.P^(L.m+4*l+6)≤V.H:=(pow_le_pow_right₀ (show 1≤L.P by linarith only [Z.layout.price])
-    (show L.m+4*l+6≤L.m+4*L.r+6 by have:=l.isLt;omega)).trans Z.heat
+  have caps:=Z.local_bounds x l h j b
   have tc:t<clock L.f L.J L.r (L.Cj L.r):=final_live Z.layout.order l.isLt h.isLt j.isLt b (fun v vc=>F.length vc)
-  have sat:=(BF.birth_target (by linarith only [Z.layout.price]) h.isLt lt' b temp Z.hot (Z.budget x tc.le i)).2
+  have sat:=(BF.local_target h.isLt lt' b Z.resolved.1 caps.1 caps.2 Z.hot (Z.budget x tc.le i)).2
   change compose _ _ (_*((odds ((A.D l).amount h j b)/V.B-e-drift B.tail _ d)/_)) d+e=_ at sat
   have blen:(B.D 0).length=L.J l:=len
   rw [blen] at sat
@@ -323,26 +322,30 @@ def Family.mark (V:Family L n):=tags L.C L.f L.J V.bits L.r
 def Family.agree (V:Family L n) (x:L.X) (t:ℕ) (i:Fin (countRows n L.r)):=
   SeparableLogisticPairExtension.Family.Agreement V.B (1/V.H) (V.action x t i) (V.raw x t i+V.error x t i) (V.mark t i)
 
-lemma Certified.Hpos (Z:Certified V):4≤V.H:=by
-  have p:4≤L.P:=by linarith only [Z.layout.price]
-  exact p.trans ((show L.P≤L.P^(L.m+4*L.r+6) by simpa only [pow_one] using pow_le_pow_right₀ (show 1≤L.P by linarith only [p]) (show 1≤L.m+4*L.r+6 by omega)).trans Z.heat)
+lemma Certified.Hpos (Z:Certified V):4≤V.H:=Z.resolved.1
 
 lemma Certified.receipt_bounds (Z:Certified V) (x:L.X) (l:Fin L.r) (h:Fin (L.Cj l)) (j:Fin (L.J l)) (b:Bool):
     ((V.A x).D l).amount h j b∈Set.Icc (1/V.H) (1/4):=by
   have F:=Z.feasible x
   have v:=(F.funds l l.isLt).active h h.isLt j (by rw [F.len l l.isLt];exact j.isLt) b
-  have small:L.P^(L.m+4*l+4)≤V.H:=(pow_le_pow_right₀ (show 1≤L.P by linarith only [Z.layout.price])
-    (show L.m+4*l+4≤L.m+4*L.r+6 by have:=l.isLt;omega)).trans Z.heat
-  exact ⟨(one_div_le_one_div_of_le (pow_pos F.price _) small).trans v.1,v.2⟩
+  exact ⟨(Z.local_bounds x l h j b).1,v.2⟩
 
-lemma Certified.amountAt (Z:Certified V) (x:L.X) (fp:0<L.f 0)
-    (paid₀:∀t<L.f L.C,∃i,1/L.P^L.m≤V.w x t i) {t:ℕ} (tc:t<L.stop):
-    ∃i,1/L.P^(L.m+4*L.r)≤V.action x t i:=by
+lemma Certified.chargedAt {I:Type} {L:Layout I} {n:ℕ} {V:Family L n} (Z:Certified V) (x:L.X) (m:ℕ)
+    (seed:∀h<L.C,1/L.P^m≤V.mass x h) (fp:0<L.f 0)
+    (paid₀:∀t<L.f L.C,∃i,1/L.P^m≤V.w x t i) {t:ℕ} (tc:t<L.stop):
+    ∃i,1/(16384*L.P^(m+2*L.r))≤V.action x t i:=by
   have F:=Z.feasible x
-  apply paid (show 1≤L.P by linarith only [Z.layout.price]) Z.layout.order fp paid₀ L.r (fun j h=>F.len j h) (fun j h=>F.length h) _ t tc
-  intro j jc h hc v vc b
-  have d:=(F.funds j jc).active h hc v vc b
-  rw [show L.m+4*(j+1)=L.m+4*j+4 by omega];exact d.1
+  have unit:1≤L.P:=by linarith only [Z.layout.price]
+  have root:L.P^m≤16384*L.P^(m+2*L.r):=by
+    have h:=pow_le_pow_right₀ unit (show m≤m+2*L.r by omega)
+    linarith only [h,pow_pos F.price (m+2*L.r)]
+  apply paid_level Z.layout.order fp _ L.r (fun j jc=>F.len j jc) (fun _ jc=>F.length jc) _ t tc
+  · intro u uc
+    obtain ⟨i,h⟩:=paid₀ u uc
+    exact ⟨i,(one_div_le_one_div_of_le (pow_pos F.price _) root).trans h⟩
+  · intro l lr h hc j jc b
+    have bound:j<L.J l:=by change j<(V.A x).J l; rwa [←F.len l lr]
+    exact (Z.sharp_receipt x m seed ⟨l,lr⟩ ⟨h,hc⟩ ⟨j,bound⟩ b).1
 
 lemma extra_on (Z:Certified V) (fix:joint V root x=x.val) (fp:0<L.f 0) (seed:cumulative (V.w x) (L.f 0)=L.s)
     {t:ℕ} (tc:t<L.stop) (i:Fin (countRows n L.r)) (extra:i.val<2*L.r) (pos:0<V.action x t i):
@@ -358,34 +361,24 @@ lemma extra_on (Z:Certified V) (fix:joint V root x=x.val) (fp:0<L.f 0) (seed:cum
     have inv:=(ThermalResolution.inverse Z.Hpos Z.hot v.1 (v.2.trans (by norm_num)) (Z.budget x tc.le i)).2 v.2
     linarith only [hit,inv]
 
-lemma safePrice {P H:ℝ} {m:ℕ} (big:4≤P) (heat:P^(m+6)≤H):
-    2/H≤1/(2*P^2)*(1/P^m):=by
-  have pp:0<P:=by linarith only [big]
-  have h:0<H:=(pow_pos pp _).trans_le heat
-  have p4:4≤P^4:=big.trans (by simpa only [pow_one] using pow_le_pow_right₀ (show 1≤P by linarith only [big]) (show 1≤4 by decide))
-  have prod:=mul_le_mul_of_nonneg_right p4 (mul_nonneg (pow_nonneg pp.le m) (sq_nonneg P))
-  rw [pow_add] at heat
-  field_simp
-  nlinarith only [prod,heat]
-
 lemma extra_guard (Z:Certified V) (fix:joint V root x=x.val) (fp:0<L.f 0) (seed:cumulative (V.w x) (L.f 0)=L.s)
-    (paid₀:∀t<L.f L.C,∃i,1/L.P^L.m≤V.w x t i) {t:ℕ} (tc:t<L.stop)
+    (paid₀:∀t<L.f L.C,∃i,1/L.P^2≤V.w x t i) {t:ℕ} (tc:t<L.stop)
     (i:Fin (countRows n L.r)) (extra:i.val<2*L.r) (off:V.action x t i=0):2/V.H≤V.raw x t i:=by
   have F:=Z.feasible x
   have p:=F.price
   have nn:∀s,∀i,0≤V.action x s i:=F.nonneg le_rfl
   have none:=end_extra (V.A x) (V.G x) F.len (stages Z fix fp seed) i extra
   change V.raw x L.stop i=0 at none
-  obtain ⟨j,hit⟩:=Z.amountAt x fp paid₀ tc
+  obtain ⟨j,hit⟩:=Z.chargedAt x 2 (Z.mass2 (by omega) x) fp paid₀ tc
   have paid':=hit.trans (Finset.single_le_sum (s:=Finset.univ) (fun a _=>nn t a) (Finset.mem_univ j))
   apply next_contact_guard (T:=L.stop) (δ:=0) tc (by positivity : 0≤1/(2*L.P^2))
     (fun _ _=>rfl) (fun s _=>nn s) (uniform_angles Z x i extra)
     (by rw [none];norm_num) (fun s sc h=>by simpa only [neg_zero] using extra_on Z fix fp seed sc i extra h) off
   rw [add_zero]
-  exact (safePrice (by linarith only [Z.layout.price]) Z.heat).trans (mul_le_mul_of_nonneg_left paid' (by positivity))
+  exact ((div_le_div_of_nonneg_right (by norm_num : (2:ℝ)≤3) (by have:=Z.Hpos; linarith only [this])).trans Z.resolved.2.1).trans (mul_le_mul_of_nonneg_left paid' (by positivity))
 
 lemma extra_agree (Z:Certified V) (fix:joint V root x=x.val) (fp:0<L.f 0) (seed:cumulative (V.w x) (L.f 0)=L.s)
-    (paid₀:∀t<L.f L.C,∃i,1/L.P^L.m≤V.w x t i) {t:ℕ} (tc:t<L.stop)
+    (paid₀:∀t<L.f L.C,∃i,1/L.P^2≤V.w x t i) {t:ℕ} (tc:t<L.stop)
     (i:Fin (countRows n L.r)) (extra:i.val<2*L.r):V.agree x t i:=by
   have F:=Z.feasible x
   have hh:1≤V.H:=by linarith only [Z.Hpos]

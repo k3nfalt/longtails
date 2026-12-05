@@ -81,7 +81,7 @@ def shaped {v:ℝ} (w:CalendarSize v v) (s:ℕ) (d B:ℝ):Five where
   τ:=noise w.δ 16384
   Q:=Shooting.resolution v v
   B:=B
-  H:=d^(4+4*s+6)
+  H:=100000*d^(4+2*s)
   d:=d
   depth:=s
   price:=price v
@@ -128,7 +128,7 @@ noncomputable section
 set_option exponentiation.threshold 2048
 variable {s:ℕ} {v d B:ℝ}
 lemma shaped_ready (Y:Scale s v d) (w:CalendarSize v v) (burn:(w.burn:ℝ)≤24*(w.N:ℝ)+10)
-    (nv:(w.N:ℝ)≤v) (vn:v≤10^9*(w.N:ℝ)) (hot:ThermalResolution.heat (d^(4+4*s+6))≤B):
+    (nv:(w.N:ℝ)≤v) (vn:v≤10^9*(w.N:ℝ)) (hot:ThermalResolution.heat (100000*d^(4+2*s))≤B):
     ReadyFive (shaped w s d B) ∧ ((v^3/10^24)≤((shaped w s d B).layout.C:ℝ)):=by
   let e:=shaped w s d B
   let q:=price v 0
@@ -136,7 +136,6 @@ lemma shaped_ready (Y:Scale s v d) (w:CalendarSize v v) (burn:(w.burn:ℝ)≤24*
   have vp:0<v:=by linarith only [large]
   have qc:q=10^200*v:=by dsimp [q,price,power];ring
   have vq:v≤q:=by rw [qc];linarith only [vp]
-  have dp:1≤d:=by linarith only [Y.order,large]
   have kp:0<epochs w.δ:=by
     by_contra! lo
     have r:=(SeparableLogisticThreeSampleTime.rounds w.scale.core.pos w.scale.core.tiny).1
@@ -144,16 +143,7 @@ lemma shaped_ready (Y:Scale s v d) (w:CalendarSize v v) (burn:(w.burn:ℝ)≤24*
   have pp:0<pairs w.δ 16384:=by dsimp only [pairs];exact Nat.ceil_pos.mpr (by positivity [w.scale.core.pos])
   have life:=liftedTime large vq w burn nv pp
   obtain ⟨mem,age,four,top,stocks⟩:=Y.geometry vn nv
-  have qd:q≤d:=(stocks 0 Y.more).2.1
-  have physical:ThermalResolution.heat (resolution q)≤B:=by
-    apply le_trans _ hot
-    have le:q^12≤d^(4+4*s+6):=(pow_le_pow_left₀ (vp.le.trans vq) qd _).trans (pow_le_pow_right₀ dp (by have:=Y.more;omega))
-    change ThermalResolution.heat (q^12)≤ThermalResolution.heat (d^(4+4*s+6))
-    apply mul_le_mul le _ _ (pow_nonneg (zero_le_one.trans dp) _)
-    · have v:=Real.log_le_log (pow_pos (vp.trans_le vq) _) le;linarith only [v]
-    · linarith only [Real.log_nonneg (one_le_pow₀ (n:=12) (by linarith only [large,vq]:1≤q))]
-  have seed:SeparableLogisticPairExtension.Family.Parameters e.δ e.r e.v (e.price 0) e.B e.τ e.Q e.N e.b e.K e.P:=
-    ⟨w.scale,large,qc.ge,vn,nv,kp,pp,physical,rfl,w.high,life.2.2⟩
+  have seed:SeedData e:=⟨w.scale,large,qc.ge,vn,kp,pp,rfl,w.high⟩
   have cast:(w.N.toNat:ℝ)=(w.N:ℝ):=by exact_mod_cast Int.toNat_of_nonneg (by have:=w.integer;omega)
   have pos:0<e.layout.C:=by
     have t:0<(e.layout.C:ℝ):=lt_of_lt_of_le (by positivity : 0<v^3/10^24) life.1
@@ -169,7 +159,7 @@ lemma shaped_ready (Y:Scale s v d) (w:CalendarSize v v) (burn:(w.burn:ℝ)≤24*
       have eq:price v (j+1)=price v j*10^200:=by dsimp only [price,power];rw [pow_succ (10^200:ℝ) (j+1)];ring
       rw [eq];linarith only [p]
     · exact strictMono_nat_of_lt_succ (fun h=>(Dates.gap e.b e.P e.J h seed.jp seed.pp).1)
-  exact ⟨⟨seed,phys,Y.order,le_rfl,hot⟩,life.1⟩
+  exact ⟨⟨seed,phys,Y.order,Y.more,le_rfl,hot⟩,life.1⟩
 
 lemma horizon_product (e:Five) (Z:ReadyFive e) (nonempty:0<e.depth):
     (e.layout.C:ℝ)*(∏j∈Finset.range e.depth,e.price j)≤(e.layout.stop:ℝ):=by
@@ -201,7 +191,7 @@ noncomputable section
 set_option exponentiation.threshold 2048
 lemma high {p:Params} {s:ℕ} (nonempty:0<s) (hn:(p.n:ℕ)=5+2*s) {d g B:ℝ} (big:(10:ℝ)^(400*s)≤d)
     (gp:0<g) (rp:0<p.R) (actual:p.R*g=p.γ) (fee:d*g^2=1)
-    (risk:(p.n:ℝ)*p.ε<1/d^(4+4*s)) (hot:ThermalResolution.heat (d^(4+4*s+6))≤B)
+    (risk:(p.n:ℝ)*p.ε<1/(16384*d^(2+2*s))) (hot:ThermalResolution.heat (100000*d^(4+2*s))≤B)
     (T:ℕ) (time:(T:ℝ)<d^(s+3)/(10:ℝ)^(100*s*(s+5)+24)):
     ∃I:Instance p,∀t≤T,p.ε<loss I.val ((stoppedStep I.val (B*(p.n:ℝ)/p.R^2))^[t] 0):=by
   let v:=d/power s
