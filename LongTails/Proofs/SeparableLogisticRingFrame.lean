@@ -15,14 +15,14 @@ namespace LongTails.Proofs.SeparableLogisticRingFrame
 
 variable {n r : ℕ}
 
-lemma quadratic {G : Fin r → Fin r → ℝ} {f σ : ℝ} (hG : Coupled G f σ) (x : Fin r → ℝ) :
+lemma quadratic {G : Fin r → Fin r → ℝ} {f σ : ℝ} (hG : Linked G f σ) (x : Fin r → ℝ) :
     (1-σ)*∑ i, x i^2 ≤ ∑ j, ∑ i, x j*x i*G j i := by
   let w := fun j i : Fin r => |G j i|-(if i = j then 1 else 0)
-  have hw (j : Fin r) : ∑ i, w j i = σ := by
+  have hw (j : Fin r) : ∑ i, w j i ≤ σ := by
     dsimp only [w]
     rw [Finset.sum_sub_distrib, Finset.sum_ite_eq' Finset.univ j, ite_eq_left (Finset.mem_univ j),
-      ← Finset.sum_erase_add Finset.univ _ (Finset.mem_univ j), off_sum hG j, hG.diag, abs_one]
-    ring
+      ← Finset.sum_erase_add Finset.univ _ (Finset.mem_univ j), hG.diag, abs_one]
+    linarith [off_sum_le hG j]
   have hsym (j i : Fin r) : w j i = w i j := by
     dsimp only [w]
     rw [hG.symm j i]
@@ -39,29 +39,31 @@ lemma quadratic {G : Fin r → Fin r → ℝ} {f σ : ℝ} (hG : Coupled G f σ)
         mul_nonneg (neg_nonneg.mpr hneg) (sq_nonneg (x j+x i))]
   have hsum := Finset.sum_le_sum fun j (_ : j ∈ Finset.univ) =>
     Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => hterm j i
-  have h1 : ∑ j, ∑ i, ((if i = j then x j^2 else 0)-w j i*(x j^2+x i^2)/2) =
-      (1-σ)*∑ i, x i^2 := by
+  have h1 : (1-σ)*∑ i, x i^2 ≤
+      ∑ j, ∑ i, ((if i = j then x j^2 else 0)-w j i*(x j^2+x i^2)/2) := by
     have ha : ∑ j, ∑ i, (if i = j then x j^2 else 0) = ∑ j, x j^2 :=
       Finset.sum_congr rfl fun j _ => by
         rw [Finset.sum_ite_eq' Finset.univ j, ite_eq_left (Finset.mem_univ j)]
-    have hb : ∑ j, ∑ i, w j i*x j^2 = σ*∑ j, x j^2 := by
+    have hb : ∑ j, ∑ i, w j i*x j^2 ≤ σ*∑ j, x j^2 := by
       rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun j _ => by rw [← Finset.sum_mul, hw]
-    have hc : ∑ j, ∑ i, w j i*x i^2 = σ*∑ j, x j^2 := by
+      refine Finset.sum_le_sum fun j _ => ?_
+      rw [← Finset.sum_mul]
+      exact mul_le_mul_of_nonneg_right (hw j) (sq_nonneg _)
+    have hc : ∑ j, ∑ i, w j i*x i^2 ≤ σ*∑ j, x j^2 := by
       rw [Finset.sum_comm, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
+      refine Finset.sum_le_sum fun i _ => ?_
       rw [← Finset.sum_mul]
       simp_rw [hsym _ i]
-      rw [hw]
+      exact mul_le_mul_of_nonneg_right (hw i) (sq_nonneg _)
     have hsplit (j i : Fin r) : (if i = j then x j^2 else 0)-w j i*(x j^2+x i^2)/2 =
         (if i = j then x j^2 else 0)-(w j i*x j^2+w j i*x i^2)/2 := by ring
     simp_rw [hsplit, Finset.sum_sub_distrib, ← Finset.sum_div, Finset.sum_add_distrib]
-    rw [ha, hb, hc]
-    ring
+    rw [ha]
+    linarith only [hb, hc]
   linarith
 
 lemma frame (e : Fin r ↪ Fin n) (k : Fin n) (hk : ∀ j, e j≠k)
-    {G : Fin r → Fin r → ℝ} {f σ g : ℝ} (hG : Coupled G f σ) (hd : (r : ℝ)*g^2 ≤ 1-σ) :
+    {G : Fin r → Fin r → ℝ} {f σ g : ℝ} (hG : Linked G f σ) (hd : (r : ℝ)*g^2 ≤ 1-σ) :
     ∃ (u : EuclideanSpace ℝ (Fin n)) (v : Fin r → EuclideanSpace ℝ (Fin n)),
       ‖u‖=1 ∧ (∀ i, ⟪u,v i⟫=0) ∧ (∀ j i, ⟪v j,v i⟫=G j i-g^2) := by
   let M : Matrix (Fin r) (Fin r) ℝ := Matrix.of fun j i => G j i-g^2

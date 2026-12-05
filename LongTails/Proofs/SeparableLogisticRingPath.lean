@@ -47,13 +47,13 @@ lemma above_mono (G : ι → ι → ℝ) {δ δ' : ℝ} (h : δ ≤ δ') (l : Li
   | nil => trivial
   | cons i l ih => exact ⟨h.trans hv.1, ih _ hv.2⟩
 
-lemma run_nonneg {G : ι → ι → ℝ} {f σ : ℝ} (hG : Coupled G f σ) (l : List ι) {v : ι → ℝ}
+lemma run_nonneg {G : ι → ι → ℝ} {f σ : ℝ} (hG : Linked G f σ) (l : List ι) {v : ι → ℝ}
     (hv : ∀ i, 0 ≤ v i) : ∀ i, 0 ≤ run G l v i := by
   induction l generalizing v with
   | nil => exact hv
   | cons i l ih => exact ih (fire_nonneg hG i hv)
 
-lemma preserved {G : ι → ι → ℝ} {f σ : ℝ} (hG : Coupled G f σ) (l : List ι) {v : ι → ℝ}
+lemma preserved {G : ι → ι → ℝ} {f σ : ℝ} (hG : Linked G f σ) (l : List ι) {v : ι → ℝ}
     (hv : ∀ i, 0 ≤ v i) (i : ι) (hi : i ∉ l) : v i ≤ run G l v i := by
   induction l generalizing v with
   | nil => rfl
@@ -65,7 +65,7 @@ lemma preserved {G : ι → ι → ℝ} {f σ : ℝ} (hG : Coupled G f σ) (l : 
         linarith [mul_nonneg hG.pos (hv j)]
       _ ≤ _ := ih (fire_nonneg hG j hv) h.2
 
-lemma repeat_above {G : ι → ι → ℝ} {f σ C d : ℝ} (hG : Coupled G f σ) (hC : 0 ≤ C) (hd : 0 ≤ d)
+lemma repeat_above {G : ι → ι → ℝ} {f σ C d : ℝ} (hG : Linked G f σ) (hC : 0 ≤ C) (hd : 0 ≤ d)
     (hd' : d ≤ 1) (l : List ι) (i : ι) (m : ℕ)
     (hb : ∀ v : ι → ℝ, (∀ j, 0 ≤ v j) →
       above G (C * v i) l v ∧ d * v i ≤ run G l v i)
@@ -86,7 +86,7 @@ lemma repeat_above {G : ι → ι → ℝ} {f σ C d : ℝ} (hG : Coupled G f σ
       rw [pow_succ]
       nlinarith only [mul_le_mul_of_nonneg_left h₂ (mul_nonneg hC (pow_nonneg hd m))]
 
-lemma schedule_above {G : ι → ι → ℝ} {f σ a : ℝ} (hG : Coupled G f σ) (ha : 0 ≤ a) (ha' : a ≤ 1)
+lemma schedule_above {G : ι → ι → ℝ} {f σ a : ℝ} (hG : Linked G f σ) (ha : 0 ≤ a) (ha' : a ≤ 1)
     (m : ℕ) (hm : 0 < m)
     (i : ι) (t : List ι) (hn : (i :: t).Nodup) (hl : linked G a (i :: t))
     (v : ι → ℝ) (hv : ∀ j, 0 ≤ v j) :
@@ -145,7 +145,7 @@ def trace (G : ι → ι → ℝ) (B δ : ℝ) (E : ℝ) : List ι → (ι → �
       (∑ k, |z k-fire G i v k|) ≤ 2*Real.log (2/δ)/B ∧
       (∀ k, |scoreStep G B z k - v k| ≤ E) ∧ trace G B δ E l z w
 
-lemma reverse_path_sign {G : ι → ι → ℝ} {f σ B δ : ℝ} (hG : Coupled G f σ) (hB : 0 < B) (hδ : 0 < δ)
+lemma reverse_path_sign {G : ι → ι → ℝ} {f σ B δ : ℝ} (hG : Linked G f σ) (hB : 0 < B) (hδ : 0 < δ)
     (hscale : Real.log (2/δ)/B ≤ δ/2) (l : List ι) (v u : ι → ℝ)
     (hv : ∀ i, 0 ≤ v i) (hsmall : (∑ i, v i) ≤ 1/4) (hfire : above G (2*δ) l v)
     (d : ℝ) (herror : (∑ i, |u i-v i|) ≤ d)
@@ -186,7 +186,7 @@ lemma reverse_path_sign {G : ι → ι → ℝ} {f σ B δ : ℝ} (hG : Coupled 
           change _ ≤ h at hze
           linarith
     have hsum : (∑ k, fire G i v k) ≤ 1/4 := by
-      rw [fire_sum hG]
+      have hfs := fire_sum hG i v (hv i)
       linarith [mul_nonneg (sub_nonneg.mpr hG.cap) (hv i)]
     have hroom' : (d+h)+l.length*h ≤ min (f*δ/4) (min δ (1/4)) := by linarith
     obtain ⟨w,hpositive,hpath,hend⟩ := ih _ z (fire_nonneg hG i hv) hsum hrest (d+h) hnorm hroom'
@@ -197,7 +197,7 @@ lemma reverse_path_sign {G : ι → ι → ℝ} {f σ B δ : ℝ} (hG : Coupled 
     linarith
 
 omit [DecidableEq ι] in
-lemma step_lip {G : ι → ι → ℝ} {f σ B d : ℝ} (hG : Coupled G f σ) (hB : 0 ≤ B)
+lemma step_lip {G : ι → ι → ℝ} {f σ B d : ℝ} (hG : Linked G f σ) (hB : 0 ≤ B)
     {u v : ι → ℝ} (hc : ∀ i, |u i-v i| ≤ d) (i : ι) :
     |scoreStep G B u i - scoreStep G B v i| ≤ (1+(Fintype.card ι : ℝ)*B)*d := by
   have hq (j : ι) : |Real.sigmoid (-(B*u j)) - Real.sigmoid (-(B*v j))| ≤ B*d := by
@@ -219,11 +219,11 @@ lemma step_lip {G : ι → ι → ℝ} {f σ B d : ℝ} (hG : Coupled G f σ) (h
       simpa using mul_le_mul (hq j) hh (abs_nonneg _) ((abs_nonneg _).trans (hq j))
     _ = _ := by simp; ring
 
-lemma fire_norm {G : ι → ι → ℝ} {f σ : ℝ} (hG : Coupled G f σ) (i : ι) (v : ι → ℝ) :
+lemma fire_norm {G : ι → ι → ℝ} {f σ : ℝ} (hG : Linked G f σ) (i : ι) (v : ι → ℝ) :
     ∑ k, |fire G i v k| ≤ ∑ k, |v k| := by
   simpa [fire] using fire_nonexpansive hG i v (fun _ => 0)
 
-lemma shadow {G : ι → ι → ℝ} {f σ B δ E H d M : ℝ} (hG : Coupled G f σ) (hB : 0 ≤ B)
+lemma shadow {G : ι → ι → ℝ} {f σ B δ E H d M : ℝ} (hG : Linked G f σ) (hB : 0 ≤ B)
     {l : List ι} {u w : ι → ℝ} (ht : trace G B δ E l u w)
     (Ψ : ℕ → ι → ℝ) (hind : ∀ i, |Ψ 0 i-w i| ≤ d)
     (hpert : ∀ t < l.length, (∑ j, |Ψ t j|) ≤ M → ∀ i,

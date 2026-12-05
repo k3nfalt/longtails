@@ -22,7 +22,7 @@ section Path
 variable {ι E : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 lemma follows {G : ι → ι → ℝ} {f σ B δ V M D E' H N b : ℝ} (y : ι → E) (h : E) (d : ι → ℝ)
-    (hC : Coupled G f σ) (hB : 0 ≤ B)
+    (hC : Linked G f σ) (hB : 0 ≤ B)
     (hN : 0 ≤ N) (hb : 0 ≤ b) (hd : ∀ i, |d i| ≤ b) (ho : ∀ i, ⟪h-∑ j,d j • y j,y i⟫=0)
     (hG : ∀ j i, ⟪y j,y i⟫=G j i) (hcross : ∀ i, |N*⟪h,y i⟫| ≤ 1)
     {l : List ι} {u w : ι → ℝ} (ht : trace G B δ E' l u w)
@@ -55,13 +55,13 @@ section Reverse
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-lemma run_sum {G : ι → ι → ℝ} {f σ : ℝ} (hG : Coupled G f σ)
+lemma run_sum {G : ι → ι → ℝ} {f σ : ℝ} (hG : Linked G f σ)
     (l : List ι) (v : ι → ℝ) : ∑ i, |run G l v i| ≤ ∑ i, |v i| := by
   induction l generalizing v with
   | nil => rfl
   | cons i l ih => exact (ih (fire G i v)).trans (fire_norm hG i v)
 
-lemma start_heights {G : ι → ι → ℝ} {f σ B δ D : ℝ} (hG : Coupled G f σ) (hB : 0 < B) (hδ : 0 < δ)
+lemma start_heights {G : ι → ι → ℝ} {f σ B δ D : ℝ} (hG : Linked G f σ) (hB : 0 < B) (hδ : 0 < δ)
     (hscl : Real.log (2/δ)/B ≤ δ/2) (l : List ι) (u : ι → ℝ)
     (hu : ∀ i,0 ≤ u i) (hu' : (∑ i,u i) ≤ D/2) (hd : D ≤ 1/4)
     (habove : above G (2*δ) l u)
@@ -86,18 +86,21 @@ end Reverse
 
 variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ]
 
-lemma hard_prefix {p : Params} (index : (ι ⊕ κ) ≃ Fin p.n) (u : Point p) (v : ι → Point p)
-    (i₀ : ι) {G : ι → ι → ℝ} {f σ s g R B δ D V : ℝ} (hC : Coupled G f σ) (hg : 0 < g)
-    (hr : 1 ≤ (Fintype.card ι : ℝ)) (hN : 1 ≤ (Fintype.card κ : ℝ))
-    (hrow : s=1-σ) (hρ : 0 < s-(Fintype.card ι : ℝ)*g^2)
-    (hfit : g^2+(Fintype.card ι : ℝ)*(g^2+(s+2*D)/(Fintype.card κ : ℝ))^2/
-      (s-(Fintype.card ι : ℝ)*g^2)+16*D^2/s ≤ 1)
-    (hDg : 8*D < g^2) (hDs : D ≤ s/8)
-    (hV : V+6*D ≤ (Fintype.card κ : ℝ)*g^2/2)
+lemma hard_prefix_of {p : Params} (index : (ι ⊕ κ) ≃ Fin p.n) (u : Point p) (v : ι → Point p)
+    (i₀ : ι) {G : ι → ι → ℝ} {f σ g R B δ D V : ℝ} (hC : Linked G f σ) (hg : 0 < g)
+    (hN : 1 ≤ (Fintype.card κ : ℝ))
     (hu : ‖u‖=1) (ho : ∀ i, ⟪u,v i⟫=0) (hv : ∀ j i, ⟪v j,v i⟫=G j i-g^2)
     (hR : 0 < R) (hγ : R*g=p.γ) (hRp : R=p.R) (hB : 0 < B)
-    (l : List ι) (z w : ι → ℝ) (hwp : ∀ i,0 ≤ w i) (hw : (∑ i,|w i|) ≤ D)
+    (l : List ι) (z w : ι → ℝ) (hw : (∑ i,|w i|) ≤ D)
     (ht : trace G B δ ((Fintype.card ι : ℝ)*Real.exp (-(B*f*δ/4))) l z w)
+    (t d : ι → ℝ) (htpos : ∀ i, 0 ≤ t i) (hnorm : ‖make u v t g‖ ≤ 1)
+    (hcrossN : ∀ i, |(Fintype.card κ : ℝ)*⟪make u v t g,g • u+v i⟫| ≤ 1)
+    (hi : ∀ i, ⟪(1/2 : ℝ) • ((∑ j : ι, (g • u+v j))+(Fintype.card κ : ℝ) • make u v t g),
+      g • u+v i⟫=w i)
+    (hstart : V+6*D ≤ ⟪(1/2 : ℝ) • ((∑ j : ι, (g • u+v j))+(Fintype.card κ : ℝ) • make u v t g),
+      make u v t g⟫)
+    (hdb : ∀ i, |d i| ≤ 2/(Fintype.card κ : ℝ))
+    (horth : ∀ i, ⟪make u v t g-∑ j, d j • (g • u+v j),g • u+v i⟫=0)
     (e : ℕ → ℝ) (e0 : 0 ≤ e 0)
     (es : ∀ j < l.length, Real.exp (-(B*V)) +
       (1+(Fintype.card ι : ℝ)*B)*e j + (Fintype.card ι : ℝ)*Real.exp (-(B*f*δ/4)) ≤ e (j+1))
@@ -107,8 +110,6 @@ lemma hard_prefix {p : Params} (index : (ι ⊕ κ) ≃ Fin p.n) (u : Point p) (
     ∃ I : Instance p, ∀ j < l.length, p.ε < loss I.val ((step I.val (B*(p.n : ℝ)/R^2))^[j+1] 0) := by
   let N := (Fintype.card κ : ℝ)
   have hD0 : 0 ≤ D := (Finset.sum_nonneg (s := Finset.univ) (fun j _ => abs_nonneg (w j))).trans hw
-  obtain ⟨t,d,htpos,hnorm,hcross,hi,hstart,hdb,horth⟩ := ring_helper (N := N) hC hrow u v w hr hN
-    hρ (by linarith) hDg hfit hu ho hv hw
   let h := make u v t g
   let y := fun i => g • u+v i
   let I := data index y h R
@@ -126,18 +127,8 @@ lemma hard_prefix {p : Params} (index : (ι ⊕ κ) ≃ Fin p.n) (u : Point p) (
     nlinarith [norm_nonneg (y i)]
   refine ⟨⟨I,(exact_margin index u v t R g hR.le hg.le hu ho htpos hκ).trans hγ,
     (exact_radius index y h R hR.le hnorm hy i₀).trans hRp⟩,?_⟩
-  change ∀ i, ⟪h,y i⟫=(2*w i-s)/N at hcross
   change ∀ i, ⟪path y h N B 0,y i⟫=w i at hi
-  change N*g^2/2 ≤ ⟪path y h N B 0,h⟫ at hstart
-  have hσ0 : 0 ≤ σ := by
-    rw [← off_sum hC i₀]
-    exact Finset.sum_nonneg fun i _ => abs_nonneg _
-  have hs1 : s ≤ 1 := by linarith
-  have hcrossN (i : ι) : |N*⟪h,y i⟫| ≤ 1 := by
-    rw [hcross,show N*((2*w i-s)/N) = 2*w i-s by field_simp]
-    have hwi := abs_le.mp ((Finset.single_le_sum (fun j _ => abs_nonneg (w j))
-      (Finset.mem_univ i)).trans hw)
-    rw [abs_le]; constructor <;> linarith [hwp i]
+  change V+6*D ≤ ⟪path y h N B 0,h⟫ at hstart
   have hbN : 2/N ≤ 2 := by rw [div_le_iff₀ hNp]; linarith
   have hh := follows (b := 2/N) y h d hC hB.le hNp.le (by positivity)
     hdb horth hG hcrossN ht hi hw (by
@@ -156,17 +147,24 @@ lemma hard_prefix {p : Params} (index : (ι ⊕ κ) ≃ Fin p.n) (u : Point p) (
   exact ((lt_div_iff₀ hn).mpr (by linarith [hacc j hj])).trans_le hval
 
 set_option maxHeartbeats 1600000 in
-lemma horizon {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN : 1 ≤ N)
+lemma horizon_of {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN : 1 ≤ N)
     (i : Fin r) (l : List (Fin r))
-    {G : Fin r → Fin r → ℝ} {f σ s g δ D Z V B : ℝ} (hC : Coupled G f σ)
+    {G : Fin r → Fin r → ℝ} {f σ g δ D Z V B : ℝ} (hC : Linked G f σ)
     (hab : above G (2*δ) l (fun j => if j=i then D/2 else 0)) (hg : 0 < g)
-    (he : s=1-σ) (hρ : 0 < s-(r : ℝ)*g^2)
-    (hfit : g^2+(r : ℝ)*(g^2+(s+2*D)/(N : ℝ))^2/(s-(r : ℝ)*g^2)+16*D^2/s ≤ 1)
-    (hDg : 8*D < g^2) (hDs : D ≤ s/8) (hD' : D ≤ 1/64) (hDpos : 0 < D)
+    (hframe : (r : ℝ)*g^2 ≤ 1-σ)
+    (hhelp : ∀ (u : Point p) (v : Fin r → Point p) (w : Fin r → ℝ), ‖u‖=1 → (∀ i, ⟪u,v i⟫=0) →
+      (∀ j i, ⟪v j,v i⟫=G j i-g^2) → (∀ i, 0 ≤ w i) → (∑ i, |w i|) ≤ D →
+      ∃ t d : Fin r → ℝ, (∀ i, 0 ≤ t i) ∧ ‖make u v t g‖ ≤ 1 ∧
+        (∀ i, |(N : ℝ)*⟪make u v t g,g • u+v i⟫| ≤ 1) ∧
+        (∀ i, ⟪(1/2 : ℝ) • ((∑ j : Fin r, (g • u+v j))+(N : ℝ) • make u v t g),g • u+v i⟫=w i) ∧
+        V+6*D ≤ ⟪(1/2 : ℝ) • ((∑ j : Fin r, (g • u+v j))+(N : ℝ) • make u v t g),make u v t g⟫ ∧
+        (∀ i, |d i| ≤ 2/(N : ℝ)) ∧
+        ∀ i, ⟪make u v t g-∑ j, d j • (g • u+v j),g • u+v i⟫=0)
+    (hD' : D ≤ 1/64) (hDpos : 0 < D)
     (hγ : p.R*g=p.γ) (hR : 0 < p.R) (hB : 1 ≤ B) (hδ : 0 < δ) (hδ' : δ ≤ 1)
     (hacc : (p.n : ℝ)*p.ε < δ/4) (h0 : p.ε < Real.log 2)
     (hZ : (r : ℝ)+2 ≤ Z) (hZδ : 8 ≤ δ*Z) (hZD : 4 ≤ D*Z)
-    (hV : 0 < V) (hV₁ : V+6*D ≤ (N : ℝ)*g^2/2) (hV₂ : V ≤ f*δ/4)
+    (hV : 0 < V) (hV₂ : V ≤ f*δ/4)
     (hscale : 4*Z*((l.length : ℝ)+4)^2 ≤ B*V^2)
     (hsmall : (l.length : ℝ)*(2*Real.log (2/δ)/B)
       ≤ min (D/2) (min (f*δ/4) (min δ (1/4)))) (hscl : Real.log (2/δ)/B ≤ δ/2) :
@@ -181,7 +179,7 @@ lemma horizon {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN
     have hh := congrArg Fin.val h
     change (j : ℕ)=r at hh
     omega
-  obtain ⟨u,v,hu,ho,hv⟩ := frame emb last hf hC (by linarith : (r : ℝ)*g^2 ≤ 1-σ)
+  obtain ⟨u,v,hu,ho,hv⟩ := frame emb last hf hC hframe
   let z := fun j : Fin r => if j=i then D/2 else 0
   have hzp (j : Fin r) : 0 ≤ z j := by dsimp [z]; split <;> positivity
   have hz : (∑ j,z j)=D/2 := by simp [z]
@@ -205,9 +203,10 @@ lemma horizon {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN
     have hlog := Real.log_nonneg ((le_div_iff₀ hδ).mpr (by linarith) : 1 ≤ 2/δ)
     positivity
   have hz' : (∑ j, |z j|)=D/2 := by simpa only [abs_of_nonneg (hzp _)] using hz
-  obtain ⟨I,hI⟩ := hard_prefix (V := V) index u v i hC hg (by simpa using hr') (by simpa using hN')
-    he (by simpa using hρ) (by simpa using hfit) hDg hDs
-    (by simpa using hV₁) hu ho hv hR hγ rfl hBp l z w hwp hw ht err err0
+  obtain ⟨t,d,htpos,hnorm,hcross,hi,hstart,hdb,horth⟩ := hhelp u v w hu ho hv hwp hw
+  obtain ⟨I,hI⟩ := hard_prefix_of (V := V) index u v i hC hg (by simpa using hN')
+    hu ho hv hR hγ rfl hBp l z w hw ht t d htpos hnorm (by simpa using hcross)
+    (by simpa using hi) (by simpa using hstart) (by simpa using hdb) horth err err0
     (fun j _ => by simpa [H,C] using errs j)
     (fun j hj => by
       rw [hz']; simp only [Fintype.card_fin]
@@ -223,5 +222,36 @@ lemma horizon {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN
     | succ t => apply hI t; change j ≤ l.length at hj; omega
   rw [stopped_of_miss I.val _ j (fun t h => miss t h.le)]
   exact miss j le_rfl
+
+lemma uniform_help {p : Params} {r N : ℕ} (hr : 2 ≤ r) (hN : 1 ≤ N)
+    {G : Fin r → Fin r → ℝ} {f σ s g D V : ℝ} (hC : Coupled G f σ)
+    (he : s=1-σ) (hρ : 0 < s-(r : ℝ)*g^2)
+    (hfit : g^2+(r : ℝ)*(g^2+(s+2*D)/(N : ℝ))^2/(s-(r : ℝ)*g^2)+16*D^2/s ≤ 1)
+    (hDg : 8*D < g^2) (hDs : D ≤ s/8) (hV₁ : V+6*D ≤ (N : ℝ)*g^2/2)
+    (u : Point p) (v : Fin r → Point p) (w : Fin r → ℝ) (hu : ‖u‖=1) (ho : ∀ i, ⟪u,v i⟫=0)
+    (hv : ∀ j i, ⟪v j,v i⟫=G j i-g^2) (hwp : ∀ i, 0 ≤ w i) (hw : (∑ i, |w i|) ≤ D) :
+    ∃ t d : Fin r → ℝ, (∀ i, 0 ≤ t i) ∧ ‖make u v t g‖ ≤ 1 ∧
+      (∀ i, |(N : ℝ)*⟪make u v t g,g • u+v i⟫| ≤ 1) ∧
+      (∀ i, ⟪(1/2 : ℝ) • ((∑ j : Fin r, (g • u+v j))+(N : ℝ) • make u v t g),g • u+v i⟫=w i) ∧
+      V+6*D ≤ ⟪(1/2 : ℝ) • ((∑ j : Fin r, (g • u+v j))+(N : ℝ) • make u v t g),make u v t g⟫ ∧
+      (∀ i, |d i| ≤ 2/(N : ℝ)) ∧
+      ∀ i, ⟪make u v t g-∑ j, d j • (g • u+v j),g • u+v i⟫=0 := by
+  have hr' : 1 ≤ (r : ℝ) := by exact_mod_cast (by omega : 1 ≤ r)
+  have hN' : 1 ≤ (N : ℝ) := by exact_mod_cast hN
+  have hNp : 0 < (N : ℝ) := by linarith
+  have hD0 : 0 ≤ D :=
+    (Finset.sum_nonneg (s := Finset.univ) (fun j _ => abs_nonneg (w j))).trans hw
+  obtain ⟨t,d,htpos,hnorm,hcross,hi,hstart,hdb,horth⟩ := ring_helper (N := (N : ℝ)) hC he u v w
+    (by simpa using hr') hN' (by simpa using hρ) (by linarith) hDg (by simpa using hfit)
+    hu ho hv hw
+  refine ⟨t,d,htpos,hnorm,fun k => ?_,hi,hV₁.trans hstart,hdb,horth⟩
+  have hσ0 : 0 ≤ σ := by
+    rw [← off_sum hC (⟨0,by omega⟩ : Fin r)]
+    exact Finset.sum_nonneg fun i _ => abs_nonneg _
+  have hs1 : s ≤ 1 := by linarith
+  rw [hcross,show (N : ℝ)*((2*w k-s)/(N : ℝ)) = 2*w k-s by field_simp]
+  have hwi := abs_le.mp ((Finset.single_le_sum (fun j _ => abs_nonneg (w j))
+    (Finset.mem_univ k)).trans hw)
+  rw [abs_le]; constructor <;> linarith [hwp k]
 
 end LongTails.Proofs.SeparableLogisticRingWitness

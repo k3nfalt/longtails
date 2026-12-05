@@ -82,7 +82,7 @@ lemma nest_length_le {G : ι → ι → ℝ} : ∀ (i : ι) (t : List (ℝ × �
           Nat.mul_le_mul_left m (by omega)
       _ = _ := by ring
 
-lemma nest_above {G : ι → ι → ℝ} {f σ : ℝ} (hG : Coupled G f σ) :
+lemma nest_above {G : ι → ι → ℝ} {f σ : ℝ} (hG : Linked G f σ) :
     ∀ (i : ι) (t : List (ℝ × ℕ × ι)), (i :: rows t).Nodup → chained G i t →
     ∀ v : ι → ℝ, (∀ j, 0 ≤ v j) → above G (gain t*v i) (nest i t) v
   | i, [], _, _, v, _ => by simp [above, nest, gain]

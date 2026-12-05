@@ -8,6 +8,8 @@ open LongTails.Proofs.SeparableLogisticRingFiring
 open LongTails.Proofs.SeparableLogisticRingPath (linked above)
 open LongTails.Proofs.SeparableLogisticRingHelper (off_sum)
 open LongTails.Proofs.SeparableLogisticRingFrame
+open LongTails.Proofs.SeparableLogisticHelper (make)
+open scoped RealInnerProductSpace
 open LongTails.Proofs.SeparableLogisticRingModerate
 open LongTails.Proofs.SeparableLogisticCopiedModerate (slow_small slow_large)
 open LongTails.Proofs.SeparableLogisticStaircaseScale
@@ -16,35 +18,119 @@ open LongTails.Proofs.SeparableLogisticStaircaseBudget (miss_of_scores misses)
 namespace LongTails.Proofs.SeparableLogisticRingBudget
 
 set_option maxHeartbeats 1600000 in
-lemma combined_list {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN1 : 1 ≤ N)
+lemma hot_list {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN1 : 1 ≤ N)
     (i : Fin r) (l : List (Fin r))
-    {G : Fin r → Fin r → ℝ} {f σ s g D Q U : ℝ} (hC : Coupled G f σ)
+    {G : Fin r → Fin r → ℝ} {f σ g D Q : ℝ} (hC : Linked G f σ)
     (hab : above G (16/Q) l (fun j => if j=i then D/2 else 0)) (hg : 0 < g)
-    (hs : 0 < s) (he : s=1-σ) (hρ : 0 < s-(r : ℝ)*g^2)
-    (hfit : g^2+(r : ℝ)*(g^2+(s+2*D)/(N : ℝ))^2/(s-(r : ℝ)*g^2)+16*D^2/s ≤ 1)
-    (hfit0 : g^2+(r : ℝ)*(g^2+s/(N : ℝ))^2/(s-(r : ℝ)*g^2) ≤ 1)
-    (hDg : 8*D < g^2) (hDs : D ≤ s/8) (hD' : D ≤ 1/64) (hDpos : 0 < D)
-    (M : ℕ) (hM4 : 4 ≤ M) (hM : 4 ≤ (M : ℝ)*((N : ℝ)*g^2)) (hMs : 2 ≤ (M : ℝ)*s)
-    (hMr : 2*((N : ℝ)+r) ≤ (M : ℝ)*((N : ℝ)*g^2)*N)
-    (hV1 : 1/Q^2+6*D ≤ (N : ℝ)*g^2/2) (hγ : p.R*g=p.γ) (hR : 0 < p.R)
+    (hframe : (r : ℝ)*g^2 ≤ 1-σ)
+    (hhelp : ∀ (u : Point p) (v : Fin r → Point p) (w : Fin r → ℝ), ‖u‖=1 → (∀ i, ⟪u,v i⟫=0) →
+      (∀ j i, ⟪v j,v i⟫=G j i-g^2) → (∀ i, 0 ≤ w i) → (∑ i, |w i|) ≤ D →
+      ∃ t d : Fin r → ℝ, (∀ i, 0 ≤ t i) ∧ ‖make u v t g‖ ≤ 1 ∧
+        (∀ i, |(N : ℝ)*⟪make u v t g,g • u+v i⟫| ≤ 1) ∧
+        (∀ i, ⟪(1/2 : ℝ) • ((∑ j : Fin r, (g • u+v j))+(N : ℝ) • make u v t g),g • u+v i⟫=w i) ∧
+        1/Q^2+6*D ≤
+          ⟪(1/2 : ℝ) • ((∑ j : Fin r, (g • u+v j))+(N : ℝ) • make u v t g),make u v t g⟫ ∧
+        (∀ i, |d i| ≤ 2/(N : ℝ)) ∧
+        ∀ i, ⟪make u v t g-∑ j, d j • (g • u+v j),g • u+v i⟫=0)
+    (hD' : D ≤ 1/64) (hDpos : 0 < D) (hγ : p.R*g=p.γ) (hR : 0 < p.R)
     (hε : 0 < p.ε) (h0 : p.ε < Real.log 2)
     (hQ : 1024 ≤ Q) (hrQ : (r : ℝ)+2 ≤ Q) (haQ : 4 ≤ f*Q) (hdQ : 4 ≤ D*Q)
-    (hTQ : (l.length : ℝ)+4 ≤ Q)
-    (hU : 1024 ≤ U)
-    (hUT : 1+11*(M : ℝ)*Real.log U*(1+3*(l.length : ℝ)) ≤ U^11)
-    (hacc : (p.n : ℝ)*p.ε*Q^12 < 1) (hacc2 : (p.n : ℝ)*p.ε*(U^(25*M)*Q) < 1)
-    (B : ℝ) (hB : 0 < B) :
+    (hTQ : (l.length : ℝ)+4 ≤ Q) (hacc : (p.n : ℝ)*p.ε*Q^12 < 1)
+    (B : ℝ) (hlarge : Q^8 ≤ B) :
     ∃ I : Instance p, ∀ j ≤ l.length,
       p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
+  have hq : 0 < Q := by linarith
+  have hq1 : 1 ≤ Q := by linarith
+  have hB : 0 < B := lt_of_lt_of_le (by positivity) hlarge
   let T := l.length
+  let w := (p.n : ℝ)*p.ε
+  have hw : 0 < w := by dsimp only [w]; positivity
+  change (T : ℝ)+4 ≤ Q at hTQ
+  change w*Q^12 < 1 at hacc
+  have weaken {z : ℝ} (hz : z ≤ Q^12) : w*z < 1 := (mul_le_mul_of_nonneg_left hz hw.le).trans_lt hacc
+  let δ := 8/Q
+  let V := 1/Q^2
+  have hδ : 0 < δ := by dsimp [δ]; positivity
+  have hδ' : δ ≤ 1 := by dsimp only [δ]; rw [div_le_one hq]; linarith
+  have hprod : δ*Q=8 := div_mul_cancel₀ 8 hq.ne'
+  have hV : 0 < V := by dsimp [V]; positivity
+  have hVprod : V*Q^2=1 := div_mul_cancel₀ _ (sq_pos_of_pos hq).ne'
+  have hvq : V ≤ 1/Q := by dsimp only [V]; apply one_div_le_one_div_of_le hq; nlinarith
+  have hQinv : 1/Q ≤ 1/1024 := one_div_le_one_div_of_le (by norm_num) hQ
+  have hv₂ : V ≤ f*δ/4 := by
+    apply (mul_le_mul_iff_left₀ (sq_pos_of_pos hq)).mp
+    nlinarith only [hVprod,congrArg (fun z : ℝ => f*Q*z) hprod,haQ]
+  have hvD : V ≤ D/2 := by
+    apply hvq.trans
+    rw [div_le_iff₀ hq]; linarith
+  have hvδ : V ≤ δ/2 := by apply hvq.trans; dsimp only [δ]; rw [div_div]; field_simp; linarith
+  have hv4 : V ≤ 1/4 := hvq.trans (one_div_le_one_div_of_le (by norm_num) (by linarith))
+  have hlog : Real.log (2/δ) ≤ Q := by
+    have h := Real.log_le_sub_one_of_pos (show 0 < 2/δ by positivity)
+    have hh := (div_le_iff₀ hδ).mpr (show 2 ≤ Q*δ by linarith)
+    linarith
+  have hbscale : 4*Q*((T : ℝ)+4)^2 ≤ B*V^2 := by
+    apply (mul_le_mul_iff_left₀ (show 0 < Q^4 by positivity)).mp
+    have heq : V^2*Q^4=1 := by calc
+      _ = (V*Q^2)^2 := by ring
+      _ = _ := by rw [hVprod]; norm_num
+    rw [mul_assoc B,heq,mul_one]
+    calc
+      _ ≤ 4*Q*Q^2*Q^4 := by gcongr
+      _ ≤ Q^8 := by nlinarith only [mul_le_mul_of_nonneg_right (show 4 ≤ Q by linarith) (show 0 ≤ Q^7 by positivity)]
+      _ ≤ B := hlarge
+  have hlen : max (T : ℝ) 1*(2*Real.log (2/δ)/B) ≤ V := by
+    rw [← mul_div_assoc,div_le_iff₀ hB]
+    apply (mul_le_mul_iff_left₀ (sq_pos_of_pos hq)).mp
+    rw [show V*B*Q^2=B by linear_combination B*hVprod]
+    have hmax : max (T : ℝ) 1 ≤ Q := max_le (by linarith) hq1
+    calc
+      _ ≤ Q*(2*Q)*Q^2 := by
+        gcongr
+        exact mul_nonneg (by norm_num) (Real.log_nonneg ((le_div_iff₀ hδ).mpr (by linarith)))
+      _ ≤ Q^8 := by
+        have hpow := pow_le_pow_right₀ hq1 (show 5 ≤ 8 by decide)
+        nlinarith only [hpow,mul_le_mul_of_nonneg_right (show 2 ≤ Q by linarith) (show 0 ≤ Q^4 by positivity)]
+      _ ≤ B := hlarge
+  have hlog0 := Real.log_nonneg ((le_div_iff₀ hδ).mpr (by linarith) : 1 ≤ 2/δ)
+  have hpos : 0 ≤ 2*Real.log (2/δ)/B := by positivity
+  have htime := (mul_le_mul_of_nonneg_right (le_max_left (T : ℝ) 1) hpos).trans hlen
+  have hfirst := (mul_le_mul_of_nonneg_right (le_max_right (T : ℝ) 1) hpos).trans hlen
+  have hwδ : w < δ/4 := by
+    have h := weaken (show Q ≤ Q^12 by
+      simpa using pow_le_pow_right₀ hq1 (show 1 ≤ 12 by norm_num))
+    dsimp only [δ]; rw [div_div,lt_div_iff₀ (by positivity)]
+    nlinarith
+  obtain ⟨I,hI⟩ := SeparableLogisticRingWitness.horizon_of hn hr hN1 i l
+    hC (by rw [show 2*δ=16/Q by dsimp only [δ]; ring]; exact hab) hg hframe hhelp hD' hDpos
+    hγ hR ((one_le_pow₀ hq1).trans hlarge) hδ hδ' hwδ h0 hrQ
+    hprod.ge hdQ hV hv₂ hbscale
+    (htime.trans (le_min hvD (le_min hv₂ (le_min (by linarith) hv4))))
+    (by rw [show Real.log (2/δ)/B=(2*Real.log (2/δ)/B)/2 by ring]; linarith [hvδ,hfirst])
+  exact ⟨I,hI⟩
+
+set_option maxHeartbeats 1600000 in
+lemma combined_mod {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN1 : 1 ≤ N)
+    (T : ℕ) {G : Fin r → Fin r → ℝ} {f σ s g Q U : ℝ} (hC : Coupled G f σ) (hg : 0 < g)
+    (hs : 0 < s) (he : s=1-σ) (hρ : 0 < s-(r : ℝ)*g^2)
+    (hfit0 : g^2+(r : ℝ)*(g^2+s/(N : ℝ))^2/(s-(r : ℝ)*g^2) ≤ 1)
+    (M : ℕ) (hM4 : 4 ≤ M) (hM : 4 ≤ (M : ℝ)*((N : ℝ)*g^2)) (hMs : 2 ≤ (M : ℝ)*s)
+    (hMr : 2*((N : ℝ)+r) ≤ (M : ℝ)*((N : ℝ)*g^2)*N)
+    (hγ : p.R*g=p.γ) (hR : 0 < p.R) (hε : 0 < p.ε) (h0 : p.ε < Real.log 2)
+    (hQ : 1024 ≤ Q) (hTQ : (T : ℝ)+4 ≤ Q) (hU : 1024 ≤ U)
+    (hUT : 1+11*(M : ℝ)*Real.log U*(1+3*(T : ℝ)) ≤ U^11)
+    (hacc : (p.n : ℝ)*p.ε*Q^12 < 1) (hacc2 : (p.n : ℝ)*p.ε*(U^(25*M)*Q) < 1)
+    (B : ℝ) (hB : 0 < B)
+    (hhot : Q^8 ≤ B → ∃ I : Instance p, ∀ j ≤ T,
+      p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0)) :
+    ∃ I : Instance p, ∀ j ≤ T,
+      p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
   let w := (p.n : ℝ)*p.ε
   have hw : 0 < w := by dsimp only [w]; positivity
   have hq : 0 < Q := by linarith
   have hq1 : 1 ≤ Q := by linarith
-  change (T : ℝ)+4 ≤ Q at hTQ
   change w*Q^12 < 1 at hacc
   change w*(U^(25*M)*Q) < 1 at hacc2
-  change 1+11*(M : ℝ)*Real.log U*(1+3*(T : ℝ)) ≤ U^11 at hUT
   have hM4' : (4:ℝ) ≤ M := by exact_mod_cast hM4
   have weaken {z : ℝ} (hz : z ≤ Q^12) : w*z < 1 := (mul_le_mul_of_nonneg_left hz hw.le).trans_lt hacc
   have weaken2 {z : ℝ} (hz : z ≤ U^(25*M)*Q) : w*z < 1 :=
@@ -58,73 +144,13 @@ lemma combined_list {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ 
     linarith only [h2,h3]
   have hs1 : s ≤ 1 := by
     have hσ0 : 0 ≤ σ := by
-      rw [← off_sum hC i]
+      rw [← off_sum hC (⟨0,by omega⟩ : Fin r)]
       exact Finset.sum_nonneg fun k _ => abs_nonneg _
     linarith
   have hT0 : (0:ℝ) ≤ T := Nat.cast_nonneg T
   have hTQ' : (T : ℝ) ≤ Q := by linarith
   by_cases hlarge : Q^8 ≤ B
-  · let δ := 8/Q
-    let V := 1/Q^2
-    have hδ : 0 < δ := by dsimp [δ]; positivity
-    have hδ' : δ ≤ 1 := by dsimp only [δ]; rw [div_le_one hq]; linarith
-    have hprod : δ*Q=8 := div_mul_cancel₀ 8 hq.ne'
-    have hV : 0 < V := by dsimp [V]; positivity
-    have hVprod : V*Q^2=1 := div_mul_cancel₀ _ (sq_pos_of_pos hq).ne'
-    have hvq : V ≤ 1/Q := by dsimp only [V]; apply one_div_le_one_div_of_le hq; nlinarith
-    have hQinv : 1/Q ≤ 1/1024 := one_div_le_one_div_of_le (by norm_num) hQ
-    have hv₁ : V+6*D ≤ (N : ℝ)*g^2/2 := hV1
-    have hv₂ : V ≤ f*δ/4 := by
-      apply (mul_le_mul_iff_left₀ (sq_pos_of_pos hq)).mp
-      nlinarith only [hVprod,congrArg (fun z : ℝ => f*Q*z) hprod,haQ]
-    have hvD : V ≤ D/2 := by
-      apply hvq.trans
-      rw [div_le_iff₀ hq]; linarith
-    have hvδ : V ≤ δ/2 := by apply hvq.trans; dsimp only [δ]; rw [div_div]; field_simp; linarith
-    have hv4 : V ≤ 1/4 := hvq.trans (one_div_le_one_div_of_le (by norm_num) (by linarith))
-    have hlog : Real.log (2/δ) ≤ Q := by
-      have h := Real.log_le_sub_one_of_pos (show 0 < 2/δ by positivity)
-      have hh := (div_le_iff₀ hδ).mpr (show 2 ≤ Q*δ by linarith)
-      linarith
-    have hbscale : 4*Q*((T : ℝ)+4)^2 ≤ B*V^2 := by
-      apply (mul_le_mul_iff_left₀ (show 0 < Q^4 by positivity)).mp
-      have heq : V^2*Q^4=1 := by calc
-        _ = (V*Q^2)^2 := by ring
-        _ = _ := by rw [hVprod]; norm_num
-      rw [mul_assoc B,heq,mul_one]
-      calc
-        _ ≤ 4*Q*Q^2*Q^4 := by gcongr
-        _ ≤ Q^8 := by nlinarith only [mul_le_mul_of_nonneg_right (show 4 ≤ Q by linarith) (show 0 ≤ Q^7 by positivity)]
-        _ ≤ B := hlarge
-    have hlen : max (T : ℝ) 1*(2*Real.log (2/δ)/B) ≤ V := by
-      rw [← mul_div_assoc,div_le_iff₀ hB]
-      apply (mul_le_mul_iff_left₀ (sq_pos_of_pos hq)).mp
-      rw [show V*B*Q^2=B by linear_combination B*hVprod]
-      have hmax : max (T : ℝ) 1 ≤ Q := max_le (by linarith) hq1
-      calc
-        _ ≤ Q*(2*Q)*Q^2 := by
-          gcongr
-          exact mul_nonneg (by norm_num) (Real.log_nonneg ((le_div_iff₀ hδ).mpr (by linarith)))
-        _ ≤ Q^8 := by
-          have hpow := pow_le_pow_right₀ hq1 (show 5 ≤ 8 by decide)
-          nlinarith only [hpow,mul_le_mul_of_nonneg_right (show 2 ≤ Q by linarith) (show 0 ≤ Q^4 by positivity)]
-        _ ≤ B := hlarge
-    have hlog0 := Real.log_nonneg ((le_div_iff₀ hδ).mpr (by linarith) : 1 ≤ 2/δ)
-    have hpos : 0 ≤ 2*Real.log (2/δ)/B := by positivity
-    have htime := (mul_le_mul_of_nonneg_right (le_max_left (T : ℝ) 1) hpos).trans hlen
-    have hfirst := (mul_le_mul_of_nonneg_right (le_max_right (T : ℝ) 1) hpos).trans hlen
-    have hwδ : w < δ/4 := by
-      have h := weaken (show Q ≤ Q^12 by
-        simpa using pow_le_pow_right₀ hq1 (show 1 ≤ 12 by norm_num))
-      dsimp only [δ]; rw [div_div,lt_div_iff₀ (by positivity)]
-      nlinarith
-    obtain ⟨I,hI⟩ := SeparableLogisticRingWitness.horizon hn hr hN1 i l
-      hC (by rw [show 2*δ=16/Q by dsimp only [δ]; ring]; exact hab) hg he hρ hfit hDg hDs hD' hDpos
-      hγ hR ((one_le_pow₀ hq1).trans hlarge) hδ hδ' hwδ h0 hrQ
-      hprod.ge hdQ hV hv₁ hv₂ hbscale
-      (htime.trans (le_min hvD (le_min hv₂ (le_min (by linarith) hv4))))
-      (by rw [show Real.log (2/δ)/B=(2*Real.log (2/δ)/B)/2 by ring]; linarith [hvδ,hfirst])
-    exact ⟨I,hI⟩
+  · exact hhot hlarge
   · have hBQ : B ≤ Q^8 := le_of_not_ge hlarge
     have hlogQ : 0 < Real.log Q := Real.log_pos (by linarith)
     have hlogQle : Real.log Q ≤ Q := (Real.log_le_sub_one_of_pos hq).trans (by linarith)
@@ -277,6 +303,31 @@ lemma combined_list {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ 
             _ = Q^12 := by ring
         linarith only [harg,hp11,hfinal]
 
+lemma combined_list {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN1 : 1 ≤ N)
+    (i : Fin r) (l : List (Fin r))
+    {G : Fin r → Fin r → ℝ} {f σ s g D Q U : ℝ} (hC : Coupled G f σ)
+    (hab : above G (16/Q) l (fun j => if j=i then D/2 else 0)) (hg : 0 < g)
+    (hs : 0 < s) (he : s=1-σ) (hρ : 0 < s-(r : ℝ)*g^2)
+    (hfit : g^2+(r : ℝ)*(g^2+(s+2*D)/(N : ℝ))^2/(s-(r : ℝ)*g^2)+16*D^2/s ≤ 1)
+    (hfit0 : g^2+(r : ℝ)*(g^2+s/(N : ℝ))^2/(s-(r : ℝ)*g^2) ≤ 1)
+    (hDg : 8*D < g^2) (hDs : D ≤ s/8) (hD' : D ≤ 1/64) (hDpos : 0 < D)
+    (M : ℕ) (hM4 : 4 ≤ M) (hM : 4 ≤ (M : ℝ)*((N : ℝ)*g^2)) (hMs : 2 ≤ (M : ℝ)*s)
+    (hMr : 2*((N : ℝ)+r) ≤ (M : ℝ)*((N : ℝ)*g^2)*N)
+    (hV1 : 1/Q^2+6*D ≤ (N : ℝ)*g^2/2) (hγ : p.R*g=p.γ) (hR : 0 < p.R)
+    (hε : 0 < p.ε) (h0 : p.ε < Real.log 2)
+    (hQ : 1024 ≤ Q) (hrQ : (r : ℝ)+2 ≤ Q) (haQ : 4 ≤ f*Q) (hdQ : 4 ≤ D*Q)
+    (hTQ : (l.length : ℝ)+4 ≤ Q)
+    (hU : 1024 ≤ U)
+    (hUT : 1+11*(M : ℝ)*Real.log U*(1+3*(l.length : ℝ)) ≤ U^11)
+    (hacc : (p.n : ℝ)*p.ε*Q^12 < 1) (hacc2 : (p.n : ℝ)*p.ε*(U^(25*M)*Q) < 1)
+    (B : ℝ) (hB : 0 < B) :
+    ∃ I : Instance p, ∀ j ≤ l.length,
+      p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) :=
+  combined_mod hn hr hN1 l.length hC hg hs he hρ hfit0 M hM4 hM hMs hMr hγ hR hε h0 hQ hTQ hU hUT
+    hacc hacc2 B hB fun hlarge => hot_list hn hr hN1 i l hC.linked hab hg (by linarith)
+      (SeparableLogisticRingWitness.uniform_help hr hN1 hC he hρ hfit hDg hDs hV1) hD' hDpos
+      hγ hR hε h0 hQ hrQ haQ hdQ hTQ hacc B hlarge
+
 set_option maxHeartbeats 400000 in
 lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN1 : 1 ≤ N)
     (i : Fin r) (tail : List (Fin r)) (hnod : (i :: tail).Nodup) (m : ℕ) (hm : 0 < m)
@@ -307,7 +358,7 @@ lemma combined {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (h
     simp only [z,ite_true]
     linarith only [hfire]
   have hab := SeparableLogisticRingPath.above_mono G hl _ _
-    (SeparableLogisticRingPath.schedule_above hC ha.le ha' m hm i tail hnod hlink z hzp)
+    (SeparableLogisticRingPath.schedule_above hC.linked ha.le ha' m hm i tail hnod hlink z hzp)
   obtain ⟨I,hI⟩ := combined_list hn hr hN1 i (schedule m i tail) hC hab hg hs he hρ hfit hfit0
     hDg hDs hD' hDpos M hM4 hM hMs hMr hV1 hγ hR hε h0 hQ hrQ haQ hdQ hTQ hU hUT hacc hacc2 B hB
   exact ⟨I,fun j hj => hI j (hj.trans (schedule_length m i tail))⟩

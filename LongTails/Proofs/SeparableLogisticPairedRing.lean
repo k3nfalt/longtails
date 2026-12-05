@@ -105,6 +105,15 @@ lemma rows_tl_ge : ∀ n k (j : Fin r), k+n ≤ r → j ∈ rows (tl hr q b a d 
     · have := rows_tl_ge n (k+1) j (by omega) h
       omega
 
+lemma rows_tl_lt : ∀ n k (j : Fin r), k+n ≤ r → j ∈ rows (tl hr q b a d k n) → (j : ℕ) < k+n
+  | 0, _, _, _, h => by simp [tl, rows] at h
+  | n+1, k, j, hk, h => by
+    simp only [tl, rows, List.mem_cons] at h
+    rcases h with h | h
+    · rw [h]; simp [Nat.mod_eq_of_lt (by omega : k < r)]
+    · have := rows_tl_lt n (k+1) j (by omega) h
+      omega
+
 lemma rows_tl_nodup : ∀ n k, k+n ≤ r → (rows (tl hr q b a d k n)).Nodup
   | 0, _, _ => by simp [tl, rows]
   | n+1, k, hk => by
@@ -197,7 +206,7 @@ lemma core {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN1 :
   have hab : above G (16/Q) l (fun j => if j=i0 then D/2 else 0) := by
     have hz (j : Fin r) : 0 ≤ (fun j : Fin r => if j=i0 then D/2 else 0) j := by
       dsimp only; split <;> positivity
-    refine above_mono _ ?_ _ _ (nest_above hC i0 t hnod hch _ hz)
+    refine above_mono _ ?_ _ _ (nest_above hC.linked i0 t hnod hch _ hz)
     simp only [ite_true]
     rw [div_le_iff₀ hQpos]
     have e : gain t*(D/2)*Q = gain t*Q*g^2/128 := by dsimp only [D]; ring
@@ -301,6 +310,126 @@ lemma core {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN1 :
     (by dsimp only [D]; linarith only [hQg])
     (by linarith only [hlen4,hT]) hU hUT hacc hacc2 B hB
   exact ⟨I,fun j hj => hI j (hj.trans hsize)⟩
+
+set_option maxHeartbeats 1600000 in
+lemma core_mod {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (hN1 : 1 ≤ N)
+    {g c Λ : ℝ} (hg : 0 < g) (hcg : c*g^2 = 1) (hc : 9*(r : ℝ)^2 ≤ c)
+    (hγ : p.R*g=p.γ) (hR : 0 < p.R) (hε : 0 < p.ε) (h0 : p.ε < Real.log 2)
+    (hΛ : Λ = Real.log (1/(2*(p.n : ℝ)*p.ε)))
+    {G : Fin r → Fin r → ℝ} (hC : Coupled G (g^2) (1-3*(r : ℝ)*g^2)) (Tn : ℕ)
+    (hE : 0 < Λ/24-Real.log (2048*c))
+    (M : ℕ) (hM : (2*(r : ℝ)+2)*c ≤ M) (T : ℝ) (hlen : (Tn : ℝ) ≤ T)
+    (hUM : 25*(M : ℝ)*Real.log (1024*M*(T+1)) ≤ Λ/2)
+    (hT : T+4 ≤ Real.exp (Λ/24)) (B : ℝ) (hB : 0 < B)
+    (hhot : Real.exp (Λ/24)^8 ≤ B → ∃ I : Instance p, ∀ j ≤ Tn,
+      p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0)) :
+    ∃ I : Instance p, ∀ j ≤ Tn,
+      p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
+  let rr : ℝ := (r : ℝ)
+  have hrr2 : 2 ≤ rr := by dsimp only [rr]; exact_mod_cast hr
+  have hrr0 : 0 < rr := by linarith only [hrr2]
+  change 9*rr^2 ≤ c at hc
+  change (2*rr+2)*c ≤ M at hM
+  have hc36 : 36 ≤ c := by nlinarith only [hc,hrr2]
+  have hc0 : 0 < c := by linarith only [hc36]
+  have hg2 : 0 < g^2 := by positivity
+  have hrg : 9*(rr^2*g^2) ≤ 1 := by
+    have := mul_le_mul_of_nonneg_right hc hg2.le
+    rw [hcg] at this
+    linarith only [this]
+  have hA : 2*(rr*g^2) ≤ rr^2*g^2 := by
+    nlinarith only [mul_le_mul_of_nonneg_right hrr2 (mul_nonneg hrr0.le hg2.le)]
+  have hB4 : 4*g^2 ≤ rr^2*g^2 := by
+    nlinarith only [mul_le_mul_of_nonneg_right hrr2 hg2.le,hA]
+  let s := 3*rr*g^2
+  let Q := Real.exp (Λ/24)
+  let T₀ := T+1
+  let U := 1024*(M : ℝ)*T₀
+  change 25*(M : ℝ)*Real.log U ≤ Λ/2 at hUM
+  change T+4 ≤ Q at hT
+  have hN' : (1:ℝ) ≤ N := by exact_mod_cast hN1
+  have hT0 : 0 ≤ T := le_trans (Nat.cast_nonneg _) hlen
+  have hlen4 : (Tn : ℝ) ≤ T := hlen
+  have hQpos : 0 < Q := Real.exp_pos _
+  have hQc : 2048*c ≤ Q := by
+    have h1 : Real.exp (Real.log (2048*c)) ≤ Real.exp (Λ/24) :=
+      Real.exp_le_exp.mpr (by linarith only [hE])
+    rwa [Real.exp_log (by positivity)] at h1
+  have hΛ0 : 0 < Λ := by
+    have : 0 ≤ Real.log (2048*c) := Real.log_nonneg (by linarith only [hc36])
+    linarith only [hE,this]
+  have hs : 0 < s := by dsimp only [s]; positivity
+  have hMg : 2*rr+2 ≤ (M : ℝ)*g^2 := by
+    have := mul_le_mul_of_nonneg_right hM hg2.le
+    rw [mul_assoc,hcg] at this
+    linarith only [this]
+  have hMr : (216:ℝ) ≤ M := by nlinarith only [hM,hc36,hrr2]
+  have hM4 : 4 ≤ M := by exact_mod_cast (by linarith only [hMr] : (4:ℝ) ≤ M)
+  have hT₀ : 1 ≤ T₀ := by dsimp only [T₀]; linarith only [hT0]
+  have hU : 1024 ≤ U := by
+    dsimp only [U]; nlinarith only [hMr,hT₀]
+  have hUpos : 0 < U := by linarith only [hU]
+  have hlogU : Real.log U ≤ U := (Real.log_le_sub_one_of_pos hUpos).trans (by linarith only)
+  have hUT : 1+11*(M : ℝ)*Real.log U*(1+3*(Tn : ℝ)) ≤ U^11 := by
+    have h1 : 1+3*(Tn : ℝ) ≤ 3*T₀ := by dsimp only [T₀]; linarith only [hlen4]
+    have h2 : 11*(M : ℝ)*Real.log U*(1+3*(Tn : ℝ)) ≤ 11*(M : ℝ)*U*(3*T₀) := by
+      apply mul_le_mul (mul_le_mul_of_nonneg_left hlogU (by positivity)) h1
+        (by positivity) (by positivity)
+    have h3 : 11*(M : ℝ)*U*(3*T₀) = 33*U*U/1024 := by dsimp only [U]; ring
+    have h5 : U^2 ≤ U^11 := pow_le_pow_right₀ (by linarith only [hU]) (by norm_num)
+    nlinarith only [h2,h3,h5,hU]
+  have hnp : 0 < (p.n : ℝ) := by exact_mod_cast p.n.pos
+  have hexpΛ : Real.exp Λ = 1/(2*(p.n : ℝ)*p.ε) := by
+    rw [hΛ,Real.exp_log]
+    positivity
+  have hw : (p.n : ℝ)*p.ε = 1/(2*Real.exp Λ) := by
+    rw [hexpΛ]; field_simp
+  have hQ12 : Q^12 = Real.exp (Λ/2) := by
+    dsimp only [Q]; rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+  have hacc : (p.n : ℝ)*p.ε*Q^12 < 1 := by
+    rw [hw,hQ12,div_mul_eq_mul_div,one_mul,div_lt_one (by positivity)]
+    have : Real.exp (Λ/2) ≤ Real.exp Λ := Real.exp_le_exp.mpr (by linarith only [hΛ0])
+    linarith only [this,Real.exp_pos Λ]
+  have hUpow : U^(25*M) ≤ Real.exp (Λ/2) := by
+    have e : U^(25*M) = Real.exp (((25*M : ℕ) : ℝ)*Real.log U) := by
+      rw [Real.exp_nat_mul,Real.exp_log hUpos]
+    rw [e]
+    apply Real.exp_le_exp.mpr
+    push_cast
+    exact hUM
+  have hacc2 : (p.n : ℝ)*p.ε*(U^(25*M)*Q) < 1 := by
+    rw [hw,div_mul_eq_mul_div,one_mul,div_lt_one (by positivity)]
+    have h1 : U^(25*M)*Q ≤ Real.exp (Λ/2)*Real.exp (Λ/24) :=
+      mul_le_mul_of_nonneg_right hUpow hQpos.le
+    rw [← Real.exp_add] at h1
+    have h2 : Real.exp (Λ/2+Λ/24) ≤ Real.exp Λ := Real.exp_le_exp.mpr (by linarith only [hΛ0])
+    linarith only [h1,h2,Real.exp_pos Λ]
+  have hfitA (x : ℝ) (hx0 : 0 ≤ x) (hx : x ≤ (3*rr+1)*g^2) :
+      g^2+rr*(g^2+x)^2/(s-rr*g^2)+g^2 ≤ 1 := by
+    have e : s-rr*g^2 = 2*rr*g^2 := by dsimp only [s]; ring
+    rw [e]
+    have hx' : g^2+x ≤ (3*rr+2)*g^2 := by linarith only [hx]
+    have hsq : (g^2+x)^2 ≤ ((3*rr+2)*g^2)^2 := pow_le_pow_left₀ (by positivity) hx' 2
+    have h1 : rr*(g^2+x)^2/(2*rr*g^2) ≤ (3*rr+2)^2*g^2/2 := by
+      rw [div_le_iff₀ (by positivity)]
+      nlinarith only [mul_le_mul_of_nonneg_left hsq hrr0.le]
+    have h2 : (3*rr+2)^2*g^2/2 = 9/2*(rr^2*g^2)+6*(rr*g^2)+2*g^2 := by ring
+    linarith only [h1,h2,hrg,hA,hB4]
+  have hsN : s/(N : ℝ) ≤ s := div_le_self hs.le hN'
+  exact SeparableLogisticRingBudget.combined_mod (N := N) hn hr hN1 Tn hC hg hs
+    (by dsimp only [s,rr]; ring) (by dsimp only [s]; nlinarith only [hrr0,hg2])
+    (by
+      have h1 := hfitA (s/(N : ℝ)) (by positivity) (hsN.trans (by dsimp only [s]; linarith only [hg2]))
+      linarith only [h1,hg2])
+    M hM4
+    (by nlinarith only [hMg,hN',hg2,hrr2])
+    (by dsimp only [s]; nlinarith only [hMg,hrr2,hg2])
+    (by
+      have h1 : (2*rr+2)*((N : ℝ)*N) ≤ (M : ℝ)*g^2*((N : ℝ)*N) :=
+        mul_le_mul_of_nonneg_right hMg (by positivity)
+      nlinarith only [h1,hN',hrr2,mul_le_mul_of_nonneg_left hN' (by linarith only [hN'] : (0:ℝ) ≤ N)])
+    hγ hR hε h0 (by linarith only [hQc,hc36]) (by linarith only [hlen4,hT]) hU hUT hacc hacc2 B hB
+    hhot
 
 lemma pairs {p : Params} {P' N : ℕ} (hn : 2*P'+2+N=(p.n : ℕ)) (hN1 : 1 ≤ N)
     {g c Λ : ℝ} (hg : 0 < g) (hcg : c*g^2 = 1) (hc : 9*(2*(P' : ℝ)+2)^2 ≤ c)

@@ -36,7 +36,7 @@ lemma symmetric {p : Params} {r N : ℕ} (hn : r+N=(p.n : ℕ)) (hr : 2 ≤ r) (
     have hh := congrArg Fin.val h
     change (j : ℕ)=r at hh
     omega
-  obtain ⟨u,v,hu,ho,hv⟩ := frame emb last hf hC (by linarith : (r : ℝ)*g^2 ≤ 1-σ)
+  obtain ⟨u,v,hu,ho,hv⟩ := frame emb last hf hC.linked (by linarith : (r : ℝ)*g^2 ≤ 1-σ)
   have hrpos : 0 < Fintype.card (Fin r) := by simp; omega
   have hr1 : (2:ℝ) ≤ r := by exact_mod_cast hr
   have hNp : (0:ℝ) < N := by exact_mod_cast (by omega : 0 < N)
