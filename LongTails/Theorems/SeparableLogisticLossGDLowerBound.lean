@@ -1,3 +1,10 @@
+import LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentHardness
+import LongTails.Proofs.SeparableLogisticIsotonic.Recovery.ShallowExecution
+import LongTails.Proofs.SeparableLogisticIsotonic.Recovery.EmpiricalExecution
+import LongTails.Proofs.SeparableLogisticIsotonic.CalendarTreeComparison
+import LongTails.Proofs.SeparableLogisticIsotonic.CalendarTreeDiscount
+import LongTails.Proofs.SeparableLogisticIsotonic.VirtualPopulation
+import LongTails.Proofs.SeparableLogisticIsotonic.PairedPrices
 import LongTails.Proofs.SeparableLogisticFourContactLower
 import LongTails.Proofs.SeparableLogisticFourSeedHard
 import LongTails.Proofs.SeparableLogisticGroupRange
@@ -31,6 +38,8 @@ open LongTails.Algorithms.SeparableLogisticPrecisionRates (firstRange nextRange 
 
 namespace OracleTemplate.SeparableLogisticLossGDLowerBound
 
+set_option maxHeartbeats 600000 in
+open scoped Classical in
 noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ) := fun p _ =>
   let c := (p.R/p.γ)^2
   let L := Real.log (2/p.ε)
@@ -131,21 +140,81 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
       let B := if 2<(p.n:ℕ) ∧ g ≤ 1/2 ∧ p.ε ≤ 1/8 then
         ⌊c*(1+Real.log (min c (1/p.ε)))/2^40⌋₊ else 0
       max B (max Q (max P (max A F)))
-  max T <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
-  else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤C₃+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L)/2^19⌋₊
-  else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L+(L/Real.log (4/max p.ε (c-C₃)))^2)/2^40⌋₊
-  else if 10^6≤(p.n:ℝ) ∧ 5≤c ∧ c≤6 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L^2+(L/Real.log (4/max p.ε (c-C₄)))^3)/2^64⌋₊
-  else if 6<c ∧ 2^30*(k:ℝ)^4≤p.n ∧ (p.n:ℝ)*p.ε<Real.log 2 then
-    let C := (k:ℝ)+(p.n:ℝ)^2/(((p.n:ℝ)-k)^2-k)
-    let X := L/Real.log (4/max p.ε (c-C))
-    let v := 2^18*(k:ℝ)*(1+Real.log (4*k))
-    ⌊c*p.n/2^44+(L/v)^(k-2)+(X/v)^(k-1)⌋₊
-  else if (p.n:ℕ)=4 ∧ 8≤c ∧ c≤10 then
-    let X := L/Real.log (4/max p.ε (c-9))
-    let a := min ((c-7)/64) (1/32)
-    max ⌊(L+X^2)/2^30⌋₊ ⌊Real.log (1/p.ε)/(2000*Real.log (1/a))⌋₊
-  else if (p.n:ℕ)=4 ∧ 7<c ∧ c≤9 then ⌊Real.log (1/p.ε)/(2000*Real.log (64/(c-7)))⌋₊
-  else 0
+  let Λ := Real.log (1/(2*(p.n:ℝ)*p.ε))
+  let x := Real.log Λ
+  let q := Real.log x
+  let V := if 1<Λ ∧ 64≤q ∧ 128≤c ∧ 2^16*c*x≤Λ ∧ max (10*c) (20*x)≤(p.n:ℝ) then
+    let v := max 1 (c/(x*q))
+    let d := ⌊c-4-v⌋₊
+    let K := ⌈Real.log (16*c/v)⌉₊+12
+    max ⌊(p.n:ℝ)*c/2^143⌋₊ ⌊(Real.exp 1*(Λ-64*c*x)/((d:ℝ)*K))^d/(3*Real.sqrt (d:ℝ))⌋₊
+    else 0
+  let B :=
+    max T <| max V <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
+    else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤C₃+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L)/2^19⌋₊
+    else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L+(L/Real.log (4/max p.ε (c-C₃)))^2)/2^40⌋₊
+    else if 10^6≤(p.n:ℝ) ∧ 5≤c ∧ c≤6 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L^2+(L/Real.log (4/max p.ε (c-C₄)))^3)/2^64⌋₊
+    else if 6<c ∧ 2^30*(k:ℝ)^4≤p.n ∧ (p.n:ℝ)*p.ε<Real.log 2 then
+      let C := (k:ℝ)+(p.n:ℝ)^2/(((p.n:ℝ)-k)^2-k)
+      let X := L/Real.log (4/max p.ε (c-C))
+      let v := 2^18*(k:ℝ)*(1+Real.log (4*k))
+      ⌊c*p.n/2^44+(L/v)^(k-2)+(X/v)^(k-1)⌋₊
+    else if (p.n:ℕ)=4 ∧ 8≤c ∧ c≤10 then
+      let X := L/Real.log (4/max p.ε (c-9))
+      let a := min ((c-7)/64) (1/32)
+      max ⌊(L+X^2)/2^30⌋₊ ⌊Real.log (1/p.ε)/(2000*Real.log (1/a))⌋₊
+    else if (p.n:ℕ)=4 ∧ 7<c ∧ c≤9 then ⌊Real.log (1/p.ε)/(2000*Real.log (64/(c-7)))⌋₊
+    else 0
+  let z := Real.log (p.n:ℝ)
+  let W := fun A v : ℝ => (Finset.range (⌊A*v⌋₊+1)).sup (fun k => if LongTails.Theorems.SeparableLogisticContact.admissible A v k then k else 0)
+  let s := fun k : ℕ => (2:ℝ)^k*(p.n:ℝ)
+  let K := fun v : ℝ => ⌈v/((p.n:ℝ)*p.ε)⌉₊
+  let j := fun v : ℝ => (Finset.range (K v+1)).inf' ⟨0,Finset.mem_range.mpr (Nat.zero_lt_succ (K v))⟩
+    (fun k => if v≤s k*p.ε*(W (131072*s k) v:ℝ) then k else K v)
+  let h := fun v : ℝ => s (j v)
+  let M := max (z^2) (c/2)
+  let w := 1+max 0 (Real.log (z/Real.sqrt c))/4
+  let d := ⌈2^18*max 1 (z^2/(2*c*w))⌉₊
+  let u := c-100*z/w
+  let t := s ⌊Real.log ((p.n:ℝ)/(M*z))/Real.log 2⌋₊
+  let P := fun v : ℝ => min (v/(h v*p.ε)) (W (131072*t) v:ℝ)
+  let S := max (P c/2^(3*d)) (if c≤z^2 ∧ 2^31*z≤u then P u else 0)
+  max B (if 10^10≤z ∧ 2^31*z≤c ∧ c≤2*z^4 then
+    let L := -Real.log p.ε
+    let r := fun x : ℝ => max (max (2^110) (2*(x/2)^(1/600:ℝ))) ((c/2^82)^(1/894:ℝ))
+    let v := min z (L/3)
+    let Q := if 10^10≤v ∧ 2^33*v≤c ∧ c≤2*v^4 ∧ 2*z≤L ∧ L≤6*z then
+      let K : ℕ := if 3*z≤L then 24 else 169
+      if v^2≤c then ⌊c/(2^(786432+K)*v^4868*h c*p.ε)⌋₊ else
+        let w := 1+max 0 (Real.log (v/Real.sqrt c))/4
+        let D₀ := min (1024*v/w) (4096*c^(2/3:ℝ))
+        let D₁ := min D₀ (2^62*c^(6/11:ℝ))
+        let D := min D₁ (2^96*Real.sqrt c)
+        let m := ⌈2048*v*D/c⌉₊
+        let X := fun u : ℝ => u/(h u*p.ε)
+        let Y := fun t : ℝ => X (c-t)
+        let B := ⌊max (X c/2^(3*m)) (max (Y D) (max (Y D₁) (Y D₀))/8)/(2^K*v^4868)⌋₊
+        if (r v)^550≤v then max B ⌊Y (2^97*(r v)^440)/(2^(K+3)*v^4868)⌋₊ else B
+      else
+        let Z := -Real.log p.ε/4
+        let k := ⌈Real.log (32*Z/z)/Real.log 2⌉₊
+        if 6*z<4*Z ∧ 2^34*((2:ℝ)^k)^2*Z≤c ∧ 2^50*(10:ℝ)^k*Real.log Z≤z then
+          let s : ℕ := 2^k
+          let J := ⌈6*Z⌉₊
+          let g := ⌈256*(J:ℝ)*(s:ℝ)*(39+4*Real.sqrt c+4*J)/c⌉₊
+          let a := fun k : ℕ => (2:ℝ)^(3*k)*h c
+          let A := if c≤Z^2 then
+            let w := 1+max 0 (Real.log (Z/Real.sqrt c))/4
+            let F := min (128*Z/w) (1024*c^(2/3:ℝ))
+            let G := min F (2^60*c^(6/11:ℝ))
+            let d := min G (2^94*Real.sqrt c)
+            let m := ⌈256*(J:ℝ)*((s:ℝ)*d)/c⌉₊
+            let H := fun f : ℝ => h (c-s*f)
+            min (a (min g m)) (min (H d) (min (H G) (H F))) else a g
+          let H := if (r Z)^550≤Z then min A (h (c-(s:ℝ)*(2^95*(r Z)^440))) else A
+          ⌊1/(2^(s+20)*Z^(200*10^k+8*(s-1):ℕ)*H*p.ε)⌋₊
+        else 0
+    max ⌊S/(2^143*M^5*z)⌋₊ Q else 0)
 
 set_option exponentiation.threshold 8192 in
 theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
@@ -154,8 +223,135 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
   have bound:=hb (0:Fin 1)
   unfold budget at bound
   dsimp only at bound
+  rcases le_max_iff.mp bound with bound|central
+  case inr =>
+    rw [show (10:ℝ)^10=10000000000 by norm_num,show (2:ℝ)^31=2147483648 by norm_num,show (2:ℝ)^18=262144 by norm_num] at central
+    let z:=Real.log (p.n:ℝ)
+    let c:=(p.R/p.γ)^2
+    by_cases reg : 10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4
+    · obtain ⟨I⟩:=hp.1.2.2
+      obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+      rw [ite_eq_left (show 10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4 from reg)] at central
+      rcases le_max_iff.mp central with central|deep
+      · have miss:=LongTails.Proofs.SeparableLogisticIsotonic.PairedPrices.hard (T:=b (0:Fin 1)) hp.1.1 hp.2 rp hp.1.2.1 hη hp.1.2.2 reg central
+        obtain ⟨D,avoid⟩:=miss
+        exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (avoid _ le_rfl)⟩
+      · rw [show (2:ℝ)^33=8589934592 by norm_num] at deep
+        let v:=min z (-Real.log p.ε/3)
+        by_cases win:10000000000≤v ∧ 8589934592*v≤c ∧ c≤2*v^4 ∧ 2*z≤ -Real.log p.ε ∧ -Real.log p.ε≤6*z
+        · rw [ite_eq_left win] at deep
+          obtain ⟨m,X,run⟩:=LongTails.Proofs.SeparableLogisticIsotonic.VirtualPopulation.window (v:=v) (z:=z) (T:=b (0:Fin 1))
+            rfl rfl win.1 win.2.1 win.2.2.1 win.2.2.2.1 win.2.2.2.2 rfl hp.1.1 hp.2 rp hp.1.2.1 hp.1.2.2 hη
+          by_cases rich:v^2≤c
+          · rw [ite_eq_left rich] at deep
+            obtain ⟨D,avoid⟩:=run X le_rfl (LongTails.Proofs.SeparableLogisticIsotonic.CalendarNumbers.duration X rich) deep
+            exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (avoid _ le_rfl)⟩
+          · rw [ite_eq_right rich] at deep
+            let r := LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.amplitude v c
+            have oldOrNew {t old fresh : ℕ} (h : t≤(if r^550≤v then max old fresh else old)) :
+                t≤old ∨ (r^550≤v ∧ t≤fresh) := by
+              split at h
+              next active => exact (le_max_iff.mp h).imp_right (And.intro active)
+              next _ => exact Or.inl h
+            rcases oldOrNew deep with paid|⟨eligible,paid⟩
+            · have avoid:=LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.hard X win.2.1 (le_of_not_ge rich) run
+              dsimp only at avoid
+              have non:0≤c:=sq_nonneg _
+              rw [←LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.power non] at paid
+              have fee : LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.spare v c =
+                  min (LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.pilotSpare v c) (2^96*Real.sqrt c) :=
+                LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.spare_form ..
+              have older : LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.pilotSpare v c =
+                  min (min (1024*v/LongTails.Proofs.SeparableLogisticIsotonic.RadixReserve.width v c)
+                    (4096*(LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.pitch c)^2)) (2^62*c^(6/11:ℝ)) :=
+                (min_assoc ..).symm
+              obtain ⟨D,fail⟩:=avoid (by
+                simp only [LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.passes,fee,older]
+                exact paid)
+              exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (fail _ le_rfl)⟩
+            · obtain ⟨ab,width,price⟩ := LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.radiusScale
+                (P:=c) (show 0≤v by linarith only [win.1]) (sq_nonneg _)
+              have run := LogisticRenewal.PilotLedger.Snapshot.shallowHard (T:=b (0:Fin 1)) rfl rfl win
+                ab eligible width price rfl hp.1.1 hp.2 rp hp.1.2.1 hp.1.2.2 hη
+              obtain ⟨D,fail⟩ := run (by
+                dsimp only
+                rw [div_div]
+                have mult : (4:ℝ)*2^95=2^97 := by norm_num
+                rw [←mul_assoc,mult]
+                have sum (k:ℕ) : (8:ℝ)*(2^k*v^4868)=2^(k+3)*v^4868 := by rw [pow_add];ring
+                rw [sum]
+                exact paid)
+              exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (fail _ le_rfl)⟩
+        · rw [ite_eq_right win] at deep
+          let Z:= -Real.log p.ε/4
+          let k:=⌈Real.log (32*Z/z)/Real.log 2⌉₊
+          by_cases more:6*z<4*Z ∧ 2^34*((2:ℝ)^k)^2*Z≤c ∧ 2^50*(10:ℝ)^k*Real.log Z≤z
+          · rw [ite_eq_left more] at deep
+            have zp:0<z:=by linarith only [reg.1]
+            have cover:=LongTails.Proofs.SeparableLogisticIsotonic.CutWidth.dyadic_cover
+              (show 1≤32*Z/z by rw [le_div_iff₀ zp];linarith only [more.1,zp])
+            have width:32*Z≤(2:ℝ)^k*z:=(div_le_iff₀ zp).mp cover.1
+            have large:17179869184*((2:ℝ)^k)^2*Z≤c:=by convert more.2.1 using 1;norm_num
+            have slack:0≤((2:ℝ)^k)^2*Z:=mul_nonneg (sq_nonneg _) (by linarith only [more.1,zp])
+            have X:LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.Window (p.n:ℝ) c p.ε z Z k:=
+              ⟨reg.1,by exact_mod_cast p.n.pos,rfl,hp.1.1,by dsimp [Z];ring,more.1.le,width,
+                by convert more.2.2 using 1;norm_num,by linarith only [large,slack],reg.2.2⟩
+            have miss:=LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.realizedHard X large rfl hp.2 rp hp.1.2.1 hη (T:=b (0:Fin 1))
+            have castEq:LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.roundsUsed Z c k=
+                ⌈256*(⌈6*Z⌉₊:ℝ)*((2^k:ℕ):ℝ)*(39+4*Real.sqrt c+4*⌈6*Z⌉₊)/c⌉₊:=by
+              simp only [LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.roundsUsed,
+                LongTails.Proofs.SeparableLogisticIsotonic.CalendarPrice.levels,Nat.cast_pow,Nat.cast_ofNat]
+            obtain ⟨D,fail⟩:=miss (by
+              unfold LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.corrected
+                LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.amplitude
+                LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.effective
+                LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.subPrice
+                LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.rampTariff
+                LongTails.Proofs.SeparableLogisticIsotonic.RadixReserve.width
+              unfold LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.discountedRounds
+              have fee : LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.tariff Z c =
+                  min (LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.pilotTariff Z c) (2^94*Real.sqrt c) :=
+                LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.tariff_form ..
+              have older : LongTails.Proofs.SeparableLogisticIsotonic.CalendarDepth.pilotTariff Z c =
+                  min (min (128*Z/LongTails.Proofs.SeparableLogisticIsotonic.RadixReserve.width Z c)
+                    (1024*(LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.pitch c)^2)) (2^60*c^(6/11:ℝ)) :=
+                (min_assoc ..).symm
+              rw [fee,older]
+              rw [castEq,LongTails.Proofs.SeparableLogisticIsotonic.CalendarPitch.power (sq_nonneg (p.R/p.γ))]
+              have coef:((2^k:ℕ):ℝ)=(2:ℝ)^k:=by push_cast;rfl
+              rw [←coef]
+              exact deep)
+            exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (fail _ le_rfl)⟩
+          · rw [ite_eq_right more] at deep
+            refine ⟨I,exactOracle I,fun _ _ _=>rfl,misses I η b ?_⟩
+            rw [Nat.eq_zero_of_le_zero deep,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) I.val]
+            exact hp.2
+    · rw [ite_eq_right (show ¬(10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4) from reg)] at central
+      obtain ⟨D⟩:=hp.1.2.2
+      refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b ?_⟩
+      rw [Nat.eq_zero_of_le_zero central,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) D.val];exact hp.2
   rcases le_max_iff.mp bound with bound|fresh
   case inr =>
+    rcases le_max_iff.mp fresh with bank|fresh
+    case inl =>
+      let Λ:=Real.log (1/(2*(p.n:ℝ)*p.ε))
+      let c:=(p.R/p.γ)^2
+      let x:=Real.log Λ
+      let q:=Real.log x
+      obtain ⟨I⟩:=hp.1.2.2
+      obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+      by_cases gate:1<Λ ∧ 64≤q ∧ 128≤c ∧ 2^16*c*x≤Λ ∧ max (10*c) (20*x)≤(p.n:ℝ)
+      · rw [ite_eq_left gate] at bank
+        have adm:LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate.ThermalInputs Λ c:=
+          ⟨zero_lt_one.trans gate.1,Real.log_pos gate.1,gate.2.1,gate.2.2.1,gate.2.2.2.1⟩
+        obtain ⟨samples,many⟩:=max_le_iff.mp gate.2.2.2.2
+        obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate.hardOfRoom I rp hp.1.2.1 hp.1.1 hp.2 rfl adm samples many hη (b (0:Fin 1))
+          (bank.trans (max_le_max_left _ (LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate.adjustedClock adm)))
+        exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b miss⟩
+      · rw [ite_eq_right gate] at bank
+        refine ⟨I,exactOracle I,fun _ _ _=>rfl,misses I η b ?_⟩
+        rw [Nat.eq_zero_of_le_zero bank,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) I.val]
+        exact hp.2
     by_cases region : firstRange p
     · obtain ⟨I⟩:=hp.1.2.2
       obtain ⟨hn,hc,cu,acc⟩:=region

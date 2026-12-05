@@ -13,8 +13,11 @@ three-row windows ([pair steps](../Proofs/SeparableLogisticPairSteps.lean),
 [horizon](../Proofs/SeparableLogisticThreeHorizon.lean),
 [execution](../Proofs/SeparableLogisticThreeReach.lean).
 
-Built on PR #298 (`SeparableLogisticLossGD.lean` at commit `eff33bef`) and on
-`SeparableLogisticLossGDBinomialRank`; the budget is the minimum of the new count and that budget.
+Built on PR #298 and on `SeparableLogisticLossGDBinomialRank`; the budget is the minimum of the new
+count and that budget. PR #298 at commit `aa8e610b` proves an estimate of the same order
+(`⌈2^20 c²(n+log 16c)ℓ²⌉(1+⌈16cℓ⌉)^(n-4)`, modules `SeparableLogisticThreeRow/*`); the two proofs
+were written in parallel and are independent. The formula here has smaller explicit constants; the
+order in `c` is the same.
 
 ## Setup
 
@@ -36,14 +39,18 @@ with `K = ⌊log(U/m)/log(1+g²/2)⌋+1`, `J = ⌊log(U/max(n/2, Um))/log(1+g²/
 The count in PR #298 is `⌈16nc⌉+⌈8nc⌉+2+2J(K+1)^(n-2)`. The new count replaces
 `(K+1)²` by `n·L`: for fixed `n` the power of `c` drops from `n-1` to `n-2`.
 
-| `n` (fixed), `nε < 1`, `c` large | lower bound (PR #299) | upper bound before | upper bound here |
-|---|---|---|---|
-| `n = 3` | `c²·log` | `c²·log` | (not used) |
-| `n = 4` | `c²·polylog` | `c³·polylog` | `c²·polylog` — tight up to polylog |
-| `n = 5, 6` | `c²·polylog` | `c^(n-1)·polylog` | `c^(n-2)·polylog` |
-| `n ≥ 7` | `c^⌊(n-1)/2⌋·polylog` | `c^(n-1)·polylog` | `c^(n-2)·polylog` |
+Rows for fixed `n`, `ε = c^(-k)` with a fixed `k ≥ 4`, `c → ∞` (so `log(1/ε) = Θ(log c)`):
 
-Here polylog means powers of `log c` and `log(1/(nε))`. The exponent gap for `n ≥ 5` stays open.
+| `n` | lower bound | upper bound before | upper bound here |
+|---|---|---|---|
+| `n = 3` | `c²·log c` (PR #298) | `c²·log c` (PR #298) | (not used) |
+| `n = 4` | `c²·log c` | `c³·polylog c` | `c²·polylog c`: tight up to polylog |
+| `n ≥ 5` | `c²·log c` | `min(c/√ε, c^(n-1)·polylog c)` | `min(c/√ε, c^(n-2)·polylog c)` |
+
+The lower bounds are the three-sample bound of PR #298 with padding. The paired-counter bound
+`c^⌊(n-1)/2⌋·log^(n-2)(1/ε)` of this pull request needs `log(1/ε) ≳ c·log c`, where a power of `c`
+is itself polylogarithmic in `1/ε`, so it does not enter these rows. The power of `c` for `n ≥ 5`
+is open: between `2` and `min(k/2+1, n-2)`.
 
 ## Proof idea
 
