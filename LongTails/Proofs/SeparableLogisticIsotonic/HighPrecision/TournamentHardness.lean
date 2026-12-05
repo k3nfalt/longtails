@@ -4,7 +4,7 @@ import LongTails.Proofs.SeparableLogisticIsotonic.RowCapacity
 
 namespace LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate
 
-lemma thermal {n L c ε:ℝ} (h:Inputs L c) (nBig:10*c≤n) (many:20*Real.log L≤n) (ep:0<ε)
+lemma thermal {n L c ε:ℝ} (h:ThermalInputs L c) (nBig:10*c≤n) (many:20*Real.log L≤n) (ep:0<ε)
     (ell:L=Real.log (1/(2*n*ε))) (small:Real.log n≤2*c*Real.log L) :
     let v:=slack L c
     let d:=degree L c
@@ -22,13 +22,13 @@ lemma thermal {n L c ε:ℝ} (h:Inputs L c) (nBig:10*c≤n) (many:20*Real.log L�
   intro v d r b t a f D S δ
   let z:=Real.log L
   let Q:=Real.log z
-  obtain ⟨zz,zq,v1,vc,d2,dl,du,k1,kb,bt,blo,lc⟩:=geometry h
+  obtain ⟨zz,zq,v1,vc,d2,dl,du,k1,kb,bt,blo,lc⟩:=thermalGeometry h
   change 1024≤z at zz
   change 32*Q≤z at zq
   change (d:ℝ)+4+v≤c at dl
   change (b:ℝ)≤L-64*c*z at bt
   change 1≤v at v1
-  change Real.log c≤z/2 at lc
+  change Real.log c≤z at lc
   change Real.log n≤2*c*z at small
   have cm:=h.margin
   have lp:=h.positive
@@ -38,8 +38,7 @@ lemma thermal {n L c ε:ℝ} (h:Inputs L c) (nBig:10*c≤n) (many:20*Real.log L�
   have n1:1≤n:=by linarith only [nBig,cm]
   have dc:(d:ℝ)≤c:=by linarith only [dl,v1]
   have csz:64*c*z+4*z+16≤L:=by
-    have v:100*c≤2^16*c^2:=by nlinarith only [cm,sq_nonneg (c-1)]
-    nlinarith only [h.room,mul_le_mul_of_nonneg_right v zp.le,mul_le_mul_of_nonneg_right cm zp.le,zz]
+    nlinarith only [h.room,mul_le_mul_of_nonneg_right cm zp.le,zz]
   have acc:S=L+Real.log 2+Real.log n:=by
     dsimp only [S];rw [ell,one_div,Real.log_inv,Real.log_mul (by positivity) ep.ne',Real.log_mul (by norm_num) np.ne'];ring
   have L1:1≤L:=by linarith only [csz,zz,mul_nonneg cp.le zp.le]
@@ -57,7 +56,7 @@ lemma thermal {n L c ε:ℝ} (h:Inputs L c) (nBig:10*c≤n) (many:20*Real.log L�
   have ap:0<a:=div_pos vp (by positivity)
   have fp:0<f:=div_pos ap rp
   have dp:0<D:=one_div_pos.mpr (by positivity)
-  have fd:-Real.log f≤2*z:=by
+  have fd:-Real.log f≤3*z:=by
     dsimp only [f,a];rw [Real.log_div ap.ne' rp.ne',Real.log_div vp.ne' (by positivity),
       Real.log_mul (by norm_num) cp.ne',show (16:ℝ)=2^4 by norm_num,Real.log_pow]
     push_cast;linarith only [Real.log_nonneg v1,Real.log_le_log rp rc,lc,zz,Real.log_two_lt_d9]
@@ -65,7 +64,7 @@ lemma thermal {n L c ε:ℝ} (h:Inputs L c) (nBig:10*c≤n) (many:20*Real.log L�
     dsimp only [D];rw [one_div,Real.log_inv,neg_neg,Real.log_mul (by norm_num) cp.ne',show (64:ℝ)=2^6 by norm_num,Real.log_pow];push_cast
     linarith only [Real.log_two_lt_d9,lc,zz]
   have tp:0<(t:ℝ)+4:=by positivity
-  have tl:Real.log ((t:ℝ)+4)≤c*z+2:=(count h).2
+  have tl:Real.log ((t:ℝ)+4)≤c*z+2:=thermalCount h
   have scaleEq:f*δ=32*n^2*ε*((t:ℝ)+4)^2*S:=by dsimp only [δ];field_simp
   have delta:0<δ:=by dsimp only [δ];positivity
   have logδ:Real.log δ=5*Real.log 2+Real.log (n^2*ε)+2*Real.log ((t:ℝ)+4)+Real.log S-Real.log f:=by
@@ -73,7 +72,7 @@ lemma thermal {n L c ε:ℝ} (h:Inputs L c) (nBig:10*c≤n) (many:20*Real.log L�
     rw [show 32*n^2*ε*((t:ℝ)+4)^2*S=32*(n^2*ε)*((t:ℝ)+4)^2*S by ring]
     rw [Real.log_div (by positivity) fp.ne',Real.log_mul (by positivity) sp.ne',Real.log_mul (by positivity) (by positivity),
       Real.log_mul (by norm_num) (by positivity),show (32:ℝ)=2^5 by norm_num,Real.log_pow,Real.log_pow];push_cast;rfl
-  have firelog:-(2*c*z)≤(d:ℝ)*Real.log f:=by
+  have firelog:-(3*c*z)≤(d:ℝ)*Real.log f:=by
     nlinarith only [mul_le_mul_of_nonneg_left fd (Nat.cast_nonneg (α:=ℝ) d),mul_le_mul_of_nonneg_right dc zp.le]
   have zc:z≤c*z:=by nlinarith only [mul_le_mul_of_nonneg_right (show 1≤c by linarith) zp.le]
   refine ⟨delta,s1,?_,scaleEq,?_,?_⟩
@@ -94,16 +93,16 @@ end LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate
 namespace LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate
 open LongTails.Setups.SeparableLogisticLossGD LongTails.Proofs SeparableLogisticExecution
 
-lemma covers {n L c:ℝ} (h:Inputs L c) (np:0<n) (big:2*c*Real.log L<Real.log n) :
+lemma covers {n L c:ℝ} (h:ThermalInputs L c) (np:0<n) (big:2*c*Real.log L<Real.log n) :
     horizon L c≤⌊n*c/2^143⌋₊ := by
   let t:=horizon L c
   let z:=Real.log L
-  obtain ⟨zz,_,_,_,_,_,_,_,_,_,_,_⟩:=geometry h
+  obtain ⟨zz,_,_,_,_,_,_,_,_,_,_,_⟩:=thermalGeometry h
   have cp:1≤c:=by linarith only [h.margin]
   have cpos:=zero_lt_one.trans_le cp
   have zl:1024≤z:=zz
   have gap:512≤c*z:=by nlinarith only [mul_le_mul_of_nonneg_left zl cpos.le,cp]
-  have hi:Real.log ((t:ℝ)+4)≤c*z+2:=(count h).2
+  have hi:Real.log ((t:ℝ)+4)≤c*z+2:=thermalCount h
   apply Nat.le_floor
   apply le_trans (show (t:ℝ)≤t+4 by linarith)
   apply (Real.log_le_log_iff (by positivity) (by positivity)).mp
@@ -111,8 +110,8 @@ lemma covers {n L c:ℝ} (h:Inputs L c) (np:0<n) (big:2*c*Real.log L<Real.log n)
   push_cast
   linarith only [hi,gap,big,Real.log_nonneg cp,Real.log_two_lt_d9]
 
-lemma hard {p:Params} (P:Instance p) (rp:0<p.R) (yp:0<p.γ) (ep:0<p.ε) (zero:p.ε<Real.log 2)
-    {L:ℝ} (ell:L=Real.log (1/(2*(p.n:ℝ)*p.ε))) (h:Inputs L ((p.R/p.γ)^2))
+lemma hardOfRoom {p:Params} (P:Instance p) (rp:0<p.R) (yp:0<p.γ) (ep:0<p.ε) (zero:p.ε<Real.log 2)
+    {L:ℝ} (ell:L=Real.log (1/(2*(p.n:ℝ)*p.ε))) (h:ThermalInputs L ((p.R/p.γ)^2))
     (nBig:10*(p.R/p.γ)^2≤(p.n:ℝ)) (many:20*Real.log L≤(p.n:ℝ)) {η:ℝ} (step:0<η) (T:ℕ)
     (bound:T≤max ⌊(p.n:ℝ)*(p.R/p.γ)^2/2^143⌋₊ (horizon L ((p.R/p.γ)^2))) :
     ∃I:Instance p,p.ε<loss I.val ((stoppedStep I.val η)^[T] 0) := by
@@ -128,7 +127,7 @@ lemma hard {p:Params} (P:Instance p) (rp:0<p.R) (yp:0<p.γ) (ep:0<p.ε) (zero:p.
   let t:=horizon L c
   let N:=(p.n:ℕ)-r
   have lp:=h.positive
-  obtain ⟨zz,_,v1,vc,d2,dl,_,_,_,_,_,_⟩:=geometry h
+  obtain ⟨zz,_,v1,vc,d2,dl,_,_,_,_,_,_⟩:=thermalGeometry h
   change 1024≤z at zz
   change 1≤v at v1
   change v≤c/4 at vc
@@ -199,5 +198,11 @@ lemma hard {p:Params} (P:Instance p) (rp:0<p.R) (yp:0<p.γ) (ep:0<p.ε) (zero:p.
     (by nlinarith only [mul_le_mul nn cm (by norm_num : (0:ℝ)≤128) np.le]) (δ:=δ) dp b K t (by rw [ae];exact edge)
     (by rw [rdeg];exact chron) (by rw [rdeg,ae,dEq];exact fire) (by rw [ae];exact scale) tiny risk η step
   exact ⟨I,miss T more⟩
+
+lemma hard {p:Params} (P:Instance p) (rp:0<p.R) (yp:0<p.γ) (ep:0<p.ε) (zero:p.ε<Real.log 2)
+    {L:ℝ} (ell:L=Real.log (1/(2*(p.n:ℝ)*p.ε))) (h:Inputs L ((p.R/p.γ)^2))
+    (nBig:10*(p.R/p.γ)^2≤(p.n:ℝ)) (many:20*Real.log L≤(p.n:ℝ)) {η:ℝ} (step:0<η) (T:ℕ)
+    (bound:T≤max ⌊(p.n:ℝ)*(p.R/p.γ)^2/2^143⌋₊ (horizon L ((p.R/p.γ)^2))) :
+    ∃I:Instance p,p.ε<loss I.val ((stoppedStep I.val η)^[T] 0) := hardOfRoom P rp yp ep zero ell h.toThermal nBig many step T bound
 
 end LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate

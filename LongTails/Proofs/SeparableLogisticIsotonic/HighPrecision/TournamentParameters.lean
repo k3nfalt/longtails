@@ -11,6 +11,19 @@ structure Inputs (L c:ℝ):Prop where
   margin:128≤c
   room:2^16*c^2*Real.log L≤L
 
+structure ThermalInputs (L c:ℝ):Prop where
+  positive:0<L
+  logPos:0<Real.log L
+  deep:64≤Real.log (Real.log L)
+  margin:128≤c
+  room:2^16*c*Real.log L≤L
+
+lemma Inputs.toThermal {L c:ℝ} (h:Inputs L c) : ThermalInputs L c := by
+  have m:=h.margin
+  have up:c≤c^2:=by nlinarith only [sq_nonneg (c-1),m]
+  exact ⟨h.positive,h.logPos,h.deep,h.margin,
+    (by nlinarith only [h.room,mul_le_mul_of_nonneg_right up h.logPos.le])⟩
+
 noncomputable def slack (L c:ℝ):ℝ:=max 1 (c/(Real.log L*Real.log (Real.log L)))
 noncomputable def degree (L c:ℝ):ℕ:=⌊c-4-slack L c⌋₊
 noncomputable def clock (L c:ℝ):ℕ:=⌊L-64*c*Real.log L⌋₊
@@ -44,7 +57,7 @@ lemma enough {L c:ℝ} (lp:0<L) (zp:0<Real.log L) (deep:64≤Real.log (Real.log 
   have poly:z^5≤z^8:=pow_le_pow_right₀ (by linarith only [zz]) (by decide)
   nlinarith only [w,poly,big,pow_nonneg zp.le 8]
 
-lemma geometry {L c:ℝ} (h:Inputs L c) :
+lemma thermalGeometry {L c:ℝ} (h:ThermalInputs L c) :
     let z:=Real.log L
     let Q:=Real.log z
     let v:=slack L c
@@ -54,7 +67,7 @@ lemma geometry {L c:ℝ} (h:Inputs L c) :
     1024≤z ∧ 32*Q≤z ∧ 1≤v ∧ v≤c/4 ∧ 2≤d ∧
     (d:ℝ)+4+v≤c ∧ c<(d:ℝ)+5+v ∧ 1≤K ∧
     (K:ℝ)≤Q+Real.log Q+17 ∧ (b:ℝ)≤L-64*c*z ∧
-    L*(1-1/c)≤(b:ℝ)+1 ∧ Real.log c≤z/2 := by
+    L-64*c*z<(b:ℝ)+1 ∧ Real.log c≤z := by
   intro z Q v d b K
   have zp:=h.logPos
   have qp:64≤Q:=h.deep
@@ -88,17 +101,35 @@ lemma geometry {L c:ℝ} (h:Inputs L c) :
   have k1:1≤K:=by dsimp only [K,weight];omega
   have limit:(K:ℝ)≤Q+Real.log Q+17:=by
     dsimp only [K,weight];push_cast;linarith only [ceil,lcost,Real.log_two_lt_d9]
+  have co:64*c*z≤L:=by nlinarith only [h.room,mul_nonneg cp.le zp.le]
+  have cx:c≤L:=by nlinarith only [h.room,mul_le_mul_of_nonneg_left zz cp.le,cp]
+  refine ⟨zz,zq,v1,vc,dp,by linarith only [dlow],by linarith only [dhigh],k1,limit,
+    Nat.floor_le (sub_nonneg.mpr co),Nat.lt_floor_add_one _,Real.log_le_log cp cx⟩
+
+lemma geometry {L c:ℝ} (h:Inputs L c) :
+    let z:=Real.log L
+    let Q:=Real.log z
+    let v:=slack L c
+    let d:=degree L c
+    let b:=clock L c
+    let K:=weight L c
+    1024≤z ∧ 32*Q≤z ∧ 1≤v ∧ v≤c/4 ∧ 2≤d ∧
+    (d:ℝ)+4+v≤c ∧ c<(d:ℝ)+5+v ∧ 1≤K ∧
+    (K:ℝ)≤Q+Real.log Q+17 ∧ (b:ℝ)≤L-64*c*z ∧
+    L*(1-1/c)≤(b:ℝ)+1 ∧ Real.log c≤z/2 := by
+  intro z Q v d b K
+  obtain ⟨zz,zq,v1,vc,dp,dl,du,k1,limit,bt,bot,_⟩:=thermalGeometry h.toThermal
+  have cm:=h.margin
+  have cp:0<c:=by linarith
+  have zp:=h.logPos
+  change 1024≤z at zz
+  change L-64*c*z<(b:ℝ)+1 at bot
   have room:2^16*c^2*z≤L:=h.room
   have cx:c^2≤L:=by nlinarith only [room,mul_le_mul_of_nonneg_left zz (sq_nonneg c),sq_nonneg c]
   have lg:=Real.log_le_log (sq_pos_of_pos cp) cx
   rw [Real.log_pow] at lg;push_cast at lg
-  have co:64*c*z≤L:=by
-    have w:64*c≤2^16*c^2:=by nlinarith only [sq_nonneg (c-1),cm]
-    linarith only [room,mul_le_mul_of_nonneg_right w zp.le]
-  have btop:(b:ℝ)≤L-64*c*z:=Nat.floor_le (sub_nonneg.mpr co)
-  have bot:L-64*c*z<(b:ℝ)+1:=Nat.lt_floor_add_one _
   have enough:64*c*z≤L/c:=by apply (le_div_iff₀ cp).mpr;nlinarith only [room,mul_nonneg (sq_nonneg c) zp.le]
-  refine ⟨zz,zq,v1,vc,dp,by linarith only [dlow],by linarith only [dhigh],k1,limit,btop,?_,by linarith only [lg]⟩
+  refine ⟨zz,zq,v1,vc,dp,dl,du,k1,limit,bt,?_,by linarith only [lg]⟩
   rw [mul_sub,mul_one,←div_eq_mul_one_div];linarith only [bot,enough]
 
 end LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate

@@ -3,9 +3,9 @@ import LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.IntermediateComp
 namespace LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate
 open LongTails.Setups.SeparableLogisticLossGD LongTails.Proofs OracleTemplate
 
-lemma publicLower {p:Params} {L:ℝ} (ell:L=Real.log (1/(2*(p.n:ℝ)*p.ε)))
-    (h:Inputs L ((p.R/p.γ)^2)) (samples:max (10*(p.R/p.γ)^2) (20*Real.log L)≤(p.n:ℝ)) :
-    max ⌊(p.n:ℝ)*((p.R/p.γ)^2)/2^143⌋₊ (closed L ((p.R/p.γ)^2))≤SeparableLogisticLossGDLowerBound.budget p (0:Fin 1) := by
+lemma adjustedPublicLower {p:Params} {L:ℝ} (ell:L=Real.log (1/(2*(p.n:ℝ)*p.ε)))
+    (h:ThermalInputs L ((p.R/p.γ)^2)) (samples:max (10*(p.R/p.γ)^2) (20*Real.log L)≤(p.n:ℝ)) :
+    max ⌊(p.n:ℝ)*((p.R/p.γ)^2)/2^143⌋₊ (adjusted L ((p.R/p.γ)^2))≤SeparableLogisticLossGDLowerBound.budget p (0:Fin 1) := by
   have l1:1<L:=by
     apply (Real.log_lt_log_iff zero_lt_one h.positive).mp
     simpa only [Real.log_one] using h.logPos
@@ -17,6 +17,11 @@ lemma publicLower {p:Params} {L:ℝ} (ell:L=Real.log (1/(2*(p.n:ℝ)*p.ε)))
   apply le_trans _ (le_max_left ..)
   rw [ite_eq_left (And.intro l1 (And.intro h.deep (And.intro h.margin (And.intro h.room samples))))]
   exact le_rfl
+
+lemma publicLower {p:Params} {L:ℝ} (ell:L=Real.log (1/(2*(p.n:ℝ)*p.ε)))
+    (h:Inputs L ((p.R/p.γ)^2)) (samples:max (10*(p.R/p.γ)^2) (20*Real.log L)≤(p.n:ℝ)) :
+    max ⌊(p.n:ℝ)*((p.R/p.γ)^2)/2^143⌋₊ (closed L ((p.R/p.γ)^2))≤SeparableLogisticLossGDLowerBound.budget p (0:Fin 1) := by
+  exact (max_le_max_left _ (preserves h)).trans (adjustedPublicLower ell h.toThermal samples)
 
 lemma clockCap {p:Params} {L:ℝ} (ell:L=Real.log (1/(2*(p.n:ℝ)*p.ε)))
     (h:Inputs L ((p.R/p.γ)^2)) (samples:max (10*(p.R/p.γ)^2) (20*Real.log L)≤(p.n:ℝ)) :

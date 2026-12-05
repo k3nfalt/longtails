@@ -143,11 +143,11 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
   let Λ := Real.log (1/(2*(p.n:ℝ)*p.ε))
   let x := Real.log Λ
   let q := Real.log x
-  let V := if 1<Λ ∧ 64≤q ∧ 128≤c ∧ 2^16*c^2*x≤Λ ∧ max (10*c) (20*x)≤(p.n:ℝ) then
+  let V := if 1<Λ ∧ 64≤q ∧ 128≤c ∧ 2^16*c*x≤Λ ∧ max (10*c) (20*x)≤(p.n:ℝ) then
     let v := max 1 (c/(x*q))
     let d := ⌊c-4-v⌋₊
     let K := ⌈Real.log (16*c/v)⌉₊+12
-    max ⌊(p.n:ℝ)*c/2^143⌋₊ ⌊(Real.exp 1*Λ/((d:ℝ)*K))^d/(8*Real.sqrt (d:ℝ))⌋₊
+    max ⌊(p.n:ℝ)*c/2^143⌋₊ ⌊(Real.exp 1*(Λ-64*c*x)/((d:ℝ)*K))^d/(3*Real.sqrt (d:ℝ))⌋₊
     else 0
   let B :=
     max T <| max V <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
@@ -340,13 +340,13 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
       let q:=Real.log x
       obtain ⟨I⟩:=hp.1.2.2
       obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
-      by_cases gate:1<Λ ∧ 64≤q ∧ 128≤c ∧ 2^16*c^2*x≤Λ ∧ max (10*c) (20*x)≤(p.n:ℝ)
+      by_cases gate:1<Λ ∧ 64≤q ∧ 128≤c ∧ 2^16*c*x≤Λ ∧ max (10*c) (20*x)≤(p.n:ℝ)
       · rw [ite_eq_left gate] at bank
-        have adm:LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate.Inputs Λ c:=
+        have adm:LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate.ThermalInputs Λ c:=
           ⟨zero_lt_one.trans gate.1,Real.log_pos gate.1,gate.2.1,gate.2.2.1,gate.2.2.2.1⟩
         obtain ⟨samples,many⟩:=max_le_iff.mp gate.2.2.2.2
-        obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate.hard I rp hp.1.2.1 hp.1.1 hp.2 rfl adm samples many hη (b (0:Fin 1))
-          (bank.trans (max_le_max_left _ (LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate.comparisonClock adm).1))
+        obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate.hardOfRoom I rp hp.1.2.1 hp.1.1 hp.2 rfl adm samples many hη (b (0:Fin 1))
+          (bank.trans (max_le_max_left _ (LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate.adjustedClock adm)))
         exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b miss⟩
       · rw [ite_eq_right gate] at bank
         refine ⟨I,exactOracle I,fun _ _ _=>rfl,misses I η b ?_⟩

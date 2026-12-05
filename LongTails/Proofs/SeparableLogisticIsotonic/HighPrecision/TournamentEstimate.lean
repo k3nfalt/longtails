@@ -66,6 +66,30 @@ lemma weighted {b d K:ℕ} (kp:0<K) (d0:0<d) (dt:d≤b) :
   nlinarith only [lg,lj,BinomialEstimate.factorialSharp d0]
 
 
+lemma thermalCount {L c:ℝ} (h:ThermalInputs L c) :
+    Real.log ((horizon L c:ℝ)+4)≤c*Real.log L+2 := by
+  let z:=Real.log L
+  let b:=clock L c
+  let d:=degree L c
+  let T:=horizon L c
+  obtain ⟨zz,_,v1,_,_,dl,_,_,_,bt,_,_⟩:=thermalGeometry h
+  have lp:=h.positive
+  have zp:=h.logPos
+  have cp:0<c:=by linarith only [h.margin]
+  change (b:ℝ)≤L-64*c*z at bt
+  have dc:(d:ℝ)≤c:=by linarith only [dl,v1]
+  have tl:T≤(b+d)^d:=(Nat.div_le_self ..).trans (Nat.choose_le_pow ..)
+  have pool:(b:ℝ)+d≤L:=by nlinarith only [bt,dc,mul_le_mul_of_nonneg_left zz cp.le,cp]
+  have pow:(T:ℝ)≤L^d:=(show (T:ℝ)≤((b:ℝ)+d)^d by exact_mod_cast tl).trans (pow_le_pow_left₀ (by positivity) pool _)
+  have l1:1≤L:=by apply (Real.log_le_log_iff zero_lt_one lp).mp; rw [Real.log_one];exact zp.le
+  have a:=one_le_pow₀ (n:=d) l1
+  have e:=Real.log_le_log (show 0<(T:ℝ)+4 by positivity) (show (T:ℝ)+4≤5*L^d by linarith)
+  rw [Real.log_mul (by norm_num) (pow_pos lp _).ne',Real.log_pow] at e
+  have l5:Real.log 5≤2:=by
+    apply (Real.exp_le_exp).mp;rw [Real.exp_log (by norm_num),show (2:ℝ)=1+1 by norm_num,Real.exp_add]
+    nlinarith only [Real.exp_one_gt_d9,sq_nonneg (Real.exp 1-2)]
+  nlinarith only [e,l5,mul_le_mul_of_nonneg_right dc zp.le]
+
 lemma count {L c:ℝ} (h:Inputs L c) :
     let z:=Real.log L
     let Q:=Real.log z
@@ -168,17 +192,7 @@ lemma count {L c:ℝ} (h:Inputs L c) :
     rw [show 2*c/Q=2*(c/Q) by ring] at rankloss
     rw [show 20*c/Q=20*(c/Q) by ring]
     nlinarith only [adj,rankloss,lc,zz,lg,div_nonneg cp.le qpos.le]
-  · have tl:T≤(b+d)^d:=(Nat.div_le_self ..).trans (Nat.choose_le_pow ..)
-    have pool:(b:ℝ)+d≤L:=by nlinarith only [bt,dc,mul_le_mul_of_nonneg_left zz cp.le,cp]
-    have pow:(T:ℝ)≤L^d:=(show (T:ℝ)≤((b:ℝ)+d)^d by exact_mod_cast tl).trans (pow_le_pow_left₀ (by positivity) pool _)
-    have l1:1≤L:=by apply (Real.log_le_log_iff zero_lt_one lp).mp; rw [Real.log_one];exact zp.le
-    have a:=one_le_pow₀ (n:=d) l1
-    have e:=Real.log_le_log (show 0<(T:ℝ)+4 by positivity) (show (T:ℝ)+4≤5*L^d by linarith)
-    rw [Real.log_mul (by norm_num) (pow_pos lp _).ne',Real.log_pow] at e
-    have l5:Real.log 5≤2:=by
-      apply (Real.exp_le_exp).mp;rw [Real.exp_log (by norm_num),show (2:ℝ)=1+1 by norm_num,Real.exp_add]
-      nlinarith only [Real.exp_one_gt_d9,sq_nonneg (Real.exp 1-2)]
-    nlinarith only [e,l5,mul_le_mul_of_nonneg_right dc zp.le]
+  · exact thermalCount h.toThermal
 
 end LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate
 
@@ -281,4 +295,71 @@ lemma comparisonClock {L c:ℝ} (h:Inputs L c) :
   have end':(horizon L c:ℝ)<8*((closed L c:ℝ)+1):=by linarith only [a,between.2,b']
   have e:horizon L c<8*(closed L c+1):=by exact_mod_cast end'
   exact ⟨left,e⟩
+noncomputable def adjusted (L c:ℝ):ℕ:=
+  let d:=degree L c
+  let K:=weight L c
+  ⌊(Real.exp 1*(L-64*c*Real.log L)/((d:ℝ)*K))^d/(3*Real.sqrt (d:ℝ))⌋₊
+
+lemma adjustedClock {L c:ℝ} (h:ThermalInputs L c) : adjusted L c≤horizon L c := by
+  let d:=degree L c
+  let K:=weight L c
+  let b:=clock L c
+  let C:=(b+d).choose d
+  let U:=L-64*c*Real.log L
+  have cp:0<c:=by linarith only [h.margin]
+  have up:0≤U:=by dsimp only [U];nlinarith only [h.room,mul_nonneg cp.le h.logPos.le]
+  obtain ⟨_,_,_,_,dd,_,_,kk,_,_,bot,_⟩:=thermalGeometry h
+  change U<(b:ℝ)+1 at bot
+  have dn:0<d:=by dsimp only [d];omega
+  have dr:0<(d:ℝ):=by exact_mod_cast dn
+  have kr:0<(K:ℝ):=by exact_mod_cast (show 0<K by dsimp only [K];omega)
+  let A:=Real.sqrt (d:ℝ)*((d:ℝ)/Real.exp 1)^d
+  let F:=(Real.exp 1*U/((d:ℝ)*K))^d/(3*Real.sqrt (d:ℝ))
+  have ap:0<A:=by dsimp only [A];positivity
+  have kp:=pow_pos kr d
+  have lo:=Nat.pow_sub_le_descFactorial (b+d) d
+  rw [Nat.descFactorial_eq_factorial_mul_choose,show b+d+1-d=b+1 by omega] at lo
+  have prod:((b:ℝ)+1)^d≤(d.factorial:ℝ)*(C:ℝ):=by exact_mod_cast lo
+  have raw:U^d≤3*A*(C:ℝ):=(pow_le_pow_left₀ up bot.le _).trans (prod.trans (mul_le_mul_of_nonneg_right (factorialRoom dn).2 (Nat.cast_nonneg _)))
+  have id:3*F*(A*(K:ℝ)^d)=U^d:=by dsimp only [F,A];simp only [div_pow,mul_pow];field_simp
+  have rat: F≤(C:ℝ)/(K:ℝ)^d:=by
+    apply (le_div_iff₀ kp).mpr
+    apply le_of_mul_le_mul_left (a:=3*A) (by nlinarith only [id,raw]) (by positivity)
+  change ⌊F⌋₊≤horizon L c
+  convert Nat.floor_le_floor rat using 1
+  rw [←Nat.cast_pow,Nat.floor_div_eq_div]
+  rfl
+
+lemma preserves {L c:ℝ} (h:Inputs L c) : closed L c≤adjusted L c := by
+  let z:=Real.log L
+  let d:=degree L c
+  let K:=weight L c
+  let t:=64*c*z/L
+  have lp:=h.positive
+  have zp:=h.logPos
+  have cp:0<c:=by linarith only [h.margin]
+  obtain ⟨_,_,v1,_,dd,dl,_,kk,_,_,_,_⟩:=geometry h
+  have dn:0<d:=by dsimp only [d];omega
+  have dr:0<(d:ℝ):=by exact_mod_cast dn
+  have dc:(d:ℝ)≤c:=by dsimp only [d];linarith only [dl,v1]
+  have kr:0<(K:ℝ):=by exact_mod_cast (show 0<K by dsimp only [K];omega)
+  have tp:0<t:=by dsimp only [t];positivity
+  have dt:(d:ℝ)*t≤1/2:=by
+    dsimp only [t];rw [←mul_div_assoc,div_le_iff₀ lp]
+    nlinarith only [h.room,mul_le_mul_of_nonneg_right dc (show 0≤c*z by positivity),mul_nonneg (sq_nonneg c) zp.le]
+  have dr1:(1:ℝ)≤d:=by exact_mod_cast dn
+  have t1:t≤1/2:=by nlinarith only [dt,mul_le_mul_of_nonneg_right dr1 tp.le]
+  have cut:1/2≤(1-t)^d:=by
+    have a:=one_add_mul_le_pow (show -(2:ℝ)≤-t by linarith only [t1]) d
+    rw [←sub_eq_add_neg] at a;nlinarith only [a,dt]
+  have b:L-64*c*z=L*(1-t):=by dsimp only [t];field_simp
+  let base:=Real.exp 1*L/((d:ℝ)*K)
+  have fs:0<base:=by dsimp only [base];positivity
+  apply Nat.floor_le_floor
+  change base^d/(8*Real.sqrt (d:ℝ))≤(Real.exp 1*(L-64*c*z)/((d:ℝ)*K))^d/(3*Real.sqrt (d:ℝ))
+  rw [b,show Real.exp 1*(L*(1-t))/((d:ℝ)*K)=base*(1-t) by dsimp only [base];ring,mul_pow]
+  apply (div_le_div_iff₀ (by positivity) (by positivity)).mpr
+  have gain:=mul_le_mul_of_nonneg_left cut (pow_nonneg fs.le d)
+  nlinarith only [mul_le_mul_of_nonneg_right gain (Real.sqrt_nonneg d),mul_nonneg (pow_nonneg fs.le d) (Real.sqrt_nonneg d)]
+
 end LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentEstimate
