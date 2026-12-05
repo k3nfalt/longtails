@@ -69,7 +69,6 @@ lemma reaches {p : Params} (D : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε) (hcard
     simpa [m] using mass_of_failure x B p.ε t (by simpa [mul_comm] using hh)
   have hbound : total x B T≤U := by
     simpa [U] using total_bound x u B hg hu hs hx hm hBm T hf
-  have : Nonempty (Fin p.n) := ⟨⟨0,p.n.pos⟩⟩
   apply SeparableLogisticThreeHorizon.horizon3 x u hx hu hs hg hg' hB hθ hm (by linarith only [hm']) K J T
     L (2*(p.n:ℕ)) (by simpa using hcard) _ htau _ (choose m hm) hbound _ hf _ _ _
   · rw [Fintype.card_fin];linarith only [hsize]

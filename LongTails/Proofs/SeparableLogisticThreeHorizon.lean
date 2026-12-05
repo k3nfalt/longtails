@@ -63,7 +63,7 @@ lemma window_limit3 (x : ι→E) {B θ γ m U : ℝ} (u : E) (hx : ∀ i,‖x i�
   intro t ht
   simpa [f] using hconf t (by omega)
 
-lemma horizon3 [Nonempty ι] (x : ι→E) (u : E) {B θ γ m U : ℝ} (hx : ∀ i,‖x i‖≤1) (hu : ‖u‖=1)
+lemma horizon3 (x : ι→E) (u : E) {B θ γ m U : ℝ} (hx : ∀ i,‖x i‖≤1) (hu : ‖u‖=1)
     (hsep : ∀ i,γ≤⟪u,x i⟫) (hg : 0<γ) (hg' : γ≤1) (hB : 0<B) (hθ : 0<θ) (hm : 0<m) (hm1 : m≤1)
     (K J T L₃ Q : ℕ) (hn : 4≤Fintype.card ι)
     (hsize : (Fintype.card ι:ℝ)*T*θ≤γ^3*m/160) (htau : 1/(B*θ)≤γ^4*m/32)
