@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticNestedPair.FivePadding
 import LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentHardness
 import LongTails.Proofs.SeparableLogisticIsotonic.Recovery.ShallowExecution
 import LongTails.Proofs.SeparableLogisticIsotonic.Recovery.EmpiricalExecution
@@ -164,6 +165,7 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
       let a := min ((c-7)/64) (1/32)
       max ⌊(L+X^2)/2^30⌋₊ ⌊Real.log (1/p.ε)/(2000*Real.log (1/a))⌋₊
     else if (p.n:ℕ)=4 ∧ 7<c ∧ c≤9 then ⌊Real.log (1/p.ε)/(2000*Real.log (64/(c-7)))⌋₊
+    else if 5≤(p.n:ℕ) ∧ 2*10^100≤c ∧ p.ε*c^20≤1 then ⌊c^3/10^23⌋₊
     else 0
   let z := Real.log (p.n:ℝ)
   let W := fun A v : ℝ => (Finset.range (⌊A*v⌋₊+1)).sup (fun k => if LongTails.Theorems.SeparableLogisticContact.admissible A v k then k else 0)
@@ -433,6 +435,19 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
       refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (miss _ ?_)⟩
       rwa [show (1:ℝ)/(((p.R/p.γ)^2-7)/64)=64/((p.R/p.γ)^2-7) by rw [div_div_eq_mul_div];norm_num]
     rw [ite_eq_right four] at fresh
+    by_cases five : 5≤(p.n:ℕ) ∧ 2*10^100≤(p.R/p.γ)^2 ∧ p.ε*((p.R/p.γ)^2)^20≤1
+    · rw [ite_eq_left five] at fresh
+      obtain ⟨I⟩:=hp.1.2.2
+      obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+      by_cases exactFive:(p.n:ℕ)=5
+      · obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticNestedPair.fiveLower exactFive rp hp.1.2.1 hp.1.1 hp.2
+          (by linarith only [five.2.1]) five.2.2 η hη _ (fresh.trans (Nat.floor_mono
+            (div_le_div_of_nonneg_left (by positivity) (by norm_num) (by norm_num))))
+        exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (fail _ le_rfl)⟩
+      obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticNestedPair.fivePadded (lt_of_le_of_ne five.1 (Ne.symm exactFive))
+        rp hp.1.2.1 hp.1.1 five.2.1 five.2.2 η hη _ fresh
+      exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b fail⟩
+    rw [ite_eq_right five] at fresh
     obtain ⟨D⟩:=hp.1.2.2
     refine ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b ?_⟩
     rw [Nat.le_zero.mp fresh,Function.iterate_zero_apply]

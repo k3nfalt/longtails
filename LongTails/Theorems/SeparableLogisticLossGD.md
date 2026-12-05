@@ -81,7 +81,8 @@ The algorithm compares budgets using the public parameters, chooses one positive
 | Parameters | Lower bound | Upper bound | Remaining gap |
 | --- | --- | --- | --- |
 | $n=4,\ \varepsilon=c^{-4},\ c\to\infty$ | $\Omega(c^2\log c)$ | $O(c^2\log^3 c)$ | At most $O(\log^2 c)$ |
-| Fixed $n\ge5,\ \varepsilon=c^{-4n},\ c\to\infty$ | At least $\Omega(c^2\log c)$ by padding | $O_n(c^{n-2}\log^{n-1}c)$ | The earlier full upper was $\Theta_n(c^{n-1}\log^{n-1}c)$ here. The lower power of $c$ remains open. |
+| $n=5,\ \varepsilon=c^{-\kappa}$, fixed $\kappa\ge20$, $c\to\infty$ | $\Omega(c^3)$ | $O_\kappa(c^3\log^4 c)$ | At most $O_\kappa(\log^4 c)$. [Five-point proof](SeparableLogisticLossGDLowerBound.md#five-observations-at-polynomial-accuracy) |
+| Fixed $n\ge6,\ \varepsilon=c^{-4n},\ c\to\infty$ | At least $\Omega(c^3)$ by padding | $O_n(c^{n-2}\log^{n-1}c)$ | The earlier full upper was $\Theta_n(c^{n-1}\log^{n-1}c)$ here. The lower power of $c$ remains open. |
 
 For **every** valid four-example input, let $U$ be the published upper budget and $B$ the inclusive failure budget. The two Lean formulas satisfy
 $$
