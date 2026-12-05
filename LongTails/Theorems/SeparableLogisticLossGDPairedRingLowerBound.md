@@ -1,16 +1,17 @@
-# Constant-step GD on separable logistic regression: paired counters, `c²·log³(1/ε)/log c`
+# Constant-step GD on separable logistic regression: paired counters, `c^P·log^(2P−1)(1/ε)`
 
 Lean files:
 [theorem](SeparableLogisticLossGDPairedRingLowerBound.lean),
 [setup](../Setups/SeparableLogisticLossGD.lean),
-[nested schedule](../Proofs/SeparableLogisticPairedPath.lean) (`nest`, `gain`, `nest_above`),
-[Gram matrix and parameters](../Proofs/SeparableLogisticPairedRing.lean) (`pair4`, `paired`,
-`pairedCount`, `paired_at`); the dynamics are those of
+[nested schedule](../Proofs/SeparableLogisticPairedPath.lean) (`nest`, `gain`, `nest_above`,
+`nest_length_le`),
+[Gram matrix and parameters](../Proofs/SeparableLogisticPairedRing.lean) (`pairG`,
+`pairG_coupled`, `tl`, `pairs`, `pairsCount`, `pairs_at`); the dynamics are those of
 [SeparableLogisticLossGDRingLowerBound](SeparableLogisticLossGDRingLowerBound.md), whose witness
 lemmas (`horizon`, `combined_list`) now take an arbitrary firing list.
 
-This is a lower bound only. It is the first bound in this pull request whose power of `c` and
-power of `log(1/ε)` multiply for `n ≥ 5`.
+This is a lower bound only. It is the first bound in this pull request in which a power of `c`
+and a power of `log(1/ε)` multiply for `n ≥ 5`.
 
 ## Setup
 
@@ -20,40 +21,52 @@ loss at most `ε`. Write `c = (R/γ)²`, `Λ = log(1/(2nε))`.
 
 ## Result
 
-Put `E = Λ/24 − log(2048c)`, `M = ⌈10c⌉`, `a = ⌊c·E/336⌋`, `d = ⌊E/(6·log c)⌋`.
+Put `E = Λ/24 − log(2048c)`. For an integer `j ≥ 0` (`P = j+1` pairs, `r = 2j+2` counter rows) put
+`M = ⌈(2r+2)c⌉`, `a = ⌊c·E/(24r²)⌋`, `d = ⌊E/(3r·log c)⌋`.
 
-**Theorem (`result : NonConvergence spec budget`).** If `n ≥ 5`, `c ≥ 100` and
-`50·M·log(1024·M·(4a²d+1)) ≤ Λ`, then for every positive step and every budget `b ≤ a²·d` there is
-a dataset with exactly the public radius and margin on which GD still has loss `> ε` after `b`
-queries. Otherwise the budget is `0`.
+**Theorem (`result : NonConvergence spec budget`).** For every valid parameter choice, every
+positive step and every budget
 
-The last gate holds once `Λ ≥ C·c·log c` for a universal `C`, and then
+`b ≤ max{ a^(j+1)·d^j : 2j+2 < n, c ≥ 9r², 50·M·log(1024·M·(2^(2j+1)·a^(j+1)·d^j + 1)) ≤ Λ }`
 
-`a²·d = Θ(c²·Λ³/log c)`.
+there is a dataset with exactly the public radius and margin on which GD still has loss `> ε`
+after `b` queries. The budget is `0` when no `j` is admissible.
+
+The last gate holds once `Λ ≥ C_j·c·log c`, and then
+
+`a^(j+1)·d^j = Θ_j(c^P·Λ^(2P−1)/log^(P−1) c)`,  `P = j+1 ≤ ⌊(n−1)/2⌋`.
+
+Sample values (`Λ = 10⁵·c`): `n = 5, c = 200, j = 1`: `a = 434021`, `d = 13106`, budget
+`≈ 2.5·10¹⁵`; `n = 7, c = 400, j = 2`: budget `≈ 1.1·10²⁶`.
 
 ## Idea
 
-Four counter rows form two nearly antipodal pairs: inner product `−(1−14/c)` inside a pair and
-`−1/c` across pairs, so every row sum is `12/c` and the helper rows fit with the exact margin.
-A firing sent back and forth inside a pair loses only a factor `(1−14/c)²` per round, so one
-pair supports `Θ(c·Λ)` rounds within the accuracy budget (this is the mechanism behind the
-three-point `c·log(1/ε)` bound). Crossing between the pairs costs a factor `1/c²` per round and
-supports `Θ(Λ/log c)` rounds. The schedule nests the three levels with different repeat counts
-`(a, d, a)`; `nest_above` shows that the amplitude after the whole schedule is at least
-`q^(2(2a+1))·b^(2d+1)` times the initial one, which the choice of `a, d` keeps above the
+The `2P` counter rows form `P` nearly antipodal pairs: inner product `−(1−(4r−2)/c)` inside a
+pair and `−1/c` across pairs, so every row sum is `3r/c` and the helper rows fit with the exact
+margin. A firing sent back and forth inside a pair loses only a factor `(1−(4r−2)/c)²` per round,
+so one pair supports `Θ(c·Λ)` rounds within the accuracy budget (the mechanism behind the
+three-point `c·log(1/ε)` bound). Crossing between pairs costs `c⁻²` per round and supports
+`Θ(Λ/log c)` rounds. The schedule nests the `2P−1` levels with alternating repeat counts
+`(a, d, a, …, a)`; `nest_above` shows that the amplitude after the whole schedule is at least
+`q^(P(2a+1))·b^((P−1)(2d+1))` times the initial one, which the choice of `a, d` keeps above the
 resolution `e^(−Λ/24)`.
+
+Inside this family the power `c^P` cannot be raised: with all off-diagonal Gram entries
+non-positive and positive row sums, every row has at most one entry near `−1`, so the strong
+links form a matching.
 
 ## Comparison with the other bounds for this setup
 
-For fixed `n ≥ 5`, large `c` and `Λ ≥ C·c·log c`:
+For fixed odd `n = 2P+1 ≥ 5`, large `c` and `Λ ≥ C·c·log c`:
 
 | bound | order |
 |---|---|
 | thermal pair (three-point mechanism) | `c²·Λ` |
-| ring / prefix families, depth `r` | `(Λ/O_r(1))^(r−1)`, no power of `c` |
-| this theorem | `c²·Λ³/log c` |
+| ring / prefix families | `(Λ/O_n(1))^(n−2)`, no power of `c` |
+| this theorem | `c^((n−1)/2)·Λ^(n−2)/log^((n−3)/2) c` |
 | PR #298 upper bound | `c·log c·(c·Λ)^(n−2)` |
 
-So at `n = 5` the gap in this regime shrinks from `c⁴·Λ³·log c` against `c²·Λ + Λ³` to a factor
-`c²·log²c`. The bound uses four counters only; for larger `n` it does not yet combine with the
-deeper `Λ^(n−2)` families, and the regime `Λ ≪ c·log c` is not covered.
+So the power of `Λ` now matches the upper bound together with about half of its power of `c`;
+the remaining factor is `c^((n−1)/2)·polylog c`. At `n = 5` it is `c²·log²c`. For even `n` the
+bound uses `n−2` counters and has `Λ^(n−3)`; `n = 4` gets only the known `c·Λ`. The regime
+`Λ ≪ c·log c` is not covered.

@@ -69,6 +69,19 @@ lemma nest_from : ∀ (i : ι) (t : List (ℝ × ℕ × ι)) {j : ι}, j ∈ nes
     · exact List.mem_cons.mpr (Or.inl h)
     · exact List.mem_cons.mpr (Or.inr (by simpa [rows] using nest_from k t h))
 
+omit [Fintype ι] [DecidableEq ι] in
+lemma nest_length_le {G : ι → ι → ℝ} : ∀ (i : ι) (t : List (ℝ × ℕ × ι)), chained G i t →
+    (nest i t).length ≤ 2^t.length*size t
+  | _, [], _ => by simp [nest, size]
+  | i, (a, m, j) :: t, h => by
+    have ih := nest_length_le j t h.2.2.2.2
+    obtain ⟨k, hk⟩ := nest_head j t h.2.2.2.2
+    have hpos : 1 ≤ (nest j t).length := by rw [hk]; simp
+    simp only [nest, length_repeats, List.length_cons, size, pow_succ]
+    calc m*((nest j t).length+1) ≤ m*(2*(2^t.length*size t)) :=
+          Nat.mul_le_mul_left m (by omega)
+      _ = _ := by ring
+
 lemma nest_above {G : ι → ι → ℝ} {f σ : ℝ} (hG : Coupled G f σ) :
     ∀ (i : ι) (t : List (ℝ × ℕ × ι)), (i :: rows t).Nodup → chained G i t →
     ∀ v : ι → ℝ, (∀ j, 0 ≤ v j) → above G (gain t*v i) (nest i t) v
