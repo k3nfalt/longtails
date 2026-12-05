@@ -68,6 +68,38 @@ $$
 $$
 This covers the $H<3$ line above. A sharper statement about a single call applies when $n\varepsilon\le\log 2$. For $n=2$ the exact condition is $c<9$. For $n\ge3$ it is $c<2+2/(n-2)$. The sufficient direction holds at every valid accuracy. The proof bounds the least possible inner product of a row with the initial mean row. A dataset with one exceptional row attains the boundary. [First update](../Proofs/SeparableLogisticFirstScore.lean) · [Converse](../Proofs/SeparableLogisticFirstWitness.lean) · [All sample counts at $n^2\varepsilon\ge1$](../Proofs/SeparableLogisticPracticalUpper.lean)
 
+## A uniform bound when three examples remain active
+
+For every $n\ge4$, set $c=(R/\gamma)^2$ and $\ell=1+\log(8192nc^3/\varepsilon)$. The new term in the minimum over sufficient full-gradient call budgets is
+
+$$
+\left\lceil 2^{20}c^2\bigl(n+\log(16c)\bigr)\ell^2\right\rceil
+  \bigl(1+\lceil16c\ell\rceil\bigr)^{n-4}.
+$$
+The algorithm compares budgets using the public parameters, chooses one positive constant step before seeing the dataset, and returns the stopped GD iterate. The formula applies to arbitrary interactions among the $n$ signed examples and requires no rank or generic-position assumption. Its sample dependence makes it most useful for small $n$. [Algorithm and tuning](../Algorithms/SeparableLogisticThreeRowRate.lean) · [Budget and convergence theorem](SeparableLogisticLossGD.lean) · [Connection to the actual GD iterate](../Proofs/SeparableLogisticThreeRow/Execution.lean)
+
+| Parameters | Lower bound | Upper bound | Remaining gap |
+| --- | --- | --- | --- |
+| $n=4,\ \varepsilon=c^{-4},\ c\to\infty$ | $\Omega(c^2\log c)$ | $O(c^2\log^3 c)$ | At most $O(\log^2 c)$ |
+| Fixed $n\ge5,\ \varepsilon=c^{-4n},\ c\to\infty$ | At least $\Omega(c^2\log c)$ by padding | $O_n(c^{n-2}\log^{n-1}c)$ | The earlier full upper was $\Theta_n(c^{n-1}\log^{n-1}c)$ here. The lower power of $c$ remains open. |
+
+For **every** valid four-example input, let $U$ be the published upper budget and $B$ the inclusive failure budget. The two Lean formulas satisfy
+$$
+ U\le 2^{35}\exp(10^{34})\bigl(1+\log(2/\varepsilon)\bigr)^3(B+1).
+$$
+The additive one accounts for failure at $B$ calls. When $H<4$ or $H\le c$, the proof obtains the same comparison without the cubic logarithm. When $H\ge4$ and $c<H$, it uses the new upper term and the earlier lower construction. This proves a polylogarithmic ratio in reciprocal accuracy uniformly in $c$. The constant is very large. The cubic factor can also be polynomial in $\Lambda=\log(1/(2n\varepsilon))$, so sharp joint dependence on $c$ and $\Lambda$ remains open at extreme precision. [Comparison of both public budgets](../Proofs/SeparableLogisticThreeRow/Comparison.lean)
+
+For four examples the gain survives taking the minimum over the earlier upper budgets. For example, at $\varepsilon=c^{-4}$ the old fixed-sample counting term has at least cubic growth in $c$. Its binomial sum includes all terms for large $c$. Its alternative $cH/V$ has $H=c^2$ and $V=1+o(1)$. For the old contact bound, choose the first dyadic $h\ge c^{11/4}$. The ruler construction gives $W(131072h,c)\gtrsim h^{10/11}$ by taking $d=\lfloor\log_{2048} h\rfloor$, whose price $4096d+4$ is below $c$ eventually. Thus $h\varepsilon W(131072h,c)\gtrsim c^{5/4}$, so the old first-crossing scale is at most $2c^{11/4}$. Its displayed call budget is at least a constant times $c^{9/4}$. The lower comparison in the table uses three active examples padded to four, with $H/c=c$. [Earlier upper formula](https://github.com/k3nfalt/longtails/blob/eff33befbdfb3852bb3952da71ac872e68b2cda6/LongTails/Theorems/SeparableLogisticLossGD.lean) · [Ruler bound](../Proofs/SeparableLogisticIsotonic/Ruler.lean) · [Paired lower bound](SeparableLogisticLossGDLowerBound.md)
+
+For the second row, the old fixed-sample term has order $c^{n-1}\log^{n-1}c$. At fixed $n$ the binomial sum again saturates, and $H=c^{2n}$ with $V=1+o(1)$. Taking a dyadic $h$ between $c^{3n}$ and $2c^{3n}$ gives $h\varepsilon W(131072h,c)\gtrsim c^{19n/11}$. The old contact budget is consequently $\Omega(c^{n+1})$. This explains the choice of precision in the table. At $\varepsilon=c^{-4}$ and fixed $n\ge5$, the earlier $O_n(cH)$ estimate already gives $O_n(c^3)$. [Earlier public budget](https://github.com/k3nfalt/longtails/blob/eff33befbdfb3852bb3952da71ac872e68b2cda6/LongTails/Theorems/SeparableLogisticLossGD.lean)
+
+The proof uses the cumulative sigmoid weight $S$ along the normalized GD trajectory. At a block's start some row has score at least $g^2 S$, where $g=\gamma/(2R)$. Score changes are bounded by the increase in $S$. If the increase in $2S+4g^{-2}\log S$ across a block is below one, that same row stays below the prescribed weight cutoff and every row has nonnegative score throughout the block. This supplies the interval needed in the heavy-step argument proposed on PR #299. For more than four rows the proof recursively removes further rows, charging their combined effect at a single threshold for the entire horizon. [PR #299 argument](https://github.com/k3nfalt/longtails/pull/298#issuecomment-7435881951) · [Cold row and interval count](../Proofs/SeparableLogisticThreeRow/ColdCover.lean) · [Successive reductions](../Proofs/SeparableLogisticThreeRow/Extraction.lean)
+
+On the resulting interval, the three retained rows start with scores inherited from all earlier updates. Subtracting the small subsequent displacement of the other rows yields exact three-row score increments. A bounded shift of the scores preserves feasibility. The three-row dual weights give a monotone weighted sum of scores. Within one factor of two in that sum, normalizing by its starting value bounds the mass available for pair excursions. Each completed excursion pays for its duration from this mass, and the final incomplete excursion has a direct length bound. Counting across the possible doublings gives the quadratic dependence on the accuracy logarithm at four rows. The proof allows simultaneous activations. [Removal of inactive updates](../Proofs/SeparableLogisticThreeRow/ReducedTrajectory.lean) · [Three-row excursion estimate](../Proofs/SeparableLogisticThreeRow/GramOrbit.lean) · [Count across potential levels](../Proofs/SeparableLogisticThreeRow/BandCount.lean)
+
+Wen, Wen and Teng’s Corollary 3 already gives accuracy-logarithm degree $n-2$ at fixed $n,\gamma$ and dimension $d\ge n$, with constants depending on both $n$ and $\gamma$. The change here concerns the joint dependence on margin and accuracy. At four full-rank normalized rows and large $c$, Gong and Li’s Proposition B.13 has $\nu_h=2$. At $h=2,\ \eta=c^4$, its explicit transition bound has order $c^4\log^3 c$ from equations (29), (33), and (91). Musat and Boumal's dataset-dependent large-step guarantee uses an additional trajectory parameter. Our step uses only $n,R,\gamma,\varepsilon$. The comparison above counts queries in exact arithmetic, including the gradient and loss-threshold bit. It leaves open the multiplicative constants and logarithms in the four-point family, and the joint problem with growing $n$. [Wen, Wen and Teng, Corollary 3](https://arxiv.org/html/2610.01459v1) · [Gong and Li, Proposition B.13](https://arxiv.org/html/2610.06675v1#A2.SS4) · [Musat and Boumal, Theorem 5.1](https://arxiv.org/html/2610.26748v1)
+
+
 ## Uniform comparison at high precision and growing inverse margin
 
 Let $\Lambda=\log(1/(2n\varepsilon))$. For every $n\ge10c$, $0<\varepsilon<n^{-2}$, and $128\le c\le\log\Lambda$, let $U$ and $B$ denote the public sufficient and inclusive failure budgets. The comparison of the two Lean definitions gives
