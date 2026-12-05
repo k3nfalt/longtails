@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticPairExtension.Precision
 import LongTails.Proofs.SeparableLogisticNestedPair.PaddedPrecision
 import LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentHardness
 import LongTails.Proofs.SeparableLogisticIsotonic.Recovery.ShallowExecution
@@ -158,8 +159,13 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
       let v := min (c/2) ((c/(10^152*E))^(1/(6:ℝ)))
       if 10^100≤v then ⌊v^3/10^22⌋₊ else 0
     else 0
+  let G := if (p.n:ℕ)=7 ∧ 10^300≤c then ⌊min (c^4/10^625) (1/(10^8*c^11*E))⌋₊
+    else if 7<(p.n:ℕ) ∧ p.ε≤1/4 then
+      let v := min (c/2) ((c/E)^(1/(16:ℝ)))
+      if 10^300≤v then ⌊v^4/10^625⌋₊ else 0
+    else 0
   let B :=
-    max T <| max V <| max F <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
+    max T <| max V <| max (max F G) <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤C₃+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L)/2^19⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L+(L/Real.log (4/max p.ε (c-C₃)))^2)/2^40⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 5≤c ∧ c≤6 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L^2+(L/Real.log (4/max p.ε (c-C₄)))^3)/2^64⌋₊
@@ -367,8 +373,11 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
       obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
       let T:=b (0:Fin 1)
       by_cases tp:0<T
-      · obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticNestedPair.atPrecision rp hp.1.2.1 hp.1.1 hp.2 η hη T tp nested
-        exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b miss⟩
+      · rcases le_max_iff.mp nested with five|seven
+        · obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticNestedPair.atPrecision rp hp.1.2.1 hp.1.1 hp.2 η hη T tp five
+          exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b miss⟩
+        · obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticPairExtension.precision rp hp.1.2.1 hp.1.1 η hη T tp seven
+          exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b miss⟩
       · refine ⟨I,exactOracle I,fun _ _ _=>rfl,misses I η b ?_⟩
         rw [show b (0:Fin 1)=0 from Nat.eq_zero_of_not_pos tp,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) I.val]
         exact hp.2

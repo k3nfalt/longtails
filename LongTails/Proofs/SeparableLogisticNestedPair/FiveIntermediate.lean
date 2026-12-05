@@ -120,13 +120,14 @@ lemma boundedCurvature {p : Params} {k : ℕ} (hk : 2 ≤ k) (hn : k+1=(p.n : �
     · apply lt_of_le_of_lt _ h₂
       gcongr
 
-lemma fiveAtStep {p : Params} (hn : (p.n:ℕ)=5) {c g B : ℝ} (hc : 100000 ≤ c)
+lemma atPolynomialStep {p : Params} {k : ℕ} (hn : k+1=(p.n:ℕ)) (two : 2≤k) {c g B : ℝ} (hc : 100000 ≤ c)
     (hg : 0<g) (gc : c*g^2=1) (hR : 0<p.R) (hγ : p.R*g=p.γ)
     (bp : 0<B) (ep : 0<p.ε) (e0 : p.ε<Real.log 2)
-    (T : ℕ) (tp : 0<T) (tu : (T:ℝ)≤c^3)
-    (cost : (T:ℝ)*p.ε*(1+2*B*g^2)≤1/10000) :
+    (T : ℕ) (tp : 0<T) (tu : (T:ℝ)≤c^4)
+    (cost : ((p.n:ℝ)*p.ε)*T*(1+2*B*g^2)≤1/1000) :
     ∃ I : Instance p, ∀ j ≤ T, p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
-  have hn' : (p.n:ℝ)=5 := by exact_mod_cast hn
+  have npos : 0≤(p.n:ℝ):=by positivity
+  have kk : (2:ℝ)≤k:=by exact_mod_cast two
   have cp : 0<c := by linarith
   have big : 1≤c := by linarith
   have gsmall : g^2≤1/8 := by
@@ -136,9 +137,9 @@ lemma fiveAtStep {p : Params} (hn : (p.n:ℕ)=5) {c g B : ℝ} (hc : 100000 ≤ 
     rw [ev]
     exact (pow_le_pow_left₀ (Real.exp_pos _).le Real.exp_one_lt_three.le 6).trans_eq (by norm_num)
   have e2 : Real.exp 2 ≤ 729 := (Real.exp_le_exp.mpr (by norm_num)).trans e6
-  have c3 := one_le_pow₀ (n:=3) big
+  have c4 := one_le_pow₀ (n:=4) big
   have t0 : 0≤(T:ℝ) := Nat.cast_nonneg T
-  have hlog : Real.log ((T:ℝ)+1) ≤ 1+3*(6+c/64) := by
+  have hlog : Real.log ((T:ℝ)+1) ≤ 1+4*(6+c/64) := by
     have lc : Real.log c ≤ 6+c/64 := by
       have u := Real.log_le_sub_one_of_pos (show 0<c/64 by positivity)
       rw [Real.log_div cp.ne' (by norm_num)] at u
@@ -147,29 +148,38 @@ lemma fiveAtStep {p : Params} (hn : (p.n:ℕ)=5) {c g B : ℝ} (hc : 100000 ≤ 
         norm_num only [Nat.cast_ofNat]
         linarith only [Real.log_two_lt_d9]
       linarith
-    have v : (T:ℝ)+1 ≤ 2*c^3 := by linarith
+    have v : (T:ℝ)+1 ≤ 2*c^4 := by linarith
     have a := Real.log_le_log (by positivity : 0<(T:ℝ)+1) v
     rw [Real.log_mul (by norm_num) (pow_ne_zero _ cp.ne'),Real.log_pow] at a
     norm_num at a
     linarith only [a,lc,Real.log_two_lt_d9]
   have T1:1≤(T:ℝ):=by exact_mod_cast (show 1≤T by omega)
   have factor:1≤1+2*B*g^2:=by linarith only [mul_nonneg bp.le (sq_nonneg g)]
-  have total:(T:ℝ)*p.ε≤1/10000:=(le_mul_of_one_le_right (mul_nonneg t0 ep.le) factor).trans cost
-  apply boundedCurvature (k:=4) (H:=B) (g:=g) (by decide) (by omega) hg (by norm_num; linarith only [gsmall]) hR hγ bp le_rfl ep e0 T
-  · have v : 16*(6+Real.log ((T:ℝ)+1)) ≤ 4*c := by linarith only [hlog,hc]
-    norm_num only [Nat.cast_ofNat]
-    nlinarith only [mul_le_mul_of_nonneg_right v (sq_nonneg g),gc]
-  · rw [hn']
-    have v:2+(T:ℝ)*Real.exp 2≤731*(T:ℝ):=by linarith only [mul_le_mul_of_nonneg_left e2 t0,T1]
-    nlinarith only [mul_le_mul_of_nonneg_left v ep.le,total]
-  · rw [hn']
-    have m:1+(T:ℝ)*(Real.exp 6-1)≤730*(T:ℝ):=by nlinarith only [mul_le_mul_of_nonneg_left e6 t0,T1]
+  have total:((p.n:ℝ)*p.ε)*T≤1/1000:=(le_mul_of_one_le_right (mul_nonneg (mul_nonneg npos ep.le) t0) factor).trans cost
+  have adverse : 1≤(k:ℝ)*(1-2*g^2):=by nlinarith only [mul_le_mul_of_nonneg_right kk (by linarith only [gsmall] : 0≤1-2*g^2),gsmall]
+  apply boundedCurvature (k:=k) (H:=B) (g:=g) two hn hg adverse hR hγ bp le_rfl ep e0 T
+  · have v : 16*(6+Real.log ((T:ℝ)+1)) ≤ 2*c := by linarith only [hlog,hc]
+    nlinarith only [mul_le_mul_of_nonneg_right v (sq_nonneg g),gc,kk]
+  · have v:2+(T:ℝ)*Real.exp 2≤731*(T:ℝ):=by linarith only [mul_le_mul_of_nonneg_left e2 t0,T1]
+    nlinarith only [mul_le_mul_of_nonneg_left v (mul_nonneg npos ep.le),total]
+  · have m:1+(T:ℝ)*(Real.exp 6-1)≤730*(T:ℝ):=by nlinarith only [mul_le_mul_of_nonneg_left e6 t0,T1]
     let F:=1+2*B*g^2
     have x : 1≤(T:ℝ)*F:=one_le_mul_of_one_le_of_one_le T1 factor
     have u:1+F*(1+(T:ℝ)*(Real.exp 6-1))≤731*((T:ℝ)*F):=by
       nlinarith only [mul_le_mul_of_nonneg_left m (zero_le_one.trans factor),x]
-    change (T:ℝ)*p.ε*F≤1/10000 at cost
-    change 5*p.ε*(1+F*(1+(T:ℝ)*(Real.exp 6-1)))<1
-    nlinarith only [mul_le_mul_of_nonneg_left u ep.le,cost]
+    change ((p.n:ℝ)*p.ε)*T*F≤1/1000 at cost
+    change (p.n:ℝ)*p.ε*(1+F*(1+(T:ℝ)*(Real.exp 6-1)))<1
+    nlinarith only [mul_le_mul_of_nonneg_left u (mul_nonneg npos ep.le),cost]
+
+lemma fiveAtStep {p : Params} (hn : (p.n:ℕ)=5) {c g B : ℝ} (hc : 100000 ≤ c)
+    (hg : 0<g) (gc : c*g^2=1) (hR : 0<p.R) (hγ : p.R*g=p.γ)
+    (bp : 0<B) (ep : 0<p.ε) (e0 : p.ε<Real.log 2)
+    (T : ℕ) (tp : 0<T) (tu : (T:ℝ)≤c^3)
+    (cost : (T:ℝ)*p.ε*(1+2*B*g^2)≤1/10000) :
+    ∃ I : Instance p, ∀ j ≤ T, p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0)  := by
+  apply atPolynomialStep (k:=4) (by omega) (by decide) hc hg gc hR hγ bp ep e0 T tp
+  · exact tu.trans (pow_le_pow_right₀ (by linarith only [hc]) (by decide))
+  · have n : (p.n:ℝ)=5:=by exact_mod_cast hn
+    rw [n];nlinarith only [cost]
 
 end LongTails.Proofs.SeparableLogisticNestedPair

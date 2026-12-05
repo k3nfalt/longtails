@@ -63,8 +63,11 @@ lemma guard_base (S : Scales δ r N c τ Q P K) (hot : ThermalResolution.heat Q�
     ring
   rw [←e];exact (abs_le.mp G).1
 
-lemma matched_post (S : Scales δ r N c τ Q P K) (hot : ThermalResolution.heat Q≤B)
-    (M : Matches x δ r B N burn) (len : (horizon burn K P (sweepLength c):ℝ)≤c^4)
+lemma raw_post (S : Scales δ r N c τ Q P K) (base : ∀k : Fin K,∀s : Fin (2*P),
+      let w:=physical δ r N c x
+      let v:=slope N x;
+      -(1/Q)≤(1-w.Kx*v^2)*gateLog (w.gates.source.inputs k) (.pair (rankRow s) (rankFirst s)) -
+        v*avg (w.track k s 0))
     {out : SeparableLogisticMixedEpoch.State}
     (run:SeparableLogisticGuardedRun.Run (gates x).source δ r ((N:ℝ)/2) (lower δ P)
       (2*(lower δ P/8)) (stream N burn) 0 (length burn K P) ⟨0,0,0⟩ out)
@@ -72,8 +75,7 @@ lemma matched_post (S : Scales δ r N c τ Q P K) (hot : ThermalResolution.heat 
     (s : Fin (horizon burn K P (sweepLength c))) (late : burn<s.val) (i : Fin 5) (h : Bool)
     (marking : (physical δ r N c x).calendarMark N burn s i=.sat h) :
     let w:=physical δ r N c x
-    Model.signedGuard h (1/Q) (readout δ r N c x (w.coefficients N burn s) i+
-        thermalError δ r c B (1/Q) N burn x s i) := by
+    Model.signedGuard h (2*(1/Q)) (readout δ r N c x (w.coefficients N burn s) i) := by
   intro w
   have W:=tuned S x
   let v:=slope N x
@@ -112,8 +114,23 @@ lemma matched_post (S : Scales δ r N c τ Q P K) (hot : ThermalResolution.heat 
   have sh:=Model.saturated_post (e:=2*(1/Q)) (v:=v) (u:=u) W rfl rfl v1 u2 sr.2
     (by change 2*(1/Q)+18*w.b≤(2*(mu/8))/2;linarith only [b2,sr.1,muc,W.bp])
     (by positivity [W.positive]) (by change 2*(1/Q)+1/Q≤w.b*(w.b*mu/8192);linarith only [gain,(by positivity : 0≤1/Q)]) dd mid b2
-    (guard_base S hot M len) run Ppos launch s late i h marking
+    base run Ppos launch s late i h marking
   change Model.signedGuard h (2*(1/Q)) (readout δ r N c x (w.coefficients N burn s) i) at sh
+  exact sh
+
+lemma matched_post (S : Scales δ r N c τ Q P K) (hot : ThermalResolution.heat Q≤B)
+    (M : Matches x δ r B N burn) (len : (horizon burn K P (sweepLength c):ℝ)≤c^4)
+    {out : SeparableLogisticMixedEpoch.State}
+    (run:SeparableLogisticGuardedRun.Run (gates x).source δ r ((N:ℝ)/2) (lower δ P)
+      (2*(lower δ P/8)) (stream N burn) 0 (length burn K P) ⟨0,0,0⟩ out)
+    (Ppos:0<P) (launch : (physical δ r N c x).atTime N burn (burn+1)=(physical δ r N c x).after (K*(2*P)))
+    (s : Fin (horizon burn K P (sweepLength c))) (late : burn<s.val) (i : Fin 5) (h : Bool)
+    (marking : (physical δ r N c x).calendarMark N burn s i=.sat h) :
+    let w:=physical δ r N c x
+    Model.signedGuard h (1/Q) (readout δ r N c x (w.coefficients N burn s) i+
+        thermalError δ r c B (1/Q) N burn x s i) := by
+  intro w
+  have sh:=raw_post S (guard_base S hot M len) run Ppos launch s late i h marking
   have gp:0≤B:=by linarith only [S.hot hot,S.large]
   have st:(s.val:ℝ)≤c^4 := (Nat.cast_le.mpr s.isLt.le).trans len
   have root:=ghost_bound gp (1/Q) (tailAt (K:=K) (P:=P) (J:=sweepLength c) N burn) (gram_unit S.core S.time S.size S.separated x) (fun j i=>readout δ r N c x (w.coefficients N burn j) i) s i

@@ -21,7 +21,8 @@ structure CalendarSize (c v : ℝ) where
   low : c*v^2/10^22<(horizon burn (epochs δ) (pairs δ 16384) (sweepLength c):ℝ)
   high : (horizon burn (epochs δ) (pairs δ 16384) (sweepLength c):ℝ)≤c^4
 
-lemma chooseCalendar {c v : ℝ} (large : (10:ℝ)^100≤v) (phys:v≤c) : Nonempty (CalendarSize c v) := by
+lemma chooseCalendarAt {c v : ℝ} (large : (10:ℝ)^100≤v) (phys:v≤c) :
+    ∃D : CalendarSize c v, (D.burn:ℝ)≤24*(D.N:ℝ)+10 ∧ (D.N:ℝ)≤v ∧ v≤10^9*(D.N:ℝ) := by
   let orig:=v/10^6
   have big : 10^9≤orig := by dsimp [orig];linarith only [large]
   obtain ⟨u,pos,lo,hi⟩:=SeparableLogisticShiftedScale.select_size big
@@ -48,7 +49,11 @@ lemma chooseCalendar {c v : ℝ} (large : (10:ℝ)^100≤v) (phys:v≤c) : Nonem
   have bu : (b:ℤ)≤24*N+10 := by dsimp only [SeparableLogisticMixedBurn.rank] at bcap;omega
   have D:=actualHorizon large phys scale.pos scale.tiny pos eq pitch b (by exact_mod_cast bu : (b:ℝ)≤24*(N:ℝ)+10)
   exact ⟨⟨N,δ,r,b,⟨u,rfl⟩,ni,resource_scales scale large phys pos (by linarith only [nlow,pos])
-    (by linarith only [nhigh,pos]) pitch.1,term,live,D.1,D.2⟩⟩
+    (by linarith only [nhigh,pos]) pitch.1,term,live,D.1,D.2⟩,by exact_mod_cast bu,by linarith only [nlow,pos],by linarith only [nhigh,pos]⟩
+
+lemma chooseCalendar {c v : ℝ} (large : (10:ℝ)^100≤v) (phys : v≤c) : Nonempty (CalendarSize c v) :=
+  let ⟨D,_⟩:=chooseCalendarAt large phys
+  ⟨D⟩
 
 end
 end LongTails.Proofs.SeparableLogisticNestedPair.Shooting

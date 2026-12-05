@@ -49,8 +49,8 @@ lemma burn_counts {K P J : ℕ} (w : Model K P J) (N : ℤ) (b : ℕ)
     rw [ih hj.le,burn_dose w N hj,Startup.integer_succ,show excess N (j+1)=ModularBurn.next N (ModularRead.M N) (excess N j) (integerState N j) from rfl]
     exact (ModularRead.actualCounts (excess N j) (live j hj) i).symm
 
-lemma entrance {K P : ℕ} {τ δ r c B Q : ℝ} {N : ℤ} {b : ℕ} (x : Shooting.Controls K P τ c Q)
-    (S : Shooting.Scales δ r N c τ Q P K) (M : Shooting.Matches x δ r B N b)
+lemma entrance_of_launch {K P : ℕ} {τ δ r c B Q : ℝ} {N : ℤ} {b : ℕ} (x : Shooting.Controls K P τ c Q)
+    (S : Shooting.Scales δ r N c τ Q P K) (M : Shooting.LaunchMatches x δ r B N b)
     (hn : 100≤N) (_odd : Odd N)
     (live : ∀j<b,Good N (integerState N j) ∧ ¬terminal N (integerState N j))
     (end' : terminal N (integerState N b)) :
@@ -78,8 +78,22 @@ lemma entrance {K P : ℕ} {τ δ r c B Q : ℝ} {N : ℤ} {b : ℕ} (x : Shooti
   have r2 := pair.2
   rw [ee,ModularRead.terminalRead hn _ _ _ _ end'] at r1 r2
   rw [ee]
-  have st := Shooting.start_hidden S M
+  have st := Shooting.start_hidden_of_launch S M
   exact ⟨r1.trans st.1.symm,r2.trans st.2.symm⟩
+
+lemma entrance {K P : ℕ} {τ δ r c B Q : ℝ} {N : ℤ} {b : ℕ} (x : Shooting.Controls K P τ c Q)
+    (S : Shooting.Scales δ r N c τ Q P K) (M : Shooting.Matches x δ r B N b)
+    (hn : 100≤N) (_odd : Odd N)
+    (live : ∀j<b,Good N (integerState N j) ∧ ¬terminal N (integerState N j))
+    (end' : terminal N (integerState N b)) :
+    let w:=Shooting.physical δ r N c x
+    let v:=Shooting.slope N x
+    let u:=Shooting.helper N x
+    let counts:=w.coefficients N b (b+1)
+    let Y:=FiveGram.meanRaw w.Kx v u counts
+    let F:=FiveGram.fastRaw w.Kx w.h counts
+    let start:=w.after (K*(2*P))
+    Y+F=start.p ∧ Y-F=start.m := entrance_of_launch x S M.launch hn _odd live end'
 
 end
 end LongTails.Proofs.SeparableLogisticNestedPair

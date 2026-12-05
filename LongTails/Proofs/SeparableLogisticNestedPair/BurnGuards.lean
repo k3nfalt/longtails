@@ -11,7 +11,7 @@ open ModularRead (excess)
 noncomputable section
 variable {K P burn : ℕ} {τ δ r c B : ℝ} {N : ℤ} {x : Controls K P τ c Q}
 
-lemma Prepared.raw_burn (D : Prepared x δ r B N burn) {j : ℕ} (hj : j<burn) (i : Fin 5) :
+lemma Aligned.raw_burn (D : Aligned x δ r B N burn) {j : ℕ} (hj : j<burn) (i : Fin 5) :
     let w:=physical δ r N c x
     let z:=readout δ r N c x (w.coefficients N burn (j+1)) i
     let h:=(ModularRead.stepWeights N (excess N j) (integerState N j) i)
@@ -71,8 +71,8 @@ lemma Prepared.raw_burn (D : Prepared x δ r B N burn) {j : ℕ} (hj : j<burn) (
     linarith only [b]
   have norm:=LaunchContraction.feedback burn (B:=B) D.S x D.S.depth (by positivity : 0<3*m)
     (by linarith only [mcap,mp] : 8*(3*m)≤N)
-  have cy:feedback δ r c B N burn x (.inl 3)=y:=congrFun D.matched (.inl 3)
-  have cz:feedback δ r c B N burn x (.inl 4)=z:=congrFun D.matched (.inl 4)
+  have cy:feedback δ r c B N burn x (.inl 3)=y:=D.launch_eq 3
+  have cz:feedback δ r c B N burn x (.inl 4)=z:=D.launch_eq 4
   rw [cy,cz] at norm
   have elu:1/(100*(3*m))≤1/(256*m):=one_div_le_one_div_of_le (by positivity) (by linarith only [mp])
   have bound (a:ℝ) (low:a≤1/(100*(3*m))):w.b*a≤w.b/(256*m):=by
@@ -132,6 +132,13 @@ lemma Prepared.raw_burn (D : Prepared x δ r B N burn) {j : ℕ} (hj : j<burn) (
   by_cases k:ModularRead.value N e X<0 <;> simp [ModularRead.stepWeights,k]
   · exact A'.1 k
   · exact A'.2 (lt_of_le_of_ne (le_of_not_gt k) ne.symm)
+
+
+lemma Prepared.raw_burn (D : Prepared x δ r B N burn) {j : ℕ} (hj : j<burn) (i : Fin 5) :
+    let w:=physical δ r N c x
+    let z:=readout δ r N c x (w.coefficients N burn (j+1)) i
+    let h:=(ModularRead.stepWeights N (excess N j) (integerState N j) i)
+    if h=1 then z≤ -(w.b/(32*(ModularRead.M N:ℝ))) else w.b/(32*(ModularRead.M N:ℝ))≤z := D.aligned.raw_burn hj i
 
 end
 end LongTails.Proofs.SeparableLogisticNestedPair.Shooting

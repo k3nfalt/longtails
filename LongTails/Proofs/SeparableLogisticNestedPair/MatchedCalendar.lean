@@ -14,8 +14,14 @@ noncomputable section
 def Matches (x : Controls K P τ c Q) (δ r B : ℝ) (N : ℤ) (burn : ℕ) :=
   feedback δ r c B N burn x=x.val
 
-lemma start_core {x : Controls K P τ c Q} (S : Scales δ r N c τ Q P K)
-    (M : Matches x δ r B N burn) :
+def LaunchMatches (x : Controls K P τ c Q) (δ r B : ℝ) (N : ℤ) (burn : ℕ) :=
+  ∀i : Fin 5,feedback δ r c B N burn x (.inl i)=x.val (.inl i)
+
+lemma Matches.launch {x : Controls K P τ c Q} (h : Matches x δ r B N burn) :
+    LaunchMatches x δ r B N burn :=fun i=>congrFun h (.inl i)
+
+lemma start_core_of_launch {x : Controls K P τ c Q} (S : Scales δ r N c τ Q P K)
+    (M : LaunchMatches x δ r B N burn) :
     let v := (N:ℝ)/2
     let w := (gates x).source
     let f := projected δ r x
@@ -26,9 +32,9 @@ lemma start_core {x : Controls K P τ c Q} (S : Scales δ r N c τ Q P K)
   have C := (S.core.bounds fit.1 fit.2.1).1
   have vp : 0<v := by dsimp [v];linarith only [S.size]
   have mp : 0<f.m := S.core.pos.trans_le C.m_range.1
-  have s0 : -q.x/(v*δ^2)=w.β := congrFun M (.inl 0)
-  have s1 : -q.y/(f.m*v*δ)=w.κ := congrFun M (.inl 1)
-  have s2 : f.s*v+w.A-q.h=w.A := congrFun M (.inl 2)
+  have s0 : -q.x/(v*δ^2)=w.β := M (0)
+  have s1 : -q.y/(f.m*v*δ)=w.κ := M (1)
+  have s2 : f.s*v+w.A-q.h=w.A := M (2)
   have B0 := (div_eq_iff (by positivity [S.core.pos] : v*δ^2≠0)).mp s0
   have B1 := (div_eq_iff (by positivity [S.core.pos] : f.m*v*δ≠0)).mp s1
   change q=f.advance ⟨0,0,0⟩ (8*v-1/2) (7*v) v
@@ -41,15 +47,27 @@ lemma start_core {x : Controls K P τ c Q} (S : Scales δ r N c τ Q P K)
     nlinarith only [B1]
   · rw [e₃];linarith only [s2]
 
-lemma start_hidden {x : Controls K P τ c Q} (S : Scales δ r N c τ Q P K) (M : Matches x δ r B N burn) :
+lemma start_core {x : Controls K P τ c Q} (S : Scales δ r N c τ Q P K)
+    (M : Matches x δ r B N burn) :
+    let v := (N:ℝ)/2
+    let w := (gates x).source
+    let f := projected δ r x
+    w.state δ r v K=f.advance ⟨0,0,0⟩ (8*v-1/2) (7*v) v := start_core_of_launch S M.launch
+
+lemma start_hidden_of_launch {x : Controls K P τ c Q} (S : Scales δ r N c τ Q P K) (M : LaunchMatches x δ r B N burn) :
     let w := physical δ r N c x
     let start:=w.after (K*(2*P))
     start.p=w.b*launch x true ∧ start.m=w.b*launch x false := by
   intro w start
-  have p : start.p/w.b=launch x true := congrFun M (.inl 3)
-  have m : start.m/w.b=launch x false := congrFun M (.inl 4)
+  have p : start.p/w.b=launch x true := M (3)
+  have m : start.m/w.b=launch x false := M (4)
   have nz : w.b≠0 := (tuned S x).bp.ne'
   exact ⟨((div_eq_iff nz).mp p).trans (mul_comm ..),((div_eq_iff nz).mp m).trans (mul_comm ..)⟩
+
+lemma start_hidden {x : Controls K P τ c Q} (S : Scales δ r N c τ Q P K) (M : Matches x δ r B N burn) :
+    let w := physical δ r N c x
+    let start:=w.after (K*(2*P))
+    start.p=w.b*launch x true ∧ start.m=w.b*launch x false := start_hidden_of_launch S M.launch
 
 def prescribed (δ r c : ℝ) (N : ℤ) (x : Controls K P τ c Q) : Pivot K P (sweepLength c)→ℝ
   | .core k a => factor δ r c N x*gateLog ((gates x).source.inputs k) a+

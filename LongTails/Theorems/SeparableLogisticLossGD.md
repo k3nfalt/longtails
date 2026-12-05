@@ -2,6 +2,8 @@
 
 The algorithm receives the sample count $n$, maximum row norm $R$, maximum separating margin $\gamma>0$, and accuracy $0<\varepsilon<\log 2$. For signed rows $z_i=y_ix_i\in\mathbb R^n$, the objective is $F(w)=n^{-1}\sum_i\log(1+\exp(-\langle w,z_i\rangle))$. Both $R$ and $\gamma$ are exact. Each full-batch call returns the gradient and the truth value of $F(w)\le\varepsilon$. GD starts at zero, uses one positive step chosen from the four public parameters, and freezes on success. The output is the final iterate. The last update can enter the target without needing a further call. The initial loss is exactly $\log 2$, so zero calls suffice for every target at or above that value. [Setup and allowed update](../Setups/SeparableLogisticLossGD.lean) · [Step selection](../Algorithms/SeparableLogisticPrecisionRates.lean) · [Upper theorem and budget](SeparableLogisticLossGD.lean)
 
+For seven observations, $c\to\infty$ and $\varepsilon=c^{-18}$, the companion construction now forces $\Omega(c^4)$ calls. The fixed-sample upper budget gives $O(c^5(1+\log c)^6)$ there. This leaves one power of $c$ up to logarithms. The quartic lower also holds at every fixed $\varepsilon=c^{-\kappa}$ with $\kappa>15$ for $n\ge7$, and up to a logarithmic factor at $\kappa=15$. The improvement over the prior quartic construction is the reduction from ten observations to seven, eight or nine. At fixed $n\ge10$ the earlier construction already gives quartic growth for $\kappa>17/2$. [Seven-point and padded lower budgets](SeparableLogisticLossGDLowerBound.md#seven-observations-and-quartic-growth)
+
 ## Matching rates
 
 Write $c=(R/\gamma)^2$, $H=1/\sqrt{\varepsilon}$, $\Delta=\log 2-\varepsilon$, $c_0=33/4$, and $T$ for the smallest worst-case budget over allowed choices of the constant step. The table counts full-gradient calls. An unsubscripted $\Theta$ has universal constants. In $\Theta_c$, the constants may depend on $c$, so that row establishes only fixed-$c$ accuracy dependence. The lower theorem includes failure at its displayed integer budget. [Paired lower theorem](SeparableLogisticLossGDLowerBound.lean) · [Hard instances and comparison](SeparableLogisticLossGDLowerBound.md)
@@ -85,7 +87,7 @@ The algorithm compares budgets using the public parameters, chooses one positive
 | $n=5,\ \varepsilon=c^{-5},\ c\to\infty$ | $\Omega(c^3/(\log c)^{2/3})$ | $O(c^3\log^4 c)$ | At most $O((\log c)^{14/3})$. |
 | $n=5,\ \varepsilon=c^{-4},\ c\to\infty$ | $\Omega(c^{7/3}/(\log c)^{2/3})$ | $O(c^3)$ | At most $O(c^{2/3}(\log c)^{2/3})$. |
 | $n=6,\ \varepsilon=c^{-4},\ c\to\infty$ | $\Omega(c^{5/2}/\sqrt{\log c})$ | $O(c^3)$ | At most $O(c^{1/2}\sqrt{\log c})$. |
-| Fixed $n\ge6,\ \varepsilon=c^{-4n},\ c\to\infty$ | At least $\Omega(c^3)$ by padding | $O_n(c^{n-2}\log^{n-1}c)$ | The earlier full upper was $\Theta_n(c^{n-1}\log^{n-1}c)$ here. The lower power of $c$ remains open. |
+| Fixed $n\ge6,\ \varepsilon=c^{-4n},\ c\to\infty$ | $\Omega(c^3)$ at $n=6$, $\Omega(c^4)$ at $n\ge7$ | $O_n(c^{n-2}\log^{n-1}c)$ | The earlier full upper was $\Theta_n(c^{n-1}\log^{n-1}c)$ here. The lower power of $c$ remains open. |
 
 For **every** valid four-example input, let $U$ be the published upper budget and $B$ the inclusive failure budget. The two Lean formulas satisfy
 $$

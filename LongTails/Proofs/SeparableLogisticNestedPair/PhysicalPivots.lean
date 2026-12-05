@@ -12,6 +12,16 @@ open ExpandedClock
 variable {K P : ℕ} {τ δ r c B : ℝ} {N : ℤ} {burn : ℕ}
 noncomputable section
 
+structure Aligned (x : Controls K P τ c Q) (δ r B : ℝ) (N : ℤ) (burn : ℕ) : Prop where
+  S : Scales δ r N c τ Q P K
+  launch_eq : LaunchMatches x δ r B N burn
+  integers : 100000≤N
+  odd : Odd N
+  end' : terminal N (Startup.integerState N burn)
+  live : ∀j<burn,Good N (Startup.integerState N j) ∧ ¬terminal N (Startup.integerState N j)
+  kp : 0<K
+  pp : 0<P
+
 structure Prepared (x : Controls K P τ c Q) (δ r B : ℝ) (N : ℤ) (burn : ℕ) : Prop where
   S : Scales δ r N c τ Q P K
   matched : Matches x δ r B N burn
@@ -24,21 +34,31 @@ structure Prepared (x : Controls K P τ c Q) (δ r B : ℝ) (N : ℤ) (burn : �
 
 variable {x : Controls K P τ c Q}
 
-lemma Prepared.run (D : Prepared x δ r B N burn) :
+lemma Prepared.aligned (D : Prepared x δ r B N burn) : Aligned x δ r B N burn :=
+  ⟨D.S,D.matched.launch,D.integers,D.odd,D.end',D.live,D.kp,D.pp⟩
+
+lemma Aligned.run (D : Aligned x δ r B N burn) :
     let w:=physical δ r N c x
     let m:=lower δ P
     SeparableLogisticGuardedRun.Run w.gates.source δ r ((N:ℝ)/2) m (2*(m/8))
       (stream N burn) 0 (length burn K P) ⟨0,0,0⟩ (w.gates.source.state δ r ((N:ℝ)/2) 0) := by
   intro w m
   have a:=SeparableLogisticGuardedPath.complete_of_start D.integers D.end' D.live D.S.core D.S.time D.kp (gates x).source
-    (gateFit x D.S.time.noise.le).core (start_core D.S D.matched)
+    (gateFit x D.S.time.noise.le).core (start_core_of_launch D.S D.launch_eq)
   exact a
 
-lemma Prepared.enter (D : Prepared x δ r B N burn) :
+
+lemma Prepared.run (D : Prepared x δ r B N burn) :
+    let w:=physical δ r N c x
+    let m:=lower δ P
+    SeparableLogisticGuardedRun.Run w.gates.source δ r ((N:ℝ)/2) m (2*(m/8))
+      (stream N burn) 0 (length burn K P) ⟨0,0,0⟩ (w.gates.source.state δ r ((N:ℝ)/2) 0) := D.aligned.run
+
+lemma Aligned.enter (D : Aligned x δ r B N burn) :
     let w:=physical δ r N c x
     w.atTime N burn (burn+1)=w.after (K*(2*P)) := by
   intro w
-  have eq:=entrance x D.S D.matched (by linarith only [D.integers]) D.odd D.live D.end'
+  have eq:=entrance_of_launch x D.S D.launch_eq (by linarith only [D.integers]) D.odd D.live D.end'
   rw [Model.atTime,Model.hidden_physical w (slope N x) (helper N x) rfl rfl]
   cases h:w.after (K*(2*P))
   have p:=eq.1
@@ -48,10 +68,19 @@ lemma Prepared.enter (D : Prepared x δ r B N burn) :
   rw [h] at p m
   congr 1
 
-lemma Prepared.cert (D : Prepared x δ r B N burn) :
+
+lemma Prepared.enter (D : Prepared x δ r B N burn) :
+    let w:=physical δ r N c x
+    w.atTime N burn (burn+1)=w.after (K*(2*P)) := D.aligned.enter
+
+lemma Aligned.cert (D : Aligned x δ r B N burn) :
     SeparableLogisticShiftedScores.Cert (projected δ r x) N δ (((1-δ)^2)^P) :=
   SeparableLogisticGuardedJunction.cert_of_start D.integers D.kp D.S.core D.S.time
-    (gateFit x D.S.time.noise.le).core (start_core D.S D.matched)
+    (gateFit x D.S.time.noise.le).core (start_core_of_launch D.S D.launch_eq)
+
+
+lemma Prepared.cert (D : Prepared x δ r B N burn) :
+    SeparableLogisticShiftedScores.Cert (projected δ r x) N δ (((1-δ)^2)^P) := D.aligned.cert
 
 lemma old_gate (N : ℤ) (burn : ℕ) (k : Fin K) (a : Gate P) :
     stream N burn ((slot burn (k,a)).1:ℕ) (location a).2=SeparableLogisticNominalScores.Action.pivot k a := by
@@ -62,7 +91,7 @@ lemma old_gate (N : ℤ) (burn : ℕ) (k : Fin K) (a : Gate P) :
   | third => rw [show (location (P:=P) .third).1=2*P+1 from rfl,SeparableLogisticPivotClock.third_at];rfl
   | pair i fst => rw [SeparableLogisticPivotClock.pair_at];cases fst <;> rfl
 
-lemma Prepared.projected_gate (D : Prepared x δ r B N burn) (k : Fin K) (a : Gate P) :
+lemma Aligned.projected_gate (D : Aligned x δ r B N burn) (k : Fin K) (a : Gate P) :
     let w:=physical δ r N c x
     FiveGram.coreReads (projected δ r x) (w.coefficients N burn (gateDate (sweepLength c) burn k a))
       ((location a).2.castLE (by decide))=gateLog ((gates x).source.inputs k) a := by
@@ -71,7 +100,13 @@ lemma Prepared.projected_gate (D : Prepared x δ r B N burn) (k : Fin K) (a : Ga
   rw [compress_gateDate,old_gate] at g
   exact g
 
-lemma Prepared.hidden_gate (D : Prepared x δ r B N burn) (k : Fin K) (a : Gate P) :
+
+lemma Prepared.projected_gate (D : Prepared x δ r B N burn) (k : Fin K) (a : Gate P) :
+    let w:=physical δ r N c x
+    FiveGram.coreReads (projected δ r x) (w.coefficients N burn (gateDate (sweepLength c) burn k a))
+      ((location a).2.castLE (by decide))=gateLog ((gates x).source.inputs k) a := D.aligned.projected_gate k a
+
+lemma Aligned.hidden_gate (D : Aligned x δ r B N burn) (k : Fin K) (a : Gate P) :
     let w:=physical δ r N c x
     let n:=w.coefficients N burn (gateDate (sweepLength c) burn k a)
     let Y:=FiveGram.meanRaw w.Kx (slope N x) (helper N x) n
@@ -88,6 +123,14 @@ lemma Prepared.hidden_gate (D : Prepared x δ r B N burn) (k : Fin K) (a : Gate 
   change Y-F=_ at b
   dsimp only [avg,skew];constructor <;> linarith only [a,b]
 
+
+lemma Prepared.hidden_gate (D : Prepared x δ r B N burn) (k : Fin K) (a : Gate P) :
+    let w:=physical δ r N c x
+    let n:=w.coefficients N burn (gateDate (sweepLength c) burn k a)
+    let Y:=FiveGram.meanRaw w.Kx (slope N x) (helper N x) n
+    let F:=FiveGram.fastRaw w.Kx w.h n
+    Y=avg (w.coreChart k a) ∧ F=skew (w.coreChart k a) := D.aligned.hidden_gate k a
+
 lemma physical_hidden (w : Model K P (sweepLength c)) (f : Frame) (v u : ℝ)
     (bv : w.b=w.Kx*v) (gv : w.g=w.Kx*u) (ku : w.Kx<1) (n : Fin 5→ℝ) (plus : Bool) :
     FiveGram.score f w.Kx v u w.h n (if plus then 3 else 4)=
@@ -98,7 +141,7 @@ lemma physical_hidden (w : Model K P (sweepLength c)) (f : Frame) (v u : ℝ)
   field_simp [k1]
   ring
 
-lemma Prepared.raw_pivot (D : Prepared x δ r B N burn) (p : Pivot K P (sweepLength c)) :
+lemma Aligned.raw_pivot (D : Aligned x δ r B N burn) (p : Pivot K P (sweepLength c)) :
     let w:=physical δ r N c x
     let idx:=sourceAddress burn p
     readout δ r N c x (w.coefficients N burn idx.1) idx.2=prescribed δ r c N x p := by
@@ -146,6 +189,12 @@ lemma Prepared.raw_pivot (D : Prepared x δ r B N burn) (p : Pivot K P (sweepLen
     change (if plus then (w.atTime N burn idx).p else (w.atTime N burn idx).m)=_
     rw [w.aux_trajectory N burn D.pp win.kp ku D.enter k s j plus]
     exact w.aux_read k s j plus
+
+
+lemma Prepared.raw_pivot (D : Prepared x δ r B N burn) (p : Pivot K P (sweepLength c)) :
+    let w:=physical δ r N c x
+    let idx:=sourceAddress burn p
+    readout δ r N c x (w.coefficients N burn idx.1) idx.2=prescribed δ r c N x p := D.aligned.raw_pivot p
 
 end
 end LongTails.Proofs.SeparableLogisticNestedPair.Shooting
