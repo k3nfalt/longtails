@@ -176,4 +176,39 @@ lemma window {g a κ Λ δ ρ : ℝ} (g0 : 0 < g) (g1 : g < 1) (Λ1 : 1 ≤ Λ) 
       _ = 2*Real.log ρ/κ*Real.log (l E/l 0) := by ring
   nlinarith only [sum,Eb,total]
 
+lemma epoch {ψ ψ' ℓ N D L : ℝ} (ψp : 0 < ψ) (ℓ0 : 0 ≤ ℓ) (N0 : 0 ≤ N) (ND : N ≤ D) (L1 : 1 ≤ L)
+    (gain : ψ*(1+min ℓ N/D) ≤ ψ') (cap : ℓ ≤ N*L) :
+    ℓ ≤ 2*D*L*Real.log (ψ'/ψ) := by
+  have y0 : 0 ≤ min ℓ N := le_min ℓ0 N0
+  rcases N0.eq_or_lt with zero|Np
+  · rw [← zero,zero_mul] at cap
+    have Dn : 0 ≤ D := zero ▸ ND
+    have : 0 ≤ Real.log (ψ'/ψ) := Real.log_nonneg (by
+      rw [le_div_iff₀ ψp,one_mul]
+      nlinarith only [gain,ψp,div_nonneg y0 Dn])
+    nlinarith only [cap,ℓ0,this,Dn,L1,mul_nonneg Dn this]
+  have Dp : 0 < D := Np.trans_le ND
+  have y1 : min ℓ N/D ≤ 1 := (div_le_one Dp).mpr ((min_le_right _ _).trans ND)
+  have yq : 0 ≤ min ℓ N/D := div_nonneg y0 Dp.le
+  have low : min ℓ N/D/2 ≤ Real.log (ψ'/ψ) := by
+    have one : min ℓ N/D/2 ≤ Real.log (1+min ℓ N/D) := by
+      have h := Real.one_sub_inv_le_log_of_pos (by linarith only [yq] : (0:ℝ) < 1+min ℓ N/D)
+      have e : 1-(1+min ℓ N/D)⁻¹ = min ℓ N/D/(1+min ℓ N/D) := by field_simp; ring
+      rw [e] at h
+      refine le_trans ?_ h
+      rw [le_div_iff₀ (by linarith only [yq])]
+      nlinarith only [yq,y1]
+    exact one.trans (Real.log_le_log (by linarith only [yq]) ((le_div_iff₀ ψp).mpr (by linarith only [gain])))
+  have lg0 : 0 ≤ Real.log (ψ'/ψ) := le_trans (by linarith only [yq]) low
+  have key : min ℓ N ≤ 2*D*Real.log (ψ'/ψ) := by
+    have := (div_le_iff₀ (by norm_num : (0:ℝ) < 2)).mp low
+    have := (div_le_iff₀ Dp).mp this
+    linarith only [this]
+  rcases le_total ℓ N with h|h
+  · rw [min_eq_left h] at key
+    nlinarith only [key,L1,lg0,Dp,mul_nonneg Dp.le lg0]
+  · rw [min_eq_right h] at key
+    have : N*L ≤ 2*D*Real.log (ψ'/ψ)*L := mul_le_mul_of_nonneg_right key (by linarith only [L1])
+    linarith only [cap,this]
+
 end LongTails.Proofs.SeparableLogisticCeilingCount
