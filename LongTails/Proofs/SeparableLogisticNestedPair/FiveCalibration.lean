@@ -99,20 +99,17 @@ lemma bounds {δ r a β κ v c : ℝ} (S:Scale δ r a) (hb:|β|≤1) (hk:|κ|≤
 
 def ratio (N y z : ℝ) := 32/(95*N-8+8*(y+z))
 
-lemma calibrated {p:Params} (hn:(p.n:ℕ)=5) {δ r a β κ c N y z g : ℝ}
+lemma calibratedAt {p:Params} (hn:(p.n:ℕ)=5) {δ r a β κ c N y z g v : ℝ}
     (S:Scale δ r a) (hb:|β|≤1) (hk:|κ|≤1) (cap:1000≤c*δ)
-    (N0:100≤N) (ys:y∈Set.Icc (0:ℝ) (1/64)) (zs:z∈Set.Icc (0:ℝ) (1/64))
+    (vp:0<v) (vs:v≤1/100) (sh:|v*(y-z)/N|≤1/64)
     (gp:0<g) (rp:0<p.R) (gam:p.R*g=p.γ) (fee:c*g^2=1) :
     let f:=frame δ r β κ
-    let v:=ratio N y z
     let u:=-2+25*v/8
     let K:=chosen c (weighted f (1+v) (1-u)) v
     let h:=K*(v*(y-z)/N)
     1/c≤K ∧ K≤4/c ∧ K≤δ/200 ∧
       margin (data hn f K v u h)=p.γ ∧ radius (data hn f K v u h)=p.R := by
-  intro f v u K h
-  obtain ⟨_,_,vp,vs,sh⟩:=sourceParameters N0 ys zs
-  change 0<v at vp;change v≤1/100 at vs;change |v*(y-z)/N|≤1/64 at sh
+  intro f u K h
   obtain ⟨kl,ku,kp,ks,kh,scale,room,cost⟩:=bounds S hb hk vp.le vs cap
   change 1/c≤K at kl;change 0<K at kp
   have un:u≤ -1:=by dsimp only [u];linarith only [vs]
@@ -128,6 +125,20 @@ lemma calibrated {p:Params} (hn:(p.n:ℕ)=5) {δ r a β κ c N y z g : ℝ}
   have got:=exact hn f kp kh vp.le un ub hs scale ang (by linarith only [box.first.1])
     (by linarith only [box.multiple.1]) (S.pos.le.trans box.m_range.1) sp room gp rp gam (cost ▸ fee)
   exact ⟨kl,ku,ks,got⟩
+
+lemma calibrated {p:Params} (hn:(p.n:ℕ)=5) {δ r a β κ c N y z g : ℝ}
+    (S:Scale δ r a) (hb:|β|≤1) (hk:|κ|≤1) (cap:1000≤c*δ)
+    (N0:100≤N) (ys:y∈Set.Icc (0:ℝ) (1/64)) (zs:z∈Set.Icc (0:ℝ) (1/64))
+    (gp:0<g) (rp:0<p.R) (gam:p.R*g=p.γ) (fee:c*g^2=1) :
+    let f:=frame δ r β κ
+    let v:=ratio N y z
+    let u:=-2+25*v/8
+    let K:=chosen c (weighted f (1+v) (1-u)) v
+    let h:=K*(v*(y-z)/N)
+    1/c≤K ∧ K≤4/c ∧ K≤δ/200 ∧
+      margin (data hn f K v u h)=p.γ ∧ radius (data hn f K v u h)=p.R := by
+  have a:=sourceParameters N0 ys zs
+  exact calibratedAt hn S hb hk cap a.2.2.1 a.2.2.2.1 a.2.2.2.2 gp rp gam fee
 
 end
 end LongTails.Proofs.SeparableLogisticNestedPair.FiveGram

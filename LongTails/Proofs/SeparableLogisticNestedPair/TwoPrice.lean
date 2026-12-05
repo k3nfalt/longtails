@@ -8,14 +8,14 @@ noncomputable section
 
 lemma twoPrice {p:Params} (hn:5<(p.n:ℕ)) (rp:0<p.R) (gp:0<p.γ) (ep:0<p.ε)
     {c v:ℝ} (price:(p.R/p.γ)^2=c) (large:(10:ℝ)^100≤v) (room:v≤c/2)
-    (risk:p.ε*v^4≤1/32) (trade:10^52*p.ε*v^8*(1+Real.log v)≤c)
+    (risk:10^152*p.ε*v^3≤1) (trade:10^152*p.ε*v^6*(1+Real.log v)≤c)
     (η:ℝ) (pos:0<η) (T:ℕ) (tp:0<T) (cap:T≤⌊v^3/10^22⌋₊) :
     ∃I:Instance p,p.ε<loss I.val ((stoppedStep I.val η)^[T] 0) := by
   have vp:0<v:=by linarith only [large]
   have v1:1≤v:=by linarith only [large]
   have ts:(T:ℝ)≤v^3/10^22:=(Nat.cast_le.mpr cap).trans (Nat.floor_le (by positivity))
   have cut:2*p.ε<Real.log 2:=by
-    nlinarith only [mul_le_mul_of_nonneg_left (one_le_pow₀ (n:=4) v1) ep.le,risk,Real.log_two_gt_d9]
+    nlinarith only [mul_le_mul_of_nonneg_left (one_le_pow₀ (n:=3) v1) ep.le,risk,Real.log_two_gt_d9]
   let A:=ThermalResolution.heat (Shooting.resolution v v)
   let h:=η*p.R^2/5
   by_cases hot:2*A≤h
@@ -31,12 +31,13 @@ lemma twoPrice {p:Params} (hn:5<(p.n:ℕ)) (rp:0<p.R) (gp:0<p.γ) (ep:0<p.ε)
     have heat:ThermalResolution.heat (Shooting.resolution ((q.R/q.γ)^2) v)≤α*q.R^2/(q.n:ℝ):=by
       rw [qc];change A≤α*p.R^2/5;dsimp only [h] at hot
       nlinarith only [mul_le_mul_of_nonneg_right lo (sq_nonneg p.R),hot]
-    have gap:5*q.ε<1/((q.R/q.γ)^2)^4:=by
-      rw [qc,lt_div_iff₀ (pow_pos vp _)]
-      change 5*(2*p.ε)*v^4<1
-      linarith only [risk]
+    have gap:5*q.ε<1/(Shooting.resolution ((q.R/q.γ)^2) v):=by
+      rw [qc];dsimp only [Shooting.resolution]
+      rw [lt_div_iff₀ (by positivity)]
+      change 5*(2*p.ε)*(10^150*v^2*v)<1
+      nlinarith only [risk]
     have limit:T≤⌊(q.R/q.γ)^2*v^2/10^22⌋₊:=by rw [qc,show v*v^2=v^3 by ring];exact cap
-    obtain ⟨D,H⟩:=highAtSize (p:=q) rfl rp qg large qc.ge α (by linarith only [lo,pos]) T limit heat (gap.trans_le (le_max_left _ _))
+    obtain ⟨D,H⟩:=highAtSize (p:=q) rfl rp qg large qc.ge α (by linarith only [lo,pos]) T limit heat (gap.trans_le (le_max_right _ _))
     exact ⟨D,H T le_rfl⟩
   · let C:=c/2
     have C1:1≤C:=v1.trans room
@@ -60,7 +61,7 @@ lemma twoPrice {p:Params} (hn:5<(p.n:ℕ)) (rp:0<p.R) (gp:0<p.γ) (ep:0<p.ε)
     have tu:(T:ℝ)≤C^3:=(ts.trans (div_le_self (by positivity) (by norm_num))).trans
       (pow_le_pow_left₀ vp.le room 3)
     have e3:p.ε*v^3≤1:=by
-      linarith only [mul_le_mul_of_nonneg_left (pow_le_pow_right₀ v1 (show 3≤4 by decide)) ep.le,risk]
+      nlinarith only [risk]
     have te:(T:ℝ)*p.ε≤1/10^22:=by nlinarith only [mul_le_mul_of_nonneg_right ts ep.le,e3]
     have β:(T:ℝ)*p.ε*B≤2*c/10^22:=by
       have a:=mul_le_mul (mul_le_mul_of_nonneg_right ts ep.le) (Bu.trans (mul_le_mul_of_nonneg_left (heatUpper large (le_refl v)) (by norm_num))) bp.le (mul_nonneg (by positivity) ep.le)

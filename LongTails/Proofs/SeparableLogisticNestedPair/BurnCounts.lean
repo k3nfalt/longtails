@@ -4,7 +4,8 @@ namespace LongTails.Proofs.SeparableLogisticNestedPair
 
 open ExpandedClock (visitAt horizon)
 open SeparableLogisticMixedBurn (Good terminal)
-open Startup (integerState excess)
+open Startup (integerState)
+open ModularRead (excess)
 noncomputable section
 
 lemma start_mark {K P J : ℕ} (w : Model K P J) (N : ℤ) (b : ℕ) (i : Fin 5) :
@@ -25,9 +26,9 @@ lemma burn_mark {K P J : ℕ} (w : Model K P J) (N : ℤ) {b j : ℕ} (hj : j<b)
   rfl
 
 lemma burn_dose {K P J : ℕ} (w : Model K P J) (N : ℤ) {b j : ℕ} (hj : j<b) (i : Fin 5) :
-    w.amount (w.calendarMark N b (j+1) i)=Startup.stepWeights N (excess N j) (integerState N j) i := by
+    w.amount (w.calendarMark N b (j+1) i)=ModularRead.stepWeights N (excess N j) (integerState N j) i := by
   rw [burn_mark w N hj]
-  fin_cases i <;> simp [mark,Startup.stepWeights,Mark.ofCore,Model.amount,SeparableLogisticPivotActions.read]
+  fin_cases i <;> simp [mark,ModularRead.stepWeights,Mark.ofCore,Model.amount,SeparableLogisticPivotActions.read]
 
 lemma burn_counts {K P J : ℕ} (w : Model K P J) (N : ℤ) (b : ℕ)
     (live : ∀j<b,Good N (integerState N j)) :
@@ -45,12 +46,12 @@ lemma burn_counts {K P J : ℕ} (w : Model K P J) (N : ℤ) (b : ℕ)
     have hj : j<b := by omega
     funext i
     change w.coefficients N b (j+1) i+w.amount (w.calendarMark N b (j+1) i)=_
-    rw [ih hj.le,burn_dose w N hj,Startup.integer_succ,Startup.excess]
-    exact (Startup.actualCounts (excess N j) (live j hj) i).symm
+    rw [ih hj.le,burn_dose w N hj,Startup.integer_succ,show excess N (j+1)=ModularBurn.next N (ModularRead.M N) (excess N j) (integerState N j) from rfl]
+    exact (ModularRead.actualCounts (excess N j) (live j hj) i).symm
 
 lemma entrance {K P : ℕ} {τ δ r c B Q : ℝ} {N : ℤ} {b : ℕ} (x : Shooting.Controls K P τ c Q)
     (S : Shooting.Scales δ r N c τ Q P K) (M : Shooting.Matches x δ r B N b)
-    (hn : 100≤N) (odd : Odd N)
+    (hn : 100≤N) (_odd : Odd N)
     (live : ∀j<b,Good N (integerState N j) ∧ ¬terminal N (integerState N j))
     (end' : terminal N (integerState N b)) :
     let w:=Shooting.physical δ r N c x
@@ -64,18 +65,18 @@ lemma entrance {K P : ℕ} {τ δ r c B Q : ℝ} {N : ℤ} {b : ℕ} (x : Shooti
   intro w v u counts Y F start
   have y:=Shooting.launch_range x true
   have z:=Shooting.launch_range x false
-  have pair:=Startup.rowPair hn y.1 z.1 (integerState N b) (excess N b) (K:=w.Kx)
+  have pair:=ModularRead.rowPair hn y.1 z.1 (integerState N b) (excess N b) (K:=w.Kx)
   have ce:=burn_counts w N b (fun i hi=>(live i hi).1) b le_rfl
-  have ee:=Startup.end_excess hn odd live end'
+  have ee:=ModularRead.end_excess hn live end'
   have eq : counts=FiveGram.burnWeights (integerState N b) (excess N b) := ce
   change FiveGram.meanRaw w.Kx v u counts+FiveGram.fastRaw w.Kx w.h counts=start.p ∧
     FiveGram.meanRaw w.Kx v u counts-FiveGram.fastRaw w.Kx w.h counts=start.m
   rw [eq]
-  change _ + _ = Startup.read N (excess N b) w.Kx (w.b*Shooting.launch x true) (w.b*Shooting.launch x false) _ ∧
-    _ - _ = Startup.read N (excess N b) w.Kx (w.b*Shooting.launch x false) (w.b*Shooting.launch x true) _ at pair
+  change _ + _ = ModularRead.read N (excess N b) w.Kx (w.b*Shooting.launch x true) (w.b*Shooting.launch x false) _ ∧
+    _ - _ = ModularRead.read N (excess N b) w.Kx (w.b*Shooting.launch x false) (w.b*Shooting.launch x true) _ at pair
   have r1 := pair.1
   have r2 := pair.2
-  rw [ee,Startup.terminalRead hn _ _ _ _ end'] at r1 r2
+  rw [ee,ModularRead.terminalRead hn _ _ _ _ end'] at r1 r2
   rw [ee]
   have st := Shooting.start_hidden S M
   exact ⟨r1.trans st.1.symm,r2.trans st.2.symm⟩

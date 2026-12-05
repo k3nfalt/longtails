@@ -63,8 +63,9 @@ lemma Prepared.miss {p : Params} (D : Prepared x δ r B N burn) (hot : ThermalRe
   have W:=tuned D.S x
   have ku:w.Kx<1:=W.ku.trans_lt (by norm_num)
   have scale : 0<1-w.Kx*v^2:=(physicalPrice S D.S.size D.S.separated D.S.time.noise.le x).2.2.2.2
-  have cal:=FiveGram.calibrated hn S box.1 box.2.1 (by linarith only [D.S.separated] : 1000≤c*δ)
-    D.S.size (launch_range x true) (launch_range x false) gp rp gam fee
+  have src:=source D.S.size x
+  have cal:=FiveGram.calibratedAt (N:=(N:ℝ)) (y:=launch x true) (z:=launch x false) hn S box.1 box.2.1 (by linarith only [D.S.separated] : 1000≤c*δ)
+    src.2.2.1 src.2.2.2.1 src.2.2.2.2 gp rp gam fee
   have hs : w.Kx*(v*(launch x true-launch x false)/(N:ℝ))=w.h:=by change _=w.Kx*v*(launch x true-launch x false)/(N:ℝ);ring
   have geom : margin (FiveGram.data hn f w.Kx v u w.h)=p.γ ∧ radius (FiveGram.data hn f w.Kx v u w.h)=p.R := by
     rw [←hs];exact cal.2.2.2

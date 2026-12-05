@@ -152,10 +152,10 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
     else 0
   let E := p.ε*(1+Real.log c)
   let F := if (p.n:ℕ)=5 then
-      let v := min c ((1/(10^60*c^2*E))^(1/(5:ℝ)))
+      let v := min c ((1/(10^160*c^2*E))^(1/(3:ℝ)))
       if 10^100≤v then ⌊c*v^2/10^22⌋₊ else 0
     else if 5<(p.n:ℕ) ∧ p.ε≤1/4 then
-      let v := min (c/2) ((c/(10^52*E))^(1/(8:ℝ)))
+      let v := min (c/2) ((c/(10^152*E))^(1/(6:ℝ)))
       if 10^100≤v then ⌊v^3/10^22⌋₊ else 0
     else 0
   let B :=

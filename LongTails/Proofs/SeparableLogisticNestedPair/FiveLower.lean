@@ -32,9 +32,11 @@ lemma fiveLower {p:Params} (hn:(p.n:ℕ)=5) (rp:0<p.R) (gp:0<p.γ)
   have capStep:ThermalResolution.heat (Shooting.resolution c c)≤c^16:=by
     have l:1+Real.log c≤c:=by linarith only [Real.log_le_sub_one_of_pos cp]
     calc
-      _≤10^52*c^2*c^3*(1+Real.log c):=heatUpper large le_rfl
-      _≤c*c^2*c^3*c:=by gcongr <;> linarith only [large,Real.log_nonneg c1]
-      _=c^7:=by ring
+      _≤10^152*c^2*c*(1+Real.log c):=heatUpper large le_rfl
+      _≤c^2*c^2*c*c:=by
+        have bound:=pow_le_pow_left₀ (by norm_num : 0≤(10:ℝ)^100) large 2
+        gcongr <;> linarith only [bound,Real.log_nonneg c1]
+      _=c^6:=by ring
       _≤c^16:=pow_le_pow_right₀ c1 (by decide)
   have gap:5*p.ε<1/c^4:=by
     have e:5<c^16:=(by linarith only [large] : 5<c).trans_le (by simpa only [pow_one] using pow_le_pow_right₀ (by linarith only [large] : 1≤c) (show 1≤16 by decide))

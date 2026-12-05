@@ -1,6 +1,6 @@
 import LongTails.Proofs.SeparableLogisticNestedPair.CoreGates
 import LongTails.Proofs.SeparableLogisticNestedPair.ExpandedVisits
-import LongTails.Proofs.SeparableLogisticNestedPair.Startup
+import LongTails.Proofs.SeparableLogisticNestedPair.ModularRead
 import LongTails.Proofs.SeparableLogisticNestedPair.SweepGuards
 
 namespace LongTails.Proofs.SeparableLogisticNestedPair
@@ -40,7 +40,7 @@ def mark {K P J : ℕ} (N e : ℤ) : Visit K P J → Fin 5 → Mark K P J
     let old := SeparableLogisticPivotActions.read N x
     let A (plus : Bool) := match x with
       | .start => .half
-      | .burn y => .sat (decide (Startup.value N e y < 0))
+      | .burn y => .sat (decide (ModularRead.value N e y < 0))
       | .third k => .gate (.joint k plus)
       | _ => .sat false
     ![.ofCore (old 0),.ofCore (old 1),.ofCore (old 2),A true,A false]
@@ -115,7 +115,7 @@ lemma aux_read (w : Model K P J) (k : Fin K) (s : Fin (2*P)) (j : Fin J) (plus :
   cases plus <;> simp [macroChart,beforeFirst,back,block,blockAt,j.isLt]
 
 def calendarMark (_w : Model K P J) (N : ℤ) (b t : ℕ) : Fin 5 → Mark K P J :=
-  if h : t<horizon b K P J then mark N (Startup.excess N (t-1)) (visitAt N b ⟨t,h⟩)
+  if h : t<horizon b K P J then mark N (ModularRead.excess N (t-1)) (visitAt N b ⟨t,h⟩)
   else fun _ => .half
 
 def coefficients (w : Model K P J) (N : ℤ) (b : ℕ) : ℕ → Fin 5→ℝ

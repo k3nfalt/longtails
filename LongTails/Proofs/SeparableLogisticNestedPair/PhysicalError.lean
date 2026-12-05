@@ -62,7 +62,7 @@ lemma readout_cont {δ r N c : ℝ} (S : Scale δ r (N/2)) (T : Timing δ τ P K
   have cw := physicalContinuous (J:=J) (t:=t) S T hn cp capacity
   have coord (i : Axis K P J) : Continuous (fun x:X=>x.val i) := (continuous_apply i).comp continuous_subtype_val
   have v : Continuous (fun x:X=>slope N x) := by
-    unfold slope FiveGram.ratio
+    unfold slope BurnScale.slope
     apply Continuous.div continuous_const
     · exact continuous_const.add (continuous_const.mul ((coord (.inl 3)).add (coord (.inl 4))))
     · intro x;linarith only [(launch_range x true).1,(launch_range x false).1,hn]
@@ -91,7 +91,7 @@ lemma readout_cont {δ r N c : ℝ} (S : Scale δ r (N/2)) (T : Timing δ τ P K
 
 def tailAt {K P J : ℕ} (N : ℤ) (b j : ℕ) (i : Fin 5) : Option Bool :=
   if h:j<ExpandedClock.horizon b K P J then
-    (mark N (Startup.excess N (j-1)) (ExpandedClock.visitAt N b ⟨j,h⟩ : ExpandedClock.Visit K P J) i).tail
+    (mark N (ModularRead.excess N (j-1)) (ExpandedClock.visitAt N b ⟨j,h⟩ : ExpandedClock.Visit K P J) i).tail
   else none
 
 def thermalError {K P J : ℕ} {τ t : ℝ} (δ r c B d : ℝ) (N : ℤ) (burn : ℕ) (x : Cube K P J τ t) :=

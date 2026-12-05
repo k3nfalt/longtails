@@ -35,7 +35,7 @@ private lemma designated (N e : ℤ) (X : Visit K P J) :
 
 lemma activeMark (w : Model K P J) (N : ℤ) (b : ℕ) (s : Fin (horizon b K P J)) :
     ∃i,w.calendarMark N b s i=.half ∨ (∃p,w.calendarMark N b s i=.gate p) ∨ w.calendarMark N b s i=.sat true := by
-  simpa only [Model.calendarMark,dite_eq_left s.isLt] using designated N (Startup.excess N (s.val-1)) (visitAt N b s)
+  simpa only [Model.calendarMark,dite_eq_left s.isLt] using designated N (ModularRead.excess N (s.val-1)) (visitAt N b s)
 
 private lemma half_visit (N e : ℤ) (X : Visit K P J) (i : Fin 5)
     (h : mark N e X i=.half) : X=.old .start := by
@@ -50,7 +50,7 @@ private lemma half_visit (N e : ℤ) (X : Visit K P J) (i : Fin 5)
 
 lemma half_zero (w : Model K P J) (N : ℤ) (b : ℕ) (s : Fin (horizon b K P J)) (i : Fin 5)
     (h : w.calendarMark N b s i=.half) : s.val=0 := by
-  have hz := half_visit N (Startup.excess N (s.val-1)) (visitAt N b s) i
+  have hz := half_visit N (ModularRead.excess N (s.val-1)) (visitAt N b s) i
     (by simpa only [Model.calendarMark,dite_eq_left s.isLt] using h)
   by_contra ne
   by_cases early:s.val≤b

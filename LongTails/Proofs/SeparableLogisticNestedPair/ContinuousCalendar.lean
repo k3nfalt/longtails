@@ -123,7 +123,7 @@ lemma coef_cont (cw : ContinuousModel w) (N : ℤ) (b : ℕ) : ∀j i, Continuou
     apply (ih i).add
     by_cases h : j<ExpandedClock.horizon b K P J
     · simp only [Model.calendarMark,dite_eq_left h]
-      cases mark N (Startup.excess N (j-1)) (ExpandedClock.visitAt N b ⟨j,h⟩ : ExpandedClock.Visit K P J) i with
+      cases mark N (ModularRead.excess N (j-1)) (ExpandedClock.visitAt N b ⟨j,h⟩ : ExpandedClock.Visit K P J) i with
       | half => exact continuous_const
       | sat v => exact continuous_const
       | gate p => exact weight_cont cw p

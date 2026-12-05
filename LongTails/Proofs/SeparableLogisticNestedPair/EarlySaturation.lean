@@ -16,16 +16,18 @@ lemma Prepared.saturated (D : Prepared x δ r B N burn) (hot : ThermalResolution
   intro w
   by_cases late:burn<s.val
   · exact matched_post D.S hot D.matched len D.run D.pp D.enter s late i h marking
-  have guard:=guard_bias D.S x
-  change 4/c^2≤w.b at guard
+  have mpos:0<(ModularRead.M N:ℝ):=by exact_mod_cast (ModularRead.factorBounds (show 100≤N by linarith only [D.integers])).1
+  have guard:=burn_bias D.S x
+  change 4/c^2*(ModularRead.M N:ℝ)≤w.b at guard
   have cp:1≤c:=by linarith only [D.S.cap]
   have cp':0<c:=by linarith only [cp]
-  have room : 2*(1/Q)≤w.b/32 := by
+  have room : 2*(1/Q)≤w.b/(32*(ModularRead.M N:ℝ)) := by
     have a:64/Q≤4/c^2 := by
       rw [div_le_div_iff₀ (by linarith only [D.S.large] : 0<Q) (sq_pos_of_pos cp')]
       linarith only [D.S.resolution,sq_nonneg c]
     rw [show (64:ℝ)/Q=64*(1/Q) by ring] at a
-    linarith only [a,guard]
+    rw [le_div_iff₀ (by positivity)]
+    nlinarith only [mul_le_mul_of_nonneg_right a mpos.le,guard]
   have error:=abs_le.mp (D.thermal hot len s i)
   obtain ⟨t,st⟩:=Nat.exists_eq_succ_of_ne_zero (show s.val≠0 by
     intro eq;rw [eq,start_mark] at marking;contradiction)

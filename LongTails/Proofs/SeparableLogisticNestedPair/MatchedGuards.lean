@@ -11,8 +11,8 @@ open ExpandedClock
 noncomputable section
 variable {δ r c B τ : ℝ} {K P : ℕ} {N : ℤ} {burn : ℕ} {x : Controls K P τ c Q}
 
-lemma guard_bias (S : Scales δ r N c τ Q P K) (x : Controls K P τ c Q) :
-    4/c^2 ≤ (physical δ r N c x).b := by
+lemma burn_bias (S : Scales δ r N c τ Q P K) (x : Controls K P τ c Q) :
+    4/c^2*(ModularRead.M N:ℝ) ≤ (physical δ r N c x).b := by
   have cp : 0<c := by linarith only [S.cap]
   have np : 0<(N:ℝ) := by linarith only [S.size]
   have nn : (16:ℝ)*N≤c := by
@@ -21,11 +21,21 @@ lemma guard_bias (S : Scales δ r N c τ Q P K) (x : Controls K P τ c Q) :
   let k:=priceScale δ r N c x
   have a:1/c≤k := (div_le_iff₀ cp).mpr (by linarith only [(physicalPrice S.core S.size S.separated S.time.noise.le x).2.2.1,mul_comm c k])
   have s:=source S.size x
-  have p : 4/c≤slope N x :=
-    (by rw [div_le_div_iff₀ cp (by positivity : 0<4*(N:ℝ))];linarith only [nn] : 4/c≤1/(4*(N:ℝ))).trans s.1
-  calc
-    _ = (1/c)*(4/c) := by ring
-    _ ≤ k*slope N x := mul_le_mul a p (by positivity) (physicalPrice S.core S.size S.separated S.time.noise.le x).1.le
+  let m:ℝ:=BurnScale.factor (N:ℝ)
+  have mp:0<m:=by dsimp only [m];exact_mod_cast BurnScale.positive (N:ℝ)
+  have p : (4/c)*m≤slope N x:=by
+    apply le_trans _ s.1
+    change (4/c)*m≤m/(4*(N:ℝ))
+    rw [div_mul_eq_mul_div,div_le_div_iff₀ cp (by positivity)]
+    nlinarith only [mul_le_mul_of_nonneg_right nn mp.le]
+  have h:=mul_le_mul a p (by positivity : 0≤(4/c)*m) (physicalPrice S.core S.size S.separated S.time.noise.le x).1.le
+  change 4/c^2*((BurnScale.factor (N:ℝ):ℤ):ℝ)≤_
+  push_cast
+  exact (show 4/c^2*m=(1/c)*((4/c)*m) by ring).le.trans h
+
+lemma guard_bias (S : Scales δ r N c τ Q P K) (x : Controls K P τ c Q) :
+    4/c^2 ≤ (physical δ r N c x).b :=
+  (le_mul_of_one_le_right (by positivity) (by exact_mod_cast (show 1≤ModularRead.M N from (ModularRead.factorBounds (by exact_mod_cast S.size)).1))).trans (burn_bias S x)
 
 lemma guard_base (S : Scales δ r N c τ Q P K) (hot : ThermalResolution.heat Q≤B) (M : Matches x δ r B N burn)
     (len : (horizon burn K P (sweepLength c):ℝ)≤c^4) (k : Fin K) (s : Fin (2*P)) :

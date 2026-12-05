@@ -1,19 +1,21 @@
 import LongTails.Proofs.SeparableLogisticNestedPair.PhysicalPivots
+import LongTails.Proofs.SeparableLogisticNestedPair.LaunchContraction
 
 namespace LongTails.Proofs.SeparableLogisticNestedPair.Shooting
 variable {Q : ℝ}
 open SeparableLogisticMixedPivots (lower)
 open SeparableLogisticMixedBurn (Good terminal)
 open SeparableLogisticMixedBurnScores (pos)
-open Startup (excess integerState)
+open Startup (integerState)
+open ModularRead (excess)
 noncomputable section
 variable {K P burn : ℕ} {τ δ r c B : ℝ} {N : ℤ} {x : Controls K P τ c Q}
 
 lemma Prepared.raw_burn (D : Prepared x δ r B N burn) {j : ℕ} (hj : j<burn) (i : Fin 5) :
     let w:=physical δ r N c x
     let z:=readout δ r N c x (w.coefficients N burn (j+1)) i
-    let h:=(Startup.stepWeights N (excess N j) (integerState N j) i)
-    if h=1 then z≤ -w.b/32 else w.b/32≤z := by
+    let h:=(ModularRead.stepWeights N (excess N j) (integerState N j) i)
+    if h=1 then z≤ -(w.b/(32*(ModularRead.M N:ℝ))) else w.b/(32*(ModularRead.M N:ℝ))≤z := by
   let w:=physical δ r N c x
   let f:=projected δ r x
   let X:=integerState N j
@@ -27,21 +29,17 @@ lemma Prepared.raw_burn (D : Prepared x δ r B N burn) {j : ℕ} (hj : j<burn) (
   have hn : 100≤N:=by linarith only [D.integers]
   have hn' : 0<(N:ℝ):=by exact_mod_cast (show (0:ℤ)<N by omega)
   have sg:=D.live j hj
-  have ch:=Startup.chart hn D.odd D.live j hj.le
-  have ev : -1≤e ∧ e≤1:=⟨ch.2.1,ch.2.2.1⟩
+  have ch:=ModularRead.chart hn D.odd D.live hj
+  let m:ℝ:=ModularRead.M N
+  have mp:0<m:=by dsimp only [m];exact_mod_cast (ModularRead.factorBounds hn).1
+  have m1:1≤m:=by dsimp only [m];exact_mod_cast (show 1≤ModularRead.M N from (ModularRead.factorBounds hn).1)
   have W:=tuned D.S x
   have PC:=physicalPrice D.S.core D.S.size D.S.separated D.S.time.noise.le x
   have V:=source D.S.size x
   have kt0 : w.Kx≤δ/200:=PC.2.1
   have kt : w.Kx≤1/100000:=by linarith only [kt0,D.S.core.tiny]
   have bs : w.b≤1/1000:=by linarith only [W.bk,W.ku]
-  have delta : |y-z|≤1:=abs_le.mpr ⟨by linarith only [(launch_range x true).1,(launch_range x false).2],
-    by linarith only [(launch_range x true).2,(launch_range x false).1]⟩
-  have hv : |w.h| *(N:ℝ)≤1 := by
-    change |w.b*(y-z)/(N:ℝ)| *(N:ℝ)≤1
-    rw [abs_div,abs_of_pos hn',div_mul_cancel₀ _ hn'.ne',abs_mul,abs_of_pos W.bp]
-    linarith only [bs,mul_le_mul_of_nonneg_left delta W.bp.le]
-  have range:=FiveGram.burnRange sg.1 ev W.kp.le V.2.2.1.le ((le_div_iff₀ hn').mp V.2.1) hv
+  have range:=ModularRead.burnRange hn sg.1 ch.2.1 ch.2.2 (launch_range x true) (launch_range x false) W.kp W.ku
   change |Y|≤16*w.Kx ∧ |F|≤1 at range
   have signs:=SeparableLogisticShiftedScores.signs D.cert sg.1 sg.2
   let d:=δ*((1-δ)^2)^P/12
@@ -53,8 +51,8 @@ lemma Prepared.raw_burn (D : Prepared x δ r B N burn) {j : ℕ} (hj : j<burn) (
   have eq:=burn_counts w N burn (fun j hj=>(D.live j hj).1) j hj.le
   change w.coefficients N burn (j+1)=a at eq
   dsimp only
-  change (if Startup.stepWeights N e X i=1 then readout δ r N c x (w.coefficients N burn (j+1)) i≤ -w.b/32
-    else w.b/32≤readout δ r N c x (w.coefficients N burn (j+1)) i)
+  change (if ModularRead.stepWeights N e X i=1 then readout δ r N c x (w.coefficients N burn (j+1)) i≤ -(w.b/(32*(ModularRead.M N:ℝ)))
+    else w.b/(32*(ModularRead.M N:ℝ))≤readout δ r N c x (w.coefficients N burn (j+1)) i)
   rw [eq]
   have e0 : FiveGram.score f w.Kx v (helper N x) w.h a 0=(1-w.Kx*v^2)*(pos f X).x-v*Y := by
     rw [FiveGram.score,ci.1];change _+ -(v)*Y+0/(1-w.Kx)*F=_;ring
@@ -66,28 +64,40 @@ lemma Prepared.raw_burn (D : Prepared x δ r B N burn) {j : ℕ} (hj : j<burn) (
     (show |helper N x|≤2 from abs_le.mpr (by dsimp only [helper];constructor <;> linarith only [V.2.2.1,V.2.2.2.1]))
     (W.hb.trans (by linarith only [W.bk,W.bp])) range.1 range.2 e2
   have hh:=FiveGram.helperBurn D.cert sg.1
-  have sf:=Startup.sign hn sg.1 ch.1 D.odd ev sg.2
-  have ne:Startup.value N e X≠0:=sf.1
-  have rb := Startup.calibratedBias hn (launch_range x true).1 (launch_range x false).1 w.Kx
-  change Startup.bias N w.Kx (w.b*y) (w.b*z)=w.b at rb
-  have rb' : Startup.bias N w.Kx (w.b*z) (w.b*y)=w.b:=by simpa only [Startup.bias,add_comm (w.b*y) (w.b*z)] using rb
-  have saf (y' z' : ℝ) (fy:y'∈Set.Icc (0:ℝ) (1/64)) (fz:z'∈Set.Icc (0:ℝ) (1/64))
-      (cal:Startup.bias N w.Kx (w.b*y') (w.b*z')=w.b) := by
-    have hf:=Startup.safeRead (K:=w.Kx) hn sg.1 ch.1 D.odd ev sg.2
-      (mul_nonneg W.bp.le fy.1) (mul_nonneg W.bp.le fz.1) (cal.symm ▸ W.bp)
-      (by rw [cal];linarith only [mul_le_mul_of_nonneg_left fy.2 W.bp.le])
-      (by rw [cal];linarith only [mul_le_mul_of_nonneg_left fz.2 W.bp.le])
+  have ne:ModularRead.value N e X≠0:=ch.1
+  have mcap:(100:ℝ)*m≤N:=by
+    have b:=(BurnScale.bounds D.S.size).2.2.2
+    change m≤(N:ℝ)/100 at b
+    linarith only [b]
+  have norm:=LaunchContraction.feedback burn (B:=B) D.S x D.S.depth (by positivity : 0<3*m)
+    (by linarith only [mcap,mp] : 8*(3*m)≤N)
+  have cy:feedback δ r c B N burn x (.inl 3)=y:=congrFun D.matched (.inl 3)
+  have cz:feedback δ r c B N burn x (.inl 4)=z:=congrFun D.matched (.inl 4)
+  rw [cy,cz] at norm
+  have elu:1/(100*(3*m))≤1/(256*m):=one_div_le_one_div_of_le (by positivity) (by linarith only [mp])
+  have bound (a:ℝ) (low:a≤1/(100*(3*m))):w.b*a≤w.b/(256*m):=by
+    rw [←mul_one_div];exact mul_le_mul_of_nonneg_left (low.trans elu) W.bp.le
+  have ycap:=bound y norm.1
+  have zcap:=bound z norm.2
+  have rb := ModularRead.calibratedBias hn (launch_range x true).1 (launch_range x false).1 w.Kx
+  change ModularRead.bias N w.Kx (w.b*y) (w.b*z)=w.b at rb
+  have rb' : ModularRead.bias N w.Kx (w.b*z) (w.b*y)=w.b:=by simpa only [ModularRead.bias,add_comm (w.b*y) (w.b*z)] using rb
+  have saf (y' z' : ℝ) (fy:0≤y') (fz:0≤z') (uy:w.b*y'≤w.b/(256*m)) (uz:w.b*z'≤w.b/(256*m))
+      (cal:ModularRead.bias N w.Kx (w.b*y') (w.b*z')=w.b) := by
+    have hf:=ModularRead.safe hn sg.1 ch.2.2 (mul_nonneg W.bp.le fy) (mul_nonneg W.bp.le fz) (cal.symm ▸ W.bp)
+      (cal.symm ▸ uy) (cal.symm ▸ uz)
     rw [cal] at hf
     exact hf
-  have A:=saf y z (launch_range x true) (launch_range x false) rb
-  have A':=saf z y (launch_range x false) (launch_range x true) rb'
-  have pair:=Startup.rowPair (K:=w.Kx) hn (launch_range x true).1 (launch_range x false).1 X e
+  have A:=saf y z (launch_range x true).1 (launch_range x false).1 ycap zcap rb
+  have A':=saf z y (launch_range x false).1 (launch_range x true).1 zcap ycap rb'
+  have gross:w.b/(32*m)≤w.b/32:=div_le_div_of_nonneg_left W.bp.le (by norm_num) (by linarith only [m1])
+  have pair:=ModularRead.rowPair (K:=w.Kx) hn (launch_range x true).1 (launch_range x false).1 X e
   change Y+F=_ ∧ Y-F=_ at pair
   have hidden (b:Bool) : FiveGram.score f w.Kx v (helper N x) w.h a (if b then 3 else 4)=
       if b then Y+F else Y-F := by
     rw [physical_hidden w f v (helper N x) rfl rfl (W.ku.trans_lt (by norm_num)),w.hidden_physical v (helper N x) rfl rfl]
-  change (if Startup.stepWeights N e X i=1 then FiveGram.score f w.Kx v (helper N x) w.h a i≤ -w.b/32
-    else w.b/32≤FiveGram.score f w.Kx v (helper N x) w.h a i)
+  change (if ModularRead.stepWeights N e X i=1 then FiveGram.score f w.Kx v (helper N x) w.h a i≤ -(w.b/(32*(ModularRead.M N:ℝ)))
+    else w.b/(32*(ModularRead.M N:ℝ))≤FiveGram.score f w.Kx v (helper N x) w.h a i)
   have sign0:=signs.1
   have sign1:=signs.2.1
   change (if X.t=1 then d≤(pos f X).x else (pos f X).x≤ -d) at sign0
@@ -95,31 +105,31 @@ lemma Prepared.raw_burn (D : Prepared x δ r B N burn) {j : ℕ} (hj : j<burn) (
   by_cases a0:i=0
   · subst i
     rw [e0]
-    by_cases t:X.t=1 <;> simp [Startup.stepWeights,t] at sign0 ⊢
-    · linarith only [(ou _).1 sign0,dp,W.bp]
-    · linarith only [(ou _).2 sign0,dp,W.bp]
+    by_cases t:X.t=1 <;> simp [ModularRead.stepWeights,t] at sign0 ⊢
+    · linarith only [(ou _).1 sign0,dp,W.bp,gross]
+    · linarith only [(ou _).2 sign0,dp,W.bp,gross]
   by_cases a1:i=1
   · subst i
     rw [e1]
-    by_cases t:X.t=1 ∨ X.t= -1 ∧ SeparableLogisticShiftedBurn.index N X<0 <;> simp [Startup.stepWeights,t] at sign1 ⊢
-    · linarith only [(ou _).2 sign1,dp,W.bp]
-    · linarith only [(ou _).1 sign1,dp,W.bp]
+    by_cases t:X.t=1 ∨ X.t= -1 ∧ SeparableLogisticShiftedBurn.index N X<0 <;> simp [ModularRead.stepWeights,t] at sign1 ⊢
+    · linarith only [(ou _).2 sign1,dp,W.bp,gross]
+    · linarith only [(ou _).1 sign1,dp,W.bp,gross]
   by_cases a2:i=2
   · subst i
-    by_cases t:X.t=1 <;> simp [Startup.stepWeights,t]
-    · linarith only [hr.1 (hh.1 t),bs]
+    by_cases t:X.t=1 <;> simp [ModularRead.stepWeights,t]
+    · linarith only [hr.1 (hh.1 t),bs,gross]
     · have tr:X.t≤ -1:=by have vals:=sg.1.1;change X.t= -3 ∨ X.t= -1 ∨ X.t=1 at vals;omega
-      linarith only [hr.2 (hh.2 tr),bs]
+      linarith only [hr.2 (hh.2 tr),bs,gross]
   by_cases a3:i=3
   · subst i
     rw [show FiveGram.score f w.Kx v (helper N x) w.h a 3=Y+F from hidden true,pair.1]
-    by_cases k:Startup.value N e X<0 <;> simp [Startup.stepWeights,k]
+    by_cases k:ModularRead.value N e X<0 <;> simp [ModularRead.stepWeights,k]
     · exact A.1 k
     · exact A.2 (lt_of_le_of_ne (le_of_not_gt k) ne.symm)
   have a4:i=4:=by omega
   subst i
   rw [show FiveGram.score f w.Kx v (helper N x) w.h a 4=Y-F from hidden false,pair.2]
-  by_cases k:Startup.value N e X<0 <;> simp [Startup.stepWeights,k]
+  by_cases k:ModularRead.value N e X<0 <;> simp [ModularRead.stepWeights,k]
   · exact A'.1 k
   · exact A'.2 (lt_of_le_of_ne (le_of_not_gt k) ne.symm)
 

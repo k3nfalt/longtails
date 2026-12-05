@@ -18,9 +18,10 @@ structure Scales (δ r N c τ Q : ℝ) (P K : ℕ) : Prop where
   separated : 11000≤c*δ
   dose : 32768*N≤c^3*lower δ P
   resolution : 64*c^2≤Q
-  paid : 2^24*(c*N)^2≤Q*lower δ P
+  paid : 10^110*c^2≤Q*lower δ P
   small : 16*(1/Q)≤τ
-  cross : 80≤τ*c*N
+  cross : 80*(BurnScale.factor N:ℝ)≤τ*c*N
+  depth : 2≤(P:ℝ)*δ
 
 variable {δ r N c : ℝ}
 
@@ -37,7 +38,7 @@ lemma min_weight (S : Scales δ r N c τ Q P K) (x : Controls K P τ c Q) :
   have np : 0<N := by linarith only [S.size]
   have lm : 0≤lower δ P := by dsimp [lower];positivity [S.core.pos]
   have kv : 1/c≤k := (div_le_iff₀ cp).mpr (by linarith only [pc.2.2.1,mul_comm c k] : 1≤k*c)
-  have v0 : 1/(4*N)≤v := (source S.size x).1
+  have v0 : 1/(4*N)≤v := (div_le_div_of_nonneg_right (BurnScale.bounds S.size).1 (by positivity)).trans (source S.size x).1
   have tot := mul_le_mul kv v0 (by positivity) pc.1.le
   have lb := mul_le_mul_of_nonneg_right tot lm
   change 1/c^4≤(k*v)*lower δ P/8192
@@ -62,14 +63,19 @@ lemma heat_gain (S : Scales δ r N c τ Q P K) (x : Controls K P τ c Q) :
   have pc:=physicalPrice S.core S.size S.separated S.time.noise.le x
   have kl:1/c≤w.Kx:=(div_le_iff₀ cp).mpr (by change 1≤priceScale δ r N c x*c;linarith only [pc.2.2.1])
   have v:=source S.size x
-  have lo:1/(4*c*N)≤w.b:=by
-    rw [show 1/(4*c*N)=(1/c)*(1/(4*N)) by ring]
-    exact mul_le_mul kl v.1 (by positivity) pc.1.le
+  have q:= (BurnScale.bounds S.size).2.1
+  have vs:1/(8*10^50)≤slope N x:=by
+    apply le_trans _ v.1
+    rw [div_le_div_iff₀ (by norm_num) (by positivity)]
+    linarith only [q]
+  have lo:1/(8*10^50*c)≤w.b:=by
+    rw [show 1/(8*10^50*c)=(1/c)*(1/(8*10^50)) by ring]
+    exact mul_le_mul kl vs (by positivity) pc.1.le
   have m0 : 0≤lower δ P:=by dsimp only [lower];positivity [S.core.pos]
   have e:=mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity) lo 2) m0
-  have lb : 64/Q≤(1/(4*c*N))^2*lower δ P/8192 := by
+  have lb : 64/Q≤(1/(8*10^50*c))^2*lower δ P/8192 := by
     field_simp
-    nlinarith only [S.paid,sq_nonneg (c*N)]
+    nlinarith only [S.paid,sq_nonneg c]
   nlinarith only [e,lb]
 
 lemma heat_weight (S : Scales δ r N c τ Q P K) (x : Controls K P τ c Q) :
@@ -140,7 +146,7 @@ lemma slope_room (S : Scales δ r N c τ Q P K) (x : Controls K P τ c Q) :
   have bounds := FiveGram.bounds S.core box.1 box.2.1 src.2.2.1.le src.2.2.2.1 (by linarith only [S.separated] : 1000≤c*δ)
   have ku : w.Kx≤4/c := bounds.2.1
   have b := mul_le_mul ku src.2.1 src.2.2.1.le (by positivity)
-  have ub : 20*((4/c)*(1/N))≤τ := by
+  have ub : 20*((4/c)*((BurnScale.factor N:ℝ)/N))≤τ := by
     field_simp
     nlinarith only [S.cross]
   have uk : w.Kx≤1/2 := bounds.2.2.2.2.1

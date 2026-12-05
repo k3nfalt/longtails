@@ -42,7 +42,7 @@ lemma saturated_post (W : Windows w τ t) (bv:w.b=w.Kx*v) (gv:w.g=w.Kx*u)
   let z:=w.visitChart X
   have ku:w.Kx<1:=by linarith only [W.ku]
   have phys:=physical_visit w N b Ppos W.kp ku v u bv gv launch s late
-  have H:mark N (Startup.excess N (s.val-1)) X i=.sat h:=by
+  have H:mark N (ModularRead.excess N (s.val-1)) X i=.sat h:=by
     simpa only [calendarMark,dite_eq_left s.isLt] using marking
   have post:=post_action N b s late
   change ExpandedClock.post X ∧ _ at post

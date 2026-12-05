@@ -1,5 +1,6 @@
 import LongTails.Proofs.SeparableLogisticNestedPair.ContinuousCalendar
 import LongTails.Proofs.SeparableLogisticNestedPair.SweepLength
+import LongTails.Proofs.SeparableLogisticNestedPair.BurnScale
 
 namespace LongTails.Proofs.SeparableLogisticNestedPair.Shooting
 
@@ -15,7 +16,7 @@ lemma launch_range (x : Cube K P J τ t) (p : Bool) : launch x p ∈ Set.Icc (0:
   cases p
   · exact ⟨x.property.1 (.inl 4),x.property.2 (.inl 4)⟩
   · exact ⟨x.property.1 (.inl 3),x.property.2 (.inl 3)⟩
-def slope (N : ℝ) (x : Cube K P J τ t) := ratio N (launch x true) (launch x false)
+def slope (N : ℝ) (x : Cube K P J τ t) := BurnScale.slope N (launch x true) (launch x false)
 def helper (N : ℝ) (x : Cube K P J τ t) := -2+25*slope N x/8
 def projected (δ r : ℝ) (x : Cube K P J τ t) := frame δ r (gates x).source.β (gates x).source.κ
 def fee (δ r N : ℝ) (x : Cube K P J τ t) := weighted (projected δ r x) (1+slope N x) (1-helper N x)
@@ -28,9 +29,9 @@ def physical (δ r N c : ℝ) (x : Cube K P J τ t) : Model K P J :=
   ⟨δ,r,N/2,k,b,k*helper N x,b*(launch x true-launch x false)/N,gates x⟩
 
 lemma source {N : ℝ} (hn : 100≤N) (x : Cube K P J τ t) :
-    1/(4*N)≤slope N x ∧ slope N x≤1/N ∧ 0<slope N x ∧ slope N x≤1/100 ∧
+    (BurnScale.factor N:ℝ)/(4*N)≤slope N x ∧ slope N x≤(BurnScale.factor N:ℝ)/N ∧ 0<slope N x ∧ slope N x≤1/100 ∧
       |slope N x*(launch x true-launch x false)/N|≤1/64 :=
-  FiveGram.sourceParameters hn (launch_range x true) (launch_range x false)
+  BurnScale.parameters hn (launch_range x true) (launch_range x false)
 
 lemma physicalPrice {δ r N c : ℝ} (S : Scale δ r (N/2)) (hn : 100≤N) (capacity : 11000≤c*δ)
     (tp : 0≤τ) (x : Cube K P J τ t) :
@@ -65,7 +66,7 @@ lemma physicalContinuous {δ r N c : ℝ} (S : Scale δ r (N/2)) (T : Timing δ 
     (continuous_apply i).comp continuous_subtype_val
   have y (p : Bool) : Continuous (fun x : X=>launch x p) := coord _
   have v : Continuous (slope (K:=K) (P:=P) (J:=J) (τ:=τ) (t:=t) N) := by
-    unfold slope ratio
+    unfold slope BurnScale.slope
     apply Continuous.div continuous_const
     · exact continuous_const.add (continuous_const.mul ((y true).add (y false)))
     · intro x; linarith only [(launch_range x true).1,(launch_range x false).1,hn]

@@ -38,7 +38,7 @@ lemma projected (w : Model K P J) (N:ℤ) (b t:ℕ) (ht:t≤horizon b K P J) (i:
     simp only [coefficients]
     rw [ih (Nat.le_of_lt h),calendarMark,dite_eq_left h]
     change w.compressedCounts N b (compress b P J t) i+
-      w.amount (mark N (Startup.excess N (t-1)) (visitAt N b s) (i.castLE _))=_
+      w.amount (mark N (ModularRead.excess N (t-1)) (visitAt N b s) (i.castLE _))=_
     cases eq:visitAt N b s with
     | old x =>
       rw [eq] at rec

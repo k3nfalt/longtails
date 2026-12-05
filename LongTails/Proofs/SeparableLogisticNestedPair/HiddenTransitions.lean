@@ -27,7 +27,7 @@ private lemma addHidden (w:Model K P J) (x y:Fin 5→ℝ) :
 
 private lemma stepAt (w:Model K P J) (N:ℤ) (b:ℕ) (s:Fin (horizon b K P J)) :
     w.atTime N b (s.val+1)=push (w.atTime N b s) (w.hiddenScores (fun i=>w.amount
-        (mark N (Startup.excess N (s.val-1)) (visitAt N b s) i))) := by
+        (mark N (ModularRead.excess N (s.val-1)) (visitAt N b s) i))) := by
   change w.hiddenScores (w.coefficients N b s + (fun i=>w.amount (w.calendarMark N b s i)))=_
   rw [addHidden,calendarMark,dite_eq_left s.isLt]
   rfl
@@ -79,7 +79,7 @@ lemma stepResets (w:Model K P J) (N:ℤ) (b:ℕ) (k:Fin K):
   intro t
   have step (u:ℕ) (hu:u<3) :
       w.atTime N b (t u+1)=push (w.atTime N b (t u)) (w.hiddenScores (fun i=>
-        w.amount (mark N (Startup.excess N (t u-1))
+        w.amount (mark N (ModularRead.excess N (t u-1))
           (if u=0 then .old (.initial k) else if u=1 then .old (.third k) else .old (.hot k)) i))) := by
     obtain ⟨h,e⟩:=resetVisit (P:=P) (J:=J) N b k u hu
     have f:=stepAt w N b ⟨_,h⟩

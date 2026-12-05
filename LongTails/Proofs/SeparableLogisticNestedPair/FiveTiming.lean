@@ -21,7 +21,7 @@ lemma tailFloor {δ : ℝ} (dp : 0<δ) (tiny : δ≤1/10^7) :
   rw [Real.exp_neg] at d
   exact l.trans (by simpa only [one_div] using d)
 
-def resolution (c v:ℝ):=10^50*c^2*v^3
+def resolution (c v:ℝ):=10^150*c^2*v
 
 lemma resource_scales {δ r N v c : ℝ} (S : Scale δ r (N/2)) (big : (10:ℝ)^100≤v)
     (phys:v≤c) (hn : 100000≤N) (nc : N≤v) (cn : v≤10^9*N) (pitch : 10^6≤v*δ) :
@@ -51,7 +51,7 @@ lemma resource_scales {δ r N v c : ℝ} (S : Scale δ r (N/2)) (big : (10:ℝ)^
   have cpos:0<c:=cp.trans_le phys
   have v1:1≤v:=by linarith only [big]
   have c1:1≤c:=v1.trans phys
-  refine ⟨S,?_,by linarith only [hn],by linarith only [big,phys],by linarith only [pitch,mul_le_mul_of_nonneg_right phys S.pos.le],?_,?_,?_,?_,?_⟩
+  refine ⟨S,?_,by linarith only [hn],by linarith only [big,phys],by linarith only [pitch,mul_le_mul_of_nonneg_right phys S.pos.le],?_,?_,?_,?_,?_,?_⟩
   · refine ⟨by change 0<ρ*δ/2^20;positivity [S.pos],?_,ru,?_,(rounds S.pos S.tiny).2⟩
     · change ρ*δ/2^20≤δ/2^20
       gcongr
@@ -62,19 +62,21 @@ lemma resource_scales {δ r N v c : ℝ} (S : Scale δ r (N/2)) (big : (10:ℝ)^
     exact (by nlinarith only [nc,cube,mcube] : 32768*N≤v^3*m).trans
       (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ cp.le phys 3) m0)
   · dsimp only [resolution]
-    nlinarith only [mul_le_mul_of_nonneg_left (one_le_pow₀ (n:=3) v1) (sq_nonneg c),sq_nonneg c]
-  · change 2^24*(c*N)^2≤10^50*c^2*v^3*m
-    have a:=mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by linarith only [hn] : 0≤N) nc 2) (sq_nonneg c)
-    have b:=mul_le_mul_of_nonneg_right mm (mul_nonneg (sq_nonneg c) (sq_nonneg v))
-    nlinarith only [a,b,mul_nonneg (sq_nonneg c) (sq_nonneg v)]
-  · change 16*(1/(10^50*c^2*v^3))≤τ
+    nlinarith only [mul_le_mul_of_nonneg_left v1 (sq_nonneg c),sq_nonneg c]
+  · change 10^110*c^2≤10^150*c^2*v*m
+    nlinarith only [mul_le_mul_of_nonneg_left mm (sq_nonneg c),sq_nonneg c]
+  · change 16*(1/(10^150*c^2*v))≤τ
     rw [mul_one_div,div_le_iff₀ (by positivity)]
-    have a:=mul_le_mul (one_le_pow₀ (n:=2) c1) (one_le_pow₀ (n:=2) v1) zero_le_one (sq_nonneg c)
-    have b:=mul_le_mul tm a (by norm_num) (mul_nonneg tau0 cp.le)
+    have b:=mul_le_mul tm (one_le_pow₀ (n:=2) c1) zero_le_one (mul_nonneg tau0 cp.le)
     nlinarith only [b]
-  · change 80≤τ*c*N
+  · change 80*(BurnScale.factor N:ℝ)≤τ*c*N
+    have bn:=BurnScale.bounds (by linarith only [hn] : 100≤N)
+    have high:(1:ℝ)≤N/10^50:=by linarith only [nlarge]
+    have mN:=bn.2.2.1.trans (max_le high le_rfl)
     have a:=mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left phys tau0) (by linarith only [hn] : 0≤N)
-    linarith only [bound,a]
+    have b:=mul_le_mul_of_nonneg_right tm (by linarith only [hn] : 0≤N)
+    nlinarith only [a,b,mN,show 0≤N by linarith only [hn]]
+  · linarith only [d.2.2]
 
 lemma actualHorizon {δ c v N : ℝ} (vbig : (10:ℝ)^100≤v) (phys:v≤c) (dp : 0<δ) (tiny : δ≤1/10^7)
     (hn : 100000≤N) (eq : δ*(107*N+1)=1) (pitch : 10^6≤v*δ ∧ v*δ≤10^7)
