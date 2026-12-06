@@ -8,7 +8,7 @@ Let $U$ be the upper budget, $D$ the inclusive lower budget, and $T$ the optimal
 
 | Inputs with $3<c<H$ | Proved comparison | Remaining gap |
 | --- | --- | --- |
-| $64<c<H$, every $n\ge5$ | Universal constant in the powers. For example, $c=n\log n$, $\varepsilon=e^{-c}$ gives $T=\exp(\Theta(n\log\log n))$ as $n\to\infty$. | A polylogarithmic ratio of the call counts throughout this row remains open. |
+| $64<c<H$, every $n\ge5$ | Universal constant in the powers. For example, $c=n\log n$, $\varepsilon=e^{-c}$ gives $T=\exp(\Theta(n\log\log n))$ as $n\to\infty$. | A polylogarithmic ratio holds when $n\ge3c$ and $(2^{18}\log c)^c\le S$, and in other subregions below. The full row remains open for that ratio. |
 | $3<c\le64$, and at least one of $n\ge25$, $c\le16/5$, $c\ge6$ | Universal constant in the powers. Also $(1+U)/(1+D)\le e^{20000}(1+S)^c$. | For $3<c\le16/5$ the call counts already match up to universal constant factors, with the transition profile given below. The general ratio bound in the rest of this row is polylogarithmic. |
 | $5\le n\le24$, $16/5<c<6$ | The same ratio bound holds. Independently of $D$, $1+U\le24 e^{1000}(1+S)^6$. | The ratio is at most polylogarithmic. A universal constant in the powers remains open on part of this strip, especially near the onset of repeated interactions. Specific bounded-cost cases are given below. |
 
@@ -21,6 +21,24 @@ The two public budgets satisfy $A\le10^8\log(1+D)$ and $\log(1+U)\le64A$. Thus $
 There is also a region with matching call counts up to a universal **multiplicative** constant. For $c\ge3$ put $B=\max\{2,1+\log(2^{18}c^2/\varepsilon)/c\}$. Whenever $(e^3B)^c\le nc$, both bounds give $T=\Theta(nc)$. Indeed $\lfloor nc/2^{18000}\rfloor\le D$ and $U\le2^{40}nc$. The lower bound holds throughout $n\ge5$, $0<\varepsilon<n^{-2}$, $c\ge3$. The additional inequality ensures the finite-precision term of the upper estimate fits within $nc$. It permits simultaneous growth of the inverse margin and precision. For example, $c=\log\log n$ and $\varepsilon=\exp(-\exp(\sqrt{\log n}))$ eventually satisfy it, since $c\log(e^3B)=O(\sqrt{\log n}\log\log n)=o(\log n)$. [Sample-dominated regime](../Proofs/SeparableLogisticDimer/Regimes.lean) · [Product lower bound](../Proofs/SeparableLogisticDimer/SampleFloor.lean)
 
 For bounded $c$, the margin-dependent upper estimate charges a polynomial in $1+S$ times the sample count. A separate lower construction pays for the sample-count factor. To compare logarithms even at arbitrarily small $\varepsilon$, the repeated two-row construction supplies a precision-dependent lower bound when $n\ge25$ or $c\ge6$ above $c=16/5$. For $c\le16/5$ the existing upper and lower budgets share a transition term involving the distance from $2+n^2/((n-2)^2-2)$. The constants in these comparisons are uniform in $n,c,\varepsilon$. [Upper estimate](../Proofs/SeparableLogisticDimer/PairUpper.lean) · [Two-row estimate](../Proofs/SeparableLogisticDimer/PairComparison.lean) · [Near the transition](../Proofs/SeparableLogisticDimer/PairThreshold.lean)
+
+### When the inverse margin grows and there are at least $3c$ samples
+
+Write $S=\log(1/(n\varepsilon))/12$ as above. For $c\ge64$, $n\ge3c$, and $0<\varepsilon<n^{-2}$, the actual call budgets satisfy
+$$
+\frac{1+U}{1+D}\le(2^{18041}+1)S^7
+\quad\text{if}\quad (2^{18}\log c)^c\le S.
+$$
+The exponent seven and the multiplicative constant are universal, including when $c$ and $n$ both tend to infinity. For example, take integer $c\to\infty$, $n=4c$ and $\varepsilon=\exp[-(\log c)^{2c}]$. The displayed condition eventually holds. The term $(e^3B)^c$ from the sample-dominated criterion exceeds $nc$ in this example. The earlier uniform tournament comparison requires $n\ge10c$. The present ratio estimate also covers $3c\le n<10c$ at the displayed precision. [Comparison of the call-count ratio](../Proofs/SeparableLogisticRepeatedRank/Comparison.lean)
+
+The finite bounds also quantify the gap at lower precision. For $S\ge c$ and $S>\log n$, set $P=\log(1/(2n\varepsilon))/100-\log(1024c^2)$. Write $[x]_+=\max(0,x)$. Then
+$$
+\left[\left\lfloor\frac{P}{4c\log c}\right\rfloor-1\right]_+^{\lfloor c\rfloor-5}
+\;\le D < T \le U\le 2^{40}\left(nc+(1024S/c)^c\right).
+$$
+At $n=2^{30}k^4$, $c=k$ and $\varepsilon=e^{-k^3}$, the displayed bounds recover the leading term $2k\log k$, with lower error $k\log\log k+O(k)$ and upper error $O(k)$. On this particular family the earlier tournament comparison is sharper and bounds the call-count ratio by $\mathrm{poly}(k)\exp(O(k/\log\log k))$. A polylogarithmic ratio on this family remains open. [Earlier tournament comparison](../Proofs/SeparableLogisticIsotonic/HighPrecision/TournamentRate.lean) · [Finite bounds](../Proofs/SeparableLogisticRepeatedRank/Bounds.lean)
+
+The lower comparison uses the existing construction with $r=\lfloor c\rfloor-4$ interacting rows. At least twice as many helper copies are available. This gives the row transfer coefficient $a\ge1/c^2$, so each additional level costs at most $2\log c$ in log precision. The resulting power differs from $c$ by at most six at every rank. Comparing it to the existing $c$-dependent upper estimate costs a factor $(2^{18}\log c)^c$ and six powers of $S$. At sufficiently high precision the former costs at most one further power of $S$. The result sharpens the comparison of the two existing public theorems using their actual budgets. [Rank and transfer coefficient](../Proofs/SeparableLogisticRepeatedRank/Rank.lean) · [Cost of the six missing powers](../Proofs/SeparableLogisticRepeatedRank/Precision.lean)
 
 The new upper bound holds on every valid input. With $J=\lceil\log_2(16c\max\{n,1/\varepsilon\})\rceil$, it gives
 $$
