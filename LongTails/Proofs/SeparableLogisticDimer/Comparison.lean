@@ -10,7 +10,8 @@ lemma upperCap (p:Params):SeparableLogisticLossGD.budget p (0:Fin 1)≤commonCap
   unfold SeparableLogisticLossGD.budget
   apply le_trans (min_le_right ..)
   apply le_trans (min_le_right ..)
-  dsimp only [commonCap,LongTails.Theorems.SeparableLogisticIntervals.binom]
+  apply le_trans ((LongTails.Proofs.SeparableLogisticFiniteFace.rendered p).le.trans (LongTails.Proofs.SeparableLogisticFiniteFace.oldCap p))
+  dsimp only [commonCap,LongTails.Algorithms.SeparableLogisticIntervalChoice.cap]
   omega
 
 lemma lowerCap (p:Params):allowance p≤SeparableLogisticLossGDLowerBound.budget p (0:Fin 1):=by
