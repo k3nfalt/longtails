@@ -112,7 +112,11 @@ def groupRange (p : Params) : Prop :=
   6<c ∧ 2^30*(k:ℝ)^4≤n ∧ n*p.ε<Real.log 2
 
 def centeredRange (p : Params) : Prop :=
-  4≤(p.n:ℕ) ∧ (p.n:ℕ)≤21 ∧ (p.R/p.γ)^2≤3+8/(2*(p.n:ℝ)-3)
+  let n : ℝ := p.n
+  let c := (p.R/p.γ)^2
+  let q := max 2 (3-4/c)+1/100
+  4≤(p.n:ℕ) ∧ (p.n:ℕ)≤21 ∧
+    c≤max (3+8/(2*n-3)) (1+(99/25+2*n*q-(n-2)^2)/q^2)
 
 def fourRange (p : Params) : Prop := (p.n:ℕ)=4 ∧ 8≤(p.R/p.γ)^2 ∧ (p.R/p.γ)^2≤10
 

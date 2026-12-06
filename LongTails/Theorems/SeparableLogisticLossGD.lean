@@ -76,8 +76,10 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
       let S := min T (min (⌈32*N*c⌉₊+2*J*K^((p.n:ℕ)-2))
         (min ⌈2144*c*Real.log (2/p.ε)/p.ε⌉₊ ⌈40000*c*(N+H₀/V)⌉₊))
       if (p.n:ℕ)=3 ∧ c≤33/4 then min (10^8) S else S
+  let q := max 2 (3-4/c)+1/100
   let B :=
-    if 4≤(p.n:ℕ) ∧ (p.n:ℕ)≤21 ∧ c≤3+8/(2*(p.n:ℝ)-3) then min T (2^24*(p.n:ℕ)+4)
+    if 4≤(p.n:ℕ) ∧ (p.n:ℕ)≤21 ∧
+      c≤max (3+8/(2*(p.n:ℝ)-3)) (1+(99/25+2*(p.n:ℝ)*q-((p.n:ℝ)-2)^2)/q^2) then min T (2^24*(p.n:ℕ)+4)
     else if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then min T (⌈2^33*((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))⌉₊)
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤C₃+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2 then min T (⌈64*((p.n:ℝ)+L)⌉₊)
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then min T (⌈2^19*((p.n:ℝ)+L+(L/Real.log (4/max p.ε (c-C₃)))^2)⌉₊)
@@ -123,7 +125,8 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
     dsimp only
     unfold firstRange nextRange polynomialRange cubicRange groupRange centeredRange singleRange fourRange
     dsimp only
-    by_cases small : 4≤(p.n:ℕ) ∧ (p.n:ℕ)≤21 ∧ (p.R/p.γ)^2≤3+8/(2*(p.n:ℝ)-3)
+    by_cases small : centeredRange p
+    all_goals dsimp only [centeredRange] at small
     all_goals first
       | rw [ite_eq_left small,ite_eq_left small];apply min_le_min_right
       | rw [ite_eq_right small,ite_eq_right small]
@@ -240,7 +243,7 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
       exact LongTails.Proofs.SeparableLogisticAccuracyRange.stopped_later _ _ cost (hit D hR hγ hε he).2
     rw [min_eq_right (le_of_not_ge old)] at cost
     by_cases small : centeredRange p
-    · have suff:=LongTails.Proofs.SeparableLogisticFirstFaceSmallExecution.success_of_range D hγ hε (Or.inr small) O hO
+    · have suff:=LongTails.Proofs.SeparableLogisticFirstFaceSmallExecution.success_extended D hγ hε (Or.inr small) O hO
       have rateEq : η p=LongTails.Algorithms.SeparableLogisticPrecisionRates.Few.scale p*(p.n:ℝ)/p.R^2 := by
         unfold η LongTails.Algorithms.SeparableLogisticPrecisionRates.rate
         rw [ite_eq_right old,ite_eq_left small]

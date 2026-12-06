@@ -46,6 +46,20 @@ For $4\le n\le21$ and $c\le3+8/(2n-3)$, the number of full gradients is bounded 
 
 The proof centers the squared-distance estimate at the midpoint of two distinct rows $x,y$ whose scores are small on consecutive iterations and whose inner product is small. Write $d$ for a normalized GD update and $M$ for its total sigmoid weight. After subtracting $\langle d,x+y\rangle$, the update costs at most $(n-6/5)M$ in squared norm. To obtain this estimate, keep the other rows' contribution fixed and interpolate over the four corners of the two selected sigmoid weights in $[0,1]^2$. Centering also removes both selected rows from the initial displacement. The margin inequality applied in the direction of the current point plus $(n-6/5)(x+y)/2$ contradicts a long unsuccessful run. The argument applies to every dataset with the prescribed exact radius and margin. [Update estimate](../Proofs/SeparableLogisticCenteredFourWork.lean) and [margin comparison](../Proofs/SeparableLogisticCenteredFacePrice.lean).
 
+The same $2^{24}n+4$ call cap also holds for $4\le n\le21$ and $c\le5$ whenever, with $q=\max\{2,3-4/c\}+1/100$,
+$$
+(n-2)^2+(c-1)q^2+1/25\;\le\;4+2nq.
+$$
+Solving this inequality for $c$ at the specified $q$ gives the second threshold in the public budget. Taking its maximum with $3+8/(2n-3)$ retains the earlier range. This gives the following explicit intervals. Each entry applies uniformly to every admissible dataset and every $0<\varepsilon<\log 2$. The unit lower bound follows from the loss at initialization. The right endpoints are sufficient conditions for bounded complexity.
+
+| Samples | Previous constant-call range | Constant-call range now proved |
+| --- | --- | --- |
+| $4$ | $c\le23/5$ | $c\le14/3$ |
+| $5$ | $c\le29/7$ | $c\le9/2$ |
+| $6$ | $c\le35/9$ | $c\le63/16$ |
+
+The argument controls the first iterate after initialization at which two distinct rows could both have low normalized scores. Before that iterate all but one sigmoid weight are small. For the midpoint $e$ of any candidate pair, the first update has $\|P_1-e\|\le(n-2)/2$. Each later update of total weight $M$ adds at most $qM$ to $\|P-e\|^2$ while the loss exceeds the target. At a putative first simultaneous low score, applying the margin inequality to $P+(q/2)e$ contradicts the displayed condition. Induction makes this exclusion valid along the whole unsuccessful prefix. The stopped-execution argument then bounds the date of the first successful iterate. In particular the worst-case cost at $n=5,\ c=9/2$ is $\Theta(1)$ as $\varepsilon\downarrow0$. The gap for growing $n$ and $c$ requires a separate argument. [First simultaneous low score](../Proofs/SeparableLogisticFirstCollision.lean) · [Oracle execution](../Proofs/SeparableLogisticFirstFaceSmallExecution.lean) · [Public budget](SeparableLogisticLossGD.lean)
+
 For high precision define $L=\log(2/\varepsilon)$ and $C_j=j+n^2/((n-j)^2-j)$ for $j=2,3$ in the sample ranges below. For $n\ge4$, $n\varepsilon<\log 2$, and $3\le c\le16/5$, the matching cost is
 $$
 \Theta\!\left(n+\frac{L}{\log(4/\max\{\varepsilon,c-C_2\})}\right).

@@ -1,5 +1,6 @@
 import LongTails.Algorithms.SeparableLogisticPrecisionRates
 import LongTails.Proofs.SeparableLogisticFirstFaceSmallWindow
+import LongTails.Proofs.SeparableLogisticFirstCollision
 import LongTails.Proofs.SeparableLogisticFirstFaceSeparator
 import LongTails.Proofs.SeparableLogisticCenteredFaceEnergy
 import LongTails.Proofs.SeparableLogisticCenteredFacePrice
@@ -12,9 +13,9 @@ open scoped RealInnerProductSpace
 
 export LongTails.Algorithms.SeparableLogisticPrecisionRates.Few (scale)
 
-lemma success_of_range {p : Params} (D : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε)
+lemma success_extended {p : Params} (D : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε)
     (range : ((p.n:ℕ)≤13 ∧ (p.R/p.γ)^2≤16/5) ∨
-      (4≤(p.n:ℕ) ∧ (p.n:ℕ)≤21 ∧ (p.R/p.γ)^2≤3+8/(2*(p.n:ℝ)-3)))
+      LongTails.Algorithms.SeparableLogisticPrecisionRates.centeredRange p)
     (O : Oracle (Point p) (Point p × Bool)) (hO : spec.admissible p D O) :
     let η := scale p*(p.n:ℝ)/p.R^2
     0<η ∧ ∀ (s : (gd p η).Seed) (ξ : (k : ℕ) → O.Seed k),
@@ -61,11 +62,12 @@ lemma success_of_range {p : Params} (D : Instance p) (hγ : 0<p.γ) (hε : 0<p.�
     rw [hr i,real_inner_smul_right] at h
     exact (div_le_iff₀ hR).mpr (by linarith only [h])
 
-  rcases range with ⟨few,bit⟩ | ⟨hn,nu,cu⟩
+  rcases range with ⟨few,bit⟩ | ⟨hn,nu,cases⟩
   · have gs : 5/16≤(p.γ/p.R)^2 := by nlinarith only [sq,mul_le_mul_of_nonneg_right bit (sq_nonneg (p.γ/p.R))]
     exact SeparableLogisticFirstFaceSmallWindow.stop x hx u hu (div_pos hγ hR) gs sep' p.n.pos few bp tp mp
       (κ:=κ) rfl ((div_le_iff₀ mp).mp h1) budget (by dsimp only [θ];field_simp;linarith)
       cost rfl mass
+  rcases le_max_iff.mp cases with cu|collision
   · have n4 : (4:ℝ)≤n := by dsimp only [n];exact_mod_cast hn
     have n21 : n≤21 := by dsimp only [n];exact_mod_cast nu
     have top : (p.R/p.γ)^2≤5 := by
@@ -81,6 +83,48 @@ lemma success_of_range {p : Params} (D : Instance p) (hγ : 0<p.γ) (hε : 0<p.�
     have sp:=Finset.sum_nonneg (s:=Finset.univ) (fun k _=>coeff_nonneg x B t k)
     exact SeparableLogisticCenteredFacePrice.exclude (x i) (x j) (point x B t) u n4 n21 sp su (div_pos hγ hR) sq cu
       hu (hx i) (hx j) (sep' i) (sep' j) sw weak (by rw [inner_add_right];linarith only [ci,cj]) energy
+
+  · let c := (p.R/p.γ)^2
+    let q := max 2 (3-4/c)+1/100
+    have cp : 0<c := by dsimp only [c];positivity
+    have inv : 4/c=4*(p.γ/p.R)^2 := (div_eq_iff cp.ne').mpr (by nlinarith only [sq])
+    have q2 : 2≤q := by dsimp only [q];linarith only [le_max_left (2:ℝ) (3-4/c)]
+    have q4 : q≤4 := by
+      have cap : max 2 (3-4/c)≤3 := max_le (by norm_num) (by linarith only [div_nonneg (by norm_num : (0:ℝ)≤4) cp.le])
+      dsimp only [q];linarith only [cap]
+    have fee : 3-4*(p.γ/p.R)^2+1/100≤q := by
+      rw [←inv];dsimp only [q];linarith only [le_max_right (2:ℝ) (3-4/c)]
+    have qp : 0<q^2 := sq_pos_of_pos (by linarith only [q2])
+    change c≤1+(99/25+2*n*q-(n-2)^2)/q^2 at collision
+    have mul := (le_div_iff₀ qp).mp (show c-1≤(99/25+2*n*q-(n-2)^2)/q^2 by linarith only [collision])
+    have reserve : (n-2)^2+(c-1)*q^2+1/25≤4+2*n*q := by linarith only [mul]
+    have ceiling : (p.R/p.γ)^2≤5 := by
+      change c≤5
+      apply le_of_mul_le_mul_right (show c*q^2≤5*q^2 from ?_) qp
+      nlinarith only [mul,sq_nonneg (n-2-q),mul_nonneg (show 0≤q-2 by linarith only [q2]) (show 0≤3*q+2 by linarith only [q2])]
+    have saving : 1/100≤1+n*q/2-((n-2)/2)^2-(c-1)*q^2/4 := by linarith only [reserve]
+    have gs:1/5≤(p.γ/p.R)^2:=by nlinarith only [sq,mul_le_mul_of_nonneg_right ceiling (sq_nonneg (p.γ/p.R))]
+    apply SeparableLogisticFirstFaceSmallWindow.stop_of_contact x hx u hu (div_pos hγ hR) gs sep' p.n.pos bp tp mp
+      (κ:=κ) rfl ((div_le_iff₀ mp).mp h1) budget (by dsimp only [θ];field_simp;linarith) cost rfl mass
+    intro t i j ht endT ij _ _ _ ci cj
+    have nθ:n*θ≤1/1000:=by
+      have lim:m≤1/2:=min_le_left ..
+      dsimp only [θ];field_simp;dsimp only [κ];nlinarith only [lim]
+    have energy:=SeparableLogisticFirstCollision.history x hx u hu p.n.pos (div_pos hγ hR).le sq sep' q2 q4 fee saving bp
+      ((div_le_iff₀ mp).mp h1) tp nθ (budget.trans (by norm_num)) ht
+      (fun k hk=>mass k (by omega)) i j ij
+    exact SeparableLogisticFirstCollision.excluded x hx u hu (div_pos hγ hR).le sq sep' q2 q4 saving t i j energy ci (cj.trans (by norm_num))
+
+lemma success_of_range {p : Params} (D : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε)
+    (range : ((p.n:ℕ)≤13 ∧ (p.R/p.γ)^2≤16/5) ∨
+      (4≤(p.n:ℕ) ∧ (p.n:ℕ)≤21 ∧ (p.R/p.γ)^2≤3+8/(2*(p.n:ℝ)-3)))
+    (O : Oracle (Point p) (Point p × Bool)) (hO : spec.admissible p D O) :
+    let η := scale p*(p.n:ℝ)/p.R^2
+    0<η ∧ ∀ (s : (gd p η).Seed) (ξ : (k : ℕ) → O.Seed k),
+      loss D.val (execute O (gd p η) (fun _=>2^24*(p.n:ℕ)+4) s ξ) ≤ p.ε := by
+  rcases range with few | ⟨hn,nu,cap⟩
+  · exact success_extended D hγ hε (Or.inl few) O hO
+  · exact success_extended D hγ hε (Or.inr ⟨hn,nu,cap.trans (le_max_left ..)⟩) O hO
 
 lemma success {p : Params} (D : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε)
     (few : (p.n:ℕ)≤13) (bit : (p.R/p.γ)^2≤16/5)
