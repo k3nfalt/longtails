@@ -13,8 +13,8 @@ three-row windows ([pair steps](../Proofs/SeparableLogisticPairSteps.lean),
 [horizon](../Proofs/SeparableLogisticThreeHorizon.lean),
 [execution](../Proofs/SeparableLogisticThreeReach.lean).
 
-Built on PR #298 and on `SeparableLogisticLossGDBinomialRank`; the budget is the minimum of the new
-count and that budget. PR #298 at commit `aa8e610b` proves an estimate of the same order
+Built on PR #298 (merged here at `21e659db`) and on `SeparableLogisticLossGDBinomialRank`; the budget is the minimum of the new
+count and that budget. PR #298 since commit `aa8e610b` proves an estimate of the same order
 (`⌈2^20 c²(n+log 16c)ℓ²⌉(1+⌈16cℓ⌉)^(n-4)`, modules `SeparableLogisticThreeRow/*`); the two proofs
 were written in parallel and are independent. The formula here has smaller explicit constants; the
 order in `c` is the same.
@@ -45,12 +45,19 @@ Rows for fixed `n`, `ε = c^(-k)` with a fixed `k ≥ 4`, `c → ∞` (so `log(1
 |---|---|---|---|
 | `n = 3` | `c²·log c` (PR #298) | `c²·log c` (PR #298) | (not used) |
 | `n = 4` | `c²·log c` | `c³·polylog c` | `c²·polylog c`: tight up to polylog |
-| `n ≥ 5` | `c²·log c` | `min(c/√ε, c^(n-1)·polylog c)` | `min(c/√ε, c^(n-2)·polylog c)` |
+| `n = 5` | `c³` for `k > 5`, `c^(5/2)/√log c` at `k = 4` (PR #298 at `21e659db`) | `min(c/√ε, c⁴·polylog c)` | `min(c/√ε, c³·polylog c)`: tight up to polylog for `k > 5` |
+| `n ≥ 6` | `c^⌊(n+1)/2⌋` for `k ≥ 4n` (PR #298 at `21e659db`) | `min(c/√ε, c^(n-1)·polylog c)` | `min(c/√ε, c^(n-2)·polylog c)` |
 
-The lower bounds are the three-sample bound of PR #298 with padding. The paired-counter bound
-`c^⌊(n-1)/2⌋·log^(n-2)(1/ε)` of this pull request needs `log(1/ε) ≳ c·log c`, where a power of `c`
-is itself polylogarithmic in `1/ε`, so it does not enter these rows. The power of `c` for `n ≥ 5`
-is open: between `2` and `min(k/2+1, n-2)`.
+The rows `n = 3, 4` use the three-sample bound of PR #298 with padding; the rows `n ≥ 5` use its
+nested-pair constructions. The paired-counter bound `c^⌊(n-1)/2⌋·log^(n-2)(1/ε)` of this pull
+request needs `log(1/ε) ≳ c·log c`, where a power of `c` is itself polylogarithmic in `1/ε`, so it
+does not enter these rows.
+
+Open: for fixed `n ≥ 6` and large fixed `k` the power of `c` lies between `⌊(n+1)/2⌋` and `n-2`
+(`3` against `4` at `n = 6`), and for `n ≥ 5`, `2 < k ≤ 5` between the lower bounds of PR #298 and
+`k/2+1`. The count here is `J` times a bound for windows confined to `n-1` rows, so a cubic
+bound at `n = 6` would follow from a `c²·polylog` bound for windows confined to five rows; the
+proved bound for such windows is `L·(K+1)² = O(c³·polylog)`.
 
 ## Proof idea
 

@@ -1,3 +1,9 @@
+import LongTails.Proofs.SeparableLogisticPairedClock.Budget
+import LongTails.Proofs.SeparableLogisticTower.Padding
+import LongTails.Proofs.SeparableLogisticOneLink.Precision
+import LongTails.Proofs.SeparableLogisticPairExtension.Precision
+import LongTails.Proofs.SeparableLogisticNestedLifts.Precision
+import LongTails.Proofs.SeparableLogisticNestedPair.PaddedPrecision
 import LongTails.Proofs.SeparableLogisticIsotonic.HighPrecision.TournamentHardness
 import LongTails.Proofs.SeparableLogisticIsotonic.Recovery.ShallowExecution
 import LongTails.Proofs.SeparableLogisticIsotonic.Recovery.EmpiricalExecution
@@ -149,8 +155,51 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
     let K := ⌈Real.log (16*c/v)⌉₊+12
     max ⌊(p.n:ℝ)*c/2^143⌋₊ ⌊(Real.exp 1*(Λ-64*c*x)/((d:ℝ)*K))^d/(3*Real.sqrt (d:ℝ))⌋₊
     else 0
+  let E := p.ε*(1+Real.log c)
+  let F := if (p.n:ℕ)=5 then
+      let v := min c ((1/(10^160*c^2*E))^(1/(3:ℝ)))
+      if 10^100≤v then ⌊c*v^2/10^22⌋₊ else 0
+    else if 5<(p.n:ℕ) ∧ p.ε≤1/4 then
+      let v := min (c/2) ((c/(10^152*E))^(1/(6:ℝ)))
+      if 10^100≤v then ⌊v^3/10^22⌋₊ else 0
+    else 0
+  let A := if (p.n:ℕ)=5 ∧ 10^110≤c ∧ 10^190*c^3*E≤1 then
+      ⌊min (c^3/10^31) (Real.sqrt (c/E)/10^102)⌋₊ else 0
+  let G := if (p.n:ℕ)=7 ∧ 10^300≤c then ⌊min (c^4/10^625) (1/(10^8*c^11*E))⌋₊
+    else if 7<(p.n:ℕ) ∧ p.ε≤1/4 then
+      let v := min (c/2) ((c/E)^(1/(16:ℝ)))
+      if 10^300≤v then ⌊v^4/10^625⌋₊ else 0
+    else 0
+  let D := (Finset.range (p.n:ℕ)).sup fun j =>
+    let s := j+1
+    let m := 5+2*s
+    let h := 4+2*s
+    let K : ℝ := 10^(100*s*(s+5)+25)
+    if m=(p.n:ℕ) ∧ 10^(400*s)≤c then
+      ⌊min (c^(s+3)/K) (1/(10^12*(m:ℝ)*h*c^(h-1)*E))⌋₊
+    else
+      let v := min (c-1) ((c/E)^(1/((3*s+7:ℕ):ℝ)))
+      if m<(p.n:ℕ) ∧ p.ε≤1/4 ∧ 10^(400*s)≤v then ⌊v^(s+3)/K⌋₊ else 0
+  let S := Real.log (1/((p.n:ℝ)*p.ε))/12
+  let P := (Finset.range ⌊(((p.n:ℕ)-1:ℕ):ℝ)/((2:ℕ):ℝ)⌋₊).sup fun j =>
+    let m := j+1
+    let r := 2*m
+    let N := (p.n:ℕ)-r
+    let E := 2*S-(r:ℝ)*Real.log c-Real.log 256
+    if max 64 (3*(r:ℝ)-1)≤c ∧ 1+(((p.n:ℝ)+r)/(N:ℝ))^2≤c ∧ 0≤E then
+      let ρ := -Real.log (1-(3*(r:ℝ)-2)/c)
+      let b := ⌊E/ρ⌋₊
+      let K := ⌈Real.log c/ρ⌉₊
+      let d := r-1
+      min (⌊Real.exp S⌋₊-4) ⌊(LongTails.Theorems.SeparableLogisticPairedClock.binom (b+d) d:ℝ)/(K:ℝ)^(m-1)⌋₊
+    else 0
+  let D₉ := if (p.n:ℕ)=9 ∧ 10^500≤c then ⌊min (c^5/10^1425) (1/(10^8*c^19*E))⌋₊
+    else if 9<(p.n:ℕ) ∧ p.ε≤1/4 then
+      let v := min (c/2) ((c/E)^(1/(25:ℝ)))
+      if 10^500≤v then ⌊v^5/10^1425⌋₊ else 0
+    else 0
   let B :=
-    max T <| max V <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
+    max T <| max P <| max V <| max (max (max D D₉) (max A (max F G))) <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤C₃+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L)/2^19⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L+(L/Real.log (4/max p.ε (c-C₃)))^2)/2^40⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 5≤c ∧ c≤6 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L^2+(L/Real.log (4/max p.ε (c-C₄)))^3)/2^64⌋₊
@@ -332,6 +381,13 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
       rw [Nat.eq_zero_of_le_zero central,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) D.val];exact hp.2
   rcases le_max_iff.mp bound with bound|fresh
   case inr =>
+    rcases le_max_iff.mp fresh with pairs|fresh
+    case inl =>
+      obtain ⟨I⟩:=hp.1.2.2
+      obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+      obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticPairedClock.selected I rp hp.1.2.1 hp.1.1 hp.2
+        (T:=b (0:Fin 1)) pairs η hη
+      exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b fail⟩
     rcases le_max_iff.mp fresh with bank|fresh
     case inl =>
       let Λ:=Real.log (1/(2*(p.n:ℝ)*p.ε))
@@ -351,6 +407,30 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
       · rw [ite_eq_right gate] at bank
         refine ⟨I,exactOracle I,fun _ _ _=>rfl,misses I η b ?_⟩
         rw [Nat.eq_zero_of_le_zero bank,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) I.val]
+        exact hp.2
+    rcases le_max_iff.mp fresh with nested|fresh
+    case inl =>
+      obtain ⟨I⟩:=hp.1.2.2
+      obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
+      let T:=b (0:Fin 1)
+      by_cases tp:0<T
+      · rcases le_max_iff.mp nested with nine|rest
+        · rcases le_max_iff.mp nine with tower|nine
+          · obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticPairExtension.Tower.budget rp hp.1.2.1 hp.1.1 hp.2 η hη T tp tower
+            exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b miss⟩
+          · obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticPairExtension.Nine.precision rp hp.1.2.1 hp.1.1 η hη T tp nine
+            exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b miss⟩
+        · rcases le_max_iff.mp rest with single|nested
+          · obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticNestedPair.OneLinkFamily.precision
+              rp hp.1.2.1 hp.1.1 hp.2 η hη T tp single
+            exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (miss T le_rfl)⟩
+          · rcases le_max_iff.mp nested with five|seven
+            · obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticNestedPair.atPrecision rp hp.1.2.1 hp.1.1 hp.2 η hη T tp five
+              exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b miss⟩
+            · obtain ⟨D,miss⟩:=LongTails.Proofs.SeparableLogisticPairExtension.precision rp hp.1.2.1 hp.1.1 η hη T tp seven
+              exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b miss⟩
+      · refine ⟨I,exactOracle I,fun _ _ _=>rfl,misses I η b ?_⟩
+        rw [show b (0:Fin 1)=0 from Nat.eq_zero_of_not_pos tp,Function.iterate_zero_apply,LongTails.Proofs.SeparableLogisticExecution.loss_zero (p:=p) I.val]
         exact hp.2
     by_cases region : firstRange p
     · obtain ⟨I⟩:=hp.1.2.2

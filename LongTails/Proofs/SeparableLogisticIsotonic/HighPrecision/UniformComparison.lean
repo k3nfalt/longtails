@@ -14,6 +14,7 @@ lemma adjustedPublicLower {p:Params} {L:ℝ} (ell:L=Real.log (1/(2*(p.n:ℝ)*p.�
   dsimp only
   apply le_trans _ (le_max_left ..)
   apply le_trans _ (le_max_right ..)
+  apply le_trans _ (le_max_right ..)
   apply le_trans _ (le_max_left ..)
   rw [ite_eq_left (And.intro l1 (And.intro h.deep (And.intro h.margin (And.intro h.room samples))))]
   exact le_rfl
