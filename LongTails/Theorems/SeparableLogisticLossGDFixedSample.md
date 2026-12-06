@@ -63,16 +63,19 @@ PR #298 at `84255532` proves `c^⌊n/2⌋·polylog` when all distinct signed inn
 `γ²/8`, through a weighted recursion over row deletions (`SeparableLogisticMarked/MarkedRecursion`)
 whose stage lemma does not use that restriction. Evaluated numerically (not in Lean) on general
 Gram matrices with the three-row window bound of this pull request as base, that recursion gives
-power `2` on the five-row examples tried without nearly parallel rows, but power `3` for one row
-opposite to two nearly parallel rows together with an opposite pair: the row lying behind its
-twin is rarely active, and deleting it leaves two pairs.
+power `3` for one row opposite to two nearly parallel rows together with an opposite pair: the
+row lying behind its twin is rarely active, and deleting it leaves two pairs. It also gives power
+`3` without nearly parallel rows, for two opposite pairs `±u+θm`, `±v+θm` and a fifth row
+`-(u+v)/√2+θm` in their plane.
 
 `groupedStage` in [SeparableLogisticGroupedStage](../Proofs/SeparableLogisticGroupedStage.lean)
 proves the stage with two weight vectors and the minimum of their two potentials. At each sampled
 date it is enough that the rows carrying weight in one of the two vectors return, so two twin
-rows can be deleted together and only one of them needs to return. The stage length has the same
-formula as in #298. Numerically this restores power `2` for the example above, and power at most
-`3` for the six-row block examples tried. A five-row window bound for all data, and with it the
+rows can be deleted together and only one of them needs to return. The two rows need not be
+nearly parallel: in the planar example the useful pair is `-u+θm` with the fifth row. The stage length has the same
+formula as in #298. Numerically this restores power `2` for both examples, stays within a constant
+multiple of `c²` on random five-row searches up to `c ≈ 1600`, and gives power at most `3` for
+the six-row block examples tried. A five-row window bound for all data, and with it the
 cubic bound at six points, still needs the weights to be chosen in general.
 
 ## Proof idea
