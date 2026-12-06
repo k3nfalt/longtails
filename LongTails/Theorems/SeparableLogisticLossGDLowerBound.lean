@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticDimer.Result
 import LongTails.Proofs.SeparableLogisticPairedClock.Budget
 import LongTails.Proofs.SeparableLogisticTower.Padding
 import LongTails.Proofs.SeparableLogisticOneLink.Precision
@@ -193,13 +194,21 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
       let d := r-1
       min (⌊Real.exp S⌋₊-4) ⌊(LongTails.Theorems.SeparableLogisticPairedClock.binom (b+d) d:ℝ)/(K:ℝ)^(m-1)⌋₊
     else 0
+  let u := min (p.n:ℝ) c
+  let D₂ :=
+    if 1024≤u ∧ 2048*(1+Real.log (256*c))≤S then
+      let k := ⌊min u (S/(1+max 0 (Real.log (c/S))))/128⌋₊
+      let j := ⌊c*S/(256*(k:ℝ))⌋₊
+      let d := k-1
+      min (⌊Real.exp S⌋₊-4) (LongTails.Theorems.SeparableLogisticPairedClock.binom (j+d) d)
+    else 0
   let D₉ := if (p.n:ℕ)=9 ∧ 10^500≤c then ⌊min (c^5/10^1425) (1/(10^8*c^19*E))⌋₊
     else if 9<(p.n:ℕ) ∧ p.ε≤1/4 then
       let v := min (c/2) ((c/E)^(1/(25:ℝ)))
       if 10^500≤v then ⌊v^5/10^1425⌋₊ else 0
     else 0
   let B :=
-    max T <| max P <| max V <| max (max (max D D₉) (max A (max F G))) <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
+    max T <| max (max P D₂) <| max V <| max (max (max D D₉) (max A (max F G))) <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤C₃+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L)/2^19⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L+(L/Real.log (4/max p.ε (c-C₃)))^2)/2^40⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 5≤c ∧ c≤6 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L^2+(L/Real.log (4/max p.ε (c-C₄)))^3)/2^64⌋₊
@@ -385,9 +394,12 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
     case inl =>
       obtain ⟨I⟩:=hp.1.2.2
       obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I hp.1.2.1
-      obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticPairedClock.selected I rp hp.1.2.1 hp.1.1 hp.2
-        (T:=b (0:Fin 1)) pairs η hη
-      exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b fail⟩
+      rcases le_max_iff.mp pairs with old | dimer
+      · obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticPairedClock.selected I rp hp.1.2.1 hp.1.1 hp.2
+          (T:=b (0:Fin 1)) old η hη
+        exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b fail⟩
+      · obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticDimer.selected I rp hp.1.2.1 hp.1.1 hp.2 η hη (T:=b (0:Fin 1)) dimer
+        exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b fail⟩
     rcases le_max_iff.mp fresh with bank|fresh
     case inl =>
       let Λ:=Real.log (1/(2*(p.n:ℝ)*p.ε))

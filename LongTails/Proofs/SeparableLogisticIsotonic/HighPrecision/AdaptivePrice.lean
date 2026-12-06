@@ -85,7 +85,7 @@ lemma pricedAt {p:Params} {C:ℝ} (ep:0<p.ε) (cm:1≤(p.R/p.γ)^2) (cap:(p.R/p.
     linarith only [pay]
   have sp:0<scale n c p.ε:=by unfold scale;positivity
   have ub:SeparableLogisticLossGD.budget p (0:Fin 1)≤LongTails.Algorithms.SeparableLogisticContactStep.count p:=by
-    unfold SeparableLogisticLossGD.budget;rw [show (2:ℝ)^35=34359738368 by norm_num];apply min_le_right
+    unfold SeparableLogisticLossGD.budget;rw [show (2:ℝ)^35=34359738368 by norm_num];exact (min_le_right ..).trans (min_le_left ..)
   have round:=Nat.ceil_lt_add_one (show 0≤34359738368*(1+n*c+c/(scale n c p.ε*p.ε)) by positivity)
   change (LongTails.Algorithms.SeparableLogisticContactStep.count p:ℝ)<_ at round
   change _≤2^35*(1+n*c+5*(Real.exp 1*R)^C)+1

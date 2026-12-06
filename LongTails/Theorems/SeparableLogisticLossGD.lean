@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticIntervals.Public
 import LongTails.Proofs.SeparableLogisticThreeRow.Execution
 import LongTails.Proofs.SeparableLogisticIsotonic.CentralUpper
 import LongTails.Proofs.SeparableLogisticFourContactChoice
@@ -105,19 +106,23 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
       let l := 1+Real.log (8192*(p.n:ℝ)*c^3/p.ε)
       min B (⌈2^20*c^2*((p.n:ℝ)+Real.log (16*c))*l^2⌉₊*(1+⌈16*c*l⌉₊)^((p.n:ℕ)-4))
     else B
-  min E ⌈2^35*(1+(p.n:ℝ)*c+c/(h*p.ε))⌉₊
+  let J := ⌈Real.log (16*c*max (p.n:ℝ) (1/p.ε))/Real.log 2⌉₊
+  let N : ℕ := p.n
+  let Z := ⌈16*(p.n:ℝ)*c⌉₊+LongTails.Theorems.SeparableLogisticIntervals.binom (N+J) N*
+    LongTails.Theorems.SeparableLogisticIntervals.binom (N+⌈2700*c⌉₊) N+1
+  min E (min ⌈2^35*(1+(p.n:ℝ)*c+c/(h*p.ε))⌉₊ Z)
 
 set_option maxHeartbeats 500000 in
 theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
   classical
   let fallback (p:Params):=min (horizon p) (LongTails.Algorithms.SeparableLogisticPrecisionRates.target p)
-  have hcount (p : Params) (D : Instance p) (hR : 0<p.R) (hγ : 0 < p.γ) (m:ℕ) (old:m≤fallback p)
+  have hcount (p : Params) (D : Instance p) (hR : 0<p.R) (hγ : 0 < p.γ) (m:ℕ) (limited:m≤LongTails.Algorithms.SeparableLogisticIntervalChoice.cap p) (old:m≤fallback p)
       (central:m≤LongTails.Algorithms.SeparableLogisticContactStep.count p)
       (extra:4≤(p.n:ℕ) → m≤LongTails.Algorithms.SeparableLogisticThreeRowRate.proposed p) : m≤budget p (0:Fin 1) := by
     unfold budget
     dsimp only
     rw [show (2:ℝ)^35=34359738368 by norm_num]
-    apply le_min _ central
+    apply le_min _ (le_min central limited)
     apply LongTails.Proofs.SeparableLogisticIsotonic.CentralUpper.choose_old extra
     apply old.trans
     dsimp only [fallback]
@@ -384,7 +389,8 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
     · have eq : rate p=η p:=ite_eq_right useNew
       rw [eq];exact previous p hp D useNew O hO
   let chosen:=LongTails.Algorithms.SeparableLogisticThreeRowRate.chosen
-  have finalHit (p : Params) (hp : spec.valid p) (D : Instance p)
+  have legacyHit (p : Params) (hp : spec.valid p)
+      (takeOld:LongTails.Algorithms.SeparableLogisticIntervalChoice.previous p≤LongTails.Algorithms.SeparableLogisticIntervalChoice.cap p) (D : Instance p)
       (O : Oracle (Point p) (Point p × Bool)) (law : spec.admissible p D O) :
       0<chosen p ∧ ∀ (s : (gd p (chosen p)).Seed) (ξ : (k : ℕ) → O.Seed k),
         loss D.val (execute O (gd p (chosen p)) (fun _=>budget p (0:Fin 1)) s ξ)≤p.ε := by
@@ -392,7 +398,8 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
     by_cases use : LongTails.Algorithms.SeparableLogisticThreeRowRate.take p
     · have cmp:=use.2.le
       change _≤min (fallback p) (LongTails.Algorithms.SeparableLogisticContactStep.count p) at cmp
-      have cap:=hcount p D rp hp.1.2.1 _ (cmp.trans (min_le_left ..)) (cmp.trans (min_le_right ..)) (fun _=>le_rfl)
+      rw [LongTails.Algorithms.SeparableLogisticIntervalChoice.previous,ite_eq_left use] at takeOld
+      have cap:=hcount p D rp hp.1.2.1 _ takeOld (cmp.trans (min_le_left ..)) (cmp.trans (min_le_right ..)) (fun _=>le_rfl)
       have eq : chosen p=LongTails.Algorithms.SeparableLogisticThreeRowRate.stepSize p:=ite_eq_left use
       rw [eq]
       have ok:=LogisticThreeRow.Cost.sufficient D hp.1.1 hp.1.2.1 hp.2 use.1 O law
@@ -402,20 +409,46 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
       exact LongTails.Proofs.SeparableLogisticAccuracyRange.stopped_later _ _ cap hit
     · have eq : chosen p=rate p:=ite_eq_right use
       rw [eq]
-      have cap:=hcount p D rp hp.1.2.1 _ (min_le_left (fallback p) _) (min_le_right ..)
+      rw [LongTails.Algorithms.SeparableLogisticIntervalChoice.previous,ite_eq_right use] at takeOld
+      have cap:=hcount p D rp hp.1.2.1 _ takeOld (min_le_left (fallback p) _) (min_le_right ..)
         (fun hn=>le_of_not_gt fun lt=>use ⟨hn,lt⟩)
       have ok:=success p hp D O law
       refine ⟨ok.1,fun s ξ=>?_⟩
       have hit:=ok.2 s ξ
       rw [execute_stopped p D _ O law] at hit ⊢
       exact LongTails.Proofs.SeparableLogisticAccuracyRange.stopped_later _ _ cap hit
-  refine ⟨LongTails.Algorithms.SeparableLogisticThreeRowRate.algorithm,?_,?_⟩
+  let selected := LongTails.Algorithms.SeparableLogisticIntervalChoice.chosen
+  have finalHit (p : Params) (hp : spec.valid p) (D : Instance p)
+      (O : Oracle (Point p) (Point p × Bool)) (law : spec.admissible p D O) :
+      0<selected p ∧ ∀ (s : (gd p (selected p)).Seed) (ξ : (k : ℕ) → O.Seed k),
+        loss D.val (execute O (gd p (selected p)) (fun _=>budget p (0:Fin 1)) s ξ)≤p.ε := by
+    by_cases take : LongTails.Algorithms.SeparableLogisticIntervalChoice.cap p < LongTails.Algorithms.SeparableLogisticIntervalChoice.previous p
+    · have eq : selected p=LongTails.Algorithms.SeparableLogisticIntervalChoice.stepSize p:=ite_eq_left take
+      rw [eq]
+      obtain ⟨rp,_⟩:=LongTails.Proofs.SeparableLogisticNormalization.rows_scaled D hp.1.2.1
+      have limits:=LongTails.Proofs.SeparableLogisticIntervals.previous_le p
+      have old : LongTails.Algorithms.SeparableLogisticIntervalChoice.cap p≤min (fallback p) (LongTails.Algorithms.SeparableLogisticContactStep.count p):=
+        take.le.trans limits.1
+      have cap:=hcount p D rp hp.1.2.1 _ le_rfl (old.trans (min_le_left ..)) (old.trans (min_le_right ..))
+        (fun hn=>take.le.trans (limits.2 hn))
+      have cost:=(LongTails.Proofs.SeparableLogisticIntervals.cap_suffices D hp.1.2.1 hp.1.1).trans cap
+      have ok:=LongTails.Proofs.SeparableLogisticIntervals.executed D hp.1.2.1 hp.1.1 O law
+      refine ⟨ok.1,fun s ξ=>?_⟩
+      let t:=LongTails.Algorithms.SeparableLogisticIntervalChoice.stepSize p
+      let T:=LongTails.Algorithms.SeparableLogisticIntervalChoice.limit p.n (p.γ/(2*p.R)) (min (1/2) ((p.n:ℝ)*p.ε/2))
+      have hit:loss D.val (execute O (gd p t) (fun _=>T) s ξ)≤p.ε:=ok.2 s ξ
+      rw [execute_stopped p D t O law T s ξ] at hit
+      rw [execute_stopped p D (LongTails.Algorithms.SeparableLogisticIntervalChoice.stepSize p) O law _ s ξ]
+      exact LongTails.Proofs.SeparableLogisticAccuracyRange.stopped_later _ _ cost hit
+    · have eq : selected p=chosen p:=ite_eq_right take
+      rw [eq];exact legacyHit p hp (le_of_not_gt take) D O law
+  refine ⟨LongTails.Algorithms.SeparableLogisticIntervalChoice.algorithm,?_,?_⟩
   · intro p hp D O hO
     apply Filter.Eventually.of_forall
     intro s
     exact (finalHit p hp D O hO).2 s.1 s.2
   · intro p hp
     obtain ⟨D⟩:=hp.1.2.2
-    exact ⟨chosen p,(finalHit p hp D (LongTails.Proofs.SeparableLogisticLowerExecution.exactOracle D) (fun _ _ _=>rfl)).1,rfl⟩
+    exact ⟨selected p,(finalHit p hp D (LongTails.Proofs.SeparableLogisticLowerExecution.exactOracle D) (fun _ _ _=>rfl)).1,rfl⟩
 
 end OracleTemplate.SeparableLogisticLossGD

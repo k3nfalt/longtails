@@ -18,7 +18,7 @@ lemma included (p:Params){m:ℕ}(mp:0<m)(room:2*m<(p.n:ℕ)):
   apply le_trans _ (le_max_left ..)
   apply le_trans _ (le_max_right ..)
   apply le_trans _ (le_max_left ..)
-  exact le_rfl
+  exact le_max_left ..
 lemma price (p:Params){m:ℕ}(mp:0<m)(space:4*m≤(p.n:ℕ)):
     let r:=2*m
     let c:=(p.R/p.γ)^2

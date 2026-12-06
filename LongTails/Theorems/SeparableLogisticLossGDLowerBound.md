@@ -4,6 +4,28 @@ There are $n$ binary labeled observations in $\mathbb R^n$. The public parameter
 
 Write $c=(R/\gamma)^2$, $H=1/\sqrt\varepsilon$, $\Delta=\log 2-\varepsilon$, and $T$ for worst-case calls with the best allowed step. The lower theorem states that for **each positive public step and each budget up to and including the displayed integer**, some admissible dataset still has loss strictly above $\varepsilon$. The dataset can depend on the step and budget. Its rows are fixed before execution and independent of the realized seed. Execution uses the true gradient and loss bit. Since zero queries fail, a lower budget rounded down to zero still gives $T\ge1$. [Execution proof](../Proofs/SeparableLogisticLowerExecution.lean) · [Matching upper theorem](SeparableLogisticLossGD.lean)
 
+## A lower bound with an explicit joint dependence on sample size, margin and accuracy
+
+Put $c=(R/\gamma)^2$, $u=\min\{n,c\}$ and $S=\log(1/(n\varepsilon))/12$. If $u\ge1024$ and $S\ge2048(1+\log(256c))$, define
+$$
+k=\left\lfloor\frac{1}{128}\min\!\left\{u,\frac{S}{1+\max\{0,\log(c/S)\}}\right\}\right\rfloor,
+\qquad j=\left\lfloor\frac{cS}{256k}\right\rfloor.
+$$
+For every permitted positive constant step, there is an exact-radius, exact-margin dataset on which stopped GD fails at every budget through
+$$
+D_*=\min\!\left\{\lfloor e^S\rfloor-4,\binom{j+k-1}{k-1}\right\}.
+$$
+The same dataset works for every seed and every stopping date through $D_*$. The theorem takes the maximum with its earlier lower bounds. In particular,
+$$
+\min\!\left\{S,\;u\big(1+\log(c/u)+\log(1+S/u)\big)\right\}
+\le512\log(D_*+5).
+$$
+The construction uses the original empirical logistic loss and full-batch GD update. No assumptions on signed inner products are imposed on the algorithm's problem class. [Hard instance and calendar of updates](../Proofs/SeparableLogisticDimer/Physical.lean) · [All positive steps](../Proofs/SeparableLogisticDimer/Result.lean) · [Explicit logarithmic lower estimate](../Proofs/SeparableLogisticDimer/Gain.lean)
+
+The construction links $k$ pairs of interacting observations. In normalized coordinates an update guarantees a transfer of at least $1-8k/c$ along its pair, and a two-update transfer carries at least a fraction $k/c$ into the next pair. A return along a pair preserves enough weight to resume the earlier sequence after visiting the next pair. The recursion realizes Pascal's identity and gives the binomial count. It pays the weak transfer only when it advances to another pair. Choosing $k$ as above controls the accumulated loss from these advances even when $c/n$ grows slowly. The embedding and the separate smaller-step witnesses preserve the same exact prescribed radius and margin. [Interaction matrix](../Proofs/SeparableLogisticDimer/Rows.lean) · [Recursive construction](../Proofs/SeparableLogisticDimer/Bank.lean) · [Choice of rank](../Proofs/SeparableLogisticDimer/Choice.lean)
+
+Let $D$ and $U$ denote the two public budgets. Incorporating the earlier bounds also covers lower precision and smaller $u$. For every $n\ge5$, $0<\varepsilon<n^{-2}$ and $64\le c\le1/\sqrt\varepsilon$, $\log(1+U)\le10^{41}\log(1+D)$. On $c=n\log n$, $\varepsilon=e^{-c}$ this gives $\exp(\Theta(n\log\log n))$ calls. The universal comparison still allows gaps larger than polylogarithmic factors in the call count. For $3<c\le64$ the ratio $(1+U)/(1+D)$ is at most $e^{20000}(1+S)^c$. The logarithmic comparison also holds when $n\ge25$, $c\le16/5$, or $c\ge6$. Portions of the finite strip $5\le n\le24$, $16/5<c<6$ remain open for that comparison. Wen, Wen and Teng prove a matching accuracy degree for transition time at fixed sample size and sufficiently small fixed margin. Their constants and their transition-time target do not yield this comparison with varying $n,c$ and an exogenously specified accuracy against all constant steps. [Regime comparisons](../Proofs/SeparableLogisticDimer/Regimes.lean) · [Upper bound](SeparableLogisticLossGD.md#uniform-comparison-when-the-sample-count-and-inverse-margin-grow) · [Wen, Wen and Teng, Theorem 1 and Corollary 3](https://arxiv.org/html/2610.01459v1)
+
 ## Growing sample size and margin from paired observations
 
 Take even integers $h$ tending to infinity and set $n=h^4$, $c=h^6=n^{3/2}$ and $\Lambda=\log(1/(2n\varepsilon))=10^4 n\log n$. For these inputs the new lower bound on the worst-case number of full gradients is

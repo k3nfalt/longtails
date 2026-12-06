@@ -20,7 +20,7 @@ lemma directCap (p:Params)(ep:0<p.ε):
   have top:U≤LongTails.Algorithms.SeparableLogisticContactStep.count p:=by
       unfold U OracleTemplate.SeparableLogisticLossGD.budget
       rw [show (2:ℝ)^35=34359738368 by norm_num]
-      apply min_le_right
+      exact (min_le_right ..).trans (min_le_left ..)
   let h:=LongTails.Algorithms.SeparableLogisticContactStep.scale (p.n:ℝ) c p.ε
   have np:0<(p.n:ℝ):=by exact_mod_cast p.n.pos
   have pos:0≤c:=sq_nonneg _

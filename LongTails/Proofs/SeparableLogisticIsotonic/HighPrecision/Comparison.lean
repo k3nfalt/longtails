@@ -87,7 +87,7 @@ lemma publicUpper (p:Params) :
     SeparableLogisticLossGD.budget p (0:Fin 1)≤count p := by
   unfold SeparableLogisticLossGD.budget
   rw [show (2:ℝ)^35=34359738368 by norm_num]
-  apply min_le_right
+  exact (min_le_right ..).trans (min_le_left ..)
 
 lemma publicRatio {p:Params} (h:Inputs p.n ((p.R/p.γ)^2) p.ε) (rp:0<p.R) (yp:0<p.γ) :
     let L:=Real.log (1/(2*(p.n:ℝ)*p.ε))

@@ -63,7 +63,7 @@ local notation "B(" p ")" => OracleTemplate.SeparableLogisticLossGDLowerBound.bu
 
 lemma upper {p:Params} (c:ℝ) (ex:c=(p.R/p.γ)^2):
     U(p)≤⌈(2:ℝ)^35*(1+(p.n:ℝ)*c+c/(scale (p.n:ℝ) c p.ε*p.ε))⌉₊:=by
-  subst c;exact min_le_right ..
+  subst c;exact (min_le_right ..).trans (min_le_left ..)
 
 lemma shifted {p:Params} {z v c:ℝ} (lz:z=Real.log (p.n:ℝ)) (eq:v=min z (-Real.log p.ε/3))
     (ex:c=(p.R/p.γ)^2) (base:10000000000≤z ∧ 2147483648*z≤c ∧ c≤2*z^4)
