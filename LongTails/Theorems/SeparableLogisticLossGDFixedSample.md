@@ -78,6 +78,10 @@ multiple of `c²` on random five-row searches up to `c ≈ 1600`, and gives powe
 the six-row block examples tried. A five-row window bound for all data, and with it the
 cubic bound at six points, still needs the weights to be chosen in general.
 
+`GroupTree` in [SeparableLogisticGroupedTree](../Proofs/SeparableLogisticGroupedTree.lean) adds
+this layer to the deletion tree of #298, and `groupTotal` proves that data with such a tree of
+length `L` on all rows stops before `L + 2S` calls, where `S` bounds the total sigmoid weight.
+
 ## Proof idea
 
 The window recursion of PR #298 bounds a window confined to `r+1` rows by `2(K+1)^r`, starting
