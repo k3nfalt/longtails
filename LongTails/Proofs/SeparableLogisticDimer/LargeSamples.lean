@@ -3,6 +3,35 @@ open Real LongTails.Setups.SeparableLogisticLossGD OracleTemplate
 namespace LongTails.Proofs.SeparableLogisticDimer
 noncomputable section
 
+lemma sampleShape (p:Params)(ep:0<p.ε)(precision:(p.n:ℝ)^2*p.ε<1):
+    let n:ℝ:=p.n
+    let c:=(p.R/p.γ)^2
+    let S:=log (1/(n*p.ε))/12
+    let U:ℝ:=SeparableLogisticLossGD.budget p (0:Fin 1)
+    64≤c → c≤n → log (1+U)≤42+2*log n+48*wanted c c S:=by
+  intro n c S U cm nc
+  have cp:0<c:=by linarith only [cm]
+  have np:0<n:=cp.trans_le nc
+  have ll:=LongTails.Proofs.SeparableLogisticDimer.Sample.upper ep cm nc precision
+  let L:=log (1/(2*n*p.ε))
+  change log (1+U)≤42+2*log n+min (4*L) (c*(6+log (1+L/c))) at ll
+  have relation:L=12*S-log 2:=by
+    dsimp only [L,S]
+    rw [show 1/(2*n*p.ε)=(1/(n*p.ε))/2 by ring,log_div (by positivity) (by norm_num)];ring
+  change log (1+U)≤42+2*log n+48*wanted c c S
+  have pp:0≤S:=by
+    have n1:1≤n:=by linarith only [cm,nc]
+    have eps:n*n*p.ε<1:=by convert precision using 1;dsimp only [n];ring
+    have ne:n*p.ε≤1:=by nlinarith only [eps,mul_le_mul_of_nonneg_right n1 (show 0≤n*p.ε by positivity)]
+    exact div_nonneg (log_nonneg ((one_le_div (by positivity)).mpr ne)) (by norm_num)
+  have hL:L≤12*S:=by linarith only [relation,Real.log_two_gt_d9]
+  have tt:=log_le_log (by have h:=log_nonneg (show 1≤1/(2*n*p.ε) by
+                              apply (one_le_div (by positivity)).mpr
+                              nlinarith only [precision,show 2*(n*p.ε)≤n*(n*p.ε) from mul_le_mul_of_nonneg_right (by linarith only [nc,cm]) (by positivity), show (p.n:ℝ)^2*p.ε=n*(n*p.ε) by dsimp only [n];ring]);change 0≤L at h;positivity : 0<1+L/c)
+    (show 1+L/c≤1+12*S/c by linarith only [div_le_div_of_nonneg_right hL cp.le])
+  have h:=min_le_min (by linarith only [hL]:4*L≤48*S) (mul_le_mul_of_nonneg_left (add_le_add_right tt 6) cp.le)
+  linarith only [ll,h,largeU cm pp]
+
 lemma samples (p:Params) (ep:0<p.ε)(rp:0<p.R)(gp:0<p.γ)
     (precision:(p.n:ℝ)^2*p.ε<1):
     let n:ℝ:=p.n
@@ -29,26 +58,9 @@ lemma samples (p:Params) (ep:0<p.ε)(rp:0<p.R)(gp:0<p.γ)
   have d5:log (D+5)≤log (F+5):=log_le_log (by linarith only [d1]) (by linarith only [df])
   have nl:=Sample.sampleLog ep rp gp (by linarith only [cm]) precision
   change log n≤18000*log 2+log (2+D) at nl
-  have ll:=LongTails.Proofs.SeparableLogisticDimer.Sample.upper ep cm nc precision
-  let L:=log (1/(2*n*p.ε))
-  change log (1+U)≤42+2*log n+min (4*L) (c*(6+log (1+L/c))) at ll
-  have relation:L=12*S-log 2:=by
-    dsimp only [L,S]
-    rw [show 1/(2*n*p.ε)=(1/(n*p.ε))/2 by ring,log_div (by positivity) (by norm_num)];ring
+  have upper:=sampleShape p ep precision cm nc
+  change log (1+U)≤42+2*log n+48*wanted c c S at upper
   have lc:=log_le_log cp nc
-  have pp:0≤S:=by
-    have n1:1≤n:=by linarith only [cm,nc]
-    have eps:n*n*p.ε<1:=by convert precision using 1;dsimp only [n];ring
-    have ne:n*p.ε≤1:=by nlinarith only [eps,mul_le_mul_of_nonneg_right n1 (show 0≤n*p.ε by positivity)]
-    exact div_nonneg (log_nonneg ((one_le_div (by positivity)).mpr ne)) (by norm_num)
-  have hL:L≤12*S:=by linarith only [relation,Real.log_two_gt_d9]
-  have upper:log (1+U)≤42+2*log n+48*wanted c c S:=by
-    have tt:=log_le_log (by have h:=log_nonneg (show 1≤1/(2*n*p.ε) by
-                                apply (one_le_div (by positivity)).mpr
-                                nlinarith only [precision,show 2*(n*p.ε)≤n*(n*p.ε) from mul_le_mul_of_nonneg_right (by linarith only [nc,cm]) (by positivity), show (p.n:ℝ)^2*p.ε=n*(n*p.ε) by dsimp only [n];ring]);change 0≤L at h;positivity : 0<1+L/c)
-      (show 1+L/c≤1+12*S/c by linarith only [div_le_div_of_nonneg_right hL cp.le])
-    have h:=min_le_min (by linarith only [hL]:4*L≤48*S) (mul_le_mul_of_nonneg_left (add_le_add_right tt 6) cp.le)
-    linarith only [ll,h,largeU cm pp]
   by_cases warm:2048*(1+log (256*c))≤S
   · have cash:1024*(1+log c)≤S:=by
       have l0:=log_nonneg (show 1≤c by linarith only [cm])
