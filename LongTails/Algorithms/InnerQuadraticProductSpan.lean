@@ -4,7 +4,7 @@ noncomputable section
 
 namespace LongTails.Algorithms.InnerQuadraticProductSpan
 
-open OracleTemplate LongTails.Setups.InnerQuadraticProductSpan
+open OracleTemplate LongTails.Setups.InnerQuadraticProductSpan LongTails.QuadraticProductOracle
 
 def powerMethod (d : ℕ) : Algorithm (Vec d) (Vec d) (Vec d) where
   State := Vec d

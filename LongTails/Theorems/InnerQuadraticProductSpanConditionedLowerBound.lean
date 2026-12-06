@@ -1,5 +1,5 @@
 import LongTails.TemplateLowerBound
-import LongTails.Setups.InnerQuadraticProductSpanConditionedHardness
+import LongTails.Setups.InnerQuadraticProductSpanConditioned
 import LongTails.Proofs.InnerQuadraticProductSpanConditioned
 
 namespace LongTails.Theorems.InnerQuadraticProductSpanConditionedLowerBound
@@ -8,14 +8,14 @@ open OracleTemplate LongTails.Setups.InnerQuadraticProductSpanConditioned
 open LongTails.Proofs.InnerQuadraticProductSpanConditioned
 
 noncomputable def budget :
-    (let S := LongTails.Setups.InnerQuadraticProductSpanConditionedHardness.spec
+    (let S := LongTails.Setups.InnerQuadraticProductSpanConditioned.spec
      S.Params → Fin S.numOracles → ℕ) := fun p _ ↦
   let κ := spectralRatio p.problem.q
   let ε := p.problem.accuracy
   min (p.problem.dimension - (1 + 2 * p.T)) (⌈Real.sqrt κ / 4 * Real.log (1 / (4 * ε))⌉₊ - 2)
 
 theorem result :
-    NonConvergence LongTails.Setups.InnerQuadraticProductSpanConditionedHardness.spec budget := by
+    NonConvergence LongTails.Setups.InnerQuadraticProductSpanConditioned.spec budget := by
   intro p ⟨hp, hthird, hT, hd, hpos⟩ A ha b hb
   have hN := hb 0
   change b 0 ≤ min (p.problem.dimension - (1 + 2 * p.T))

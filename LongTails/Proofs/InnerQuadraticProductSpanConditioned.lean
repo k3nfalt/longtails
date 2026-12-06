@@ -1,4 +1,3 @@
-import LongTails.Proofs.OracleLowerBounds
 import LongTails.Setups.InnerQuadraticProductSpanConditioned
 import LongTails.Proofs.InnerQuadraticProductSpan
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -11,7 +10,7 @@ noncomputable section
 namespace LongTails.Proofs.InnerQuadraticProductSpanConditioned
 
 open OracleTemplate
-open LongTails.Setups.InnerQuadraticProductSpan (Vec Instance SpanAlgorithm sqNorm rhs)
+open LongTails.QuadraticProductOracle
 open LongTails.Setups.InnerQuadraticProductSpanConditioned
 open LongTails.Proofs.InnerQuadraticProductSpan
 
@@ -271,8 +270,8 @@ def hardInstanceQ (d : ℕ) (q : ℝ) : Instance d where
 def hardOracleQ (d : ℕ) (q : ℝ) : Oracle (Vec d) (Vec d) where
   answer _ query _ := normalQ q query.2
 
-lemma hard_admissibleQ (p : Params) (hp : spec.valid p) :
-    spec.admissible p (hardInstanceQ p.dimension p.q) (hardOracleQ p.dimension p.q) := by
+lemma hard_admissibleQ (p : Params) (hp : Valid p) :
+    Admissible p (hardInstanceQ p.dimension p.q) (hardOracleQ p.dimension p.q) := by
   refine ⟨adjoint_identity, ?_, normalQ_solution p.dimension hp.2.2.2,
     difference_sqNorm_bound, ?_⟩
   · change (adjDifferenceLinear p.dimension) (-rhs (p.dimension+1)) = -rhs p.dimension
@@ -316,12 +315,12 @@ lemma execute_supportedQ (d : ℕ) (q : ℝ) (A : Algorithm (Vec d) (Vec d) (Vec
         exact normalQ_support q (ih (hquery _))
   exact hm K (houtput _)
 
-lemma small_budget_failureQ (p : Params) (hp : spec.valid p) (K T : ℕ)
+lemma small_budget_failureQ (p : Params) (hp : Valid p) (K T : ℕ)
     (hD : K+1+2*T ≤ p.dimension) (hT : p.q^(2*T) ≤ 1/2)
     (hε : p.accuracy < p.q^(K+1)/4)
     (A : Algorithm (Vec p.dimension) (Vec p.dimension) (Vec p.dimension))
     (ha : spec.allowedAlgorithm p A) :
-    ¬ spec.successful p (hardInstanceQ p.dimension p.q)
+    ¬ spec.successful ⟨p, T⟩ (hardInstanceQ p.dimension p.q)
       (fun seed : A.Seed × ((k : ℕ) → (hardOracleQ p.dimension p.q).Seed k) ↦
         execute (hardOracleQ p.dimension p.q) A (fun _ ↦ K) seed.1 seed.2)
       ⟨(A.law : Measure _).prod ((hardOracleQ p.dimension p.q).law : Measure _), inferInstance⟩ := by
@@ -351,25 +350,6 @@ lemma small_budget_failureQ (p : Params) (hp : spec.valid p) (K T : ℕ)
     apply (mul_le_mul_iff_right₀ hq2).mp
     nlinarith [hscaled]
   nlinarith
-
-lemma fixed_no_small_budgetQ (p : Params) (hp : spec.valid p) (K T : ℕ)
-    (hD : K+1+2*T ≤ p.dimension) (hT : p.q^(2*T) ≤ 1/2)
-    (hε : p.accuracy < p.q^(K+1)/4) :
-    LowerBound (fixedSpec p) (fun _ _ ↦ K) := by
-  rintro ⟨make, correct, allowed⟩
-  exact small_budget_failureQ p hp K T hD hT hε (make p) (allowed () hp)
-    (correct () hp (hardInstanceQ p.dimension p.q) (hardOracleQ p.dimension p.q) (hard_admissibleQ p hp))
-
-lemma fixed_complexity_lowerQ (p : Params) (hp : spec.valid p) (K T : ℕ)
-    (hD : K+1+2*T ≤ p.dimension) (hT : p.q^(2*T) ≤ 1/2)
-    (hε : p.accuracy < p.q^(K+1)/4) :
-    ((K+1:ℕ):ℕ∞) ≤ Complexity (fixedSpec p) := by
-  apply complexity_ge
-  intro n hn
-  apply fixed_no_small_budgetQ p hp n T (by omega) hT
-  have hpow : p.q^(K+1) ≤ p.q^(n+1) :=
-    pow_le_pow_of_le_one hp.2.2.2.1.le hp.2.2.2.2.le (by omega)
-  exact hε.trans_le (div_le_div_of_nonneg_right hpow (by norm_num))
 
 lemma spectralRoot_pos {q : ℝ} (hq : 0 < q ∧ q < 1) : 0 < spectralRoot q := by
   exact div_pos (by linarith) (by linarith)
@@ -453,23 +433,6 @@ lemma powerMethod_allowedQ (p : Params) :
       (LongTails.Algorithms.InnerQuadraticProductSpan.powerMethod p.dimension) :=
   powerMethod_allowed p.dimension
 
-lemma fixed_sqrt_complexity_lowerQ (p : Params) (hp : spec.valid p) (K T : ℕ)
-    (hD : K+1+2*T ≤ p.dimension) (hT : p.q^(2*T) ≤ 1/2) (hthird : 1/3 ≤ p.q)
-    (hK : (K+1:ℝ) < Real.sqrt (spectralRatio p.q)/4*Real.log (1/(4*p.accuracy))) :
-    ((K+1:ℕ):ℕ∞) ≤ Complexity (fixedSpec p) := by
-  apply fixed_complexity_lowerQ p hp K T hD hT
-  exact power_accuracy_of_log_budget hp.2.2.2 hthird hp.2.1 K hK
-
-lemma exists_dimension_lowerQ {q η : ℝ} (hq : 0 < q ∧ q < 1)
-    (hthird : 1/3 ≤ q) (hη : 0 < η ∧ η < 1) (K : ℕ)
-    (hK : (K+1:ℝ) < Real.sqrt (spectralRatio q)/4*Real.log (1/(4*η))) :
-    ∃ d : ℕ, spec.valid ⟨d, η, q⟩ ∧
-      ((K+1:ℕ):ℕ∞) ≤ Complexity (fixedSpec ⟨d, η, q⟩) := by
-  obtain ⟨T, hT⟩ := block_length_exists hq
-  have hp : spec.valid ⟨K+1+2*T, η, q⟩ :=
-    ⟨by change 0 < K+1+2*T; omega, hη.1, hη.2, hq⟩
-  exact ⟨K+1+2*T, hp, fixed_sqrt_complexity_lowerQ _ hp K T le_rfl hT hthird hK⟩
-
 lemma qFromCondition_valid {κ : ℝ} (hκ : 4 ≤ κ) :
     (0 < qFromCondition κ ∧ qFromCondition κ < 1) ∧ 1/3 ≤ qFromCondition κ := by
   have hk0 : 0 ≤ κ := by linarith
@@ -497,12 +460,15 @@ lemma spectralRatio_qFromCondition {κ : ℝ} (hκ : 4 ≤ κ) :
 
 lemma conditioned_dimension_lower {κ η : ℝ} (hκ : 4 ≤ κ) (hη : 0 < η ∧ η < 1)
     (K : ℕ) (hK : (K+1:ℝ) < Real.sqrt κ/4*Real.log (1/(4*η))) :
-    ∃ d : ℕ, spec.valid ⟨d, η, qFromCondition κ⟩ ∧
-      spectralRatio (qFromCondition κ) = κ ∧
-      ((K+1:ℕ):ℕ∞) ≤ Complexity (fixedSpec ⟨d, η, qFromCondition κ⟩) := by
-  have hq := qFromCondition_valid hκ
+    ∃ p : LowerBoundParams, spec.valid p ∧ p.problem.accuracy = η ∧
+      spectralRatio p.problem.q = κ ∧ K + 1 + 2*p.T ≤ p.problem.dimension := by
+  obtain ⟨hq, hthird⟩ := qFromCondition_valid hκ
+  obtain ⟨T, hT⟩ := block_length_exists hq
   have hs := spectralRatio_qFromCondition hκ
-  obtain ⟨d, hd, hc⟩ := exists_dimension_lowerQ hq.1 hq.2 hη K (by rwa [hs])
-  exact ⟨d, hd, hs, hc⟩
+  refine ⟨⟨⟨K+1+2*T, η, qFromCondition κ⟩, T⟩, ⟨⟨by dsimp; omega, hη.1, hη.2, hq⟩,
+    hthird, hT, by dsimp; omega, ?_⟩, rfl, hs, le_rfl⟩
+  change 1 < Real.sqrt (spectralRatio (qFromCondition κ))/4*Real.log (1/(4*η))
+  rw [hs]
+  exact lt_of_le_of_lt (by linarith [Nat.cast_nonneg (α := ℝ) K] : (1:ℝ) ≤ K+1) hK
 
 end LongTails.Proofs.InnerQuadraticProductSpanConditioned

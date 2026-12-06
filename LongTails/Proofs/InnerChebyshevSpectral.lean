@@ -7,7 +7,7 @@ noncomputable section
 
 namespace LongTails.Proofs.InnerChebyshevSpectral
 
-open LongTails.Setups.InnerQuadraticProductSpan (Vec Instance sqNorm rhs)
+open LongTails.QuadraticProductOracle (Vec Instance sqNorm rhs)
 open LongTails.Setups.InnerQuadraticProductSpanConditioned
 
 abbrev Euclidean (d : ℕ) := EuclideanSpace ℝ (Fin d)

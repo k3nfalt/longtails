@@ -1,4 +1,3 @@
-import LongTails.Proofs.OracleLowerBounds
 import LongTails.Setups.UndampedGaussNewtonCycle
 import LongTails.Algorithms.ScalarRegularizedGaussNewton
 import LongTails.Proofs.Execution
@@ -108,7 +107,7 @@ lemma hard_cycle_values :
       hardInstance.residual (-2) = -2 ∧ hardInstance.jacobian (-2) = 1 := by
   norm_num [hardInstance, baseResidual, baseJacobian]
 
-lemma hard_admissible (ε : ℝ) : spec.admissible ε hardInstance hardOracle := by
+lemma hard_admissible (p : Params) : spec.admissible p hardInstance hardOracle := by
   refine ⟨hard_derivative, ?_, ?_, ?_, ?_, ⟨-1, hard_root.1⟩, ?_, fun _ _ _ ↦ rfl⟩
   · intro x y
     simpa only [hardInstance, add_sub_add_right_eq_sub] using
@@ -168,25 +167,5 @@ lemma execution_residual (A : Algorithm ℝ (ℝ × ℝ) ℝ) (hA : UndampedAlgo
     norm_num
   · rw [h, hard_cycle_values.2.2.1]
     norm_num
-
-lemma fixed_no_finite_budget (ε : ℝ) (hε : spec.valid ε) (K : ℕ) :
-    LowerBound (fixedSpec ε) (fun _ _ ↦ K) := by
-  rintro ⟨make, hmake, hallowed⟩
-  have hs := hmake () hε hardInstance hardOracle (hard_admissible ε)
-  have ha := hallowed () hε
-  change ∀ᵐ ω ∂(((make ε).law : Measure _).prod (hardOracle.law : Measure _)),
-    |hardInstance.residual (execute hardOracle (make ε) (fun _ ↦ K) ω.1 ω.2)| ≤ ε at hs
-  obtain ⟨ω, hω⟩ := hs.exists
-  erw [execution_residual (make ε) ha K ω.1 ω.2] at hω
-  exact (not_le_of_gt hε.2) hω
-
-lemma no_finite_budget (K : ℕ) : LowerBound spec (fun _ _ ↦ K) := by
-  intro h
-  have hp : spec.valid 1 := by
-    change 0 < (1:ℝ) ∧ (1:ℝ) < 2
-    norm_num
-  have hf : Convergence (fixedSpec 1) (fun _ _ ↦ K) :=
-    convergence_fixed (S := spec) (budget := fun _ _ ↦ K) 1 h
-  exact fixed_no_finite_budget 1 hp K hf
 
 end LongTails.Proofs.UndampedGaussNewtonCycle

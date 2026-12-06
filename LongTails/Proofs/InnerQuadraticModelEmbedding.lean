@@ -112,7 +112,7 @@ end LongTails.Proofs.InnerQuadraticModelEmbedding
 namespace LongTails.Proofs.InnerQuadraticModelEmbedding
 
 open OracleTemplate
-open LongTails.Setups.InnerQuadraticProductSpan (Vec Instance sqNorm rhs)
+open LongTails.QuadraticProductOracle (Vec Instance sqNorm rhs)
 open LongTails.Setups.InnerQuadraticProductSpanConditioned
 open InnerChebyshevSpectral
 
@@ -137,7 +137,7 @@ lemma adjoint_eq {d : ℕ} (I : Instance d)
     LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, mul_comm] using h
 
 lemma normal_equation (p : Params) (I : Instance p.dimension)
-    (O : Oracle (Vec p.dimension) (Vec p.dimension)) (hO : spec.admissible p I O) :
+    (O : Oracle (Vec p.dimension) (Vec p.dimension)) (hO : Admissible p I O) :
     (forward I).adjoint (residual I+forward I (solution I))+
       damping p.q • solution I = 0 := by
   rw [adjoint_eq I hO.1]
@@ -150,8 +150,8 @@ lemma normal_equation (p : Params) (I : Instance p.dimension)
     _ = (I.adjoint (I.forward I.solution)+damping p.q • I.solution)-rhs p.dimension := by abel
     _ = 0 := by rw [hn, sub_self]
 
-lemma residual_ne_zero (p : Params) (hp : spec.valid p) (I : Instance p.dimension)
-    (O : Oracle (Vec p.dimension) (Vec p.dimension)) (hO : spec.admissible p I O) :
+lemma residual_ne_zero (p : Params) (hp : Valid p) (I : Instance p.dimension)
+    (O : Oracle (Vec p.dimension) (Vec p.dimension)) (hO : Admissible p I O) :
     residual I ≠ 0 := by
   intro hr
   have hr' : I.residual = 0 := by
@@ -162,8 +162,8 @@ lemma residual_ne_zero (p : Params) (hp : spec.valid p) (I : Instance p.dimensio
   have hi := congrFun hg (⟨0,hp.1⟩ : Fin p.dimension)
   norm_num [rhs] at hi
 
-lemma linearized_residual_ne_zero (p : Params) (hp : spec.valid p) (I : Instance p.dimension)
-    (O : Oracle (Vec p.dimension) (Vec p.dimension)) (hO : spec.admissible p I O) :
+lemma linearized_residual_ne_zero (p : Params) (hp : Valid p) (I : Instance p.dimension)
+    (O : Oracle (Vec p.dimension) (Vec p.dimension)) (hO : Admissible p I O) :
     residual I+forward I (solution I) ≠ 0 :=
   linearized_residual_nonzero (residual I) (forward I)
     (InnerQuadraticProductSpanConditioned.damping_pos hp.2.2.2)
@@ -185,8 +185,8 @@ lemma objective_identity (p : Params) (I : Instance p.dimension) (v : Vec p.dime
       LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
     ring
 
-lemma finite_quadratic_minimum (p : Params) (hp : spec.valid p) (I : Instance p.dimension)
-    (O : Oracle (Vec p.dimension) (Vec p.dimension)) (hO : spec.admissible p I O) :
+lemma finite_quadratic_minimum (p : Params) (hp : Valid p) (I : Instance p.dimension)
+    (O : Oracle (Vec p.dimension) (Vec p.dimension)) (hO : Admissible p I O) :
     IsMinOn (modelObjective p.q I) univ I.solution := by
   intro v _
   change modelObjective p.q I I.solution ≤ modelObjective p.q I v
@@ -195,8 +195,8 @@ lemma finite_quadratic_minimum (p : Params) (hp : spec.valid p) (I : Instance p.
     (InnerQuadraticProductSpanConditioned.damping_pos hp.2.2.2).le (solution I)
     (normal_equation p I O hO) (mem_univ _)
 
-lemma finite_norm_model (p : Params) (hp : spec.valid p) (I : Instance p.dimension)
-    (O : Oracle (Vec p.dimension) (Vec p.dimension)) (hO : spec.admissible p I O) :
+lemma finite_norm_model (p : Params) (hp : Valid p) (I : Instance p.dimension)
+    (O : Oracle (Vec p.dimension) (Vec p.dimension)) (hO : Admissible p I O) :
     0 < damping p.q/‖residual I+forward I (solution I)‖ ∧
     IsMinOn (fun v ↦ ‖residual I+forward I v‖+
       (damping p.q/‖residual I+forward I (solution I)‖)/2*‖v‖^2) univ (solution I) := by
@@ -205,8 +205,8 @@ lemma finite_norm_model (p : Params) (hp : spec.valid p) (I : Instance p.dimensi
   exact ⟨div_pos hlam (norm_pos_iff.mpr hd),
     norm_model_minimum (residual I) (forward I) hlam (solution I) hd (normal_equation p I O hO)⟩
 
-lemma finite_three_squares_model (p : Params) (hp : spec.valid p) (I : Instance p.dimension)
-    (O : Oracle (Vec p.dimension) (Vec p.dimension)) (hO : spec.admissible p I O) :
+lemma finite_three_squares_model (p : Params) (hp : Valid p) (I : Instance p.dimension)
+    (O : Oracle (Vec p.dimension) (Vec p.dimension)) (hO : Admissible p I O) :
     0 < ‖residual I‖ ∧ 0 < damping p.q/‖residual I‖ ∧
     IsMinOn (fun v ↦ ‖residual I+forward I v‖^2/(2*‖residual I‖)+
       (damping p.q/‖residual I‖)/2*‖v‖^2) univ (solution I) := by
@@ -248,7 +248,7 @@ end LongTails.Proofs.InnerQuadraticModelEmbedding
 namespace LongTails.Proofs.InnerQuadraticModelEmbedding
 
 open OracleTemplate
-open LongTails.Setups.InnerQuadraticProductSpan (Vec Instance sqNorm)
+open LongTails.QuadraticProductOracle (Vec Instance sqNorm)
 open LongTails.Setups.InnerQuadraticProductSpanConditioned
 open InnerChebyshevSpectral
 
@@ -266,14 +266,14 @@ lemma step_accuracy_iff {d : ℕ} (I : Instance d) (v : Vec d) (η : ℝ) :
       norm_coordinates ((coordinates d).symm I.solution)
   rw [hs]
 
-lemma hard_norm_model_minimum (p : Params) (hp : spec.valid p) :
+lemma hard_norm_model_minimum (p : Params) (hp : Valid p) :
     let I := InnerQuadraticProductSpanConditioned.hardInstanceQ p.dimension p.q
     0 < damping p.q/‖residual I+forward I (solution I)‖ ∧
     IsMinOn (fun v ↦ ‖residual I+forward I v‖+
       (damping p.q/‖residual I+forward I (solution I)‖)/2*‖v‖^2) univ (solution I) :=
   finite_norm_model p hp _ _ (InnerQuadraticProductSpanConditioned.hard_admissibleQ p hp)
 
-lemma hard_three_squares_minimum (p : Params) (hp : spec.valid p) :
+lemma hard_three_squares_minimum (p : Params) (hp : Valid p) :
     let I := InnerQuadraticProductSpanConditioned.hardInstanceQ p.dimension p.q
     0 < ‖residual I‖ ∧ 0 < damping p.q/‖residual I‖ ∧
     IsMinOn (fun v ↦ ‖residual I+forward I v‖^2/(2*‖residual I‖)+

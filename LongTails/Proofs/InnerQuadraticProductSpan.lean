@@ -1,4 +1,3 @@
-import LongTails.Proofs.OracleLowerBounds
 import LongTails.Algorithms.InnerQuadraticProductSpan
 import LongTails.Proofs.Execution
 import Mathlib.Algebra.Ring.GeomSum
@@ -11,7 +10,7 @@ noncomputable section
 
 namespace LongTails.Proofs.InnerQuadraticProductSpan
 
-open OracleTemplate LongTails.Setups.InnerQuadraticProductSpan
+open OracleTemplate LongTails.Setups.InnerQuadraticProductSpan LongTails.QuadraticProductOracle
 open LongTails.Algorithms.InnerQuadraticProductSpan
 
 def extendRight {d : ℕ} (v : Vec d) : Vec (d+1) := Fin.lastCases 0 v
@@ -423,7 +422,7 @@ lemma hard_model_unique (d : ℕ) (v : Vec d)
   apply solution_unique d v
   simpa only [hard_model_matches] using hv
 
-lemma small_budget_failure (p : Params) (hp : spec.valid p) (K : ℕ)
+lemma small_budget_failure (p : Params) (hp : Valid p) (K : ℕ)
     (hD : K+2 ≤ p.dimension) (hε : p.accuracy < (3/4:ℝ)/(2:ℝ)^(K+2))
     (A : Algorithm (Vec p.dimension) (Vec p.dimension) (Vec p.dimension))
     (ha : spec.allowedAlgorithm p A) :
@@ -443,24 +442,5 @@ lemma small_budget_failure (p : Params) (hp : spec.valid p) (K : ℕ)
   have hbound := mul_le_mul_of_nonneg_left hnorm (sq_nonneg p.accuracy)
   have hpositive : 0 < (3/4:ℝ)/(2:ℝ)^(K+2) := by positivity
   nlinarith
-
-lemma fixed_no_small_budget (p : Params) (hp : spec.valid p) (K : ℕ)
-    (hD : K+2 ≤ p.dimension) (hε : p.accuracy < (3/4:ℝ)/(2:ℝ)^(K+2)) :
-    LowerBound (fixedSpec p) (fun _ _ ↦ K) := by
-  rintro ⟨make, correct, allowed⟩
-  exact small_budget_failure p hp K hD hε (make p) (allowed () hp)
-    (correct () hp (hardInstance p.dimension) (hardOracle p.dimension) (hard_admissible p))
-
-lemma fixed_complexity_lower (p : Params) (hp : spec.valid p) (K : ℕ)
-    (hD : K+2 ≤ p.dimension) (hε : p.accuracy < (3/4:ℝ)/(2:ℝ)^(K+2)) :
-    ((K+1:ℕ):ℕ∞) ≤ Complexity (fixedSpec p) := by
-  apply complexity_ge
-  intro n hn
-  apply fixed_no_small_budget p hp n (by omega)
-  have hpow : (2:ℝ)^(n+2) ≤ (2:ℝ)^(K+2) :=
-    pow_le_pow_right₀ (by norm_num) (by omega)
-  have hfrac : (3/4:ℝ)/(2:ℝ)^(K+2) ≤ (3/4:ℝ)/(2:ℝ)^(n+2) :=
-    div_le_div_of_nonneg_left (by norm_num) (by positivity) hpow
-  exact hε.trans_le hfrac
 
 end LongTails.Proofs.InnerQuadraticProductSpan

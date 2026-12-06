@@ -1,5 +1,5 @@
 import LongTails.TemplateLowerBound
-import LongTails.Setups.UndampedGaussNewtonCycleHardness
+import LongTails.Setups.UndampedGaussNewtonCycle
 import LongTails.Proofs.UndampedGaussNewtonCycle
 
 open MeasureTheory
@@ -10,15 +10,15 @@ open OracleTemplate LongTails.Setups.UndampedGaussNewtonCycle
 open LongTails.Proofs.UndampedGaussNewtonCycle
 
 noncomputable def budget :
-    (let S := LongTails.Setups.UndampedGaussNewtonCycleHardness.spec
+    (let S := LongTails.Setups.UndampedGaussNewtonCycle.spec
      S.Params → Fin S.numOracles → ℕ) := fun p _ ↦
   p.K
 
-theorem result : NonConvergence LongTails.Setups.UndampedGaussNewtonCycleHardness.spec budget := by
+theorem result : NonConvergence LongTails.Setups.UndampedGaussNewtonCycle.spec budget := by
   intro p hp A hA b _
   have hb : b = fun _ ↦ b 0 := funext fun i ↦ congrArg b (Subsingleton.elim i 0)
   rw [hb]
-  refine ⟨hardInstance, hardOracle, hard_admissible p.ε, ?_⟩
+  refine ⟨hardInstance, hardOracle, hard_admissible p, ?_⟩
   change ¬ (∀ᵐ ω ∂((A.law : Measure _).prod (hardOracle.law : Measure _)),
     |hardInstance.residual (execute hardOracle A (fun _ ↦ b 0) ω.1 ω.2)| ≤ p.ε)
   intro hs

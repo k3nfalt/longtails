@@ -1,6 +1,6 @@
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import LongTails.TemplateLowerBound
-import LongTails.Setups.InnerQuadraticProductSpanHardness
+import LongTails.Setups.InnerQuadraticProductSpan
 import LongTails.Proofs.InnerQuadraticProductSpan
 
 namespace LongTails.Theorems.InnerQuadraticProductSpanLowerBound
@@ -9,12 +9,12 @@ open OracleTemplate LongTails.Setups.InnerQuadraticProductSpan
 open LongTails.Proofs.InnerQuadraticProductSpan
 
 noncomputable def budget :
-    (let S := LongTails.Setups.InnerQuadraticProductSpanHardness.spec
+    (let S := LongTails.Setups.InnerQuadraticProductSpan.spec
      S.Params → Fin S.numOracles → ℕ) := fun p _ ↦
   min (p.dimension - 2) (⌈Real.logb 2 (3 / (4 * p.accuracy))⌉₊ - 3)
 
 theorem result :
-    NonConvergence LongTails.Setups.InnerQuadraticProductSpanHardness.spec budget := by
+    NonConvergence LongTails.Setups.InnerQuadraticProductSpan.spec budget := by
   intro p ⟨hp, hd, hε⟩ A ha b hb
   have hN := hb 0
   change b 0 ≤ min (p.dimension - 2) (⌈Real.logb 2 (3 / (4 * p.accuracy))⌉₊ - 3) at hN

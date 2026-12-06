@@ -1,4 +1,4 @@
-import LongTails.Definitions.GaussNewtonNormalSolve
+import LongTails.Proofs.GaussNewtonNormalSolve
 import LongTails.Proofs.GaussNewtonDualInverse
 import LongTails.Proofs.InnerQuadraticModelEmbedding
 

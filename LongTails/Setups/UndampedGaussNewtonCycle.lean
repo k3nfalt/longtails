@@ -1,4 +1,6 @@
-import LongTails.Setups.GaussNewtonStationaryTrap
+import LongTails.Template
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Topology.MetricSpace.Lipschitz
 
 open MeasureTheory
 
@@ -6,7 +8,13 @@ namespace LongTails.Setups.UndampedGaussNewtonCycle
 
 open OracleTemplate
 
-abbrev Instance := LongTails.Setups.GaussNewtonStationaryTrap.Instance
+structure Instance where
+  residual : ℝ → ℝ
+  jacobian : ℝ → ℝ
+
+structure Params where
+  ε : ℝ
+  K : ℕ
 
 def UndampedAlgorithm (A : Algorithm ℝ (ℝ × ℝ) ℝ) : Prop :=
   (∀ seed, A.output (A.initial seed) = 0) ∧
@@ -15,14 +23,14 @@ def UndampedAlgorithm (A : Algorithm ℝ (ℝ × ℝ) ℝ) : Prop :=
     A.output state - reply.2 * reply.1 / reply.2 ^ 2
 
 abbrev spec : Setup where
-  Params := ℝ
+  Params := Params
   Public := ℝ
   Instance _ := Instance
   Query _ := ℝ
   Reply _ := ℝ × ℝ
   Output _ := ℝ
-  publicInput ε := ε
-  valid ε := 0 < ε ∧ ε < 2
+  publicInput p := p.ε
+  valid p := 0 < p.ε ∧ p.ε < 2
   admissible _ I O :=
     (∀ x, HasDerivAt I.residual (I.jacobian x) x) ∧
     (∀ x y, |I.jacobian x - I.jacobian y| ≤ 6 * |x - y|) ∧
@@ -32,9 +40,7 @@ abbrev spec : Setup where
     (∃ xstar, I.residual xstar = 0) ∧
     |I.residual 0| ≤ 2 ∧
     ∀ k x s, O.answer k (0, x) s = (I.residual x, I.jacobian x)
-  successful ε I output P := ∀ᵐ ω ∂(P : Measure _), |I.residual (output ω)| ≤ ε
+  successful p I output P := ∀ᵐ ω ∂(P : Measure _), |I.residual (output ω)| ≤ p.ε
   allowedAlgorithm _ A := UndampedAlgorithm A
-
-abbrev fixedSpec (ε : ℝ) : Setup := fixedSetup spec ε
 
 end LongTails.Setups.UndampedGaussNewtonCycle
