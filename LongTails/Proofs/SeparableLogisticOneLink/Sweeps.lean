@@ -65,15 +65,20 @@ lemma charts {δ r v q b τ t:ℝ} (S:Scale δ r v) (T:Timing δ τ P K) (g:Gate
   have z:=co.2 n hn j hj
   exact ⟨z.1,z.2.1,z.2.2.1,z.2.2.2.1⟩
 
-lemma terminal {δ r v q b τ t:ℝ} (S:Scale δ r v) (T:Timing δ τ P K) (g:Gates K P J) (fit:g.Fit τ t)
+lemma localTerminal {δ r v q b τ t:ℝ} (S:Scale δ r v) (T:Timing δ τ P K) (g:Gates K P J) (fit:g.Fit τ t)
     (tn:0≤t) (ql:1/2≤q) (qu:q≤1) (bp:0<b) (mp:0<lower δ P)
     (heat:65536*t≤b*lower δ P) (depth:(1:ℝ)/2048≤(q^2)^J ∧ (q^2)^J≤1/1024)
     (dp:0<δ) (warm:t≤b*δ/4) (plen:4≤(P:ℝ)*δ) (tiny:δ≤1)
-    (pairCap:∀k i,(blockAt δ r v g k i).dose≤13*δ) (k:Fin K) :
-    let f:=tail δ r v q b g ((k.val+1)*P)
+    (pairCap:∀k i,(blockAt δ r v g k i).dose≤13*δ) (k:Fin K) (ii:ℕ) (lastIndex:ii≤P) (pl:4≤(ii:ℝ)*δ):
+    let f:=tail δ r v q b g (k.val*P+ii)
     f.p≤8*b*δ ∧ f.m≤4*b*δ := by
   have pp:0<P:=by by_contra! h;rw [show P=0 by omega,Nat.cast_zero,zero_mul] at plen;norm_num at plen
-  have fit':2≤((P-1:ℕ):ℝ)*δ:=by rw [Nat.cast_sub (by omega)];push_cast;linarith
+  have ip : 0 < ii :=by
+    by_contra! z
+    have h : ii = 0 := by omega
+    rw [h] at pl
+    norm_num at pl
+  have fit':2≤((ii-1:ℕ):ℝ)*δ:=by rw [Nat.cast_sub (by omega)];push_cast;linarith
   let A:=k.val*P+1
   let u:=fun i:ℕ=>Y q (tail δ r v q b g (A+i))
   have ix (i:ℕ) (h:i≤P-1): A+i≤K*P:=by
@@ -85,8 +90,8 @@ lemma terminal {δ r v q b τ t:ℝ} (S:Scale δ r v) (T:Timing δ τ P K) (g:Ga
   have st:u 0≤b/64:=by
     dsimp only [u,Y];have z:=mul_le_of_le_one_left z0.1 qu
     have h:=z0.2.2;dsimp only [mass] at h;linarith
-  have fin:=charts' _ (ix (P-1) le_rfl)
-  have norm:0≤u (P-1):=add_nonneg fin.2.1 (mul_nonneg (by linarith only [ql]) fin.1)
+  have fin:=charts' _ (ix (ii-1) (by have := lastIndex;omega))
+  have norm:0≤u (ii-1):=add_nonneg fin.2.1 (mul_nonneg (by linarith only [ql]) fin.1)
   have move (i:ℕ) (h:i<P-1):u (i+1)≤u i/2+b*δ:=by
     let j:Fin P:=⟨1+i,by omega⟩
     have eq:A+i=k.val*P+j.val:=by dsimp [A,j];omega
@@ -101,7 +106,7 @@ lemma terminal {δ r v q b τ t:ℝ} (S:Scale δ r v) (T:Timing δ τ P K) (g:Ga
     rw [rew]
     apply LaunchContraction.regular_decay (by linarith only [ql]) qu bp.le dp tn ⟨src.1,src.2.1⟩
       (mp.le.trans spec.tlo) (pairCap k j) (by simp [blockAt,j]) depth.2 spec.lo spec.hi warm
-  obtain ⟨i,hi,small⟩:=LaunchContraction.small_slot bp fit' st norm move
+  obtain ⟨i,hi,small⟩:=LaunchContraction.small_slot bp fit' st norm (fun k hk=>move k (by have := lastIndex;omega))
   have keep (d:ℕ) (hd:i+d≤P-1):u (i+d)≤4*b*δ:=by
     induction d with
     | zero => simpa using small
@@ -109,12 +114,22 @@ lemma terminal {δ r v q b τ t:ℝ} (S:Scale δ r v) (T:Timing δ τ P K) (g:Ga
       have a:=move (i+d) (by omega)
       rw [Nat.add_succ]
       linarith only [ih (by omega),a,mul_nonneg bp.le dp.le]
-  have last:=keep (P-1-i) (by omega)
+  have last:=keep (ii-1-i) (by have := lastIndex;omega)
   rw [Nat.add_sub_of_le hi.le] at last
-  have eq:A+(P-1)=(k.val+1)*P:=by dsimp [A];rw [Nat.add_mul,Nat.one_mul];omega
+  have eq:A+(ii-1)=k.val*P+ii:=by dsimp [A];omega
   dsimp only [u,Y] at last
   rw [eq] at last fin
   exact ⟨by nlinarith only [last,fin.2.1,mul_le_mul_of_nonneg_right ql fin.1],by linarith only [last,mul_nonneg (show 0≤q by linarith only [ql]) fin.1]⟩
+
+lemma terminal {δ r v q b τ t:ℝ} (S:Scale δ r v) (T:Timing δ τ P K) (g:Gates K P J) (fit:g.Fit τ t)
+    (tn:0≤t) (ql:1/2≤q) (qu:q≤1) (bp:0<b) (mp:0<lower δ P)
+    (heat:65536*t≤b*lower δ P) (depth:(1:ℝ)/2048≤(q^2)^J ∧ (q^2)^J≤1/1024)
+    (dp:0<δ) (warm:t≤b*δ/4) (plen:4≤(P:ℝ)*δ) (tiny:δ≤1)
+    (pairCap:∀k i,(blockAt δ r v g k i).dose≤13*δ) (k:Fin K) :
+    let f:=tail δ r v q b g ((k.val+1)*P)
+    f.p≤8*b*δ ∧ f.m≤4*b*δ := by
+  have bound:=localTerminal S T g fit tn ql qu bp mp heat depth dp warm plen tiny pairCap k P le_rfl plen
+  simpa only [Nat.add_mul,Nat.one_mul] using bound
 
 end
 end LongTails.Proofs.SeparableLogisticNestedPair.OneLink

@@ -79,11 +79,17 @@ open OneLinkMotion (multiplierIndex)
 open SeparableLogisticThreeSampleTime (epochs pairs)
 open scoped RealInnerProductSpace
 noncomputable section
-lemma highAtStep {p:Params} (hn:(p.n:ℕ)=5) (rp:0<p.R) (gp:0<p.γ)
-    {c j:ℝ} (eqc:c=(p.R/p.γ)^2) (D:Design c j) (wide:(10:ℝ)^15≤j) (η:ℝ)
-    (hot:ThermalResolution.heat (resolution D.N j)≤η*p.R^2/(p.n:ℝ))
-    (gap:5*p.ε<1/resolution D.N j) (T:ℕ) (cap:(T:ℝ)≤j*c^2/10^22):
-    ∃I:Instance p,∀t≤T,p.ε<loss I.val ((stoppedStep I.val η)^[t] 0):=by
+lemma physicalTrace {p:Params} (hn:(p.n:ℕ)=5) (rp:0<p.R) (gp:0<p.γ)
+    {c j:ℝ} (eqc:c=(p.R/p.γ)^2) (D:Design c j) (η:ℝ)
+    (hot:ThermalResolution.heat (resolution D.N j)≤η*p.R^2/(p.n:ℝ)):
+    let B:=η*p.R^2/(p.n:ℝ)
+    let e:=OneLinkGram.index hn
+    ∃(x:X D.δ D.N j)(I:Instance p)(y:Fin p.n→Point p),
+      Matches x D.r c B (multiplierIndex D.N j) D.burn ∧
+      (∀l,LongTails.Setups.SeparableLogisticLossGD.signed I.val l=p.R • y l) ∧
+      (∀a i,⟪y (e a),y (e i)⟫=matrix D.δ D.r D.N j c x a i) ∧
+      ∀(t:ℕ)(i:Fin 5),⟪point y B (t+1),y (e i)⟫=⟪point y B t,y (e i)⟫+
+        ∑a:Fin 5,Real.sigmoid (-(B*⟪point y B t,y (e a)⟫))*matrix D.δ D.r D.N j c x a i:=by
   let B:=η*p.R^2/(p.n:ℝ)
   let m:=multiplierIndex D.N j
   obtain ⟨x,fix⟩:=fixed (m:=m) D.hw hot D.high
@@ -97,8 +103,6 @@ lemma highAtStep {p:Params} (hn:(p.n:ℕ)=5) (rp:0<p.R) (gp:0<p.γ)
   let e:=OneLinkGram.index hn
   let I:=OneLinkGram.data hn f L w.Kx v u w.h
   let y:Fin p.n→Point p:=fun i=>OneLinkGram.embed hn (rows (e.symm i))
-  have rn:(p.n:ℝ)=5:=by exact_mod_cast hn
-  have stepEq:B*(p.n:ℝ)/p.R^2=η:=by dsimp only [B];rw [rn];field_simp
   let g:=p.γ/p.R
   have gp0:0<g:=div_pos gp rp
   have actual:p.R*g=p.γ:=by dsimp [g];field_simp
@@ -111,27 +115,39 @@ lemma highAtStep {p:Params} (hn:(p.n:ℕ)=5) (rp:0<p.R) (gp:0<p.γ)
     rw [OneLinkGram.rowGram f kp.le (ku.trans_lt (by norm_num)) lp.le]
     change _*inner ℝ _ _+_+_=_*subentry f a i+_+_
     rw [entry_eq f mp.le sp.le a i]
+  refine ⟨x,⟨I,geom⟩,y,M,fun _=>rfl,eq,?_⟩
+  intro t i
+  dsimp only [point]
+  rw [inner_add_left,sum_inner]
+  simp only [real_inner_smul_left]
+  rw [←e.sum_comp (fun l=>Real.sigmoid (-(B*⟪point y B t,y l⟫))*⟪y l,y (e i)⟫)]
+  simp only [eq]
+  rfl
+
+lemma highAtStep {p:Params} (hn:(p.n:ℕ)=5) (rp:0<p.R) (gp:0<p.γ)
+    {c j:ℝ} (eqc:c=(p.R/p.γ)^2) (D:Design c j) (wide:(10:ℝ)^15≤j) (η:ℝ)
+    (hot:ThermalResolution.heat (resolution D.N j)≤η*p.R^2/(p.n:ℝ))
+    (gap:5*p.ε<1/resolution D.N j) (T:ℕ) (cap:(T:ℝ)≤j*c^2/10^22):
+    ∃I:Instance p,∀t≤T,p.ε<loss I.val ((stoppedStep I.val η)^[t] 0):=by
+  let B:=η*p.R^2/(p.n:ℝ)
+  let e:=OneLinkGram.index hn
+  obtain ⟨x,I,y,M,sy,_,step'⟩:=physicalTrace hn rp gp eqc D η hot
+  have rn:(p.n:ℝ)=5:=by exact_mod_cast hn
+  have stepEq:B*(p.n:ℝ)/p.R^2=η:=by dsimp only [B];rw [rn];field_simp
   let real:ℕ→Fin 5→ℝ:=fun t i=>⟪point y B t,y (e i)⟫
-  have step' (t:ℕ) (i:Fin 5):real (t+1) i=real t i+∑a:Fin 5,Real.sigmoid (-(B*real t a))*G a i:=by
-    dsimp only [real,point]
-    rw [inner_add_left,sum_inner]
-    simp only [real_inner_smul_left]
-    rw [←e.sum_comp (fun l=>Real.sigmoid (-(B*⟪point y B t,y l⟫))*⟪y l,y (e i)⟫)]
-    simp only [eq]
   have clock:=sigmoidTrace D x wide hot M real (fun i=>by simp [real,point]) (fun t _=>step' t) gap
   have till:T<OneLinkVisits.total D.burn (epochs D.δ) (pairs D.δ 16384) (sweepLength j):=Nat.cast_lt.mp (cap.trans_lt D.length)
-  have raw (t:ℕ) (ht:t≤T):p.ε<loss I ((step I η)^[t] 0):=by
+  have raw (t:ℕ) (ht:t≤T):p.ε<loss I.val ((step I.val η)^[t] 0):=by
     obtain ⟨i,ht'⟩:=clock t (ht.trans_lt till)
-    have bound:=SeparableLogisticActiveData.row_loss I ((B/p.R) • point y B t) (e i)
-    have sy (l:Fin p.n):LongTails.Setups.SeparableLogisticLossGD.signed I l=p.R • y l:=rfl
-    rw [SeparableLogisticNormalization.score_scaled I y rp.ne' sy B] at bound
-    rw [←stepEq,SeparableLogisticNormalization.path_scaled I y rp.ne' sy]
+    have bound:=SeparableLogisticActiveData.row_loss I.val ((B/p.R) • point y B t) (e i)
+    rw [SeparableLogisticNormalization.score_scaled I.val y rp.ne' sy B] at bound
+    rw [←stepEq,SeparableLogisticNormalization.path_scaled I.val y rp.ne' sy]
     change Real.sigmoid (-(B*real t i))/(p.n:ℝ)≤_ at bound
     rw [rn] at bound
     linarith only [ht',bound]
-  refine ⟨⟨I,geom⟩,?_⟩
+  refine ⟨I,?_⟩
   intro t ht
-  rw [stopped_of_miss I η t (fun i hi=>raw i (hi.le.trans ht))]
+  rw [stopped_of_miss I.val η t (fun i hi=>raw i (hi.le.trans ht))]
   exact raw t ht
 
 lemma allStep {p:Params} (hn:(p.n:ℕ)=5) (rp:0<p.R) (gp:0<p.γ) (ep:0<p.ε)

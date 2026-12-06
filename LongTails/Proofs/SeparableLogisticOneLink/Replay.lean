@@ -252,14 +252,20 @@ open OneLinkMotion (multiplierIndex)
 open SeparableLogisticThreeSampleTime (epochs pairs)
 variable {c j B:ℝ}
 noncomputable section
-lemma sigmoidTrace (D:Design c j) (x:X D.δ D.N j) (wide:(10:ℝ)^15≤j)
+lemma traceRows (D:Design c j) (x:X D.δ D.N j) (wide:(10:ℝ)^15≤j)
     (hot:ThermalResolution.heat (resolution D.N j)≤B)
     (M:Matches x D.r c B (multiplierIndex D.N j) D.burn) (real:ℕ→Fin 5→ℝ)
     (z0:∀i,real 0 i=0)
     (step:∀t<OneLinkVisits.total D.burn (epochs D.δ) (pairs D.δ 16384) (sweepLength j),∀i,
-      real (t+1) i=real t i+∑a,Real.sigmoid (-(B*real t a))*matrix D.δ D.r D.N j c x a i)
-    {ε:ℝ} (gap:5*ε<1/resolution D.N j):
-    ∀t<OneLinkVisits.total D.burn (epochs D.δ) (pairs D.δ 16384) (sweepLength j),∃i,5*ε<Real.sigmoid (-(B*real t i)):=by
+      real (t+1) i=real t i+∑a,Real.sigmoid (-(B*real t a))*matrix D.δ D.r D.N j c x a i) :
+    let m:=multiplierIndex D.N j
+    let T:=OneLinkVisits.total D.burn (epochs D.δ) (pairs D.δ 16384) (sweepLength j)
+    let mark:=label (K:=epochs D.δ) (P:=pairs D.δ 16384) (J:=sweepLength j) D.N m D.burn
+    ∀t<T,∀i,
+      |real t i-score D.δ D.r j c D.N m D.burn x t i|≤1/resolution D.N j ∧
+      (mark t i=.half → Real.sigmoid (-(B*real t i))=1/2) ∧
+      (∀a,mark t i=.gate a → Real.sigmoid (-(B*real t i))=OneLink.weight (physical D.δ D.r D.N j x) a) ∧
+      (∀h,mark t i=.sat h → if h then real t i≤ -(1/resolution D.N j) else 1/resolution D.N j≤real t i) :=by
   let m:=multiplierIndex D.N j
   let Q:=resolution D.N j
   let w:=physical D.δ D.r D.N j x
@@ -278,9 +284,6 @@ lemma sigmoidTrace (D:Design c j) (x:X D.δ D.N j) (wide:(10:ℝ)^15≤j)
   have qp:0<Q:=by linarith only [q4]
   have qb:Q≤B:=ThermalResolution.above (by linarith only [q4]) hot
   have bp:0<B:=qp.trans_le qb
-  have j0:0<j:=by linarith only [wide]
-  have jp:0<J:=Nat.ceil_pos.mpr (by positivity)
-  have pp:0<P:=Nat.ceil_pos.mpr (by positivity [D.hw.core.pos])
   have bound (t:ℕ) (ht:t<T) (i:Fin 5):|E t i|≤d:=by
     have s:=(ghost_bound bp.le d tag (matrix_unit D.hw x) z t i).trans (ThermalResolution.tail (by linarith only [q4]) hot ((Nat.cast_le.mpr ht.le).trans D.high))
     exact s.trans (one_div_le_one_div_of_le qp (by linarith only [qb,bp]:Q≤10*B))
@@ -313,26 +316,64 @@ lemma sigmoidTrace (D:Design c j) (x:X D.δ D.N j) (wide:(10:ℝ)^15≤j)
       simp only [div_eq_mul_inv,one_mul] at near s ⊢;linarith only [near.2,s]
   have replay:=corrected_run tag G z real q T (fun i=>by rw [z0];simp [z,score]) step
     (fun t _ i=>by simp [z,score,Finset.sum_range_succ];rfl) proper sat
+
+  intro _ _ _ t ht i
+  rw [replay t ht.le i]
+  refine ⟨?_,?_,?_,?_⟩
+  · change |z t i+E t i-z t i|≤d
+    simpa using bound t ht i
+  · intro lab
+    change mark t i=.half at lab
+    have h:=proper t ht i (by change (mark t i).tail=none;rw [lab];rfl)
+    change amount w (mark t i)=_ at h
+    rw [lab] at h
+    exact h.symm
+  · intro a lab
+    change mark t i=.gate a at lab
+    have h:=proper t ht i (by change (mark t i).tail=none;rw [lab];rfl)
+    change amount w (mark t i)=_ at h
+    rw [lab] at h
+    exact h.symm
+  · intro high lab
+    change mark t i=.sat high at lab
+    exact (sat t ht i high (by change (mark t i).tail=some high;rw [lab];rfl)).2
+
+lemma sigmoidTrace (D:Design c j) (x:X D.δ D.N j) (wide:(10:ℝ)^15≤j)
+    (hot:ThermalResolution.heat (resolution D.N j)≤B)
+    (M:Matches x D.r c B (multiplierIndex D.N j) D.burn) (real:ℕ→Fin 5→ℝ)
+    (z0:∀i,real 0 i=0)
+    (step:∀t<OneLinkVisits.total D.burn (epochs D.δ) (pairs D.δ 16384) (sweepLength j),∀i,
+      real (t+1) i=real t i+∑a,Real.sigmoid (-(B*real t a))*matrix D.δ D.r D.N j c x a i)
+    {ε:ℝ} (gap:5*ε<1/resolution D.N j):
+    ∀t<OneLinkVisits.total D.burn (epochs D.δ) (pairs D.δ 16384) (sweepLength j),∃i,5*ε<Real.sigmoid (-(B*real t i)):=by
+  let m:=multiplierIndex D.N j
+  let K:=epochs D.δ
+  let P:=pairs D.δ 16384
+  let J:=sweepLength j
+  let mark:=label (K:=K) (P:=P) (J:=J) D.N m D.burn
+  have q4:4≤resolution D.N j:=(hardware D.hw x).2.2.1
+  have jp:0<J:=Nat.ceil_pos.mpr (by positivity [show 0<j by linarith only [wide]])
+  have pp:0<P:=Nat.ceil_pos.mpr (by positivity [D.hw.core.pos])
+  have bp:0<B:=(show 0<resolution D.N j by linarith only [q4]).trans_le
+    (ThermalResolution.above (by linarith only [q4]) hot)
   intro t ht
   obtain ⟨i,act⟩:=OneLinkVisits.active D.N m D.burn jp pp ⟨t,ht⟩
   refine ⟨i,?_⟩
-  rw [replay t ht.le i]
-  change 5*ε<Real.sigmoid (-(B*(z t i+E t i)))
-  have half:5*ε<1/2:=gap.trans_le (one_div_le_one_div_of_le (by norm_num) (by linarith only [q4]:2≤Q))
+  have read:=(traceRows D x wide hot M real z0 step t ht i).2
+  have half:5*ε<1/2:=gap.trans_le (one_div_le_one_div_of_le (by norm_num) (by linarith only [q4]))
   change mark t i≠.sat false at act
   cases eq:mark t i with
-  | half=>
-    rw [←proper t ht i (by change (mark t i).tail=none;rw [eq];rfl)]
-    change _<amount w (mark t i);rw [eq];exact half
-  | gate p=>
-    rw [←proper t ht i (by change (mark t i).tail=none;rw [eq];rfl)]
-    change _<amount w (mark t i);rw [eq];exact gap.trans_le (minWeight D.hw x p).1
-  | sat h=>
+  | half => exact half.trans_eq (read.1 eq).symm
+  | gate a => rw [read.2.1 a eq];exact gap.trans_le (minWeight D.hw x a).1
+  | sat h =>
     cases h
-    · contradiction
-    · have E':z t i+E t i≤ -d:=(sat t ht i true (by change (mark t i).tail=some true;rw [eq];rfl)).2
-      have h':=Real.sigmoid_monotone (neg_nonneg.mpr (mul_nonpos_of_nonneg_of_nonpos bp.le (E'.trans (neg_nonpos.mpr (one_div_pos.mpr qp).le))))
-      rw [Real.sigmoid_zero] at h'
-      exact half.trans_le (by simpa only [one_div] using h')
+    · exact False.elim (act eq)
+    · have nr:real t i≤0:=(show real t i≤ -(1/resolution D.N j) from read.2.2 true eq).trans (by
+        have q:0<resolution D.N j:=by linarith only [q4]
+        exact neg_nonpos.mpr (one_div_pos.mpr q).le)
+      have h:=Real.sigmoid_monotone (neg_nonneg.mpr (mul_nonpos_of_nonneg_of_nonpos bp.le nr))
+      rw [Real.sigmoid_zero] at h
+      exact half.trans_le (by simpa only [one_div] using h)
+
 end
 end LongTails.Proofs.SeparableLogisticNestedPair.OneLinkFamily
