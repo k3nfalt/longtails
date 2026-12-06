@@ -12,7 +12,7 @@ def D:ℝ:=Real.exp (10^34)
 def lower (p:Params):ℕ:=OracleTemplate.SeparableLogisticLossGDLowerBound.budget p (0:Fin 1)
 def upper (p:Params):ℕ:=OracleTemplate.SeparableLogisticLossGD.budget p (0:Fin 1)
 
-lemma jFloor {p:Params} (hn:(p.n:ℕ)=4) (ep:0<p.ε) (ee:p.ε<Real.log 2):
+lemma generalFloor {p:Params} (hn:4≤(p.n:ℕ)) (ep:0<p.ε) (ee:p.ε<Real.log 2):
     ⌊G p*P p*min (P p) (H p)/D⌋₊≤lower p:=by
   have gn:0≤G p:=le_min (by norm_num) (by linarith only [ee])
   have G1:G p≤1:=min_le_left ..
@@ -45,7 +45,11 @@ lemma jFloor {p:Params} (hn:(p.n:ℕ)=4) (ep:0<p.ε) (ee:p.ε<Real.log 2):
     have bound':(P p)^2≤(P p)^2*min l (256*s):=by simpa using mul_le_mul_of_nonneg_left bb (sq_nonneg _)
     apply (div_le_div_of_nonneg_right (bound.trans bound') (Real.exp_pos _).le).trans
     exact div_le_div_of_nonneg_left (mul_nonneg (sq_nonneg _) (zero_le_one.trans bb)) (by norm_num) den
-  next _=>rw [ite_eq_left (show 4≤(p.n:ℕ) by omega)];rfl
+  next _=>rfl
+
+lemma jFloor {p:Params} (hn:(p.n:ℕ)=4) (ep:0<p.ε) (ee:p.ε<Real.log 2):
+    ⌊G p*P p*min (P p) (H p)/D⌋₊≤lower p:=
+  generalFloor (by omega) ep ee
 
 set_option maxHeartbeats 700000 in
 lemma selected (p:Params):

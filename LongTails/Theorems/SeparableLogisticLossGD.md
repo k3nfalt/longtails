@@ -72,6 +72,31 @@ $$
 $$
 This covers the $H<3$ line above. A sharper statement about a single call applies when $n\varepsilon\le\log 2$. For $n=2$ the exact condition is $c<9$. For $n\ge3$ it is $c<2+2/(n-2)$. The sufficient direction holds at every valid accuracy. The proof bounds the least possible inner product of a row with the initial mean row. A dataset with one exceptional row attains the boundary. [First update](../Proofs/SeparableLogisticFirstScore.lean) · [Converse](../Proofs/SeparableLogisticFirstWitness.lean) · [All sample counts at $n^2\varepsilon\ge1$](../Proofs/SeparableLogisticPracticalUpper.lean)
 
+## Comparing the powers for varying sample size, margin and accuracy
+
+Let $U$ be the public sufficient budget and $D$ the public inclusive failure budget. Thus $D+1\le T\le U$ for the worst-case full-gradient complexity of the best allowed constant step. Write $c=(R/\gamma)^2$ and $S=\log(1/(n\varepsilon))/12$. For every real $k\ge1$, the following comparison holds when
+$$
+ n\ge5,\qquad 0<\varepsilon<n^{-2},\qquad
+ \max(64,n)\le c\le1/\sqrt{\varepsilon},\qquad
+ \big(c\ge n^{1+1/k}\quad\text{or}\quad cS\ge n^{2+1/k}\big),
+$$
+where the last disjunction applies in addition to all preceding conditions. The two budgets satisfy
+$$
+ \log(1+U)\le6400(2k+1)\big[10^{34}+\log(D+5)\big].
+$$
+The lower budget also satisfies $D\ge1$ here. Absorbing the universal additive term gives the pure power comparison $1+U\le(1+D)^{10^{39}(2k+1)}$. The high-precision estimate below has much smaller constants. At $k=1$ this covers every $c\ge\max(64,n^2)$ in the stated accuracy and margin range. At $k=2$ it also covers $c\ge\max(64,n^{3/2})$, and every $c\ge\max(64,n)$ with $cS\ge n^{5/2}$. Fixing $k$ gives a constant-factor comparison of **logarithms**. Allowing $k$ to grow can leave an unbounded ratio. [Comparison of the two public budgets](../Proofs/SeparableLogisticPairedClock/PowerComparison.lean)
+
+There is a more informative common scale at high precision. If $1024(1+\log c)\le S$ and the preceding conditions hold, put $M=\min\{S,n\log(cS)\}$. Then
+$$
+ \frac{M}{400(2k+1)}\le\log(D+5),\qquad
+ \log(1+U)\le16M.
+$$
+The first upper estimate uses the stopped GD bound with the step chosen from the scalar optimization problem. The other uses the finite-sample upper with exponent $n-2$. Taking the smaller estimate gives the two branches of $M$. At lower precision the direct upper is polynomial in $c$ and the existing hard instance supplies the margin term. The large additive constant comes from its conservative universal prefactor. [Upper estimates](../Proofs/SeparableLogisticPairedClock/PowerUpper.lean) · [Hard instances](SeparableLogisticLossGDLowerBound.md)
+
+The lower estimate chooses the number of pairs after fixing the public parameters. Put $m=\lfloor\min\{\max(1,n/40),S/[16(1+\log c)]\}\rfloor$, $r=2m$, and $X=Sc/(16r^2)$. In the high-precision range $m\ge1$. The paired schedule already proves failure through its binomial budget for every allowed step. Of its $2m-1$ counted coordinates, $m-1$ pay a larger transition cost $K$. Giving each coordinate its own side of a rectangle inside the counting simplex proves a count at least $X^m$ after dividing by $K^{m-1}$, subject to the physical cap $\lfloor e^S\rfloor-4$. The chosen rank pays the initialization charge $r\log c$ and keeps enough pairs to compare $m\log X$ to $M$. This proves a uniform comparison of existing certificates and uses the same algorithm and hard datasets. [Binomial estimate](../Proofs/SeparableLogisticPairedClock/PowerCount.lean) · [Rank choice and lower estimate](../Proofs/SeparableLogisticPairedClock/PowerRank.lean)
+
+For example, $c=n\log n$ and $\varepsilon=e^{-c}$ give $cS=n^{2+o(1)}$. Neither growth condition holds for any fixed $k$ along this family. The comparison also leaves open a polylogarithmic ratio of call counts in general within its own range.
+
 ## A uniform bound when three examples remain active
 
 For every $n\ge4$, set $c=(R/\gamma)^2$ and $\ell=1+\log(8192nc^3/\varepsilon)$. The new term in the minimum over sufficient full-gradient call budgets is
