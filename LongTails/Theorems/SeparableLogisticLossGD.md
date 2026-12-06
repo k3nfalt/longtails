@@ -8,7 +8,7 @@ Let $U$ be the upper budget, $D$ the inclusive lower budget, and $T$ the optimal
 
 | Inputs with $3<c<H$ | Proved comparison | Remaining gap |
 | --- | --- | --- |
-| $64<c<H$, every $n\ge5$ | Universal constant in the powers. For example, $c=n\log n$, $\varepsilon=e^{-c}$ gives $T=\exp(\Theta(n\log\log n))$ as $n\to\infty$. | A polylogarithmic ratio holds when $n\ge3c$ and $(2^{18}\log c)^c\le S$, and in other subregions below. The full row remains open for that ratio. |
+| $64<c<H$, every $n\ge5$ | Universal constant in the powers. For example, $c=n\log n$, $\varepsilon=e^{-c}$ gives $T=\exp(\Theta(n\log\log n))$ as $n\to\infty$. | A polylogarithmic ratio holds when $n\ge3c$ and $(2^{18}\log c)^c\le S$, and in the one-helper regime below whenever its factor is polylogarithmic in $1/\varepsilon$. The full row remains open for that ratio. |
 | $3<c\le64$, and at least one of $n\ge25$, $c\le16/5$, $c\ge6$ | Universal constant in the powers. Also $(1+U)/(1+D)\le e^{20000}(1+S)^c$. | For $3<c\le16/5$ the call counts already match up to universal constant factors, with the transition profile given below. The general ratio bound in the rest of this row is polylogarithmic. |
 | $5\le n\le24$, $16/5<c<6$ | The same ratio bound holds. Independently of $D$, $1+U\le24 e^{1000}(1+S)^6$. | The ratio is at most polylogarithmic. A universal constant in the powers remains open on part of this strip, especially near the onset of repeated interactions. Specific bounded-cost cases are given below. |
 
@@ -39,6 +39,20 @@ $$
 At $n=2^{30}k^4$, $c=k$ and $\varepsilon=e^{-k^3}$, the displayed bounds recover the leading term $2k\log k$, with lower error $k\log\log k+O(k)$ and upper error $O(k)$. On this particular family the earlier tournament comparison is sharper and bounds the call-count ratio by $\mathrm{poly}(k)\exp(O(k/\log\log k))$. A polylogarithmic ratio on this family remains open. [Earlier tournament comparison](../Proofs/SeparableLogisticIsotonic/HighPrecision/TournamentRate.lean) · [Finite bounds](../Proofs/SeparableLogisticRepeatedRank/Bounds.lean)
 
 The lower comparison uses the existing construction with $r=\lfloor c\rfloor-4$ interacting rows. At least twice as many helper copies are available. This gives the row transfer coefficient $a\ge1/c^2$, so each additional level costs at most $2\log c$ in log precision. The resulting power differs from $c$ by at most six at every rank. Comparing it to the existing $c$-dependent upper estimate costs a factor $(2^{18}\log c)^c$ and six powers of $S$. At sufficiently high precision the former costs at most one further power of $S$. The result sharpens the comparison of the two existing public theorems using their actual budgets. [Rank and transfer coefficient](../Proofs/SeparableLogisticRepeatedRank/Rank.lean) · [Cost of the six missing powers](../Proofs/SeparableLogisticRepeatedRank/Precision.lean)
+
+### When a single helper can support all other rows
+
+Fix $n\ge5$ and $0<\varepsilon<n^{-2}$. Put $r=n-1$, $u=2\lceil\sqrt n/2\rceil+1$, and
+$$
+C_n=r+\frac{(u-2)(u+r)^2}{2r}.
+$$
+For every $c>C_n$ write $q=1-C_n/c$, $B=n\log(2n/q)$ and $Z=\log(65536c^2/q)$. At $S\ge1024(1+Z+B)$, the call-count ratio satisfies
+$$
+\frac{1+U}{1+D}\le 2^{40}c\,(2^{17}cB)^{n-2}.
+$$
+The right side is independent of accuracy. More explicitly, the inclusive lower budget is at least $[\lfloor((12S-\log2)/100-Z)/(4B)\rfloor-1]_+^{n-2}$ at every precision. At the displayed high precision the upper budget is at most $2^{40}c(1024cS)^{n-2}$. The two precision powers agree for **every** sample count above four. The constants can still grow rapidly with $n,c$ and as $c\downarrow C_n$. [Degree and price comparison](../Proofs/SeparableLogisticRepeatedRank/FullDegree.lean)
+
+This gives a second growing-parameter regime with a polylogarithmic call-count ratio. For instance, take $c=n^{7/4}$ and $\varepsilon=\exp(-n^{4n})$. Since $C_n\le50n\sqrt n$, eventually $q\ge1/2$ and $B=O(n\log n)$. Then $c(2^{17}cB)^{n-2}=o(S)$ and the ratio is $O(S)$ with a universal constant. The argument uses the existing lower construction with one repeatedly updated helper. Its strict threshold $C_n$ is sufficient. PR #299's shorter or tuned initial phases reach the same degree at smaller values of $c$ for some sample counts. The comparison here gives explicit simultaneous dependence on $n,c,\varepsilon$ for the current public budgets. [One-helper geometry](../Proofs/SeparableLogisticRepeatedRank/HelperGeometry.lean) · [Tuned prefix, PR #299](https://github.com/k3nfalt/longtails/blob/6f13808539efc5a2b9bbf054e4c1371135f2c9cb/LongTails/Theorems/SeparableLogisticLossGDTunedPrefixLowerBound.md)
 
 The new upper bound holds on every valid input. With $J=\lceil\log_2(16c\max\{n,1/\varepsilon\})\rceil$, it gives
 $$

@@ -7,12 +7,12 @@ noncomputable section
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 
-lemma accessibleRank (p:Params){r:ℕ}(r2:2≤r)(rn:r<(p.n:ℕ))(n5:5≤(p.n:ℕ))(rp:0<p.R)(gp:0<p.γ)(ep:0<p.ε)
+lemma ranksPaid (p:Params){r:ℕ}(r2:2≤r)(rn:r<(p.n:ℕ))(n5:5≤(p.n:ℕ))(rp:0<p.R)(gp:0<p.γ)(ep:0<p.ε)
     (cm:16/5≤(p.R/p.γ)^2)(_prec:(p.n:ℝ)^2*p.ε<1):
     let n:ℝ:=p.n
     let c:=(p.R/p.γ)^2
     let S:=log (1/(n*p.ε))/12
-    (c≤64 ∨ c≤S) → log n<S → term p r ((p.n:ℕ)-r)≤SeparableLogisticLossGDLowerBound.budget p (0:Fin 1):=by
+    (c≤64 ∨ c≤S ∨ n≤S) → log n<S → max (term p r ((p.n:ℕ)-r)) (SeparableLogisticHotBudget.term p r ((p.n:ℕ)-r))≤SeparableLogisticLossGDLowerBound.budget p (0:Fin 1):=by
   intro n c S cu high
   let H:=1/sqrt p.ε
   let H₀:=max n H
@@ -61,9 +61,10 @@ lemma accessibleRank (p:Params){r:ℕ}(r2:2≤r)(rn:r<(p.n:ℕ))(n5:5≤(p.n:ℕ
     have q1:=le_self_pow₀ (by linarith only [lh]:1≤1+log H) (by decide : (3:ℕ)≠0)
     have z:=h.2.2
     norm_num only [show (2:ℝ)^76=75557863725914323419136 by norm_num] at z
-    rcases cu with low|deep
+    rcases cu with low|deep|sizes
     · linarith only [q,z,low]
     · linarith only [q,q1,z,deep,lH,nl]
+    · linarith only [h.1,sizes,lH,nl,lh]
   have mem:r-2∈Finset.range ((p.n:ℕ)-2):=by rw [Finset.mem_range];omega
   unfold SeparableLogisticLossGDLowerBound.budget
   dsimp only
@@ -77,9 +78,17 @@ lemma accessibleRank (p:Params){r:ℕ}(r2:2≤r)(rn:r<(p.n:ℕ))(n5:5≤(p.n:ℕ
   apply le_trans _ (le_max_right ..)
   apply le_trans _ (Finset.le_sup (b:=r-2) (f:=_) mem)
   apply le_trans _ (le_max_right ..)
-  apply le_trans _ (le_max_left ..)
-  simp only [term,show r-2+2=r by omega,show ∀ a:ℕ,max 1 a-1=a-1 from fun _=>by omega]
+  simp only [term,SeparableLogisticHotBudget.term,show r-2+2=r by omega,show ∀ a:ℕ,max 1 a-1=a-1 from fun _=>by omega]
   exact le_rfl
+
+lemma accessibleRank (p:Params){r:ℕ}(r2:2≤r)(rn:r<(p.n:ℕ))(n5:5≤(p.n:ℕ))(rp:0<p.R)(gp:0<p.γ)(ep:0<p.ε)
+    (cm:16/5≤(p.R/p.γ)^2)(_prec:(p.n:ℝ)^2*p.ε<1):
+    let n:ℝ:=p.n
+    let c:=(p.R/p.γ)^2
+    let S:=log (1/(n*p.ε))/12
+    (c≤64 ∨ c≤S) → log n<S → term p r ((p.n:ℕ)-r)≤SeparableLogisticLossGDLowerBound.budget p (0:Fin 1):=by
+  intro n c S cu high
+  exact (le_max_left ..).trans (ranksPaid p r2 rn n5 rp gp ep cm _prec (cu.imp_right Or.inl) high)
 
 lemma accessible (p:Params)(n5:5≤(p.n:ℕ))(rp:0<p.R)(gp:0<p.γ)(ep:0<p.ε)
     (cm:16/5≤(p.R/p.γ)^2)(cu:(p.R/p.γ)^2≤64)(_prec:(p.n:ℝ)^2*p.ε<1):
