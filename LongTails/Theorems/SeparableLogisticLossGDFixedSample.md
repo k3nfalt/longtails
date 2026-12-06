@@ -61,12 +61,19 @@ proved bound for such windows is `L·(K+1)² = O(c³·polylog)`.
 
 PR #298 at `84255532` proves `c^⌊n/2⌋·polylog` when all distinct signed inner products are at most
 `γ²/8`, through a weighted recursion over row deletions (`SeparableLogisticMarked/MarkedRecursion`)
-whose stage lemma does not use that restriction. Evaluating the recursion numerically (not in Lean)
-on general Gram matrices, with the three-row window bound of this pull request as base, gives
-power `2` on the five-row examples tried without nearly parallel rows (two opposite pairs plus a
-fifth row at several tilts), but power `3` for one row opposite to two nearly parallel rows together with an opposite
-pair, and power `4` for two such triples without the base. On these examples the
-recursion loses a power only when the family contains nearly parallel rows.
+whose stage lemma does not use that restriction. Evaluated numerically (not in Lean) on general
+Gram matrices with the three-row window bound of this pull request as base, that recursion gives
+power `2` on the five-row examples tried without nearly parallel rows, but power `3` for one row
+opposite to two nearly parallel rows together with an opposite pair: the row lying behind its
+twin is rarely active, and deleting it leaves two pairs.
+
+`groupedStage` in [SeparableLogisticGroupedStage](../Proofs/SeparableLogisticGroupedStage.lean)
+proves the stage with two weight vectors and the minimum of their two potentials. At each sampled
+date it is enough that the rows carrying weight in one of the two vectors return, so two twin
+rows can be deleted together and only one of them needs to return. The stage length has the same
+formula as in #298. Numerically this restores power `2` for the example above, and power at most
+`3` for the six-row block examples tried. A five-row window bound for all data, and with it the
+cubic bound at six points, still needs the weights to be chosen in general.
 
 ## Proof idea
 
