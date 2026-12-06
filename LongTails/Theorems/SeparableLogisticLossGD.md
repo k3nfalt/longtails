@@ -34,6 +34,25 @@ There is also a region with matching call counts up to a universal **multiplicat
 
 For bounded $c$, the margin-dependent upper estimate charges a polynomial in $1+S$ times the sample count. A separate lower construction pays for the sample-count factor. To compare logarithms even at arbitrarily small $\varepsilon$, the repeated two-row construction supplies a precision-dependent lower bound when $n\ge25$ or $c\ge6$ above $c=16/5$. For $c\le16/5$ the existing upper and lower budgets share a transition term involving the distance from $2+n^2/((n-2)^2-2)$. The constants in these comparisons are uniform in $n,c,\varepsilon$. [Upper estimate](../Proofs/SeparableLogisticDimer/PairUpper.lean) · [Two-row estimate](../Proofs/SeparableLogisticDimer/PairComparison.lean) · [Near the transition](../Proofs/SeparableLogisticDimer/PairThreshold.lean)
 
+### An upper bound on the degree of the accuracy logarithm
+
+When $n\ge5$, write $c=(R/\gamma)^2$ and set
+$$
+b=3(n-c)+5,\qquad d=1+\left\lfloor c+1+
+\frac{b-\sqrt{b^2+108(n-4)}}{108}\right\rfloor_+,\qquad
+J=\left\lceil\log_2\!\left(16c\max\{n,1/\varepsilon\}\right)\right\rceil.
+$$
+The public upper budget also offers
+$$
+\lceil16nc\rceil+
+\left[1+(1+J)\lceil1024nc^2\rceil\right]^d+1.
+$$
+The algorithm compares this cost with the existing choices using only the problem parameters. If it selects this bound, it takes one constant step size from zero and returns the iterate selected by the empirical-loss test. The bound includes every query, including iterates with a negative signed score. The data may have arbitrary signed inner products. [Step and tuning](../Algorithms/SeparableLogisticVirtualFace.lean) · [Oracle execution](../Proofs/SeparableLogisticVirtualFace/Execution.lean) · [Public upper budget](SeparableLogisticLossGD.lean)
+
+At $c=n\ge10^4$ the proved degree satisfies $n-\sqrt n/8\le d\le n-\sqrt n/16$. For each sufficiently large fixed $n$ this saves order $\sqrt n$ powers of $\log(1/\varepsilon)$ against the full-rank bound of Gong and Li as $\varepsilon\downarrow0$. In their equation (29) the degree is $n-2$ for every choice of $h\ge2$ at these parameters. Their Proposition B.13 bounds the transition time, at which their Theorem 2.2 gives loss at most $1/\eta$. The choice $\eta=1/\varepsilon$ therefore suffices for sufficiently small $\varepsilon$ at fixed $n,c$. The preceding PR budget also offered degree $n-3$ at $c=n$ through its truncated binomial sum with cutoff $\lfloor c-1/(512nc)\rfloor-2$. The new bound saves order $\sqrt n$ powers against that estimate as well. The polynomial base $1+(1+J)\lceil1024nc^2\rceil$ can be costly when $n$ varies, and the algorithm keeps the earlier budget when it costs fewer calls. A uniform multiplicative-polylogarithmic upper-to-lower ratio at $c=n$ remains open. [Degree comparison](../Proofs/SeparableLogisticVirtualFace/Comparison.lean) · [Gong and Li, equation (29), Theorem 2.2 and Proposition B.13](https://arxiv.org/html/2610.06675v1)
+
+To see where the missing powers come from, consider $r$ intervals of the actual trajectory ending at one feasible iterate, with successively smaller amounts of accumulated sigmoid weight. The displacement on each interval divided by its weight is a convex mean $v_i$ of the sample rows. Separating the weights by a large enough factor makes the upper bound on every pairwise inner product at most $1/r^2$. The common separator then gives $\sum_i(1-\|v_i\|^2)\le c-r+1$. Each mean with small deficit is close to a distinct actual row. These rows bound the squared length of every gradient update in the entire prefix, including updates before the intervals begin. At their common endpoint, projection onto the average of the $r$ directions gives $s=c-r+1\ge0$ and $n/2-2\le s[54s+3(n-c)+5]$. Solving for $r$ bounds the length of a sequence of nested intervals. Encoding their weight scales and positions counts all feasible iterates. [Representative rows](../Proofs/SeparableLogisticVirtualFace/Representatives.lean) · [Update energy](../Proofs/SeparableLogisticVirtualFace/Energy.lean) · [Endpoint inequality](../Proofs/SeparableLogisticVirtualFace/Capacity.lean) · [Counting queries](../Proofs/SeparableLogisticVirtualFace/Count.lean)
+
 ### The exact accuracy threshold for every sample count from five onward
 
 For every $n\ge5$ put $C_2(n)=2+n^2/((n-2)^2-2)$. Throughout $3\le c\le C_2(n)+10^{-15}$ and $0<\varepsilon<n^{-2}$, both public budgets give the joint rate

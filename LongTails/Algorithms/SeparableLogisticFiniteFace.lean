@@ -1,4 +1,4 @@
-import LongTails.Algorithms.SeparableLogisticIntervalChoice
+import LongTails.Algorithms.SeparableLogisticVirtualFace
 open LongTails.Setups.SeparableLogisticLossGD
 namespace LongTails.Algorithms.SeparableLogisticFiniteFace
 noncomputable def count (p:Params):ℕ:=
@@ -29,14 +29,23 @@ noncomputable def price (p:Params):ℕ:=
   ⌈10^18*(n+Real.log (2/p.ε)/Real.log (4/max p.ε (c-C)))⌉₊
 
 open scoped Classical in
-noncomputable def available (p:Params):ℕ:=
-  if eligible p then min (price p) (SeparableLogisticIntervalChoice.cap p)
+noncomputable def intervalBound (p : Params) : ℕ :=
+  if 5≤(p.n:ℕ) then min (SeparableLogisticVirtualFace.cap p) (SeparableLogisticIntervalChoice.cap p)
   else SeparableLogisticIntervalChoice.cap p
 
 open scoped Classical in
-noncomputable def stepSize (p:Params):ℝ:=
-  if eligible p ∧ price p < SeparableLogisticIntervalChoice.cap p then scale p*(p.n:ℝ)/p.R^2
+noncomputable def intervalStep (p : Params) : ℝ :=
+  if 5≤(p.n:ℕ) ∧ SeparableLogisticVirtualFace.cap p < SeparableLogisticIntervalChoice.cap p then
+    SeparableLogisticVirtualFace.scale p*(p.n:ℝ)/p.R^2
   else SeparableLogisticIntervalChoice.stepSize p
+
+open scoped Classical in
+noncomputable def available (p:Params):ℕ:=
+  if eligible p then min (price p) (intervalBound p) else intervalBound p
+
+open scoped Classical in
+noncomputable def stepSize (p:Params):ℝ:=
+  if eligible p ∧ price p < intervalBound p then scale p*(p.n:ℝ)/p.R^2 else intervalStep p
 
 open scoped Classical in
 noncomputable def chosen (p:Params):ℝ:=

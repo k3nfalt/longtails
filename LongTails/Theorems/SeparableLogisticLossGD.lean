@@ -109,11 +109,15 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
     else B
   let J := ⌈Real.log (16*c*max (p.n:ℝ) (1/p.ε))/Real.log 2⌉₊
   let N : ℕ := p.n
-  let Z := ⌈16*(p.n:ℝ)*c⌉₊+LongTails.Theorems.SeparableLogisticIntervals.binom (N+J) N*
-    LongTails.Theorems.SeparableLogisticIntervals.binom (N+⌈2700*c⌉₊) N+1
+  let Z := LongTails.Theorems.SeparableLogisticIntervals.binom (N+J) N*
+    LongTails.Theorems.SeparableLogisticIntervals.binom (N+⌈2700*c⌉₊) N
+  let b := 3*((N:ℝ)-c)+5
+  let d := ⌊c+1+(b-Real.sqrt (b^2+108*((N:ℝ)-4)))/108⌋₊+1
+  let V := if 5≤N then min ((1+(J+1)*⌈1024*(N:ℝ)*c^2⌉₊)^d) Z else Z
+  let U := ⌈16*(N:ℝ)*c⌉₊+V+1
   let F := if 5≤N ∧ N≤24 ∧ (N:ℝ)*p.ε≤1 ∧ c-C₂≤1/10^15 then
-      min ⌈10^18*((N:ℝ)+L/Real.log (4/max p.ε (c-C₂)))⌉₊ Z
-    else Z
+      min ⌈10^18*((N:ℝ)+L/Real.log (4/max p.ε (c-C₂)))⌉₊ U
+    else U
   min E (min ⌈2^35*(1+(p.n:ℝ)*c+c/(h*p.ε))⌉₊ F)
 
 set_option maxHeartbeats 500000 in
