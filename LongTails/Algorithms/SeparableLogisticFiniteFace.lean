@@ -14,13 +14,13 @@ noncomputable def scale (p:Params):ℝ:=
   let Z:=10*n/m
   let τ:=m/(10^21*Z)
   let κ:=min τ (1/(1000*n))
-  let θ:=min (κ*(m/5)/(8*n)) (τ/(4*n*((count p:ℝ)+1)))
-  max (200*n/(m/5)) (max (2048/θ) (max (4/(θ*κ*(m/5))) (4/(θ*τ))))
+  let θ:=min (κ*(m/500)/(8*n)) (τ/(4*n*((count p:ℝ)+1)))
+  max (200*n/(m/500)) (max (2048/θ) (max (4/(θ*κ*(m/500))) (4/(θ*τ))))
 
 def eligible (p:Params):Prop:=
   let n:ℝ:=p.n
   let C:=2+n^2/((n-2)^2-2)
-  6≤(p.n:ℕ) ∧ (p.n:ℕ)≤24 ∧ n*p.ε≤1 ∧ (p.R/p.γ)^2-C≤1/10^15
+  5≤(p.n:ℕ) ∧ (p.n:ℕ)≤24 ∧ n*p.ε≤1 ∧ (p.R/p.γ)^2-C≤1/10^15
 
 noncomputable def price (p:Params):ℕ:=
   let n:ℝ:=p.n

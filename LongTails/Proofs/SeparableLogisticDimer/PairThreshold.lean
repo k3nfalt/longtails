@@ -5,9 +5,15 @@ noncomputable section
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1500000 in
 
-lemma threshold (p:Params)(n5:5≤(p.n:ℕ))(ep:0<p.ε)(prec:(p.n:ℝ)^2*p.ε<1)
+lemma thresholdWindow (p:Params)(n5:5≤(p.n:ℕ))(ep:0<p.ε)(prec:(p.n:ℝ)^2*p.ε<1)
     (cm:3≤(p.R/p.γ)^2)(cu:(p.R/p.γ)^2≤16/5):
-    log (1+(SeparableLogisticLossGD.budget p (0:Fin 1):ℝ))≤100*log (1+(SeparableLogisticLossGDLowerBound.budget p (0:Fin 1):ℝ)):=by
+    let n:ℝ:=p.n
+    let c:=(p.R/p.γ)^2
+    let C₂:=2+n^2/((n-2)^2-2)
+    let X:=n+log (2/p.ε)/log (4/max p.ε (c-C₂))
+    let U:ℝ:=SeparableLogisticLossGD.budget p (0:Fin 1)
+    let D:ℝ:=SeparableLogisticLossGDLowerBound.budget p (0:Fin 1)
+    U≤2^33*X+1 ∧ X≤65536*(1+D) := by
   let n:ℝ:=p.n
   let c:=(p.R/p.γ)^2
   let L:=log (2/p.ε)
@@ -15,7 +21,7 @@ lemma threshold (p:Params)(n5:5≤(p.n:ℕ))(ep:0<p.ε)(prec:(p.n:ℝ)^2*p.ε<1)
   let X:=n+L/log (4/max p.ε (c-C₂))
   let D:ℝ:=SeparableLogisticLossGDLowerBound.budget p (0:Fin 1)
   let U:ℝ:=SeparableLogisticLossGD.budget p (0:Fin 1)
-  change log (1+U)≤100*log (1+D)
+  change U≤2^33*X+1 ∧ X≤65536*(1+D)
   have nr:5≤n:=by dsimp only [n];exact_mod_cast n5
   have np:0<n:=by linarith only [nr]
   have ne:n*p.ε<log 2:=by
@@ -31,7 +37,6 @@ lemma threshold (p:Params)(n5:5≤(p.n:ℕ))(ep:0<p.ε)(prec:(p.n:ℝ)^2*p.ε<1)
   have lx:0≤L:=log_nonneg ((one_le_div ep).mpr (by linarith only [ep1]))
   have nx:n≤X:=by dsimp only [X];linarith only [div_nonneg lx den.le]
   have xp:0<X:=np.trans_le nx
-  have d1:1≤D:=by dsimp only [D];exact_mod_cast Sample.floorOne p n5 ep prec cm
   have low:⌊X/65536⌋₊≤SeparableLogisticLossGDLowerBound.budget p (0:Fin 1):=by
     unfold SeparableLogisticLossGDLowerBound.budget
     dsimp only
@@ -60,7 +65,19 @@ lemma threshold (p:Params)(n5:5≤(p.n:ℕ))(ep:0<p.ε)(prec:(p.n:ℝ)^2*p.ε<1)
     linarith only [z,show (⌊X/65536⌋₊:ℝ)≤D from Nat.cast_le.mpr low]
   have z:=Nat.ceil_lt_add_one (a:=2^33*X) (by positivity)
   have hh:U≤(⌈2^33*X⌉₊:ℝ):=Nat.cast_le.mpr hi
-  have bound:1+U≤2^50*(1+D):=by norm_num at z hh ⊢;linarith only [z,hh,xd,d1]
+  exact ⟨hh.trans z.le,xd⟩
+
+lemma threshold (p:Params)(n5:5≤(p.n:ℕ))(ep:0<p.ε)(prec:(p.n:ℝ)^2*p.ε<1)
+    (cm:3≤(p.R/p.γ)^2)(cu:(p.R/p.γ)^2≤16/5):
+    log (1+(SeparableLogisticLossGD.budget p (0:Fin 1):ℝ))≤100*log (1+(SeparableLogisticLossGDLowerBound.budget p (0:Fin 1):ℝ)):=by
+  let D:ℝ:=SeparableLogisticLossGDLowerBound.budget p (0:Fin 1)
+  let U:ℝ:=SeparableLogisticLossGD.budget p (0:Fin 1)
+  change log (1+U)≤100*log (1+D)
+  obtain ⟨hu,hd⟩ := thresholdWindow p n5 ep prec cm cu
+  change U ≤ _ at hu
+  change _ ≤ 65536*(1+D) at hd
+  have d1:1≤D:=by dsimp only [D];exact_mod_cast Sample.floorOne p n5 ep prec cm
+  have bound:1+U≤2^50*(1+D):=by linarith only [hu,hd,d1]
   have lg:=log_le_log (by have uu:0≤U:=Nat.cast_nonneg _;linarith only [uu]:0<1+U) bound
   rw [log_mul (by norm_num) (by linarith only [d1]),log_pow] at lg
   have lf:=log_le_log (by norm_num:0<(2:ℝ)) (by linarith only [d1]:2≤1+D)

@@ -1,4 +1,5 @@
 import LongTails.Algorithms.SeparableLogisticFiniteFace
+import LongTails.Proofs.SeparableLogisticFiniteFace.Five.Fee
 import LongTails.Proofs.SeparableLogisticModerateFaceFormula
 import LongTails.Proofs.SeparableLogisticFiniteFace.Horizon
 import LongTails.Proofs.SeparableLogisticModerateFaceJoint
@@ -8,7 +9,7 @@ open LongTails.Algorithms.SeparableLogisticFiniteFace (count scale)
 open LongTails.Proofs LongTails.Setups.SeparableLogisticLossGD OracleTemplate
 namespace LongTails.Proofs.SeparableLogisticFiniteFace
 open SeparableLogisticExecution
-lemma cost (p:Params)(ep:0<p.ε)(nr:6≤(p.n:ℕ))(acc:(p.n:ℝ)*p.ε≤1)
+lemma cost (p:Params)(ep:0<p.ε)(nr:5≤(p.n:ℕ))(acc:(p.n:ℝ)*p.ε≤1)
     (band:(p.R/p.γ)^2-(2+(p.n:ℝ)^2/(((p.n:ℝ)-2)^2-2))≤1/10^15):
     let n:ℝ:=p.n
     let C:=2+n^2/((n-2)^2-2)
@@ -19,7 +20,7 @@ lemma cost (p:Params)(ep:0<p.ε)(nr:6≤(p.n:ℕ))(acc:(p.n:ℝ)*p.ε≤1)
   let Z:=10*n/m
   let d:=max 0 ((p.R/p.γ)^2-C)
   let e:=20000*d+1/(10^16*Z)
-  have ns:6≤n:=by dsimp only [n];exact_mod_cast nr
+  have ns:5≤n:=by dsimp only [n];exact_mod_cast nr
   have np:0<n:=by linarith only [ns]
   have mp:0<m:=lt_min (by norm_num) (by positivity)
   have eu:p.ε≤1:=by nlinarith only [acc,mul_le_mul_of_nonneg_right ns ep.le,ep.le]
@@ -82,7 +83,7 @@ lemma lift {p:Params}(D:Instance p)(x: Fin (p.n:ℕ)→Point p)(hR:0<p.R)
   simpa [Fintype.card_fin] using mass_of_failure x B p.ε t (by simpa [mul_comm] using h)
 set_option maxHeartbeats 400000 in
 lemma success {p : Params} (D : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε)
-    (nr:6≤(p.n:ℕ))(nu:(p.n:ℕ)≤24)(base:1≤(p.R/p.γ)^2)
+    (nr:5≤(p.n:ℕ))(nu:(p.n:ℕ)≤24)(base:1≤(p.R/p.γ)^2)
     (band:(p.R/p.γ)^2-(2+(p.n:ℝ)^2/(((p.n:ℝ)-2)^2-2))≤1/10^15)
     (O : Oracle (Point p) (Point p × Bool)) (hO : spec.admissible p D O) :
     let η := scale p*(p.n:ℝ)/p.R^2
@@ -101,13 +102,13 @@ lemma success {p : Params} (D : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε)
   let T:=count p
   let τ:=m/(10^21*Z)
   let κ:=min τ (1/(1000*n))
-  let θ:=min (κ*(m/5)/(8*n)) (τ/(4*n*((T:ℝ)+1)))
+  let θ:=min (κ*(m/500)/(8*n)) (τ/(4*n*((T:ℝ)+1)))
   let B:=scale p
   have np : 0<n := by dsimp [n];exact_mod_cast p.n.pos
   have mp : 0<m := lt_min (by norm_num) (by positivity)
   have mu : m≤1/2 := min_le_left _ _
   have zp : 0<Z := by dsimp only [Z];positivity
-  have large:6≤n:=by dsimp only [n];exact_mod_cast nr
+  have large:5≤n:=by dsimp only [n];exact_mod_cast nr
   have zl : 1≤Z := (le_div_iff₀ mp).mpr (by linarith only [mu,large])
   have tiny:0<τ:=by dsimp only [τ];positivity
   have smallTau:τ≤1/10^15:=by
@@ -125,15 +126,15 @@ lemma success {p : Params} (D : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε)
     apply le_trans _ (mul_le_mul_of_nonneg_right lo mp.le)
     dsimp only [τ];field_simp;linarith only [mp]
   have tuned:=SeparableLogisticModerateFaceTuning.tune (by linarith only [large]:1≤n)
-    (show (0:ℝ)<10^5*τ by positivity) (show 0<m/5 by positivity) (Nat.cast_nonneg T : 0≤(T:ℝ))
+    (show (0:ℝ)<10^5*τ by positivity) (show 0<m/500 by positivity) (Nat.cast_nonneg T : 0≤(T:ℝ))
   have normalize : min (1/128) (((10:ℝ)^5*τ-0)/10^5)=τ:=by
     rw [sub_zero,show (10:ℝ)^5*τ/10^5=τ by ring,min_eq_right small]
   dsimp only at tuned;rw [normalize] at tuned
   obtain ⟨bp,tp,_,tau1,_,kp,ku,smallK,kt,heat,window,therm,size,coal,paid⟩:=tuned
   change 0<B at bp
-  change 200*n≤B*(m/5) at heat
-  change n*θ≤κ*(m/5)/8 at size
-  change 1/(B*θ)≤κ*(m/5)/4 at coal
+  change 200*n≤B*(m/500) at heat
+  change n*θ≤κ*(m/500)/8 at size
+  change 1/(B*θ)≤κ*(m/500)/4 at coal
   change 0<θ at tp
   change 0<κ at kp
   change κ≤1 at ku
@@ -145,20 +146,27 @@ lemma success {p : Params} (D : Instance p) (hγ : 0<p.γ) (hε : 0<p.ε)
   have kn:0≤κ*m:=mul_nonneg kp.le mp.le
   have length:T=(10^17+20)*(p.n:ℕ)+K+8:=by dsimp only [T,count,K,e,d,Z,C,c,n,m];omega
   have kbound:=SeparableLogisticBinomialHitting.grow (δ:=1/(64*e)) (show 0<10*n by positivity) mp (by positivity)
-  have den:0<(n-2)^2-2:=by nlinarith only [large,sq_nonneg (n-6)]
-  have face:C≤32/7:=by
-    dsimp only [C];have h:n^2/((n-2)^2-2)≤18/7:=(div_le_iff₀ den).mpr
-      (by nlinarith only [mul_nonneg (show 0≤n-6 by linarith only [large]) (show 0≤11*n-6 by linarith only [large])])
-    linarith only [h]
   change c-C≤1/10^15 at band
-  have cu:c≤23/5:=by linarith only [face,band]
+  have older (hn : 6≤(p.n:ℕ)) : c≤23/5 := by
+    have nn : 6≤n := by dsimp only [n];exact_mod_cast hn
+    have den:0<(n-2)^2-2:=by nlinarith only [nn,sq_nonneg (n-6)]
+    have face:C≤32/7:=by
+      dsimp only [C];have h:n^2/((n-2)^2-2)≤18/7:=(div_le_iff₀ den).mpr
+        (by nlinarith only [mul_nonneg (show 0≤n-6 by linarith only [nn]) (show 0≤11*n-6 by linarith only [nn])])
+      linarith only [h]
+    linarith only [face,band]
+  have cu:c≤6:=by
+    rcases Nat.eq_or_lt_of_le nr with five|six
+    · have v:n=5:=by dsimp only [n];exact_mod_cast five.symm
+      dsimp only [C] at band;rw [v] at band;norm_num at band;linarith only [band]
+    · linarith only [older (by omega)]
   have sep' (i) : p.γ/p.R≤⟪u,x i⟫ := by
     have h := sep i
     rw [hr i,real_inner_smul_right] at h
     exact (div_le_iff₀ hR).mpr (by linarith only [h])
   apply lift D x hR hr B T bp np ?_ O hO
   intro mass
-  exact horizon x u hu hx (div_pos hγ hR) base (by field_simp) sep' nr nu cu bp tp mp tiny tau1
+  exact horizon FiveBounds.exactFee x u hu hx (div_pos hγ hR) base (by field_simp) sep' nr nu cu older bp tp mp tiny tau1
     band smallTau reserve eu fee kp ku (by linarith only [smallK]) kt (by linarith only [heat])
     (by linarith only [mu]) (by linarith only [window]) therm (by linarith only [size,kn])
     (by linarith only [coal,kn]) length paid kbound mass

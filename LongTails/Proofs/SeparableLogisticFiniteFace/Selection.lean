@@ -15,7 +15,7 @@ lemma rendered (p:Params):
     let N:ℕ:=p.n
     let Z:=⌈16*(p.n:ℝ)*c⌉₊+LongTails.Theorems.SeparableLogisticIntervals.binom (N+J) N*
       LongTails.Theorems.SeparableLogisticIntervals.binom (N+⌈2700*c⌉₊) N+1
-    let F:=if 6≤N ∧ N≤24 ∧ (N:ℝ)*p.ε≤1 ∧ c-C≤1/10^15 then
+    let F:=if 5≤N ∧ N≤24 ∧ (N:ℝ)*p.ε≤1 ∧ c-C≤1/10^15 then
       min ⌈10^18*((N:ℝ)+Real.log (2/p.ε)/Real.log (4/max p.ε (c-C)))⌉₊ Z
     else Z
     F=available p:=by

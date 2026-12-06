@@ -1,4 +1,4 @@
-import LongTails.Proofs.SeparableLogisticFiniteFace.Geometry
+import LongTails.Proofs.SeparableLogisticFiniteFace.Five.Payment
 import LongTails.Proofs.SeparableLogisticFirstCollision
 
 section
@@ -50,6 +50,42 @@ lemma physical {n:ℕ}(x:Fin n→E)(U:E){c m B h κ:ℝ}(bp:0<B)(sz:∀i,‖x i�
       (8/3)*(‖P-e‖^2-((((n:ℝ)-2)/2)^2-A))+(M-(n:ℝ)/2)/10≤M^2-((n:ℝ)/2)^2)
   dsimp only at f
   convert f using 1; dsimp only [C,b,M]; ring
+lemma physicalAll (rule : Five.ExactFee) {n : ℕ} (x : Fin n → E) (U : E) {c m B h κ : ℝ}
+    (bp : 0 < B) (sz : ∀ i, ‖x i‖ ≤ 1) (cc : ‖U‖^2 ≤ c)
+    (band : c - (2+(n:ℝ)^2/(((n:ℝ)-2)^2-2)) ≤ 1/10^15)
+    (older : 6 ≤ n → c ≤ 23/5) (sep : ∀ i, 1 ≤ ⟪U,x i⟫) (nr : 5 ≤ n) (nu : n ≤ 24)
+    (nB : (n:ℝ)/B ≤ 1/10000) (heatB : (n:ℝ)/B ≤ m/100000)
+    {t : ℕ} (ht : 1 ≤ t) (live : ∀ s, 1 ≤ s → s < t → m ≤ ∑ i,weight x B s i)
+    (cap : total x B t ≤ 250) {i j : Fin n} (ij : i ≠ j) (weak : ⟪x i,x j⟫ ≤ κ)
+    (kp : 0 ≤ κ) (ku : κ ≤ 1/10^15) (hp : 0 ≤ h) (hu : h ≤ 1/100000)
+    (pi : ⟪point x B t,x i⟫ ≤ h) (pj : ⟪point x B t,x j⟫ ≤ h) :
+    let e := (1/2:ℝ) • (x i+x j)
+    let b := ((n:ℝ)-2)/2
+    let A := b^2-‖point x B 1-e‖^2
+    let C := 2+(n:ℝ)^2/(((n:ℝ)-2)^2-2)
+    (total x B t-n/2)/4000+A/8+max 0 (-⟪x i,x j⟫)+max 0 (1/2-‖e‖^2) ≤
+      (b^2-1/2)*(c-C)+3000*(κ+h) := by
+  rcases Nat.eq_or_lt_of_le nr with eq|large
+  · subst n
+    have bnd := (div_le_iff₀ bp).1 nB
+    have temp := (div_le_iff₀ bp).1 heatB
+    have price : c ≤ 39/7+1/10^15 := by norm_num at band; linarith only [band]
+    have pay := Five.contact rule x U t ht (by norm_num at bnd;linarith only [bnd])
+      (by norm_num at temp; nlinarith only [temp]) cc price sz sep i j ij weak kp ku hp hu pi pj cap live
+    norm_num only [Nat.cast_ofNat, Nat.reduceAdd] at pay ⊢
+    convert pay using 1
+  · have six : 6 ≤ n := by omega
+    have mp : 0 ≤ m := by
+      have z : 0 ≤ (n:ℝ)/B := by positivity
+      linarith only [heatB,z]
+    have h := physical x U bp sz cc (older six) sep six nu (by linarith only [nB])
+      (by linarith only [heatB,mp]) ht live cap ij weak kp (by linarith only [ku]) hp hu pi pj
+    dsimp only at h ⊢
+    have a := SeparableLogisticFirstCollision.initial x sz B ij
+    have b := SeparableLogisticFirstFaceEnergy.initial x B
+    rw [Fintype.card_fin] at b
+    linarith only [h,a,total_mono x B ht,b]
+
 end LongTails.Proofs.SeparableLogisticFiniteFace
 end
 
@@ -58,11 +94,12 @@ open LongTails.Proofs LongTails.Proofs.SeparableLogisticTrajectory
 open scoped RealInnerProductSpace
 namespace LongTails.Proofs.SeparableLogisticFiniteFace
 variable {E:Type*}[NormedAddCommGroup E][InnerProductSpace ℝ E]
-lemma helpers {n:ℕ}(x:Fin n→E)(B:ℝ)(sz:∀i,‖x i‖≤1){i j:Fin n}(ij:i≠j)(nr:6≤n)
+lemma helpers {n:ℕ}(x:Fin n→E)(B:ℝ)(sz:∀i,‖x i‖≤1){i j:Fin n}(ij:i≠j)(nr:5≤n)
+    (weak:⟪x i,x j⟫≤1/100)
     {t:ℕ}(_ht:1≤t)
     (dr:total x B t-(n:ℝ)/2≤1/10)
     (loss:(((n:ℝ)-2)/2)^2-‖point x B 1-(1/2:ℝ) • (x i+x j)‖^2≤1/100):
-    ∀ k,i≠k→j≠k→1/4≤‖x k‖^2 ∧ ∀ s,1≤s→s≤t→1/2≤⟪point x B s,x k⟫ := by
+    ∀ k,i≠k→j≠k→1/4≤‖x k‖^2 ∧ ∀ s,1≤s→s≤t→1/10≤⟪point x B s,x k⟫ := by
   intro k ik jk
   let F:=(Finset.univ.erase i).erase j
   let e:=(1/2:ℝ) • (x i+x j)
@@ -80,8 +117,8 @@ lemma helpers {n:ℕ}(x:Fin n→E)(B:ℝ)(sz:∀i,‖x i‖≤1){i j:Fin n}(ij:i
     have bd:=(norm_sum_le G _).trans (Finset.sum_le_sum (s:=G) (fun l _=>each l))
     rw [Finset.sum_const,nsmul_eq_mul] at bd;linarith only [bd]
   have Hcap:‖H‖≤b := by rw [eq];have z:=sumcap F;dsimp only [b];linarith only [fc,z]
-  have bn:2≤b:=by
-    have nn:6≤(n:ℝ):=by exact_mod_cast nr
+  have bn:3/2≤b:=by
+    have nn:5≤(n:ℝ):=by exact_mod_cast nr
     dsimp only [b];linarith only [nn]
   have one:(F.erase k).card+1=F.card:=Finset.card_erase_add_one mem
   have one':((F.erase k).card:ℝ)+1=F.card:=by exact_mod_cast one
@@ -99,12 +136,15 @@ lemma helpers {n:ℕ}(x:Fin n→E)(B:ℝ)(sz:∀i,‖x i‖≤1){i j:Fin n}(ij:i
     nlinarith only [lim,hi,read,bn]
   refine ⟨by nlinarith only [pow_le_pow_left₀ (by norm_num:0≤(1/2:ℝ)) lx 2],?_⟩
   intro s hs st
-  have eo:‖e‖≤1:=by
-    dsimp only [e];rw [norm_smul,Real.norm_eq_abs,abs_of_nonneg (by norm_num:0≤(1/2:ℝ))]
-    linarith only [norm_add_le (x i) (x j),sz i,sz j]
-  have eL: -(1:ℝ)≤⟪e,x k⟫ := by
+  have eo:‖e‖≤4/5:=by
+    have sq : ‖e‖^2 ≤ 51/100 := by
+      dsimp only [e];rw [norm_smul,Real.norm_eq_abs,abs_of_nonneg (by norm_num:0≤(1/2:ℝ)),mul_pow,norm_add_sq_real]
+      nlinarith only [pow_le_pow_left₀ (norm_nonneg _) (sz i) 2,pow_le_pow_left₀ (norm_nonneg _) (sz j) 2,weak]
+    nlinarith only [sq,sq_nonneg (‖e‖-4/5)]
+
+  have eL: -(4/5:ℝ)≤⟪e,x k⟫ := by
     have zz:=(abs_le.mp (abs_real_inner_le_norm e (x k))).1
-    linarith only [zz,mul_le_mul eo (sz k) (norm_nonneg _) zero_le_one]
+    linarith only [zz,mul_le_mul eo (sz k) (norm_nonneg _) (by norm_num)]
   have h0:=read
   dsimp only [H] at h0;rw [inner_sub_left] at h0
   have mv:=(abs_le.mp (margin_move x B sz hs k)).1
