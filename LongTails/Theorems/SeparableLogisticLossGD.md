@@ -8,7 +8,7 @@ Let $U$ be the upper budget, $D$ the inclusive lower budget, and $T$ the optimal
 
 | Inputs with $3<c<H$ | Proved comparison | Remaining gap |
 | --- | --- | --- |
-| $64<c<H$, every $n\ge5$ | Universal constant in the powers. For example, $c=n\log n$, $\varepsilon=e^{-c}$ gives $T=\exp(\Theta(n\log\log n))$ as $n\to\infty$. | A polylogarithmic ratio holds when $n\ge3c$ and $(2^{18}\log c)^c\le S$, and in the one-helper regime below whenever its factor is polylogarithmic in $1/\varepsilon$. The full row remains open for that ratio. |
+| $64<c<H$, every $n\ge5$ | Universal constant in the powers. For example, $c=n\log n$, $\varepsilon=e^{-c}$ gives $T=\exp(\Theta(n\log\log n))$ as $n\to\infty$. | A polylogarithmic ratio holds for each fixed $\delta>0$ when $n\ge(1+\delta)c$, $c$ is sufficiently large depending on $\delta$, and $(2^{18}\log c)^c\le S$, and in the one-helper regime below whenever its factor is polylogarithmic in $1/\varepsilon$. The full row remains open for that ratio. |
 | $3<c\le64$, and at least one of $n\ge25$, $c\le16/5$, $c\ge6$ | Universal constant in the powers. Also $(1+U)/(1+D)\le e^{20000}(1+S)^c$. | For $3<c\le16/5$ the call counts already match up to universal constant factors, with the transition profile given below. The general ratio bound in the rest of this row is polylogarithmic. |
 | $5\le n\le24$, $16/5<c<6$ | The same ratio bound holds. Independently of $D$, $1+U\le24 e^{1000}(1+S)^6$. | The ratio is at most polylogarithmic. A universal constant in the powers remains open on part of this strip, especially near the onset of repeated interactions. Specific bounded-cost cases are given below. |
 
@@ -39,6 +39,23 @@ $$
 At $n=2^{30}k^4$, $c=k$ and $\varepsilon=e^{-k^3}$, the displayed bounds recover the leading term $2k\log k$, with lower error $k\log\log k+O(k)$ and upper error $O(k)$. On this particular family the earlier tournament comparison is sharper and bounds the call-count ratio by $\mathrm{poly}(k)\exp(O(k/\log\log k))$. A polylogarithmic ratio on this family remains open. [Earlier tournament comparison](../Proofs/SeparableLogisticIsotonic/HighPrecision/TournamentRate.lean) · [Finite bounds](../Proofs/SeparableLogisticRepeatedRank/Bounds.lean)
 
 The lower comparison uses the existing construction with $r=\lfloor c\rfloor-4$ interacting rows. At least twice as many helper copies are available. This gives the row transfer coefficient $a\ge1/c^2$, so each additional level costs at most $2\log c$ in log precision. The resulting power differs from $c$ by at most six at every rank. Comparing it to the existing $c$-dependent upper estimate costs a factor $(2^{18}\log c)^c$ and six powers of $S$. At sufficiently high precision the former costs at most one further power of $S$. The result sharpens the comparison of the two existing public theorems using their actual budgets. [Rank and transfer coefficient](../Proofs/SeparableLogisticRepeatedRank/Rank.lean) · [Cost of the six missing powers](../Proofs/SeparableLogisticRepeatedRank/Precision.lean)
+
+### When the sample count is close to the inverse margin
+
+For every $v\ge1$, suppose
+$$
+c\ge\max\{64,16v^2+16\},\qquad n\ge c+c/v,\qquad (2^{18}\log c)^c\le S.
+$$
+Then $(1+U)/(1+D)\le(2^{18041}+1)S^{8v^2+5}$. Thus any fixed relative sample excess $\delta>0$ gives a polylogarithmic call-count ratio by taking $v=\max(1,1/\delta)$. For instance $n=\lceil 3c/2\rceil$ permits $v=2$ and gives a ratio $O(S^{37})$ at the displayed precision. The degree seven above is sharper when $n\ge3c$. PR #299's staircase theorem permits at most $n/2$ interacting rows. At $n=\lceil3c/2\rceil$, the construction here permits $\lfloor c-34\rfloor$ rows. The factor for each added level still depends on the precision. A fixed polylogarithmic degree is unproved by this estimate if $\delta$ tends to zero. [Call-count ratio](../Proofs/SeparableLogisticRepeatedRank/SampleSurplus.lean) · [Staircase theorem on PR #299](https://github.com/k3nfalt/longtails/blob/6f13808539efc5a2b9bbf054e4c1371135f2c9cb/LongTails/Theorems/SeparableLogisticLossGDStaircaseLowerBound.md)
+
+An estimate with no ordering assumption on $n$ and $c$ controls the leading power as both grow. For $u=\min(n,c)\ge1000$, $S\ge1024u\log c$ and $S>\log n$,
+$$
+\left(\frac{S}{128u\log c}\right)^{u-2u^{2/3}-4}
+\ \le D<T\le U\le 2^{40}\left(nc+c(1024cS)^u\right).
+$$
+Along **every** sequence with $u\to\infty$ and $\log(nc)=o(\log S)$ this gives $\log T/(u\log S)\to1$. Indeed the lower exponent divided by $u$ tends to one and both logarithmic bases divided by $\log S$ tend to one. The additive $nc$ and prefactor $c$ have logarithms $o(\log S)$. At $n=c=k$ and $\varepsilon=\exp(-e^k)$ it gives $\log T=k^2+O(k^{5/3})$, compared with the constant-in-the-exponent estimate $\Theta(k^2)$ above. A polylogarithmic call-count ratio at $n=c$ does not follow. [Uniform finite inequalities](../Proofs/SeparableLogisticRepeatedRank/CapacityBounds.lean)
+
+To obtain these bounds, choose $r$ interacting rows and $k=n-r$ copies of a helper in the existing hard instance. If $r\le vk$, $v\ge1$, $16v^2\le c$ and $r+8v^2+1\le c$, the coefficient passed from one interacting row to another is at least $c^{-2}$. Thus the cost in log precision per level is at most $4r\log c$. When $n\ge c+c/v$ one can set $r=\lfloor c-8v^2-2\rfloor$. For arbitrary relative sizes, $v=u^{1/3}/2$ allows $r=\lfloor u-2u^{2/3}-2\rfloor$. These choices establish explicit comparisons between the published budgets for the same GD problem. [Coefficient bound](../Proofs/SeparableLogisticRepeatedRank/Rank.lean) · [Choice of the number of interacting rows](../Proofs/SeparableLogisticRepeatedRank/Capacity.lean)
 
 ### When a single helper can support all other rows
 

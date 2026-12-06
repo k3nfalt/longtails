@@ -6,11 +6,11 @@ open LongTails.Proofs.SeparableLogisticRepeatedBudget
 open LongTails.Proofs.SeparableLogisticDimer.SampleTransition
 namespace LongTails.Proofs.SeparableLogisticRepeatedRank
 
-lemma commonUpper (p:Params)(he:0<p.ε)(prec:(p.n:ℝ)^2*p.ε<1):
+lemma sampleUpper (p:Params)(he:0<p.ε)(prec:(p.n:ℝ)^2*p.ε<1):
     let n:ℝ:=p.n
     let c:=(p.R/p.γ)^2
     let S:=log (1/(n*p.ε))/12
-    64≤c → 3*c≤n → c≤S →
+    64≤c → c≤n → c≤S →
     (SeparableLogisticLossGD.budget p (0:Fin 1):ℝ)≤2^40*(n*c+(1024*S/c)^c):=by
   intro n c S cm cn deep
   have cp:0<c:=by linarith only [cm]
@@ -54,6 +54,15 @@ lemma commonUpper (p:Params)(he:0<p.ε)(prec:(p.n:ℝ)^2*p.ε<1):
   have pos:=rpow_nonneg (show 0≤1024*S/c by rw [mul_div_assoc];positivity) c
   norm_num at upper ⊢
   nlinarith only [upper,pw,nc1,pos]
+
+lemma commonUpper (p:Params)(he:0<p.ε)(prec:(p.n:ℝ)^2*p.ε<1):
+    let n:ℝ:=p.n
+    let c:=(p.R/p.γ)^2
+    let S:=log (1/(n*p.ε))/12
+    64≤c → 3*c≤n → c≤S →
+    (SeparableLogisticLossGD.budget p (0:Fin 1):ℝ)≤2^40*(n*c+(1024*S/c)^c):=by
+  intro n c S cm cn depth
+  exact sampleUpper p he prec cm (by linarith only [cm,cn]) depth
 
 lemma bounds (p:Params)(he:0<p.ε)(hr:0<p.R)(hg:0<p.γ)(prec:(p.n:ℝ)^2*p.ε<1):
     let n:ℝ:=p.n

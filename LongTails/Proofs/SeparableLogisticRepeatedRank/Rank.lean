@@ -35,12 +35,57 @@ lemma price {c r k:ℝ}(cm:16≤c)(r2:2≤r)(rc:r+4≤c)(k2:2*r≤k):
   field_simp
   nlinarith only [kp.le]
 
-lemma attained (p:Params){r k:ℕ}(rp:0<p.R)(gp:0<p.γ)(ep:0<p.ε)(r2:2≤r)
-    (cm:16≤(p.R/p.γ)^2)(rc:(r:ℝ)+4≤(p.R/p.γ)^2)(k2:2*r≤k):
+lemma feasibleGeometry {c r k v:ℝ}(v1:1≤v)(r0:0<r)(k0:0<k)(ratio:r≤v*k)
+    (margin:16*v^2≤c)(reserve:r+8*v^2+1≤c):
+    let b:=k*(c-1)-2*r
+    let s:=2*r*k/(b+sqrt (b^2-4*r^2*c))
+    2*r*sqrt c≤b ∧ 0<s ∧ s≤1-1/c:=by
+  intro b s
+  have v2:=one_le_pow₀ v1 (n:=2)
+  have cp:0<c:=by linarith only [margin,v2]
+  have v4:1+2*v≤4*v^2:=by nlinarith only [v1,sq_nonneg (v-1)]
+  have lo:k*(c-4*v^2)≤b:=by
+    dsimp only [b];nlinarith only [ratio,mul_le_mul_of_nonneg_right v4 k0.le]
+  have c4:0≤c-4*v^2:=by linarith only [margin,v2]
+  have c12:0≤c-12*v^2:=by linarith only [margin,v2]
+  have b0:0<b:=lt_of_lt_of_le (mul_pos k0 (by linarith only [margin,v2])) lo
+  have kk:=pow_le_pow_left₀ r0.le ratio 2
+  have bs:=pow_le_pow_left₀ (mul_nonneg k0.le c4) lo 2
+  have diff:(k*(c-12*v^2))^2≤b^2-4*r^2*c:=by
+    have a:=mul_nonneg (sq_nonneg k) (mul_nonneg (sq_nonneg v) (show 0≤12*c-128*v^2 by linarith only [margin,v2]))
+    nlinarith only [bs,a,mul_le_mul_of_nonneg_right kk cp.le]
+  have sq:=sqrt_le_sqrt diff
+  rw [sqrt_sq (mul_nonneg k0.le c12)] at sq
+  have fit:2*r*sqrt c≤b:=by
+    apply le_of_pow_le_pow_left₀ (by decide: (2:ℕ)≠0) b0.le
+    have hr:=Real.sq_sqrt cp.le
+    nlinarith only [diff,sq_nonneg (k*(c-12*v^2)),congrArg (fun z:ℝ=>r^2*z) hr]
+  refine ⟨fit,div_pos (by positivity) (add_pos_of_pos_of_nonneg b0 (sqrt_nonneg _)),?_⟩
+  have sum:2*k*(c-8*v^2)≤b+sqrt (b^2-4*r^2*c):=by linarith only [lo,sq]
+  have sg:0≤1-1/c:=by have h:1/c≤1:=(div_le_one cp).mpr (by linarith only [v2,margin]);linarith only [h]
+  apply (div_le_iff₀ (add_pos_of_pos_of_nonneg b0 (sqrt_nonneg _))).mpr
+  apply le_trans _ (mul_le_mul_of_nonneg_left sum sg)
+  have cc:r*c≤(c-8*v^2)*(c-1):=by
+    nlinarith only [mul_le_mul_of_nonneg_right reserve cp.le,sq_nonneg v]
+  field_simp
+  nlinarith only [cc]
+
+lemma priceMono {L x y:ℝ}(xp:0<x)(xy:x≤y):
+    ⌊L/y⌋₊-1≤⌊L/x⌋₊-1:=by
+  by_cases lp:0≤L
+  · exact Nat.sub_le_sub_right (Nat.floor_le_floor (div_le_div_of_nonneg_left lp xp xy)) 1
+  · rw [Nat.floor_eq_zero.mpr (by apply (div_lt_one (xp.trans_le xy)).mpr; linarith only [lt_of_not_ge lp,xp,xy])]
+    simp
+
+lemma attainedOfGeometry (p:Params){r k:ℕ}(rp:0<p.R)(gp:0<p.γ)(ep:0<p.ε)(r2:2≤r)
+    (cm:16≤(p.R/p.γ)^2)(rc:(r:ℝ)+4≤(p.R/p.γ)^2)(suit:let c:=(p.R/p.γ)^2
+      let b:=(k:ℝ)*(c-1)-2*r
+      let s:=2*(r:ℝ)*k/(b+sqrt (b^2-4*(r:ℝ)^2*c))
+      2*(r:ℝ)*sqrt c≤b ∧ 0<s ∧ s≤1-1/c):
     let n:ℝ:=p.n
     let c:=(p.R/p.γ)^2
     let L:=log (1/(2*n*p.ε))/100-log (1024*c^2)
-    (⌊L/(4*c*log c)⌋₊-1)^(r-1)≤term p r k:=by
+    (⌊L/(4*(r:ℝ)*log c)⌋₊-1)^(r-1)≤term p r k:=by
   intro n c L
   let b:ℝ:=k*(c-1)-2*r
   let s:ℝ:=2*r*k/(b+sqrt (b^2-4*(r:ℝ)^2*c))
@@ -57,8 +102,7 @@ lemma attained (p:Params){r k:ℕ}(rp:0<p.R)(gp:0<p.γ)(ep:0<p.ε)(r2:2≤r)
   have r1:1≤(r:ℝ)-1:=by linarith only [rr]
   have cp:0<c:=by linarith only [cm]
   have np:0<n:=by dsimp only [n];exact_mod_cast p.n.pos
-  have kreal:2*(r:ℝ)≤(k:ℝ):=by exact_mod_cast k2
-  obtain ⟨fit,sp,sc⟩:=price cm rr rc kreal
+  obtain ⟨fit,sp,sc⟩:=suit
   change 2*(r:ℝ)*sqrt c≤b at fit
   change 0<s at sp
   change s≤1-1/c at sc
@@ -91,10 +135,10 @@ lemma attained (p:Params){r k:ℕ}(rp:0<p.R)(gp:0<p.γ)(ep:0<p.ε)(r2:2≤r)
   unfold term
   dsimp only
   rw [ite_eq_left ⟨sign,by have :=one_div_pos.mpr cp;change s<1;linarith only [sc,this]⟩]
-  change (⌊L/(4*c*log c)⌋₊-1)^d≤(max 1 ⌊min (V^(1/(d:ℝ))/2) (log V/(2*(d:ℝ)*log (1/a)))⌋₊-1)^d
+  change (⌊L/(4*(r:ℝ)*log c)⌋₊-1)^d≤(max 1 ⌊min (V^(1/(d:ℝ))/2) (log V/(2*(d:ℝ)*log (1/a)))⌋₊-1)^d
   by_cases lp:0≤L
-  · have dc':(d:ℝ)≤c:=by linarith only [dr,rc]
-    have pr:0<4*c*log c:=mul_pos (by positivity) (by linarith only [lc])
+  · have dc':(d:ℝ)≤r:=by linarith only [dr]
+    have pr:0<4*(r:ℝ)*log c:=mul_pos (by positivity) (by linarith only [lc])
     have lvp:0≤log V:=lp.trans lv
     apply Nat.pow_le_pow_left
     apply Nat.sub_le_sub_right
@@ -104,14 +148,29 @@ lemma attained (p:Params){r k:ℕ}(rp:0<p.R)(gp:0<p.γ)(ep:0<p.ε)(r2:2≤r)
     · have expbound:=Real.add_one_le_exp (log V/(d:ℝ))
       have ex:exp (log V/(d:ℝ))=V^(1/(d:ℝ)):=by rw [rpow_def_of_pos vp];congr 1;ring
       rw [ex] at expbound
-      have denle:2*(d:ℝ)≤4*c*log c:=by nlinarith only [dc',mul_le_mul_of_nonneg_left lc cp.le,cp.le]
+      have denle:2*(d:ℝ)≤4*(r:ℝ)*log c:=by nlinarith only [dc',mul_le_mul_of_nonneg_left lc r0.le,r0.le]
       have val:=div_le_div_of_nonneg_left lp (by positivity : 0<2*(d:ℝ)) denle
       have hd: L/(2*(d:ℝ))≤log V/(d:ℝ)/2:=by
         rw [show L/(2*(d:ℝ))=L/(d:ℝ)/2 by ring];exact div_le_div_of_nonneg_right (div_le_div_of_nonneg_right lv dp.le) (by norm_num)
       exact val.trans (hd.trans (by linarith only [expbound]))
-    · have denle:2*(d:ℝ)*log (1/a)≤4*c*log c:=by
-        nlinarith only [mul_le_mul dc' lmax la.le cp.le]
+    · have denle:2*(d:ℝ)*log (1/a)≤4*(r:ℝ)*log c:=by
+        nlinarith only [mul_le_mul dc' lmax la.le r0.le]
       exact (div_le_div_of_nonneg_left lp (by positivity) denle).trans (div_le_div_of_nonneg_right lv (by positivity))
-  · rw [Nat.floor_eq_zero.mpr (by apply (div_lt_one (by positivity)).mpr;linarith only [lt_of_not_ge lp,show 0<4*c*log c from mul_pos (by positivity) (by linarith only [lc])])]
+  · rw [Nat.floor_eq_zero.mpr (by apply (div_lt_one (by positivity)).mpr;linarith only [lt_of_not_ge lp,show 0<4*(r:ℝ)*log c from mul_pos (by positivity) (by linarith only [lc])])]
     simp [zero_pow (Nat.ne_of_gt dv)]
+
+lemma attained (p:Params){r k:ℕ}(rp:0<p.R)(gp:0<p.γ)(ep:0<p.ε)(r2:2≤r)
+    (cm:16≤(p.R/p.γ)^2)(rc:(r:ℝ)+4≤(p.R/p.γ)^2)(k2:2*r≤k):
+    let n:ℝ:=p.n
+    let c:=(p.R/p.γ)^2
+    let L:=log (1/(2*n*p.ε))/100-log (1024*c^2)
+    (⌊L/(4*c*log c)⌋₊-1)^(r-1)≤term p r k:=by
+  intro n c L
+  have rr:2≤(r:ℝ):=by exact_mod_cast r2
+  have kr:2*(r:ℝ)≤(k:ℝ):=by exact_mod_cast k2
+  have g:=attainedOfGeometry p rp gp ep r2 cm rc (price cm rr rc kr)
+  have lp:0<log c:=log_pos (by linarith only [cm])
+  have rc':4*(r:ℝ)*log c≤4*c*log c:=mul_le_mul_of_nonneg_right (by linarith only [rc]) lp.le
+  exact (Nat.pow_le_pow_left (priceMono (L:=L) (by positivity) rc') (r-1)).trans g
+
 end LongTails.Proofs.SeparableLogisticRepeatedRank
