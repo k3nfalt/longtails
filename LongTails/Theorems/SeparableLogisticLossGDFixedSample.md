@@ -59,6 +59,15 @@ Open: for fixed `n ≥ 6` and large fixed `k` the power of `c` lies between `⌊
 bound at `n = 6` would follow from a `c²·polylog` bound for windows confined to five rows; the
 proved bound for such windows is `L·(K+1)² = O(c³·polylog)`.
 
+PR #298 at `84255532` proves `c^⌊n/2⌋·polylog` when all distinct signed inner products are at most
+`γ²/8`, through a weighted recursion over row deletions (`SeparableLogisticMarked/MarkedRecursion`)
+whose stage lemma does not use that restriction. Evaluating the recursion numerically (not in Lean)
+on general Gram matrices, with the three-row window bound of this pull request as base, gives
+power `2` on the five-row examples tried without nearly parallel rows (two opposite pairs plus a
+fifth row at several tilts), but power `3` for one row opposite to two nearly parallel rows together with an opposite
+pair, and power `4` for two such triples without the base. On these examples the
+recursion loses a power only when the family contains nearly parallel rows.
+
 ## Proof idea
 
 The window recursion of PR #298 bounds a window confined to `r+1` rows by `2(K+1)^r`, starting
