@@ -16,7 +16,7 @@ lemma upperCap (p:Params):SeparableLogisticLossGD.budget p (0:Fin 1)≤commonCap
 
 lemma lowerCap (p:Params):allowance p≤SeparableLogisticLossGDLowerBound.budget p (0:Fin 1):=by
   unfold SeparableLogisticLossGDLowerBound.budget
-  exact (((le_max_right _ _).trans (le_max_left ..)).trans (le_max_right ..)).trans (le_max_left ..)
+  exact ((((le_max_left _ _).trans (le_max_right ..)).trans (le_max_left ..)).trans (le_max_right ..)).trans (le_max_left ..)
 
 lemma exactShapeLower (p:Params)(n5:5≤(p.n:ℕ))(ep:0<p.ε)(rp:0<p.R)(gp:0<p.γ)(prec:(p.n:ℝ)^2*p.ε<1):
     let n:ℝ:=p.n

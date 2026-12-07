@@ -1,3 +1,5 @@
+import LongTails.Proofs.SeparableLogisticSeededStart.Budget
+import LongTails.Proofs.SeparableLogisticAlternatingStart.Budget
 import LongTails.Proofs.SeparableLogisticDimer.Result
 import LongTails.Proofs.SeparableLogisticPairedClock.Budget
 import LongTails.Proofs.SeparableLogisticTower.Padding
@@ -202,13 +204,27 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
       let d := k-1
       min (⌊Real.exp S⌋₊-4) (LongTails.Theorems.SeparableLogisticPairedClock.binom (j+d) d)
     else 0
+  let Y :=
+    let h := ⌈1024*(p.n:ℝ)/(c-(p.n:ℝ))⌉₊
+    let r := (p.n:ℕ)-3*h
+    let d := r-1
+    if (p.n:ℝ)+256≤c ∧ 2≤r then
+      (max 1 ⌊(S-Real.log (1024*c))/(2*(d:ℝ)*Real.log (100*(r:ℝ)*((r:ℝ)-1)))⌋₊-1)^d
+    else 0
+  let H :=
+    let b := min (p.n:ℕ) ⌊c⌋₊-1
+    if 10000≤b ∧ p.ε≤1/4 then
+      let r := b-14*⌈Real.sqrt (b:ℝ)/2⌉₊
+      let d := r-1
+      (max 1 ⌊Real.log (1/(2^97*(b:ℝ)*p.ε))/(24*(d:ℝ)*Real.log (100*(r:ℝ)*((r:ℝ)-1)))⌋₊-1)^d
+    else 0
   let D₉ := if (p.n:ℕ)=9 ∧ 10^500≤c then ⌊min (c^5/10^1425) (1/(10^8*c^19*E))⌋₊
     else if 9<(p.n:ℕ) ∧ p.ε≤1/4 then
       let v := min (c/2) ((c/E)^(1/(25:ℝ)))
       if 10^500≤v then ⌊v^5/10^1425⌋₊ else 0
     else 0
   let B :=
-    max T <| max (max P D₂) <| max V <| max (max (max D D₉) (max A (max F G))) <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
+    max T <| max (max P (max D₂ (max H Y))) <| max V <| max (max (max D D₉) (max A (max F G))) <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤C₃+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L)/2^19⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L+(L/Real.log (4/max p.ε (c-C₃)))^2)/2^40⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 5≤c ∧ c≤6 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L^2+(L/Real.log (4/max p.ε (c-C₄)))^3)/2^64⌋₊
@@ -398,8 +414,17 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
       · obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticPairedClock.selected I rp hp.1.2.1 hp.1.1 hp.2
           (T:=b (0:Fin 1)) old η hη
         exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b fail⟩
-      · obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticDimer.selected I rp hp.1.2.1 hp.1.1 hp.2 η hη (T:=b (0:Fin 1)) dimer
-        exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b fail⟩
+      · rcases le_max_iff.mp dimer with previous|alternating
+        · obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticDimer.selected I rp hp.1.2.1 hp.1.1 hp.2 η hη (T:=b (0:Fin 1)) previous
+          exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b fail⟩
+        · rcases le_max_iff.mp alternating with twin|seeded
+          · obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticAlternatingStart.selected I rp hp.1.2.1 hp.1.1 hp.2 η hη (T:=b (0:Fin 1)) twin
+            exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b fail⟩
+          · have showBudget:=LongTails.Proofs.SeparableLogisticSeededStart.shown
+              (by exact_mod_cast p.n.pos : 0 < (p.n:ℝ)) (sq_pos_of_pos (div_pos rp hp.1.2.1)) hp.1.1
+            have small:=seeded.trans (le_of_eq showBudget)
+            obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticSeededStart.stripHard rp hp.1.2.1 hp.1.1 hp.2 I η hη
+            exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (fail _ small)⟩
     rcases le_max_iff.mp fresh with bank|fresh
     case inl =>
       let Λ:=Real.log (1/(2*(p.n:ℝ)*p.ε))
