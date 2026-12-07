@@ -51,25 +51,22 @@ jobs:
       - name: Test repository tooling
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v 2>&1 | tee comparator-tests.log
 
-      - name: Audit convergence results and budgets
+      - name: Audit new convergence results and budgets
+        if: github.event_name == 'pull_request'
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           {
-            if [ -n "$PR_HEAD" ]; then
-              git diff --name-only --diff-filter=A --no-renames -z "$PR_BASE...$PR_HEAD" \
-                -- ':(glob)LongTails/Theorems/*.lean' > "$RUNNER_TEMP/new-theorems"
-              found=false
-              while IFS= read -r -d '' theorem; do
-                found=true
-                python3 -u run_comparator.py "$theorem" -j 2
-              done < "$RUNNER_TEMP/new-theorems"
-              if [ "$found" = false ]; then
-                echo 'No new public results in this PR; skipping comparator.'
-              fi
-            else
-              python3 -u run_comparator.py -j 2
+            git diff --name-only --diff-filter=A --no-renames -z "$PR_BASE...$PR_HEAD" \
+              -- ':(glob)LongTails/Theorems/*.lean' > "$RUNNER_TEMP/new-theorems"
+            found=false
+            while IFS= read -r -d '' theorem; do
+              found=true
+              python3 -u run_comparator.py "$theorem" -j 2
+            done < "$RUNNER_TEMP/new-theorems"
+            if [ "$found" = false ]; then
+              echo 'No new public results in this PR; skipping comparator.'
             fi
           } 2>&1 | tee comparator.log
 

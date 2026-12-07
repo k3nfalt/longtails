@@ -18,10 +18,10 @@ jobs:
     with:
       upload-build: true
 
-  tag:
+  audit:
     needs: verify
-    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-24.04
+    timeout-minutes: 360
     permissions:
       contents: write
     steps:
@@ -29,7 +29,38 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Install Elan
+        run: |
+          curl -sSfL https://github.com/leanprover/elan/releases/download/v4.2.2/elan-x86_64-unknown-linux-gnu.tar.gz | tar xz -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Lean dependencies
+        run: lake exe cache get
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: lean-build-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+          path: ${{ runner.temp }}/nightly-build
+
+      - name: Restore project build
+        shell: bash
+        run: cat "$RUNNER_TEMP"/nightly-build/lean-build.tar.gz.part* | tar -xzf - .lake/build
+
+      - name: Audit convergence results and budgets
+        shell: bash
+        run: python3 -u run_comparator.py -j 2 2>&1 | tee comparator.log
+
+      - name: Upload audit log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-log
+          path: comparator.log
+          retention-days: 14
+
       - name: Tag verified commit
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         id: nightly
         shell: bash
         run: |
@@ -60,13 +91,6 @@ jobs:
           git tag -a "$tag" "$GITHUB_SHA" -F "$RUNNER_TEMP/nightly-tag.txt"
           git push origin "refs/tags/$tag"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-
-      - name: Download verified Lean build
-        if: steps.nightly.outputs.tag != ''
-        uses: actions/download-artifact@v4
-        with:
-          name: lean-build-Linux-X64-${{ github.sha }}
-          path: ${{ runner.temp }}/nightly-build
 
       - name: Publish anonymous build download
         if: steps.nightly.outputs.tag != ''
