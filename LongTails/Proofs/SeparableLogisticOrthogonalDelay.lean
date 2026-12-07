@@ -34,11 +34,11 @@ lemma increment {x s : ℝ} (sp : 0≤s) (atLeast : s/2≤x) :
   rw [Real.exp_add]
   nlinarith only [mul_le_mul_of_nonneg_left bound xp.le,mul_le_mul_of_nonneg_left qo sp]
 
-lemma three {p : Params} {k : ℕ} (hk : 0 < k) (hn : k+1=(p.n : ℕ)) {g b B : ℝ}
+lemma orthogonalPair {p : Params} {k : ℕ} {g b B : ℝ}
     (hg : 0 < g) (hb : 0 < b) (hgb : g ≤ b) (hunit : g^2+b^2=1)
-    (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hB : 0 < B) (hε : 0 < p.ε) (he : p.ε < Real.log 2)
+    (hB : 0 < B) (hε : 0 < p.ε)
     (T : ℕ) (hT : ((p.n : ℝ)*p.ε)*(1+Real.exp (B*g^2)+16*B*g^2*T) < 1) :
-    ∃ I : Instance p, ∀ j ≤ T, p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
+    hardPair p k T g B := by
   let s := g^2/b
   have hs : 0 < s := by dsimp [s]; positivity
   have hsg : s ≤ g := by
@@ -47,7 +47,8 @@ lemma three {p : Params} {k : ℕ} (hk : 0 < k) (hn : k+1=(p.n : ℕ)) {g b B : 
   let d := g^2+s^2
   have hd : 0 < d := by dsimp [d]; positivity
   have hd' : d ≤ 2*g^2 := by dsimp only [d]; nlinarith [pow_le_pow_left₀ hs.le hsg 2]
-  apply of_term hk hn hg hb hs (hsg.trans hgb) hunit hR hγ he T
+  refine ⟨b,s,hb,hs,hsg.trans hgb,hunit,hc.le,?_⟩
+  unfold rareFails
   dsimp only
   rw [hc]; simp only [mul_zero,zero_add,add_zero,zero_mul]
   let A := B*k/2
@@ -74,5 +75,12 @@ lemma three {p : Params} {k : ℕ} (hk : 0 < k) (hn : k+1=(p.n : ℕ)) {g b B : 
   exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left (by
     linarith only [mul_le_mul_of_nonneg_left (Nat.cast_le.mpr ht.le : (t:ℝ)≤T)
       (by positivity : 0≤16*B*g^2)]) (by positivity)) hT
+
+lemma three {p : Params} {k : ℕ} (hk : 0 < k) (hn : k+1=(p.n : ℕ)) {g b B : ℝ}
+    (hg : 0 < g) (hb : 0 < b) (hgb : g ≤ b) (hunit : g^2+b^2=1)
+    (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hB : 0 < B) (hε : 0 < p.ε) (he : p.ε < Real.log 2)
+    (T : ℕ) (hT : ((p.n : ℝ)*p.ε)*(1+Real.exp (B*g^2)+16*B*g^2*T) < 1) :
+    ∃ I : Instance p, ∀ j ≤ T, p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
+  exact realizePair hk hn hg hR hγ he (orthogonalPair hg hb hgb hunit hB hε T hT)
 
 end LongTails.Proofs.SeparableLogisticOrthogonalDelay

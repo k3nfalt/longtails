@@ -10,14 +10,20 @@ open LongTails.Proofs.SeparableLogisticTrajectory (point)
 open scoped RealInnerProductSpace
 namespace LongTails.Proofs.SeparableLogisticExactCalendar
 
-lemma physical {p:Params}{r m:ℕ}[NeZero r](index:(Fin r ⊕ Fin m) ≃ Fin p.n)
-    (k:Fin m)(key:Fin r)(embed:Fin r ↪ Fin p.n)(free:Fin p.n)(fresh:∀i,embed i≠free)
+lemma physicalRows {p:Params}{r m:ℕ}[NeZero r](index:(Fin r ⊕ Fin m) ≃ Fin p.n)
+    (k:Fin m)(embed:Fin r ↪ Fin p.n)(free:Fin p.n)(fresh:∀i,embed i≠free)
     (G:Matrix (Fin r) (Fin r) ℝ){s f g B ζ δ M:ℝ}(net:Network G f s)(gap:0<s-r*g^2)
-    (fit:g^2+r*(g^2+s/m)^2/(s-r*g^2)≤1)
-    (C:Gates r f s ((p.n:ℝ)*g^2/2) B ζ δ M)(hg:0≤g)(hr:0<p.R)(margin:p.R*g=p.γ)
+    (C:Gates r f s ((p.n:ℝ)*g^2/2) B ζ δ M)(hg:0≤g)(hr:0<p.R)
     (v0:Fin r→ℝ)(vn:∀j,0≤v0 j)(mass:∑j,v0 j≤M)(T:ℕ)(act:ℕ→Fin r)
     (pivot:∀t<T,δ≤plan ζ G v0 act t (act t))(miss:(p.n:ℝ)*p.ε<δ/2)(start:p.ε<Real.log 2):
-    ∃I:Instance p,∀j≤T,p.ε<loss I.val ((stoppedStep I.val (B*(p.n:ℝ)/p.R^2))^[j] 0):=by
+    ∃ (u:Point p) (v:Fin r→Point p) (t:Fin r→ℝ),
+      ‖u‖=1 ∧ (∀i,⟪u,v i⟫=0) ∧ (∀i,0≤t i) ∧
+      (∀i,‖g • u+v i‖=1) ∧
+      ‖make u v t g‖^2≤g^2+r*(g^2+s/m)^2/(s-r*g^2) ∧
+      (∀i j,i≠j→⟪g • u+v i,g • u+v j⟫≤0) ∧
+      (∀i,⟪make u v t g,g • u+v i⟫≤0) ∧
+      let D := data index (fun i=>g • u+v i) (make u v t g) p.R
+      ∀j≤T,p.ε<loss D ((step D (B*(p.n:ℝ)/p.R^2))^[j] 0):=by
   classical
   have off(i j)(ne:j≠i):G i j≤0:=(net.floor i j ne).trans (neg_nonpos.mpr net.angle)
   let H : Matrix (Fin r) (Fin r) ℝ := fun i j => G i j-g^2
@@ -45,9 +51,7 @@ lemma physical {p:Params}{r m:ℕ}[NeZero r](index:(Fin r ⊕ Fin m) ≃ Fin p.n
     have eq := (hgram i i).trans (net.unit i)
     rw [real_inner_self_eq_norm_sq] at eq
     nlinarith [norm_nonneg (y i)]
-  have hradius : ‖h‖≤1 := by nlinarith only [hcap,fit,sq_nonneg (‖h‖-1),norm_nonneg h]
-  let I : Instance p := ⟨data index y h p.R, (exact_margin index k u v t p.R g hr.le hg hu perp tp).trans margin,
-    exact_radius index y h p.R hr.le hradius unit key⟩
+  let D:=data index y h p.R
   let x := normalized index y h
   let ψ (j : ℕ) (i : Fin r) := ⟪point x B (j+1),y i⟫
   have init (i : Fin r) : ψ 0 i = a i := by
@@ -94,23 +98,44 @@ lemma physical {p:Params}{r m:ℕ}[NeZero r](index:(Fin r ⊕ Fin m) ≃ Fin p.n
       rw [inner_add_left,sum_inner];simp only [real_inner_smul_left,ax,←Finset.sum_mul]
       rw [sum_rows index y h (fun k=>Real.sigmoid (-(B*⟪W,k⟫)))]
       dsimp only [l,Q,ξ,W];simp only [nsmul_eq_mul];ring
-  have failure (j : ℕ) (hj : j<T) : p.ε<loss I.val ((step I.val (B*(p.n:ℝ)/p.R^2))^[j+1] 0) := by
+  have failure (j : ℕ) (hj : j<T) : p.ε<loss D ((step D (B*(p.n:ℝ)/p.R^2))^[j+1] 0) := by
     obtain ⟨i,seen⟩ := hit j hj
     let b := index (Sum.inl i)
     have risk := miss.trans_le seen
     have scaled := signed_row index y h p.R
-    have lower := LongTails.Proofs.SeparableLogisticActiveData.row_loss I.val ((B/p.R) • point x B (j+1)) b
-    rw [score_scaled I.val x hr.ne' scaled B (point x B (j+1)) b] at lower
-    rw [path_scaled I.val x hr.ne' scaled]
+    have lower := LongTails.Proofs.SeparableLogisticActiveData.row_loss D ((B/p.R) • point x B (j+1)) b
+    rw [score_scaled D x hr.ne' scaled B (point x B (j+1)) b] at lower
+    rw [path_scaled D x hr.ne' scaled]
     apply lt_of_lt_of_le _ lower
     rw [lt_div_iff₀ (by exact_mod_cast p.n.pos : 0<(p.n:ℝ))]
     simpa only [mul_comm,x,b,normalized,Equiv.symm_apply_apply,Sum.elim_inl] using risk
-  refine ⟨I,fun j hj => ?_⟩
-  have failed (i : ℕ) (hi : i≤j) : p.ε<loss I.val ((step I.val (B*(p.n:ℝ)/p.R^2))^[i] 0) := by
-    cases i with
-    | zero => simpa only [Function.iterate_zero_apply,loss_zero] using start
-    | succ i => exact failure i (by omega)
-  rw [stopped_of_miss I.val _ j (fun i hi=>failed i hi.le)]
-  exact failed j le_rfl
+  refine ⟨u,v,t,hu,perp,tp,unit,hcap,fun i j ne=>?_,fun i=>?_,?_⟩
+  · rw [show ⟪g • u+v i,g • u+v j⟫=G i j from hgram i j];exact off i j ne.symm
+  · change ⟪make u v (w a) g,g • u+v i⟫≤0
+    rw [cross]
+    exact div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr (inputs a good i).2) mp.le
+  · intro _ j hj
+    cases j with
+    | zero=>simpa only [Function.iterate_zero_apply,loss_zero] using start
+    | succ j=>exact failure j (by omega)
+
+lemma physical {p:Params}{r m:ℕ}[NeZero r](index:(Fin r ⊕ Fin m) ≃ Fin p.n)
+    (k:Fin m)(key:Fin r)(embed:Fin r ↪ Fin p.n)(free:Fin p.n)(fresh:∀i,embed i≠free)
+    (G:Matrix (Fin r) (Fin r) ℝ){s f g B ζ δ M:ℝ}(net:Network G f s)(gap:0<s-r*g^2)
+    (fit:g^2+r*(g^2+s/m)^2/(s-r*g^2)≤1)
+    (C:Gates r f s ((p.n:ℝ)*g^2/2) B ζ δ M)(hg:0≤g)(hr:0<p.R)(margin:p.R*g=p.γ)
+    (v0:Fin r→ℝ)(vn:∀j,0≤v0 j)(mass:∑j,v0 j≤M)(T:ℕ)(act:ℕ→Fin r)
+    (pivot:∀t<T,δ≤plan ζ G v0 act t (act t))(miss:(p.n:ℝ)*p.ε<δ/2)(start:p.ε<Real.log 2):
+    ∃I:Instance p,∀j≤T,p.ε<loss I.val ((stoppedStep I.val (B*(p.n:ℝ)/p.R^2))^[j] 0):=by
+  obtain ⟨u,v,t,hu,perp,tp,unit,radius,_,_,raw⟩:=
+    physicalRows index k embed free fresh G net gap C hg hr v0 vn mass T act pivot miss start
+  let y:=fun i=>g • u+v i
+  let h:=make u v t g
+  have norm:‖h‖≤1:=by nlinarith only [radius,fit,norm_nonneg h,sq_nonneg (‖h‖-1)]
+  let I:Instance p:=⟨data index y h p.R,(exact_margin index k u v t p.R g hr.le hg hu perp tp).trans margin,
+    exact_radius index y h p.R hr.le norm unit key⟩
+  refine ⟨I,fun j hj=>?_⟩
+  rw [stopped_of_miss I.val _ j (fun t ht=>raw t (ht.le.trans hj))]
+  exact raw j hj
 
 end LongTails.Proofs.SeparableLogisticExactCalendar

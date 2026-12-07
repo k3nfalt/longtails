@@ -22,14 +22,14 @@ lemma rare {k : ℕ} {g b s : ℝ} (hk : 2≤k) (sp : 0≤s) (sb : s≤b)
   have k2 : (2:ℝ)≤k:=by exact_mod_cast hk
   nlinarith only [mul_le_mul_of_nonpos_right k2 d.le,sq,tune,r]
 
-lemma tunedCurvature {p : Params} {k : ℕ} (hk : 2≤k) (hn : k+1=(p.n : ℕ)) {g b B : ℝ}
+lemma tunedPair {p : Params} {k : ℕ} (hk : 2≤k) {g b B : ℝ}
     (hg : 0<g) (hb : 0<b) (hgb : g≤b) (hunit : g^2+b^2=1) (hneg : 1≤(k:ℝ)*(1-2*g^2))
-    (hR : 0<p.R) (hγ : p.R*g=p.γ) (hB : 0<B)
-    (hε : 0<p.ε) (he : p.ε<Real.log 2) (T : ℕ)
+    (hB : 0<B)
+    (hε : 0<p.ε) (T : ℕ)
     (hghost : T*(B*k*Real.exp (-(B*k/8)))≤1)
     (hroom : Real.log (1+T*(Real.exp 6-1))≤B*k/8)
     (hT : ((p.n:ℝ)*p.ε)*(1+(1+2*B*g^2)*(1+T*(Real.exp 6-1)))<1) :
-    ∃ I : Instance p,∀ j≤T,p.ε< loss I.val ((stoppedStep I.val (B*(p.n:ℝ)/p.R^2))^[j] 0) := by
+    hardPair p k T g B := by
   obtain ⟨s,hs,hsb,hc,hd',hZ⟩ := tune k hg hb hgb hunit hB hneg
   let c := g^2-b*s
   let d := g^2+s^2
@@ -50,7 +50,8 @@ lemma tunedCurvature {p : Params} {k : ℕ} (hk : 2≤k) (hn : k+1=(p.n : ℕ)) 
   have hslow := slow_path (X:=X) (A:=A) (c:=c) (d:=d) k T hB (by linarith) hX hd
     (by dsimp only [X];linarith) hc' hcd (by change d≤1 at hd';linarith only [hcd,hd'])
     (fun t => (q t).1) (fun t => (q t).2) rfl rfl (fun t => rfl) (fun t => rfl) (by apply le_trans _ hghost;gcongr) (hroom.trans hA)
-  apply of_term (by omega : 0<k) hn hg hb hs hsb hunit hR hγ he T
+  refine ⟨b,s,hb,hs,hsb,hunit,hc,?_⟩
+  unfold rareFails
   dsimp only
   change ∀ t<T,_ < Real.log (1+Real.exp (-(B*(k*c+d)/2+c*(coeff B A (B*(k*c+d)/2) c d k t).1+d*(coeff B A (B*(k*c+d)/2) c d k t).2)))
   rw [hZ']
@@ -60,6 +61,17 @@ lemma tunedCurvature {p : Params} {k : ℕ} (hk : 2≤k) (hn : k+1=(p.n : ℕ)) 
   have htt := mul_le_mul_of_nonneg_right (Nat.cast_le.mpr ht.le : (t:ℝ)≤T) hC
   apply lt_of_le_of_lt _ hT
   gcongr
+
+lemma tunedCurvature {p : Params} {k : ℕ} (hk : 2≤k) (hn : k+1=(p.n : ℕ)) {g b B : ℝ}
+    (hg : 0<g) (hb : 0<b) (hgb : g≤b) (hunit : g^2+b^2=1) (hneg : 1≤(k:ℝ)*(1-2*g^2))
+    (hR : 0<p.R) (hγ : p.R*g=p.γ) (hB : 0<B)
+    (hε : 0<p.ε) (he : p.ε<Real.log 2) (T : ℕ)
+    (hghost : T*(B*k*Real.exp (-(B*k/8)))≤1)
+    (hroom : Real.log (1+T*(Real.exp 6-1))≤B*k/8)
+    (hT : ((p.n:ℝ)*p.ε)*(1+(1+2*B*g^2)*(1+T*(Real.exp 6-1)))<1) :
+    ∃ I : Instance p,∀ j≤T,p.ε< loss I.val ((stoppedStep I.val (B*(p.n:ℝ)/p.R^2))^[j] 0) := by
+  exact realizePair (by omega) hn hg hR hγ he
+    (tunedPair hk hg hb hgb hunit hneg hB hε T hghost hroom hT)
 
 lemma boundedCurvature {p : Params} {k : ℕ} (hk : 2 ≤ k) (hn : k+1=(p.n : ℕ)) {g B H : ℝ}
     (hg : 0 < g) (hneg : 1 ≤ (k:ℝ)*(1-2*g^2)) (hR : 0 < p.R) (hγ : p.R*g=p.γ)

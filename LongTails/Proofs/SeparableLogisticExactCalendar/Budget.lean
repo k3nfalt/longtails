@@ -9,15 +9,34 @@ def offer (n m : ℕ) (c ε : ℝ) : ℕ :=
   let N := n-r
   if max 64 (3*(r:ℝ)-1)≤c ∧ 1+(((n:ℝ)+r)/(N:ℝ))^2≤c then rate n r m c ε else 0
 
-lemma atCount {p : Params} (P : Instance p) (rp : 0<p.R) (gp : 0<p.γ) (ep : 0<p.ε)
-    (eu : p.ε<log 2) {m T : ℕ} (mp : 0<m) (room : 2*m<(p.n:ℕ))
-    (cap : T≤offer p.n m ((p.R/p.γ)^2) p.ε) (η : ℝ) (ηp : 0<η) :
-    ∃D:Instance p,∀j≤T,p.ε<loss D.val ((stoppedStep D.val η)^[j] 0):=by
+structure Plan (p:Params) (r N T:ℕ) (c:ℝ) where
+  n_eq:r+N=(p.n:ℕ)
+  core:2≤r
+  helpers:1≤N
+  price:64≤c
+  space:3*(r:ℝ)-1≤c
+  fit:1+(1+2*(r:ℝ)/(N:ℝ))^2≤c
+  δ:ℝ
+  G:Matrix (Fin r) (Fin r) ℝ
+  net:LongTails.Proofs.SeparableLogisticObtuse.Network G (1/c) (2*(r:ℝ)/c)
+  key:Fin r
+  l:List (Fin r)
+  len:l.length=T
+  v:Fin r→ℝ
+  nonneg:∀i,0≤v i
+  mass:∑i,v i≤1/(128*c)
+  schedule:LongTails.Proofs.SeparableLogisticObtuse.pivots (mild (1/c) G) δ l v
+  positive:0<δ
+  bounded:δ≤1
+  accuracy:(p.n:ℝ)*p.ε≤1/8192
+  cost:(l.length:ℝ)≤δ/(32768*((p.n:ℝ)*p.ε)*log (64*(p.n:ℝ)*c^2/δ))
+
+lemma fundedPlan {p:Params} {m T:ℕ} (ep:0<p.ε) (mp:0<m) (room:2*m<(p.n:ℕ)) (pos:0<T)
+    (cap:T≤offer p.n m ((p.R/p.γ)^2) p.ε):
+    Nonempty (Plan p (2*m) ((p.n:ℕ)-2*m) T ((p.R/p.γ)^2)):=by
   let c:=(p.R/p.γ)^2
   let r:=2*m
   let N:=(p.n:ℕ)-r
-  by_cases zero:T=0
-  · subst T;exact ⟨P,fun j hj=>by simpa only [Nat.eq_zero_of_le_zero hj,Function.iterate_zero_apply,loss_zero] using eu⟩
   change T≤(if max 64 (3*(r:ℝ)-1)≤c ∧ 1+(((p.n:ℝ)+r)/(N:ℝ))^2≤c then rate p.n r m c p.ε else 0) at cap
   split at cap
   next yes =>
@@ -52,18 +71,26 @@ lemma atCount {p : Params} (P : Instance p) (rp : 0<p.R) (gp : 0<p.γ) (ep : 0<p
     have ticks:(1:ℝ)≤l.length:=by exact_mod_cast (show 1≤l.length by omega)
     have bill:=(le_div_iff₀ (show 0<32768*((p.n:ℝ)*p.ε)*log (64*(p.n:ℝ)*c^2/δ) by positivity)).mp (ticks.trans realCap)
     have small:(p.n:ℝ)*p.ε≤1/8192:=by nlinarith only [bill,d1,mul_le_mul_of_nonneg_left half (mul_pos nn ep).le]
-    let g:=p.γ/p.R
-    let B:=η*p.R^2/(p.n:ℝ)
-    have actual:B*(p.n:ℝ)/p.R^2=η:=by dsimp only [B];field_simp
     let other:=mate r m rfl
     have net:=Geometry.system other (involutive r m rfl) (different r m rfl) rankR space
-    rw [←actual,←len]
-    exact LongTails.Proofs.SeparableLogisticExactCalendar.paid hn rank hN (g:=g) (div_pos gp rp) (by dsimp only [c,g];field_simp)
-      cc space fit (by dsimp only [g];field_simp) rp ep eu (Geometry.points other c) net key l _
-      (fun i=>by split <;> positivity) (by simp) piv dp d1 small realCap ⟨P⟩ B (by dsimp only [B];positivity)
-  next =>
-    exact ⟨P,fun j hj=>by have zero:j=0:=by omega
-                          simpa only [zero,Function.iterate_zero_apply,loss_zero] using eu⟩
+    exact ⟨⟨hn,rank,hN,cc,space,fit,δ,Geometry.points other c,net,key,l,len,_,
+      (fun i=>by split <;> positivity),(by simp [c]),piv,dp,d1,small,realCap⟩⟩
+  next => omega
+
+lemma atCount {p : Params} (P : Instance p) (rp : 0<p.R) (gp : 0<p.γ) (ep : 0<p.ε)
+    (eu : p.ε<log 2) {m T : ℕ} (mp : 0<m) (room : 2*m<(p.n:ℕ))
+    (cap : T≤offer p.n m ((p.R/p.γ)^2) p.ε) (η : ℝ) (ηp : 0<η) :
+    ∃D:Instance p,∀j≤T,p.ε<loss D.val ((stoppedStep D.val η)^[j] 0):=by
+  by_cases zero:T=0
+  · subst T;exact ⟨P,fun j hj=>by simpa only [Nat.eq_zero_of_le_zero hj,Function.iterate_zero_apply,loss_zero] using eu⟩
+  obtain ⟨F⟩:=fundedPlan ep mp room (by omega : 0<T) cap
+  let g:=p.γ/p.R
+  let B:=η*p.R^2/(p.n:ℝ)
+  have actual:B*(p.n:ℝ)/p.R^2=η:=by dsimp only [B];field_simp
+  rw [←actual,←F.len]
+  exact LongTails.Proofs.SeparableLogisticExactCalendar.paid F.n_eq F.core F.helpers (g:=g) (div_pos gp rp) (by dsimp only [g];field_simp)
+    F.price F.space F.fit (by dsimp only [g];field_simp) rp ep eu F.G F.net F.key F.l F.v
+    F.nonneg F.mass F.schedule F.positive F.bounded F.accuracy F.cost ⟨P⟩ B (by dsimp only [B];positivity)
 
 lemma selected {p:Params}(P:Instance p)(rp:0<p.R)(gp:0<p.γ)(ep:0<p.ε)(eu:p.ε<log 2)
     {T:ℕ}(cap:T≤(Finset.range (((p.n:ℕ)-1)/2)).sup (fun j=>offer p.n (j+1) ((p.R/p.γ)^2) p.ε))(η:ℝ)(ηp:0<η):

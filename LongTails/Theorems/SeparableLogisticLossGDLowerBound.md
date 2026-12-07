@@ -4,6 +4,14 @@ There are $n$ binary labeled observations in $\mathbb R^n$. The public parameter
 
 Write $c=(R/\gamma)^2$, $H=1/\sqrt\varepsilon$, $\Delta=\log 2-\varepsilon$, and $T$ for worst-case calls with the best allowed step. The lower theorem states that for **each positive public step and each budget up to and including the displayed integer**, some admissible dataset still has loss strictly above $\varepsilon$. The dataset can depend on the step and budget. Its rows are fixed before execution and independent of the realized seed. Execution uses the true gradient and loss bit. Since zero queries fail, a lower budget rounded down to zero still gives $T\ge1$. [Execution proof](../Proofs/SeparableLogisticLowerExecution.lean) · [Matching upper theorem](SeparableLogisticLossGD.lean)
 
+## Pairwise nonpositive hard instances
+
+In the full band $n\ge64$, $n^2\le c\le2n^2$, $n\varepsilon\le n^{-5n/2}e^{-64n\sqrt{\log n}}$, every positive constant step admits a dataset with $\langle z_i,z_j\rangle\le0$ for every $i\ne j$. Every budget through $n^{\lfloor(n-4)/2\rfloor-1}$ inclusive fails on this same dataset for every admissible oracle and seed. The construction preserves the sample count, dimension $n$, exact radius $R$ and exact margin $\gamma$. This family attains the displayed lower bound for unrestricted data throughout the band. [Lower bound on actual executions](../Proofs/SeparableLogisticTaggedData/Band.lean)
+
+Repeated helper rows in the large-step construction have positive mutual inner products. Add regular-simplex components with zero sum to those rows. Their total update along the added components cancels at every iterate, preserving their logits and the full loss. The resulting Gram matrix has a realization in the original dimension. Four or five helper rows suffice here. For smaller steps, use radius $R/\sqrt{n-1}$ for the original two-row-type dataset, then apply the same modification to the $n-1$ majority rows. It makes them orthogonal and attains radius $R$. The rare row retains its slow score. [Gram construction](../Proofs/SeparableLogisticTaggedData/Geometry.lean) · [Exact loss and stopping](../Proofs/SeparableLogisticTaggedData/Execution.lean) · [Small-step construction](../Proofs/SeparableLogisticTaggedData/Moderate.lean) · [Large-step construction](../Proofs/SeparableLogisticTaggedData/Calendar.lean)
+
+At $n\varepsilon=n^{-\kappa n}$ with fixed $\kappa>5/2$, the two bounds determine the leading coefficient $1/2$ of $\log T/(n\log n)$ under the pairwise sign condition. A multiplicative-polylogarithmic comparison of the query counts is still open. [Upper bound and comparison with the unrestricted problem](SeparableLogisticLossGD.md#the-leading-exponent-for-pairwise-nonpositive-signed-rows)
+
 ## A lower bound from exact logistic trajectories
 
 For every integer $n\ge64$, including odd $n$, the inclusive lower budget $D$ covers the following band of margins and accuracies. Write $c=(R/\gamma)^2$ and $E=n\varepsilon$.

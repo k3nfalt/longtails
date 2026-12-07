@@ -2,6 +2,25 @@
 
 The algorithm receives the sample count $n$, maximum row norm $R$, maximum separating margin $\gamma>0$, and accuracy $0<\varepsilon<\log 2$. For signed rows $z_i=y_ix_i\in\mathbb R^n$, the objective is $F(w)=n^{-1}\sum_i\log(1+\exp(-\langle w,z_i\rangle))$. Both $R$ and $\gamma$ are exact. Each full-batch call returns the gradient and the truth value of $F(w)\le\varepsilon$. GD starts at zero, uses one positive step chosen from the four public parameters, and freezes on success. The output is the final iterate. The last update can enter the target without needing a further call. The initial loss is exactly $\log 2$, so zero calls suffice for every target at or above that value. [Setup and allowed update](../Setups/SeparableLogisticLossGD.lean) · [Step selection](../Algorithms/SeparableLogisticPrecisionRates.lean) · [Upper theorem and budget](SeparableLogisticLossGD.lean)
 
+## The leading exponent for pairwise nonpositive signed rows
+
+Write $c=(R/\gamma)^2$. Fix $\kappa>5/2$, take $n^2\le c\le2n^2$ and $n\varepsilon=n^{-\kappa n}$, and let $n$ grow. The entries bound $\log T/(n\log n)$, where $T$ is the optimal worst-case number of full-gradient calls for the indicated data. The step is still one positive constant chosen from the public parameters.
+
+| Signed rows | Lower bound | Upper bound | What remains |
+|---|---:|---:|---|
+| $\langle z_i,z_j\rangle\le0$ for every $i\ne j$ | $1/2-O(1/n)$ | $1/2+O_\kappa(\log\log n/\log n)$ | The leading coefficient is $1/2$. The certified multiplicative gap in calls is at most $\exp(O_\kappa(n\log\log n))$. |
+| All admissible rows | $1/2-O(1/n)$ | $1+O_\kappa(\log\log n/\log n)$ | A leading coefficient above $1/2$ would require a positive pairwise inner product. The general coefficient and the multiplicative-polylogarithmic comparison remain open in this band. |
+
+For the first upper bound put $C=4c$, $m=\min(1/2,n\varepsilon/2)$, $S=2nC$, $L=\max(0,\log\max(1,S/m))$ and $J=1+\lfloor\log_2\lfloor C\rfloor\rfloor$. The parameter-only constant step in `AdaptiveData.stopped` reaches the requested loss within
+$$
+1+2S+\bigl(16e^2J\sqrt{C/n}\bigr)^n\frac{(n+L)^n}{n!}
+$$
+calls on every dataset with the sign condition. At $C\le8n^2$, a simpler upper bound on the sufficient integer count is $1+32n^3+[2^{14}(1+\log n)(1+L/n)\sqrt n]^n$. Here $L=\kappa n\log n+O(\log n)$, so $L/n$ and $J$ together contribute $O_\kappa(n\log\log n)$ to the logarithm. The second upper entry follows from the unrestricted finite-sample budget. [Execution and exact integer count](../Proofs/SeparableLogisticObtuseRates/Execution.lean) · [Finite comparison](../Proofs/SeparableLogisticObtuseRates/Comparison.lean) · [Unrestricted finite-sample estimate](../Proofs/SeparableLogisticIntervals/Horizon.lean)
+
+For a remaining set of normalized rows $F$, the Gram system $G_F\alpha=\mathbf1$ has a nonnegative solution. An update along one row raises its own score and contributes nonpositively to the scores of the other rows. The proof charges the disappearance of row $i$ using $\alpha_i\|z_i/R\|^2$ for that particular $F$. Along any deletion order the product of these charges is at most $(e^2\sqrt{C/k})^k$ for $k$ rows. Orthogonalizing in order bounds the squared triangular coefficients and the separator coordinates together. Counting the dates with these individual charges retains the factorial $n!$. Row lengths may differ. [Product estimate](../Proofs/SeparableLogisticObtuseRates/Product.lean) · [Date count](../Proofs/SeparableLogisticObtuseRates/Dates.lean) · [Hard instances](SeparableLogisticLossGDLowerBound.md#pairwise-nonpositive-hard-instances)
+
+Wen, Wen and Teng analyze growing-step transition times at fixed $n$, with constants depending on $n$ and the margin. Gong and Li bound transition times in terms of margin and rank. Their bounds do not identify the coefficient in this joint limit, where $n$ grows and the target is specified before the step is selected. Both October 2026 papers are preprints. [Wen, Wen and Teng, Theorem 1, Corollaries 2–3 and Appendix E](https://arxiv.org/html/2610.01459v1) · [Gong and Li, Proposition B.13](https://arxiv.org/html/2610.06675v1#A2.SS4)
+
 ## Progress at margins of order $R/n$
 
 Write $c=(R/\gamma)^2$. For every $n\ge64$, $n^2\le c\le2n^2$ and $n\varepsilon\le n^{-5n/2}\exp(-64n\sqrt{\log n})$, the necessary number of queries exceeds $n^{\lfloor(n-4)/2\rfloor-1}$. This includes all sufficiently large $n$ at $n\varepsilon=n^{-\kappa n}$ for every fixed $\kappa>5/2$. At $c=n^2$ and fixed $0<\kappa<12$, the leading coefficient of the logarithm of the certified lower count on the $n\log n$ scale improves from $\min(1/2,\kappa/24)$ to at least $\min(1/2,\kappa/5)$. The latter coefficient pertains to a lower bound. Matching the worst-case complexity to within a multiplicative polylogarithmic factor throughout this region remains open. [Lower theorem and comparison](SeparableLogisticLossGDLowerBound.md#a-lower-bound-from-exact-logistic-trajectories) · [Finite-parameter Lean inequality](../Proofs/SeparableLogisticExactCalendar/Comparison.lean)

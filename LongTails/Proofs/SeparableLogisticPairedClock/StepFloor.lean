@@ -4,11 +4,11 @@ open LongTails.Setups.SeparableLogisticLossGD LongTails.Proofs
 open SeparableLogisticExecution SeparableLogisticModerateScale
 namespace LongTails.Proofs.SeparableLogisticPairedClock.Steps
 noncomputable section
-lemma anyHorizon {p:Params}{k:ℕ}(hn:k+1=(p.n:ℕ))(hk:2≤k){g B:ℝ}
-    (hg:0<g)(gg:g^2≤1/64)(hR:0<p.R)(hγ:p.R*g=p.γ)
-    (hB:0<B)(hε:0<p.ε)(he:p.ε<Real.log 2)(T:ℕ)(tp:0<T)
+lemma horizonPair {p:Params}{k:ℕ}(hk:2≤k){g B:ℝ}
+    (hg:0<g)(gg:g^2≤1/64)
+    (hB:0<B)(hε:0<p.ε)(T:ℕ)(tp:0<T)
     (cost:((p.n:ℝ)*p.ε)*(1+B*g^2*T)≤1/4096):
-    ∃I:Instance p,∀j≤T,p.ε<loss I.val ((stoppedStep I.val (B*(p.n:ℝ)/p.R^2))^[j] 0):=by
+    SeparableLogisticTwoTypeHorizon.hardPair p k T g B := by
   let A:=B*g^2
   let U:=(T:ℝ)+1
   let Z:=6+Real.log U
@@ -24,8 +24,8 @@ lemma anyHorizon {p:Params}{k:ℕ}(hn:k+1=(p.n:ℕ))(hk:2≤k){g B:ℝ}
   have hk2:2≤(k:ℝ):=by exact_mod_cast hk
   have hneg:1≤(k:ℝ)*(1-2*g^2):=by nlinarith only [mul_le_mul_of_nonneg_right hk2 (show 0≤1-2*g^2 by linarith only [gg]),gg]
   change E*(1+A*T)≤1/4096 at cost
-  have ortho (size:Real.exp A≤3*(1+A*T)):∃I:Instance p,∀j≤T,p.ε<loss I.val ((stoppedStep I.val (B*(p.n:ℝ)/p.R^2))^[j] 0):=by
-    apply SeparableLogisticOrthogonalDelay.three (by omega) hn hg hb hgb (by linarith only [hbr]) hR hγ hB hε he T
+  have ortho (size:Real.exp A≤3*(1+A*T)):SeparableLogisticTwoTypeHorizon.hardPair p k T g B:=by
+    apply SeparableLogisticOrthogonalDelay.orthogonalPair hg hb hgb (by linarith only [hbr]) hB hε T
     change E*(1+Real.exp A+16*B*g^2*T)<1
     dsimp only [A] at cost size
     nlinarith only [mul_le_mul_of_nonneg_left size Ep.le,cost,Ep]
@@ -42,7 +42,7 @@ lemma anyHorizon {p:Params}{k:ℕ}(hn:k+1=(p.n:ℕ))(hk:2≤k){g B:ℝ}
       have a:64*A≤B:=by dsimp only [A];nlinarith only [mul_le_mul_of_nonneg_left gg hB.le]
       dsimp only [Z];nlinarith only [le_of_not_ge horizon,a,mul_le_mul_of_nonneg_left hk2 hB.le,one]
     have hC : 0 ≤ Real.exp 6-1 := sub_nonneg.mpr (Real.one_le_exp_iff.mpr (by norm_num))
-    apply SeparableLogisticNestedPair.tunedCurvature hk hn hg hb hgb (by linarith only [hbr]) hneg hR hγ hB hε he T
+    apply SeparableLogisticNestedPair.tunedPair hk hg hb hgb (by linarith only [hbr]) hneg hB hε T
     · have ht := tail (B*k)
       have hp := Real.exp_le_exp.mpr (show -(B*k/16) ≤ -Z by linarith)
       have hE : Real.exp (-Z)=(Real.exp 6)⁻¹/U := by
@@ -77,5 +77,13 @@ lemma anyHorizon {p:Params}{k:ℕ}(hn:k+1=(p.n:ℕ))(hk:2≤k){g B:ℝ}
         nlinarith only [mul_le_mul a z b (show 0≤3*A by positivity),mul_nonneg ap.le (Nat.cast_nonneg T)]
       change E*_ < 1
       nlinarith only [mul_le_mul_of_nonneg_left bound Ep.le,cost]
+
+lemma anyHorizon {p:Params}{k:ℕ}(hn:k+1=(p.n:ℕ))(hk:2≤k){g B:ℝ}
+    (hg:0<g)(gg:g^2≤1/64)(hR:0<p.R)(hγ:p.R*g=p.γ)
+    (hB:0<B)(hε:0<p.ε)(he:p.ε<Real.log 2)(T:ℕ)(tp:0<T)
+    (cost:((p.n:ℝ)*p.ε)*(1+B*g^2*T)≤1/4096):
+    ∃I:Instance p,∀j≤T,p.ε<loss I.val ((stoppedStep I.val (B*(p.n:ℝ)/p.R^2))^[j] 0):=by
+  exact SeparableLogisticTwoTypeHorizon.realizePair (by omega) hn hg hR hγ he
+    (horizonPair hk hg gg hB hε T tp cost)
 end
 end LongTails.Proofs.SeparableLogisticPairedClock.Steps
