@@ -12,6 +12,7 @@ lemma publicOffer (p:Params):offer p.n ((p.R/p.γ)^2) ((p.n:ℝ)*p.ε)≤
   apply le_trans _ (le_max_right ..)
   apply le_trans _ (le_max_left ..)
   iterate 6 apply le_trans _ (le_max_right ..)
+  apply le_trans _ (le_max_left ..)
   simp only [offer,Tariff.rankAt,Tariff.credit,Nat.floor_div_natCast,Nat.floor_natCast,le_refl]
 
 lemma logBudget (p:Params) (ep:0<p.ε) :

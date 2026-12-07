@@ -55,6 +55,30 @@ def offer (n:ℕ)(c E:ℝ):ℕ:=
   let d:=Tariff.rankAt ((n-h)/2-1) n b c E
   if 64≤b ∧ 0<d then b^d else 0
 
+lemma rowFit {n d:ℕ}{c:ℝ}(np:0<(n:ℝ))(cp:0<c)(dp:0<d)
+    (bound:d≤(n-⌈2*(n:ℝ)/sqrt c⌉₊)/2-1):
+    let r:=2*(d+1)
+    let N:=n-r
+    r<n ∧ 1+(1+2*(r:ℝ)/(N:ℝ))^2≤c:=by
+  intro r N
+  let h:=⌈2*(n:ℝ)/sqrt c⌉₊
+  have hp:0<h:=Nat.ceil_pos.mpr (div_pos (by positivity) (sqrt_pos.mpr cp))
+  have room:r<n:=by dsimp only [r];omega
+  have avail:h≤N:=by dsimp only [N,r];omega
+  have posN:0<(N:ℝ):=by exact_mod_cast (hp.trans_le avail)
+  have sum:(r:ℝ)+N=(n:ℝ):=by exact_mod_cast (show r+N=n by dsimp only [N];omega)
+  have cost:2*(n:ℝ)/sqrt c≤(N:ℝ):=(Nat.le_ceil _).trans (Nat.cast_le.mpr avail)
+  have bud:2*(n:ℝ)/N≤sqrt c:=(div_le_iff₀ posN).mpr (by linarith only [(div_le_iff₀ (sqrt_pos.mpr cp)).mp cost,mul_comm (N:ℝ) (sqrt c)])
+  have x:0≤(r:ℝ):=Nat.cast_nonneg _
+  have neg:0≤(r:ℝ)/(N:ℝ):=div_nonneg x posN.le
+  have eq:2*(n:ℝ)/N=2+2*((r:ℝ)/N):=by rw [←sum];field_simp;ring
+  have fit:1+(1+2*(r:ℝ)/(N:ℝ))^2≤c:=by
+    have u:=mul_self_le_mul_self (div_nonneg (by positivity) posN.le) bud
+    rw [eq,←sq,Real.mul_self_sqrt cp.le] at u
+    rw [mul_div_assoc]
+    nlinarith only [u,neg]
+  exact ⟨room,fit⟩
+
 lemma selected {p:Params} (P:Instance p) (rp:0<p.R) (gp:0<p.γ) (ep:0<p.ε) (eu:p.ε<log 2)
     {T:ℕ} (lim:T≤offer p.n ((p.R/p.γ)^2) ((p.n:ℝ)*p.ε)) (η:ℝ) (ηp:0<η):
     ∃D:Instance p,p.ε<loss D.val ((stoppedStep D.val η)^[T] 0):=by
@@ -73,24 +97,8 @@ lemma selected {p:Params} (P:Instance p) (rp:0<p.R) (gp:0<p.γ) (ep:0<p.ε) (eu:
     have cp:0<c:=sq_pos_of_pos (div_pos rp gp)
     have np:0<(n:ℝ):=by exact_mod_cast p.n.pos
     have bound:d≤(n-h)/2-1:=min_le_left ..
-    have hp:0<h:=Nat.ceil_pos.mpr (div_pos (by positivity) (sqrt_pos.mpr cp))
-    let r:=2*(d+1)
-    let N:=n-r
-    have room:r<n:=by dsimp only [r];omega
-    have avail:h≤N:=by dsimp only [N,r];omega
-    have posN:0<(N:ℝ):=by exact_mod_cast (hp.trans_le avail)
-    have sum:(r:ℝ)+N=(n:ℝ):=by exact_mod_cast (show r+N=n by dsimp only [N];omega)
+    obtain ⟨room,fit⟩:=rowFit np cp dp bound
     have bc:(b:ℝ)*n≤c:=(le_div_iff₀ np).mp (Nat.floor_le (div_nonneg cp.le np.le))
-    have cost:2*(n:ℝ)/sqrt c≤(N:ℝ):=(Nat.le_ceil _).trans (Nat.cast_le.mpr avail)
-    have bud:2*(n:ℝ)/N≤sqrt c:=(div_le_iff₀ posN).mpr (by linarith only [(div_le_iff₀ (sqrt_pos.mpr cp)).mp cost,mul_comm (N:ℝ) (sqrt c)])
-    have x:0≤(r:ℝ):=Nat.cast_nonneg _
-    have neg:0≤(r:ℝ)/(N:ℝ):=div_nonneg x posN.le
-    have eq:2*(n:ℝ)/N=2+2*((r:ℝ)/N):=by rw [←sum];field_simp;ring
-    have fit:1+(1+2*(r:ℝ)/(N:ℝ))^2≤c:=by
-      have u:=mul_self_le_mul_self (div_nonneg (by positivity) posN.le) bud
-      rw [eq,←sq,Real.mul_self_sqrt cp.le] at u
-      rw [mul_div_assoc]
-      nlinarith only [u,neg]
     obtain ⟨F⟩:=plan (p:=p) ep bb room bc fit (Tariff.affordable (by omega:1≤b) dp) lim
     obtain ⟨D,fail⟩:=F.hard P rp gp ep eu η ηp
     exact ⟨D,fail T le_rfl⟩

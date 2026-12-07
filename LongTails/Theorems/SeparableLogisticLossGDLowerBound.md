@@ -4,6 +4,26 @@ There are $n$ binary labeled observations in $\mathbb R^n$. The public parameter
 
 Write $c=(R/\gamma)^2$, $H=1/\sqrt\varepsilon$, $\Delta=\log 2-\varepsilon$, and $T$ for worst-case calls with the best allowed step. The lower theorem states that for **each positive public step and each budget up to and including the displayed integer**, some admissible dataset still has loss strictly above $\varepsilon$. The dataset can depend on the step and budget. Its rows are fixed before execution and independent of the realized seed. Execution uses the true gradient and loss bit. Since zero queries fail, a lower budget rounded down to zero still gives $T\ge1$. [Execution proof](../Proofs/SeparableLogisticLowerExecution.lean) · [Matching upper theorem](SeparableLogisticLossGD.lean)
 
+## Reflected transfers and the call-count ratio
+
+There is a second explicit bound which accounts for weight returning from downstream pairs. Let $E=n\varepsilon$, $\delta=\sqrt E$, $h=\lceil2n/\sqrt c\rceil$, $d=\lfloor[n-h]_+/2\rfloor-1$ and $r=2(d+1)$. For $d\ge1$, $c\ge16n$ and $0<E\le1/8192$, put
+$$
+u=\min(1/4,\delta^{1/d}),\quad e=\frac{3r(c-1)+1}{c^2},\quad L=\log(64nc^2/\delta).
+$$
+For every positive public step there is one admissible dataset whose stopped GD execution fails at every budget through
+$$
+\left\lfloor
+\frac{1}{32768\,\delta\,\max\{cr(1+\sqrt{e/u})^{2d},L\}}
+\right\rfloor .
+$$
+The data retain the exact radius and margin in dimension $n$. All admissible full-gradient and loss-bit oracles and all seeds give this failure on the same data. The earlier adjacent-pair bound remains available when it is stronger. [Execution theorem](../Proofs/SeparableLogisticReflectingPairs/Execution.lean) · [Public inclusive budget](SeparableLogisticLossGDLowerBound.lean)
+
+The proof groups $r$ rows into pairs at levels $0,\ldots,d$. Its comparison process fires the deepest row carrying at least $\delta$. A row transfers $1-e-2u$ of its stock to its mate and $u$ each to opposite-bit rows in the adjacent levels. A step past either endpoint returns to the mate. These rules define a symmetric matrix $A$ of transfers with zero diagonal and row sum $1-e$. The physical core has diagonal one and $G_{ij}=-1/c-A_{ij}/(1-1/c)$ off the diagonal. The chosen $e$ makes its row sum exactly $2r/c$. Its attenuated adverse interactions dominate all prescribed transfers. Selecting a firing in this proof constructs the hard data through the existing inverse sigmoid construction. The optimization algorithm still executes the prescribed GD update at every call. [Physical Gram matrix](../Proofs/SeparableLogisticReflectingPairs/Geometry.lean) · [Reflected transitions](../Proofs/SeparableLogisticReflectingPairs/Stencil.lean)
+
+Start the comparison with stock $s=1/(128c)$ on one root row. Deepest-first firing keeps total stock at and beyond level $k$ at most $2r\delta+u^k s$. Only the boundary at $k-1$ can send new stock into that suffix. Let $V=(1+\sqrt{e/u})^2$ and give stock at level $i$ weight $V^{i-d}$. A nonterminal firing preserves or increases the weighted sum because $u(V-1)\ge e$ at the root and $u(V-1)^2\ge eV$ inside. A terminal firing can spend only $O(r\delta)$ of this sum since $u^d\le\delta$. The initial sum is $s/V^d$. This supplies the count term $crV^d$ without discarding weight that returns from another level. The term $L$ pays separately for realization by the nonlinear sigmoid dynamics at large steps and failure for the other steps. [Suffix stock bounds and firing order](../Proofs/SeparableLogisticReflectingPairs/Priority.lean) · [Weighted firing sequence](../Proofs/SeparableLogisticReflectingPairs/Witness.lean) · [Exact GD realization and price](../Proofs/SeparableLogisticReflectingPairs/Plan.lean)
+
+On $c=n^{1+a}$, $E=n^{-\kappa n}$, the preceding adjacent-pair mechanism loses at least an exponential-in-$d$ factor in its count certificate at depth proportional to $n$. The reflected construction yields a polynomial call ratio for every fixed $0<\kappa\le a-2$. For $0<a-\kappa<2$ the certified ratio is at most $\operatorname{poly}_{a,\kappa}(n)\exp(O_{a,\kappa}(n^{1-(a-\kappa)/2}))$. That improves the previous $\exp(O_{a,\kappa}(n))$ comparison. A general multiplicative-polylogarithmic match in this latter strip is open. Published transition-time estimates and the strong-ring bounds on the companion branch have the different hypotheses described below. [Disjoint comparison table](SeparableLogisticLossGD.md#joint-dependence-on-margin-sample-count-and-target-loss) · [Earlier budget and comparison](https://github.com/k3nfalt/longtails/blob/a7deaefd77ecfd13767d7dd6ffd7e2b274388e70/LongTails/Theorems/SeparableLogisticLossGDLowerBound.md)
+
 ## Hard instances from adjacent pairs
 
 Put $c=(R/\gamma)^2$, $E=n\varepsilon$, $b=\lfloor c/n\rfloor$, $h=\lceil2n/\sqrt c\rceil$ and

@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticReflectingPairs.Execution
 import LongTails.Proofs.SeparableLogisticAdjacentPairs.Plan
 import LongTails.Proofs.SeparableLogisticExactCalendar.Budget
 import LongTails.Proofs.SeparableLogisticSparseCycle.Budget
@@ -224,11 +225,21 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
           ⌊δ/(32768*E*Real.log (64*(p.n:ℝ)*c^2/δ))⌋₊
     else 0
   let Q :=
-    let b := ⌊c/(p.n:ℝ)⌋₊
+    let E := (p.n:ℝ)*p.ε
     let h := ⌈2*(p.n:ℝ)/Real.sqrt c⌉₊
-    let d := min (⌊(((p.n:ℕ)-h:ℕ):ℝ)/((2:ℕ):ℝ)⌋₊-1)
-      ⌊(Real.log (1/((p.n:ℝ)*p.ε))-32*Real.log (2*(p.n:ℝ)*c))/(2*Real.log b+64)⌋₊
-    if 64≤b ∧ 0<d then b^d else 0
+    let d := ⌊(((p.n:ℕ)-h:ℕ):ℝ)/((2:ℕ):ℝ)⌋₊-1
+    let b := ⌊c/(p.n:ℝ)⌋₊
+    let k := min d ⌊(Real.log (1/E)-32*Real.log (2*(p.n:ℝ)*c))/(2*Real.log b+64)⌋₊
+    let A := if 64≤b ∧ 0<k then b^k else 0
+    let F := if 0<d ∧ 16*(p.n:ℝ)≤c ∧ E≤1/8192 then
+      let r := 2*(d+1)
+      let δ := Real.sqrt E
+      let u := min (1/4) (δ^(1/(d:ℝ)))
+      let e := (3*(r:ℝ)*(c-1)+1)/c^2
+      let v := 1+Real.sqrt (e/u)
+      ⌊1/(32768*δ*max (c*r*v^(2*d)) (Real.log (64*(p.n:ℝ)*c^2/δ)))⌋₊
+      else 0
+    max A F
   let J :=
     let a := c-(p.n:ℝ)
     let h := ⌈max (512-a) ((Real.sqrt (a^2+24576*(p.n:ℝ))-a)/2)/3⌉₊
@@ -468,13 +479,22 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
                         LongTails.Proofs.SeparableLogisticExactCalendar.Paired.rate,LongTails.Theorems.SeparableLogisticPairedClock.binom,
                         ← Nat.cast_pow,Nat.floor_div_natCast,Nat.floor_natCast] using paid) η hη
                   exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b fail⟩
-                · obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticAdjacentPairs.selected I rp hp.1.2.1 hp.1.1 hp.2
-                    (T:=b (0:Fin 1)) (by
-                      simpa only [LongTails.Proofs.SeparableLogisticAdjacentPairs.offer,
-                        LongTails.Proofs.SeparableLogisticAdjacentPairs.Tariff.rankAt,
-                        LongTails.Proofs.SeparableLogisticAdjacentPairs.Tariff.credit,
-                        Nat.floor_div_natCast,Nat.floor_natCast] using adjacent) η hη
-                  exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b fail⟩
+                · rcases le_max_iff.mp adjacent with adjacent|reflected
+                  · obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticAdjacentPairs.selected I rp hp.1.2.1 hp.1.1 hp.2
+                      (T:=b (0:Fin 1)) (by
+                        simpa only [LongTails.Proofs.SeparableLogisticAdjacentPairs.offer,
+                          LongTails.Proofs.SeparableLogisticAdjacentPairs.Tariff.rankAt,
+                          LongTails.Proofs.SeparableLogisticAdjacentPairs.Tariff.credit,
+                          Nat.floor_div_natCast,Nat.floor_natCast] using adjacent) η hη
+                    exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b fail⟩
+                  · obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticReflectingPairs.selected I rp hp.1.2.1 hp.1.1 hp.2
+                      (T:=b (0:Fin 1)) (by
+                        simpa only [LongTails.Proofs.SeparableLogisticReflectingPairs.offer,
+                          LongTails.Proofs.SeparableLogisticReflectingPairs.count,LongTails.Proofs.SeparableLogisticReflectingPairs.gain,
+                          LongTails.Proofs.SeparableLogisticReflectingPairs.PriorityStock.ratio,
+                          LongTails.Proofs.SeparableLogisticReflectingPairs.lossRate_formula,←pow_mul,
+                          Nat.floor_div_natCast,Nat.floor_natCast] using reflected) η hη
+                    exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (fail _ le_rfl)⟩
     rcases le_max_iff.mp fresh with bank|fresh
     case inl =>
       let Λ:=Real.log (1/(2*(p.n:ℝ)*p.ε))

@@ -2,13 +2,30 @@
 
 The algorithm receives the sample count $n$, maximum row norm $R$, maximum separating margin $\gamma>0$, and accuracy $0<\varepsilon<\log 2$. For signed rows $z_i=y_ix_i\in\mathbb R^n$, the objective is $F(w)=n^{-1}\sum_i\log(1+\exp(-\langle w,z_i\rangle))$. Both $R$ and $\gamma$ are exact. Each full-batch call returns the gradient and the truth value of $F(w)\le\varepsilon$. GD starts at zero, uses one positive step chosen from the four public parameters, and freezes on success. The output is the final iterate. The last update can enter the target without needing a further call. The initial loss is exactly $\log 2$, so zero calls suffice for every target at or above that value. [Setup and allowed update](../Setups/SeparableLogisticLossGD.lean) · [Step selection](../Algorithms/SeparableLogisticPrecisionRates.lean) · [Upper theorem and budget](SeparableLogisticLossGD.lean)
 
+## When the call counts match up to polylogarithmic factors
+
+Write $c=(R/\gamma)^2$ and let $T$ be the minimum, over positive parameter-only constant steps, of the worst-case number of full-gradient calls. In the family $c=n^{1+a}$ and $n\varepsilon=n^{-\kappa n}$ with fixed $a,\kappa>0$, there is a multiplicative-polylogarithmic match throughout $0<\kappa\le a-2$, including the boundary. For example, **$c=n^4$ and $\varepsilon=n^{-n-1}$** give
+$$
+\Omega(n^{n/2-5})\ \le T\le\ O(n^{n/2+9/2}).
+$$
+The earlier scalar upper horizon $O(c/\sqrt\varepsilon)$ gives the displayed upper count. The ratio is polynomial in $n$, and $\log(1/\varepsilon)=(n+1)\log n$. The polynomial degree in the comparison can depend on the fixed exponents. [Scalar horizon in the upper budget](SeparableLogisticLossGD.lean) · [Finite ratio for the two public budgets](../Proofs/SeparableLogisticReflectingPairs/Comparison.lean) · [Hard instances and exact cost](SeparableLogisticLossGDLowerBound.md#reflected-transfers-and-the-call-count-ratio)
+
+The comparison also has a finite form with no power-law assumption. Write $E=n\varepsilon$, $\delta=\sqrt E$, $d=\lfloor[n-\lceil2n/\sqrt c\rceil]_+/2\rfloor-1$, $r=2(d+1)$, $u=\min(1/4,\delta^{1/d})$, $e=[3r(c-1)+1]/c^2$ and $L=\log(64nc^2/\delta)$. If $d\ge1$, $c\ge16n$ and $0<E\le1/8192$, the public sufficient budget $U$ and inclusive lower budget $D$ satisfy
+$$
+\frac{1+U}{1+D}
+ \le 2^{61}nc\,\max\!\left\{cr(1+\sqrt{e/u})^{2d},L\right\}.
+$$
+Indeed $\delta(1+U)\le2^{46}nc$ and the lower theorem supplies the reciprocal bound through its explicit integer floor. The factor $(1+\sqrt{e/u})^{2d}$ is at most $\exp(2d\sqrt{e/u})$. For the power laws above, $d=n/2-O(1+n^{(1-a)/2})$, $u=n^{-\kappa}(1+o(1))$, and $e=O(n^{-a})$. This gives the multiplicative comparison even at $a-\kappa=2$. More generally, the finite ratio is polylogarithmic in $1/\varepsilon$ whenever $n,c$ are polynomial in $\log(1/\varepsilon)$ and $d\sqrt{e/u}=O(\log\log(1/\varepsilon))$. [Finite-parameter estimate](../Proofs/SeparableLogisticReflectingPairs/Comparison.lean) · [Potential estimate](../Proofs/SeparableLogisticReflectingPairs/Price.lean)
+
 ## Joint dependence on margin, sample count and target loss
 
 Take $c=(R/\gamma)^2=n^{1+a}$ and $n\varepsilon=n^{-\kappa n}$ with fixed $a,\kappa>0$. The table gives lower and upper bounds on the leading coefficient of $\log T/(n\log n)$ as $n$ grows. $T$ is the optimal worst-case number of full-gradient calls over all allowed positive constant steps. No sign or sparsity condition is imposed on the data.
 
 | Precision at this margin | Lower coefficient | Upper coefficient | Remaining gap |
 |---|---:|---:|---|
-| $0<\kappa\le a$ | $\kappa/2$ | $\kappa/2$ | The coefficient is determined. The ratio of the sufficient and necessary counts is at most $\exp(O_{a,\kappa}(n))$. |
+| $0<\kappa\le a-2$ | $\kappa/2$ | $\kappa/2$ | The call ratio is polynomial in $n$, hence polylogarithmic in $1/\varepsilon$. This row exists for $a>2$. |
+| $\max(0,a-2)<\kappa<a$ | $\kappa/2$ | $\kappa/2$ | The call ratio is at most $\operatorname{poly}_{a,\kappa}(n)\exp(O_{a,\kappa}(n^{1-(a-\kappa)/2}))$. A polylogarithmic match is open in general. |
+| $\kappa=a$ | $a/2$ | $a/2$ | The leading coefficient is determined. The available upper bound on the count ratio is $\exp(O_a(n))$. |
 | $a<\kappa<2a$ | $a/2$ | $\kappa/2$ | The interval has width $(\kappa-a)/2$. |
 | $\kappa\ge2a$ | $a/2$ | $a$ | A factor of two remains between the leading coefficients. |
 
