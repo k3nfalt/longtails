@@ -2,6 +2,21 @@
 
 The algorithm receives the sample count $n$, maximum row norm $R$, maximum separating margin $\gamma>0$, and accuracy $0<\varepsilon<\log 2$. For signed rows $z_i=y_ix_i\in\mathbb R^n$, the objective is $F(w)=n^{-1}\sum_i\log(1+\exp(-\langle w,z_i\rangle))$. Both $R$ and $\gamma$ are exact. Each full-batch call returns the gradient and the truth value of $F(w)\le\varepsilon$. GD starts at zero, uses one positive step chosen from the four public parameters, and freezes on success. The output is the final iterate. The last update can enter the target without needing a further call. The initial loss is exactly $\log 2$, so zero calls suffice for every target at or above that value. [Setup and allowed update](../Setups/SeparableLogisticLossGD.lean) · [Step selection](../Algorithms/SeparableLogisticPrecisionRates.lean) · [Upper theorem and budget](SeparableLogisticLossGD.lean)
 
+## Query ratios for the cycle construction
+
+Let $U$ and $D$ be the public upper and inclusive lower budgets. Assume $n\ge5$ and $0<\varepsilon<n^{-2}$, write $S=\log(1/(n\varepsilon))/12$, and take $h,r,F$ from the binomial construction. Let $L=1+\log F$. The following comparisons concern the **ratio of query counts**. [Lower formula and construction](SeparableLogisticLossGDLowerBound.md#a-binomial-lower-bound-with-one-row-per-degree)
+
+| Regime | Sufficient precision | Bound on $(1+U)/(1+D)$ |
+|---|---|---|
+| $c\ge n,\ r\ge2$ | $S\ge 2^{20}nc[2^{29}(c/n)L]^n$ | $S^{3h+2}$ |
+| $64\le c<n\le2c$ | $S\ge2^{18}c\log c$ | $2^{42}(16384\log c)^c S^{c-d}$, where $d=[r-1]_+$ |
+
+For fixed $c/n>1$, $F$ and $h$ are bounded constants as $n$ grows. The first row gives a uniform polylogarithmic ratio at $S\ge\exp(O(n))$, compared with $\exp(O(n\log n))$ for the earlier three-helper estimate. For example, $c=2n,\ n\ge6146$ gives $h\le2048$, $F\le64$, and a ratio at most $S^{6146}$ when $S\ge2^{21}n^2(2^{33})^n$. The earlier estimate retains its smaller power $3072$ at its own threshold. These are sufficient precision thresholds. [High-side comparison](../Proofs/SeparableLogisticSparseCycle/Comparison.lean) · [Previous comparison](../Proofs/SeparableLogisticSeededStart/Comparison.lean)
+
+The second estimate also holds at $c=n$. For any $w>0$ with $c+c/w\le n\le 2c$, imposing $S\ge (16384\log c)^{c/w}$ in that row gives a ratio at most $2^{42}S^{6660+6145w}$. The earlier proportional bound gives exponent $8w^2+5$ under its own conditions, including $S\ge(2^{18}\log c)^c$. The new exponent grows linearly as the relative distance from the diagonal shrinks. The earlier constants can be better for modest $w$. At $n=3c/2$, take $w=2$. For all sufficiently large $c$, the new polylogarithmic comparison applies already at $S=(16384\log c)^{c/2}$.
+
+For $n\ge10^{10}$ and $n/2\le c\le n$, set $v=n/\max(\sqrt n,n-c)$. The high-precision lower degree is at least $c-516-6144v$, and the two applicable upper counts give degree at most $c-v/64$. In particular, $n-c\asymp n^{3/4}$ gives a degree deficit of order $n^{1/4}$. At $c=n$ the deficit is of order $\sqrt n$. A uniform multiplicative-polylog comparison across this transition and across the whole accuracy range remains open. [Low-side comparison](../Proofs/SeparableLogisticSparseCycle/LeftComparison.lean) · [Previous proportional bound](../Proofs/SeparableLogisticRepeatedRank/SampleSurplus.lean)
+
 ## A polylogarithmic query ratio above the sample count
 
 Let $U$ be the sufficient query budget and $D$ the inclusive lower budget, so the worst-case complexity lies between $1+D$ and $U$. Write $S=\log(1/(n\varepsilon))/12$ and $c=(R/\gamma)^2$. Fix $n\ge5$ and $c\ge n+256$. Set $h=\lceil1024n/(c-n)\rceil$, $r=n-3h$, $d=r-1$, and $P=d\log(100r(r-1))$. For $r\ge2$ the following implication holds.
@@ -10,7 +25,7 @@ S\ \ge\ 2^{40}c\,(8192cP)^{n-2}
 \quad\Longrightarrow\quad
 \frac{1+U}{1+D}\ \le\ S^{3h}.
 $$
-For every fixed $\delta>0$ and $c\ge(1+\delta)n$, sufficiently large $n$ gives $r\ge2$, and the power is at most $3\lceil1024/\delta\rceil$, uniformly in $n,c,\varepsilon$. For example $c=2n$, $n\ge3074$ gives $r=n-3072$ and power $3072$. The required precision grows rapidly with sample size. This result leaves open a uniform polylogarithmic ratio at $c=2n$ **below** the displayed threshold, and at $c/n\to1$ where $h$ can grow. The earlier one-helper estimate gives a stronger comparison where its larger margin-price threshold applies. [Comparison proof](../Proofs/SeparableLogisticSeededStart/Comparison.lean) · [Lower construction](SeparableLogisticLossGDLowerBound.md#a-hard-instance-with-three-helper-types)
+For every fixed $\delta>0$ and $c\ge(1+\delta)n$, sufficiently large $n$ gives $r\ge2$, and the power is at most $3\lceil1024/\delta\rceil$, uniformly in $n,c,\varepsilon$. For example $c=2n$, $n\ge3074$ gives $r=n-3072$ and power $3072$. The required precision grows rapidly with sample size. The cycle construction above covers a further range below this threshold. In the limit $c/n\to1$ the exponent here can grow with $n$. The earlier one-helper estimate gives a stronger comparison where its larger margin-price threshold applies. [Comparison proof](../Proofs/SeparableLogisticSeededStart/Comparison.lean) · [Lower construction](SeparableLogisticLossGDLowerBound.md#a-hard-instance-with-three-helper-types)
 
 ## Uniform comparison when the sample count and inverse margin grow
 

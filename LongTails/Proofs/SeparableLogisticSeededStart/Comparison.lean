@@ -89,6 +89,7 @@ lemma publicFloor (p:Params) (cp:0 < (p.R/p.γ)^2)(ep:0 < p.ε):
   apply le_trans _ (le_max_right ..)
   apply le_trans _ (le_max_right ..)
   apply le_trans _ (le_max_right ..)
+  apply le_trans _ (le_max_left ..)
   exact (shown (by exact_mod_cast p.n.pos) cp ep).symm.le
 
 lemma queryRatio (p:Params) (n5:5 ≤ (p.n:ℕ))(ep:0 < p.ε):

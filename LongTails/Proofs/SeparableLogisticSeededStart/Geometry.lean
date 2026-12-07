@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticSparseCycle.Geometry
 import LongTails.Proofs.SeparableLogisticAlternatingStart.Geometry
 
 namespace LongTails.Proofs.SeparableLogisticSeededStart
@@ -110,9 +111,10 @@ structure Kit (x:I→E) (θ:I→ℝ) (c σ s m M:ℝ) where
   gain : m/64 ≤ m*f/2
   exit : A+M*G=m*f/2+m*G/2
 
-lemma hardware (x:I→E) (e F h:E) (θ:I→ℝ) {a s m M c:ℝ} (m1:1 ≤ m)
-    (rr:1 ≤ (Fintype.card I:ℝ))(sl:9/10 ≤ s)(su:s ≤ 1)(ap:0 ≤ a)(ss:s=1-((Fintype.card I:ℝ)-1)*a)
-    (gram:∀i j,⟪x i,x j⟫=column a i j)
+
+variable [Nonempty I] in
+lemma hardwareOfGram (x:I→E) (e F h:E) (θ:I→ℝ) {s m M c:ℝ} (m1:1 ≤ m)
+    (rr:1 ≤ (Fintype.card I:ℝ))(sl:9/10 ≤ s)(su:s ≤ 1)(off:∀i j,j≠i → ⟪x i,x j⟫ ≤ 0)(sum:∀i,∑j,⟪x i,x j⟫=s)
     (ee:‖e‖=1)(FF:‖F‖=1)(hh:‖h‖=1)(ef:⟪e,F⟫=0)(eh:⟪e,h⟫=0)(fh:⟪F,h⟫=0)
     (ex:∀i,⟪e,x i⟫=0)(fx:∀i,⟪F,x i⟫=0)(hx:∀i,⟪h,x i⟫=0)
     (z0:∀i,0 ≤ θ i)(zs:(∑i,θ i) ≤ 1/64)
@@ -124,7 +126,11 @@ lemma hardware (x:I→E) (e F h:E) (θ:I→ℝ) {a s m M c:ℝ} (m1:1 ≤ m)
   have spos:0 < s:=by linarith only [sl]
   have σp:0 < σ:=by linarith only [sp]
   have rn:0 < Fintype.card I:=by exact_mod_cast (show 0 < (Fintype.card I:ℝ) by linarith only [rr])
-  obtain ⟨d,dn,db,cross,small⟩:=LongTails.Proofs.SeparableLogisticAlternatingStart.coreChart x θ rn ap ss sl su mp z0 zs gram
+  have lo(i):θ i ≤ s/2:=by
+    have h:=Finset.single_le_sum (s:=Finset.univ) (fun j _=>z0 j) (Finset.mem_univ i)
+    linarith only [h,zs,sl]
+  have col(i):∑j,⟪x j,x i⟫=s:=by simp_rw [real_inner_comm (x i)];exact sum i
+  obtain ⟨d,dn,db,cross,small⟩:=LongTails.Proofs.SeparableLogisticSparseCycle.chart x (fun i j=>⟪x i,x j⟫) θ spos su mp (fun _ _=>rfl) sum off z0 lo
   let v:=∑i,d i • x i
   let u:=s⁻¹ • ∑i,x i
   let R:=Real.sqrt σ
@@ -142,7 +148,7 @@ lemma hardware (x:I→E) (e F h:E) (θ:I→ℝ) {a s m M c:ℝ} (m1:1 ≤ m)
   let Z:=R⁻¹ • e+(-k) • F+z • h
   let V:=u+R • e
   let A:=(∑i,(θ i-s/2)/M)/2+m*t/2
-  obtain ⟨us,_⟩:=LongTails.Proofs.SeparableLogisticAlternatingStart.coreSeparator x ss spos gram
+  obtain ⟨us,_⟩:=LongTails.Proofs.SeparableLogisticSparseCycle.coreSeparator x spos col
   have uv:⟪u,v⟫=∑i,d i:=by dsimp only [v];simp only [inner_sum,real_inner_smul_right,us,mul_one,u]
   have o0:0 ≤ o:=by dsimp only [o];rw [uv];exact neg_nonneg.mpr (Finset.sum_nonpos fun i _=>dn i)
   have os:o ≤ r/M:=by
@@ -182,7 +188,7 @@ lemma hardware (x:I→E) (e F h:E) (θ:I→ℝ) {a s m M c:ℝ} (m1:1 ≤ m)
   have uh:=(real_inner_comm h u).trans (perp h hx).2
   have Fe:=(real_inner_comm e F).trans ef;have he:=(real_inner_comm e h).trans eh
   have hF:=(real_inner_comm F h).trans fh
-  obtain ⟨_,ux,uy,un,cone⟩:=LongTails.Proofs.SeparableLogisticAlternatingStart.dual x e F ss spos gram d dn ee ef ex fx k (show 0 < c-(Fintype.card I:ℝ)/s by rwa [←σeq])
+  obtain ⟨_,ux,uy,un,cone⟩:=LongTails.Proofs.SeparableLogisticSparseCycle.dual x e F spos col d dn ee ef ex fx k (show 0 < c-(Fintype.card I:ℝ)/s by rwa [←σeq])
   have exactV:V=u+Real.sqrt (c-(Fintype.card I:ℝ)/s) • e:=by dsimp only [V,R];rw [σeq]
   have yEq(side:Bool):Y side=(v+((1-⟪u,v⟫)/Real.sqrt (c-(Fintype.card I:ℝ)/s)) • e)+(if side then k else -k) • F:=by dsimp only [Y,b,P,R,o];rw [σeq];simp [sub_eq_add_neg]
   have gramY(i j:Bool):⟪Y i,Y j⟫=if i=j then G+f else G-f:=by
@@ -199,14 +205,10 @@ lemma hardware (x:I→E) (e F h:E) (θ:I→ℝ) {a s m M c:ℝ} (m1:1 ≤ m)
       apply Finset.sum_congr rfl;intro i _;ring
     have sumw:∑i,(θ i-s/2)/M=s*∑i,d i:=by
       have id : ∑i,⟪v,x i⟫=s*∑i,d i:=by
-        dsimp only [v];simp only [sum_inner,real_inner_smul_left,gram];rw [Finset.sum_comm]
+        dsimp only [v];simp only [sum_inner,real_inner_smul_left];rw [Finset.sum_comm]
         rw [Finset.mul_sum];apply Finset.sum_congr rfl;intro j _
         rw [←Finset.mul_sum,mul_comm];congr 1
-        have hh:=LongTails.Proofs.SeparableLogisticHelper.gram_sum a (fun _:I=>(1:ℝ)) j
-        have sym(i):column a j i=column a i j:=by rw [←gram,←gram,real_inner_comm]
-        simp_rw [sym]
-        simp only [one_mul,Finset.sum_const, Finset.card_univ,nsmul_eq_mul,mul_one] at hh
-        rw [hh,ss];ring
+        exact sum j
       simpa only [proj] using id
     rw [sumd,real_inner_self_eq_norm_sq] at pv
     rw [sumw];dsimp only [res]
@@ -236,5 +238,25 @@ lemma hardware (x:I→E) (e F h:E) (θ:I→ℝ) {a s m M c:ℝ} (m1:1 ≤ m)
   · rw [exactV];exact un
   · rw [exactV,yEq,yEq];exact cone
   · dsimp only [H,A,G] at feq ⊢;linarith only [feq,meanScore]
+
+
+lemma hardware (x:I→E) (e F h:E) (θ:I→ℝ) {a s m M c:ℝ} (m1:1 ≤ m)
+    (rr:1 ≤ (Fintype.card I:ℝ))(sl:9/10 ≤ s)(su:s ≤ 1)(ap:0 ≤ a)(ss:s=1-((Fintype.card I:ℝ)-1)*a)
+    (gram:∀i j,⟪x i,x j⟫=column a i j)
+    (ee:‖e‖=1)(FF:‖F‖=1)(hh:‖h‖=1)(ef:⟪e,F⟫=0)(eh:⟪e,h⟫=0)(fh:⟪F,h⟫=0)
+    (ex:∀i,⟪e,x i⟫=0)(fx:∀i,⟪F,x i⟫=0)(hx:∀i,⟪h,x i⟫=0)
+    (z0:∀i,0 ≤ θ i)(zs:(∑i,θ i) ≤ 1/64)
+    (σ:ℝ) (σeq:σ=c-(Fintype.card I:ℝ)/s)(sp:256 ≤ σ)
+    (ml:m*σ/32 ≤ M)(mu:M ≤ m*σ/8)(rm:(Fintype.card I:ℝ)/M ≤ 1/32)(mb:8 ≤ M):
+    Nonempty (Kit x θ c σ s m M) := by
+  have rn:0 < Fintype.card I:=by exact_mod_cast (show 0 < (Fintype.card I:ℝ) by linarith only [rr])
+  let : Nonempty I:=Fintype.card_pos_iff.mp rn
+  have symm(i j:I):column a i j=column a j i:=by simp [column,eq_comm]
+  apply hardwareOfGram x e F h θ m1 rr sl su _ _ ee FF hh ef eh fh ex fx hx z0 zs σ σeq sp ml mu rm mb
+  · intro i j ne;rw [gram];simp [column,ne,ap]
+  · intro i
+    have id:=LongTails.Proofs.SeparableLogisticHelper.gram_sum a (fun _:I=>(1:ℝ)) i
+    simp only [one_mul,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,mul_one] at id
+    simp_rw [gram,symm i];rw [id,ss];ring
 
 end LongTails.Proofs.SeparableLogisticSeededStart

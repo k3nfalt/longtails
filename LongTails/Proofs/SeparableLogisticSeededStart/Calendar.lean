@@ -136,16 +136,13 @@ noncomputable def rows {x:I→E} {θ:I→ℝ} {c σ s m M:ℝ} (D:Kit x θ c σ 
   | .inr none => D.seed
   | .inr (some b) => D.y b
 
-lemma firstRead {x:I→E} {θ:I→ℝ} {c σ s m M a B:ℝ} (D:Kit x θ c σ s m M)
-    (ss:s=1-((Fintype.card I:ℝ)-1)*a)(gram:∀i j,⟪x i,x j⟫=column a i j)
+omit [DecidableEq I] in
+lemma firstReadOfGram {x:I→E} {θ:I→ℝ} {c σ s m M B:ℝ} (D:Kit x θ c σ s m M)
+    (sumGram:∀i,∑j,⟪x j,x i⟫=s)
     (tag:L→I ⊕ Option Bool)
     (cnt:∀φ:I ⊕ Option Bool→ℝ, (∑j,φ (tag j))= (∑i,φ (.inl i))+
       m*(φ (.inr none)+φ (.inr (some true))+φ (.inr (some false)))) (i):
     ⟪point (rows D ∘ tag) B 1,rows D i⟫=score s m D.G D.f D.t D.A M θ 0 i := by
-  have sumGram (i): ∑j,⟪x j,x i⟫=s:=by
-    have id:=gram_sum a (fun _:I=>(1:ℝ)) i
-    simp only [one_mul,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,mul_one] at id
-    simp_rw [gram];rw [id,ss];ring
   have left(b i):⟪x i,D.y b⟫=(θ i-s/2)/M:=(real_inner_comm (D.y b) (x i)).trans (D.cross i b)
   have clean(i):⟪x i,D.seed⟫=0:=(real_inner_comm D.seed (x i)).trans (D.clean i)
   have seed(b):⟪D.seed,D.y b⟫=if b then D.t-D.f else D.t+D.f:=(real_inner_comm (D.y b) D.seed).trans (D.seedCross b)
@@ -157,6 +154,18 @@ lemma firstRead {x:I→E} {θ:I→ℝ} {c σ s m M a B:ℝ} (D:Kit x θ c σ s m
     cases k with
     | none => simp [rows,clean,D.seedCross,D.unit,score];ring
     | some b => cases b <;> simp only [rows,left,seed,D.twins,score,D.init] <;> norm_num <;> ring
+
+lemma firstRead {x:I→E} {θ:I→ℝ} {c σ s m M a B:ℝ} (D:Kit x θ c σ s m M)
+    (ss:s=1-((Fintype.card I:ℝ)-1)*a)(gram:∀i j,⟪x i,x j⟫=column a i j)
+    (tag:L→I ⊕ Option Bool)
+    (cnt:∀φ:I ⊕ Option Bool→ℝ, (∑j,φ (tag j))= (∑i,φ (.inl i))+
+      m*(φ (.inr none)+φ (.inr (some true))+φ (.inr (some false)))) (i):
+    ⟪point (rows D ∘ tag) B 1,rows D i⟫=score s m D.G D.f D.t D.A M θ 0 i := by
+  have sumGram (i): ∑j,⟪x j,x i⟫=s:=by
+    have id:=gram_sum a (fun _:I=>(1:ℝ)) i
+    simp only [one_mul,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,mul_one] at id
+    simp_rw [gram];rw [id,ss];ring
+  exact firstReadOfGram D sumGram tag cnt i
 
 lemma labelMap {r m n:ℕ} (full:n=r+3*m) :
     Nonempty ((Fin r ⊕ (Fin m × Option Bool)) ≃ Fin n) :=
@@ -188,11 +197,11 @@ open LongTails.Proofs.SeparableLogisticFiring
 namespace LongTails.Proofs.SeparableLogisticSeededStart
 variable {I E L:Type*} [Fintype I] [DecidableEq I] [Fintype L] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-lemma burnEnd {x:I→E} {θ:I→ℝ} {c σ s m M a B d:ℝ} (K:Kit x θ c σ s m M)
+omit [DecidableEq I] in
+lemma burnEndOfGram {x:I→E} {θ:I→ℝ} {c σ s m M B d:ℝ} (K:Kit x θ c σ s m M)
     (T:ℕ) (tag:L→I ⊕ Option Bool) (onto:Function.Surjective tag)
     (bp:0 ≤ B)(mp:1 ≤ m)(sl:9/10 ≤ s)(sp:256 ≤ σ)
-    (eq:M=m*((T:ℝ)+1))(mu:M ≤ m*σ/8)(ss:s=1-((Fintype.card I:ℝ)-1)*a)
-    (gram:∀i j,⟪x i,x j⟫=column a i j)(sz:∀i,‖rows K i‖ ≤ 1)(zn:∀i,0 ≤ θ i)
+    (eq:M=m*((T:ℝ)+1))(mu:M ≤ m*σ/8)(col:∀i,∑j,⟪x j,x i⟫=s)(sz:∀i,‖rows K i‖ ≤ 1)(zn:∀i,0 ≤ θ i)
     (cnt:∀φ:I ⊕ Option Bool→ℝ, (∑j,φ (tag j))= (∑i,φ (.inl i))+
       m*(φ (.inr none)+φ (.inr (some true))+φ (.inr (some false))))
     (dust:(T:ℝ)*Fintype.card L*Real.exp (-(B*(1/(16*σ)))) ≤ d)(db:d ≤ 1/(16*σ)):
@@ -202,7 +211,7 @@ lemma burnEnd {x:I→E} {θ:I→ℝ} {c σ s m M a B d:ℝ} (K:Kit x θ c σ s m
       (∀t<T+1,∃i,1/2 ≤ Real.sigmoid (-(B*⟪P t,rows K (tag i)⟫))) := by
   intro P
   have hh:=burn tag (rows K) θ T bp sl sp mp eq mu K.Gmin K.ta K.fc K.first K.gain K.exit zn sz cnt
-    (firstRead K ss gram tag cnt) K.cross K.twins K.seedCross (dust.trans db)
+    (firstReadOfGram K col tag cnt) K.cross K.twins K.seedCross (dust.trans db)
   let S:=score s m K.G K.f K.t K.A M θ
   have err (j:ℕ)(jt:j ≤ T)(i:I ⊕ Option Bool) : |⟪P (j+1),rows K i⟫-S j i| ≤ d := by
     obtain ⟨v,hv⟩:=onto i
@@ -236,5 +245,23 @@ lemma burnEnd {x:I→E} {θ:I→ℝ} {c σ s m M a B d:ℝ} (K:Kit x θ c σ s m
       rw [scale] at neg
       apply neg_nonneg.mpr (mul_nonpos_of_nonneg_of_nonpos bp ?_)
       linarith only [db,e,neg,show 0 ≤ 1/(16*σ) by positivity]
+
+lemma burnEnd {x:I→E} {θ:I→ℝ} {c σ s m M a B d:ℝ} (K:Kit x θ c σ s m M)
+    (T:ℕ) (tag:L→I ⊕ Option Bool) (onto:Function.Surjective tag)
+    (bp:0 ≤ B)(mp:1 ≤ m)(sl:9/10 ≤ s)(sp:256 ≤ σ)
+    (eq:M=m*((T:ℝ)+1))(mu:M ≤ m*σ/8)(ss:s=1-((Fintype.card I:ℝ)-1)*a)
+    (gram:∀i j,⟪x i,x j⟫=column a i j)(sz:∀i,‖rows K i‖ ≤ 1)(zn:∀i,0 ≤ θ i)
+    (cnt:∀φ:I ⊕ Option Bool→ℝ, (∑j,φ (tag j))= (∑i,φ (.inl i))+
+      m*(φ (.inr none)+φ (.inr (some true))+φ (.inr (some false))))
+    (dust:(T:ℝ)*Fintype.card L*Real.exp (-(B*(1/(16*σ)))) ≤ d)(db:d ≤ 1/(16*σ)):
+    let P:=point (rows K ∘ tag) B
+    (∀i,|⟪P (T+1),x i⟫-θ i| ≤ d) ∧
+      (∀k,4*(1/(64*σ)) ≤ ⟪P (T+1),rows K (.inr k)⟫) ∧
+      (∀t<T+1,∃i,1/2 ≤ Real.sigmoid (-(B*⟪P t,rows K (tag i)⟫))) := by
+  have sumGram (i): ∑j,⟪x j,x i⟫=s:=by
+    have id:=gram_sum a (fun _:I=>(1:ℝ)) i
+    simp only [one_mul,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,mul_one] at id
+    simp_rw [gram];rw [id,ss];ring
+  exact burnEndOfGram K T tag onto bp mp sl sp eq mu sumGram sz zn cnt dust db
 
 end LongTails.Proofs.SeparableLogisticSeededStart
