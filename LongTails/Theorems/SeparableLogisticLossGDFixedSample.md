@@ -73,9 +73,13 @@ proves the stage with two weight vectors and the minimum of their two potentials
 date it is enough that the rows carrying weight in one of the two vectors return, so two twin
 rows can be deleted together and only one of them needs to return. The two rows need not be
 nearly parallel: in the planar example the useful pair is `-u+θm` with the fifth row. The stage length has the same
-formula as in #298. Numerically this restores power `2` for both examples, stays within a constant
-multiple of `c²` on random five-row searches up to `c ≈ 1600`, and gives power at most `3` for
-the six-row block examples tried. A five-row window bound for all data, and with it the
+formula as in #298. Numerically this restores power `2` for both examples and gives power at most `3`
+for the six-row block examples tried. It does not give power `2` for all five-row data: a search
+started from the first example finds one row opposite to two rows whose inner product is about
+`1-24/c`, an opposite pair, and cross inner products near `±0.05`, on which the recursion with
+arbitrary groups grows like `0.007·c³` for `c` between `800` and `12700`. Whether windows on such
+data really have cubic length is not known; if they do, the fourth power in the six-point upper
+bound cannot be improved. A five-row window bound for all data, and with it the
 cubic bound at six points, still needs the weights to be chosen in general.
 
 `GroupTree` in [SeparableLogisticGroupedTree](../Proofs/SeparableLogisticGroupedTree.lean) adds
