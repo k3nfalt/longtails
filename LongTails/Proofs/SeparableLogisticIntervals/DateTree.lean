@@ -78,5 +78,46 @@ lemma terminate {A:Finset ℕ}{t:ℕ}(ht:t∈A)(rank:Finset ℕ→ℕ)(n:ℕ)(ca
 lemma same_date {A:Finset ℕ}{t v n:ℕ}(left:start tag A t n=t)(right:start tag A v n=v)
     (eq:∀i<n,record tag A t i=record tag A v i):t=v:=by
   rw [←left,←right];exact congrArg least (recover tag eq)
+
+lemma groupKey {Rkey:ℕ→ℕ→Label} {A:Finset ℕ}{t z:ℕ}(st:least A<t)(mem:z∈group Rkey A t):
+    least A<z ∧ Rkey (least A) z=Rkey (least A) t:=by
+  rcases Finset.mem_filter.mp mem with ⟨hz,eq⟩
+  have zn:z≠least A:=by intro e;rw [mark,ite_eq_left e,mark,ite_eq_right st.ne'] at eq;contradiction
+  exact ⟨lt_of_le_of_ne (least_le hz) zn.symm,by simpa [mark,st.ne',zn] using eq⟩
+
+variable {I:Type*}[DecidableEq I]
+def touchedRows (hit:ℕ→Finset I)(A:Finset ℕ):Finset I:=(Finset.Ico (least A) (last A)).biUnion hit
+lemma dropRows (hit:ℕ→Finset I)(key:ℕ→ℕ→Label)(dates:Finset ℕ)
+    (apart:∀A:Finset I,∀s∈dates,∀r∈dates,∀v∈dates,s<r→ r≤v→key s r=key s v→
+      (∀k,s≤k→k<v→hit k⊆A)→(∀i∈A,∃k,r≤k ∧ k<v ∧ i∈hit k)→False)
+    {A:Finset ℕ}{t:ℕ}(subset:A⊆dates)(ht:t∈A)(st:least A<t):
+    (touchedRows hit (group key A t)).card<(touchedRows hit A).card:=by
+  let G:=group key A t
+  let s:=least A
+  let r:=least G
+  let v:=last G
+  have tg:t∈G:=Finset.mem_filter.mpr ⟨ht,rfl⟩
+  have rg:r∈G:=least_mem ⟨t,tg⟩
+  have vg:v∈G:=last_mem ⟨t,tg⟩
+  have sm:s∈A:=least_mem ⟨t,ht⟩
+  have grp (z:ℕ)(mem:z∈G):s<z ∧ key s z=key s t:=groupKey st mem
+  have vA:v∈A:=(Finset.filter_subset ..) vg
+  have rv:r≤v:=least_le vg
+  have sr:= (grp _ rg).1
+  have whole k (sk:s≤k)(kv:k<v):hit k⊆touchedRows hit A:=by
+    intro i hi;exact Finset.mem_biUnion.mpr ⟨k,Finset.mem_Ico.mpr ⟨sk,kv.trans_le (le_last vA)⟩,hi⟩
+  apply Finset.card_lt_card
+  apply Finset.ssubset_iff_subset_ne.mpr
+  constructor
+  · intro i hi
+    obtain ⟨k,hk,z⟩:=Finset.mem_biUnion.mp hi
+    have ord:=Finset.mem_Ico.mp hk
+    exact whole k (sr.le.trans ord.1) ord.2 z
+  · intro eq
+    exact apart _ s (subset sm) r (subset ((Finset.filter_subset ..) rg)) v (subset vA) sr rv
+      ((grp _ rg).2.trans (grp _ vg).2.symm) whole (fun i hi=>by
+        rw [←eq] at hi
+        obtain ⟨k,hk,z⟩:=Finset.mem_biUnion.mp hi
+        exact ⟨k,(Finset.mem_Ico.mp hk).1,(Finset.mem_Ico.mp hk).2,z⟩)
 end
 end LongTails.Proofs.SeparableLogisticIntervals

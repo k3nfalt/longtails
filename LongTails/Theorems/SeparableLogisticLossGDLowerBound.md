@@ -12,6 +12,8 @@ Repeated helper rows in the large-step construction have positive mutual inner p
 
 At $n\varepsilon=n^{-\kappa n}$ with fixed $\kappa>5/2$, the two bounds determine the leading coefficient $1/2$ of $\log T/(n\log n)$ under the pairwise sign condition. A multiplicative-polylogarithmic comparison of the query counts is still open. [Upper bound and comparison with the unrestricted problem](SeparableLogisticLossGD.md#the-leading-exponent-for-pairwise-nonpositive-signed-rows)
 
+The same lower bound gives leading coefficient $1/2$ on any class allowing at most $k_n=o(n)$ rows incident to positive off-diagonal inner products. The hard datasets have zero such rows, and the upper bound covers every dataset in the larger class with one parameter-only step. A separate upper bound controls the strongest negative inner product. The lower construction supplies no corresponding weak-negative guarantee. [Combined finite upper estimates](SeparableLogisticLossGD.md#how-the-signs-of-the-inner-products-constrain-the-exponent)
+
 ## A lower bound from exact logistic trajectories
 
 For every integer $n\ge64$, including odd $n$, the inclusive lower budget $D$ covers the following band of margins and accuracies. Write $c=(R/\gamma)^2$ and $E=n\varepsilon$.

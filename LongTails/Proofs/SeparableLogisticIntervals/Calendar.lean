@@ -40,7 +40,7 @@ def feasible (s:ℕ):Prop:=∀i,0≤⟪point R.x R.B s,R.x i⟫
 
 def dates:Finset ℕ:=(Finset.range R.T).filter R.feasible
 
-def rows [DecidableEq I] (A:Finset ℕ):Finset I:=(Finset.Ico (least A) (last A)).biUnion (touch R.x R.B R.θ)
+def rows [DecidableEq I] (A:Finset ℕ):Finset I:=touchedRows (touch R.x R.B R.θ) A
 
 lemma dose_min {s t:ℕ}(st:s<t)(time:t≤R.T):R.m≤R.dose s t:=by
   have h:=total_mono R.x R.B (show s+1≤t by omega)
@@ -64,30 +64,16 @@ lemma member {s:ℕ}(h:s∈R.dates):s<R.T ∧ R.feasible s:=by simpa [dates] usi
 
 lemma group_key {A:Finset ℕ}{t z:ℕ}(st:least A<t)(mem:z∈group R.key A t):
     least A<z ∧ R.key (least A) z=R.key (least A) t:=by
-  rcases Finset.mem_filter.mp mem with ⟨hz,eq⟩
-  have zn:z≠least A:=by intro e;rw [mark,ite_eq_left e,mark,ite_eq_right st.ne'] at eq;contradiction
-  exact ⟨lt_of_le_of_ne (least_le hz) zn.symm,by simpa [mark,st.ne',zn] using eq⟩
+  exact groupKey st mem
 
 lemma skip [DecidableEq I] {A:Finset ℕ}{t:ℕ}(sub:A⊆R.dates)(ht:t∈A)(st:least A<t):
     (R.rows (group R.key A t)).card<(R.rows A).card:=by
-  let G:=group R.key A t
-  let s:=least A
-  let r:=least G
-  let v:=last G
-  have tg:t∈G:=Finset.mem_filter.mpr ⟨ht,rfl⟩
-  have rg:r∈G:=least_mem ⟨t,tg⟩
-  have vg:v∈G:=last_mem ⟨t,tg⟩
-  have smem:s∈A:=least_mem ⟨t,ht⟩
-  have mem:v∈A:=(Finset.filter_subset ..) vg
-  have vt:v≤R.T:=(R.member (sub mem)).1.le
-  have rv:r≤v:=least_le vg
-  have rl:=R.group_key st rg
-  have vl:=R.group_key st vg
-  have sr:s<r:=rl.1
-  have sv:s<v:=vl.1
+  apply dropRows (touch R.x R.B R.θ) R.key R.dates _ sub ht st
+  intro active s sm r _ v vm sr rv keys whole full
+  have vt: v≤R.T := (R.member vm).1.le
+  have sv:=sr.trans_le rv
   have hrm:=R.dose_min sr (rv.trans vt)
   have hvm:=R.dose_min sv vt
-  have keys:=rl.2.trans vl.2.symm
   have bin:=width R.mp hrm hvm (R.price_one sr (rv.trans vt)) keys
   have fees:=congrArg Label.fee keys
   change 32*((R.key s r).fee:ℝ)*(R.dose s v-R.dose s r)≤R.dose s v at bin
@@ -100,21 +86,7 @@ lemma skip [DecidableEq I] {A:Finset ℕ}{t:ℕ}(sub:A⊆R.dates)(ht:t∈A)(st:l
   have capped:R.dose s v ^2≤F*(R.distance s v)^2:=
     (div_le_iff₀ (sq_pos_of_pos dpos)).mp (roundFee (R.price_one sv vt)).1
   have fp:0<F:=(zero_lt_one.trans_le (R.price_one sv vt)).trans_le (roundFee (R.price_one sv vt)).1
-  have whole k (sk:s≤k)(kv:k<v):touch R.x R.B R.θ k⊆R.rows A:=by
-    intro i hi;exact Finset.mem_biUnion.mpr ⟨k,Finset.mem_Ico.mpr ⟨sk,kv.trans_le (le_last mem)⟩,hi⟩
-  have subrow:R.rows G⊆R.rows A:=by
-    intro i hi
-    obtain ⟨k,hk,hit⟩:=Finset.mem_biUnion.mp hi
-    have ord:=Finset.mem_Ico.mp hk
-    exact whole k (sr.le.trans ord.1) ord.2 hit
-  apply Finset.card_lt_card
-  apply Finset.ssubset_iff_subset_ne.mpr ⟨subrow,?_⟩
-  intro eq
-  have covered:=relativeCover R.x R.rad R.bp R.tp (R.rows A) sr.le rv vt (R.member (sub smem)).2 whole
-    (fun i hi=>by
-      rw [←eq] at hi
-      obtain ⟨k,hk,hit⟩:=Finset.mem_biUnion.mp hi
-      exact ⟨k,(Finset.mem_Ico.mp hk).1,(Finset.mem_Ico.mp hk).2,hit⟩)
+  have covered:=relativeCover R.x R.rad R.bp R.tp active sr.le rv vt (R.member sm).2 whole full
   exact cannotCover R.gp R.mp hvm dpos (R.direction sv.le) fp capped bin R.thermal R.dust covered
 end Run
 end

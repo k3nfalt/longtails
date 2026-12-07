@@ -21,6 +21,30 @@ For a remaining set of normalized rows $F$, the Gram system $G_F\alpha=\mathbf1$
 
 Wen, Wen and Teng analyze growing-step transition times at fixed $n$, with constants depending on $n$ and the margin. Gong and Li bound transition times in terms of margin and rank. Their bounds do not identify the coefficient in this joint limit, where $n$ grows and the target is specified before the step is selected. Both October 2026 papers are preprints. [Wen, Wen and Teng, Theorem 1, Corollaries 2–3 and Appendix E](https://arxiv.org/html/2610.01459v1) · [Gong and Li, Proposition B.13](https://arxiv.org/html/2610.06675v1#A2.SS4)
 
+## How the signs of the inner products constrain the exponent
+
+Continue to take $n^2\le c\le2n^2$ and $n\varepsilon=n^{-\kappa n}$ for fixed $\kappa>5/2$. Let $G_{ij}=\langle z_i,z_j\rangle/R^2$, let $k$ count all rows incident to a strictly positive **off-diagonal** entry, and put $\mu=\max_{ij}(-G_{ij})_+$. Both are properties of the dataset. The proof uses a single positive constant GD step computed from $n,R,\gamma,\varepsilon$. It needs neither $k$ nor $\mu$ to choose the step or detect success. [Common step and simultaneous execution bounds](../Proofs/SeparableLogisticPositiveSupport/CommonStep.lean)
+
+For this step let $T_D$ be the number of full-gradient calls sufficient to reach the prescribed loss on dataset $D$. The finite estimates below give
+$$
+\frac{\log(1+T_D)}{n\log n}\le
+\frac12+\min\!\left\{\frac{5k}{n},\ \max\!\left(0,\frac12+\frac{\log\mu}{\log n}\right)\right\}
++O_\kappa\!\left(\frac{\log\log n}{\log n}\right),
+$$
+where the second term inside the minimum is zero at $\mu=0$. In particular, the optimal worst-case leading coefficient on the class $k\le k_n$ is exactly $1/2$ for **every** prescribed $k_n=o(n)$. The lower construction has $k=0$ and applies against every admissible step. The same upper coefficient holds for $\mu\le (\log n)^a/\sqrt n$ with arbitrary fixed $a\ge0$, even if every row belongs to a positive pair. A matching lower bound for this latter class alone remains open. On unrestricted data the known interval for the leading coefficient is still $[1/2,1]$. For a sequence to exceed $1/2$ by a fixed $\delta>0$ under this step, it needs both $k/n\ge\delta/5-o(1)$ and $\mu\ge n^{-1/2+\delta-o(1)}$. [Positive-support estimate](../Proofs/SeparableLogisticPositiveSupport/Band.lean) · [Negative-interaction estimate](../Proofs/SeparableLogisticSignedInteraction/Comparison.lean) · [Lower construction](SeparableLogisticLossGDLowerBound.md#pairwise-nonpositive-hard-instances)
+
+Here are the two finite estimates. Write $g=\gamma/(2R)$, $m=\min(1/2,n\varepsilon/2)$, $S=2n/g^2$, and take $K=1+\max(0,\log_2(S/m))/n$. For $n\ge3$ and $1/g^2\le8n^2$ the common step takes at most
+$$
+2+32n^3+\big[2^{17}(1+K)\big(\sqrt n+\mu n(1+\log n)\big)\big]^n
+$$
+calls. When $2k\le n$, it also takes at most
+$$
+1+32n^3+(2^{12}n^5)^k\big[2^{25}(1+\log n)^2(1+K)\sqrt n\big]^n.
+$$
+On the precision scale above, $K=O_\kappa(\log n)$. These estimates count all intervening gradient calls and allow unequal row lengths. The cumulative error in the logarithm of the query count can still be $O_\kappa(n\log\log n+k\log n)$ for $k=o(n)$. These estimates leave the multiplicative-polylogarithmic comparison open at the same accuracy. [Signed execution](../Proofs/SeparableLogisticSignedInteraction/Execution.lean) · [Positive-support execution](../Proofs/SeparableLogisticPositiveSupport/Execution.lean)
+
+The first estimate charges a nested interval of a real GD trajectory by $q+\mu q^2$, where $q$ is its cumulative sigmoid weight divided by its displacement norm. For each threshold $b\ge1$, using alternate intervals with $q\ge b$ gives a bound of $10/(g^2b^2)$ on their count. Summing the first and second moments yields the displayed dependence on $\mu$. The second estimate assigns separate orthogonal coordinates to the $k$ exceptional rows in a geometric certificate. GD uses the original rows throughout. The certificate bounds the additional cost on this band by a factor $(2^{12}n^5)^k$. On the other $n-k$ rows, a dyadic bound on projected separator energy controls the product of the costs along a deletion order. The sharp lower examples come from the earlier pairwise nonpositive construction. [Interval charge](../Proofs/SeparableLogisticSignedInteraction/Coverage.lean) · [Moment bound](../Proofs/SeparableLogisticSignedInteraction/Moments.lean) · [Tagged geometry](../Proofs/SeparableLogisticPositiveSupport/Geometry.lean) · [Product along a deletion order](../Proofs/SeparableLogisticPositiveSupport/Calendar.lean)
+
 ## Progress at margins of order $R/n$
 
 Write $c=(R/\gamma)^2$. For every $n\ge64$, $n^2\le c\le2n^2$ and $n\varepsilon\le n^{-5n/2}\exp(-64n\sqrt{\log n})$, the necessary number of queries exceeds $n^{\lfloor(n-4)/2\rfloor-1}$. This includes all sufficiently large $n$ at $n\varepsilon=n^{-\kappa n}$ for every fixed $\kappa>5/2$. At $c=n^2$ and fixed $0<\kappa<12$, the leading coefficient of the logarithm of the certified lower count on the $n\log n$ scale improves from $\min(1/2,\kappa/24)$ to at least $\min(1/2,\kappa/5)$. The latter coefficient pertains to a lower bound. Matching the worst-case complexity to within a multiplicative polylogarithmic factor throughout this region remains open. [Lower theorem and comparison](SeparableLogisticLossGDLowerBound.md#a-lower-bound-from-exact-logistic-trajectories) · [Finite-parameter Lean inequality](../Proofs/SeparableLogisticExactCalendar/Comparison.lean)
