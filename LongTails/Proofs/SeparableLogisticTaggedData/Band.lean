@@ -7,6 +7,20 @@ open Real LongTails.Setups.SeparableLogisticLossGD
 open LongTails.Proofs.SeparableLogisticExecution LongTails.Proofs.SeparableLogisticPairedClock
 namespace LongTails.Proofs.SeparableLogisticExactCalendar.Paired
 noncomputable section
+lemma Plan.tagged {p:Params}{r N T:ℕ}(F:Plan p r N T ((p.R/p.γ)^2))
+    (rp:0<p.R)(gp:0<p.γ)(ep:0<p.ε)(eu:p.ε<log 2)(pos:0<T)
+    (short:64*((p.n:ℝ)-1)≤(p.R/p.γ)^2)
+    (tags:(N:ℝ)*(1+(1+2*(r:ℝ)/(N:ℝ))^2)≤(p.R/p.γ)^2)(η:ℝ)(ηp:0<η):
+    ∃D:Instance p,LongTails.Proofs.SeparableLogisticTaggedData.obtuse D.val ∧
+      ∀j≤T,p.ε<loss D.val ((stoppedStep D.val η)^[j] 0):=by
+  let g:=p.γ/p.R
+  let B:=η*p.R^2/(p.n:ℝ)
+  have actual:B*(p.n:ℝ)/p.R^2=η:=by dsimp only [B];field_simp
+  rw [←actual,←F.len]
+  exact LongTails.Proofs.SeparableLogisticExactCalendar.taggedPaid F.n_eq F.core F.helpers (g:=g) (div_pos gp rp) (by dsimp only [g];field_simp)
+    F.price F.space F.fit (by dsimp only [g];field_simp) rp ep eu F.G F.net F.key F.l F.v
+    F.nonneg F.mass F.schedule F.positive F.bounded F.accuracy F.cost (F.len.symm ▸ pos) short tags B (by dsimp only [B];positivity)
+
 lemma sectorCount {p : Params} (rp : 0<p.R) (gp : 0<p.γ) (ep : 0<p.ε)
     (eu : p.ε<log 2) {m T : ℕ} (mp : 0<m) (room : 2*m<(p.n:ℕ))
     (pos:0<T)(short:64*((p.n:ℝ)-1)≤(p.R/p.γ)^2)
@@ -14,13 +28,7 @@ lemma sectorCount {p : Params} (rp : 0<p.R) (gp : 0<p.γ) (ep : 0<p.ε)
     (cap : T≤offer p.n m ((p.R/p.γ)^2) p.ε) (η : ℝ) (ηp : 0<η) :
     ∃D:Instance p,LongTails.Proofs.SeparableLogisticTaggedData.obtuse D.val ∧ ∀j≤T,p.ε<loss D.val ((stoppedStep D.val η)^[j] 0):=by
   obtain ⟨F⟩:=fundedPlan ep mp room (by omega : 0<T) cap
-  let g:=p.γ/p.R
-  let B:=η*p.R^2/(p.n:ℝ)
-  have actual:B*(p.n:ℝ)/p.R^2=η:=by dsimp only [B];field_simp
-  rw [←actual,←F.len]
-  exact LongTails.Proofs.SeparableLogisticExactCalendar.taggedPaid F.n_eq F.core F.helpers (g:=g) (div_pos gp rp) (by dsimp only [g];field_simp)
-    F.price F.space F.fit (by dsimp only [g];field_simp) rp ep eu F.G F.net F.key F.l F.v
-    F.nonneg F.mass F.schedule F.positive F.bounded F.accuracy F.cost (F.len.symm ▸ pos) short (by simpa only [Nat.cast_mul,Nat.cast_ofNat] using tags) B (by dsimp only [B];positivity)
+  exact F.tagged rp gp ep eu pos short (by simpa only [Nat.cast_mul,Nat.cast_ofNat] using tags) η ηp
 end
 end LongTails.Proofs.SeparableLogisticExactCalendar.Paired
 end

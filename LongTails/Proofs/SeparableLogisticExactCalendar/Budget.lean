@@ -77,13 +77,9 @@ lemma fundedPlan {p:Params} {m T:ℕ} (ep:0<p.ε) (mp:0<m) (room:2*m<(p.n:ℕ)) 
       (fun i=>by split <;> positivity),(by simp [c]),piv,dp,d1,small,realCap⟩⟩
   next => omega
 
-lemma atCount {p : Params} (P : Instance p) (rp : 0<p.R) (gp : 0<p.γ) (ep : 0<p.ε)
-    (eu : p.ε<log 2) {m T : ℕ} (mp : 0<m) (room : 2*m<(p.n:ℕ))
-    (cap : T≤offer p.n m ((p.R/p.γ)^2) p.ε) (η : ℝ) (ηp : 0<η) :
+lemma Plan.hard {p:Params} {r N T:ℕ} (F:Plan p r N T ((p.R/p.γ)^2)) (P:Instance p)
+    (rp:0<p.R) (gp:0<p.γ) (ep:0<p.ε) (eu:p.ε<log 2) (η:ℝ) (ηp:0<η):
     ∃D:Instance p,∀j≤T,p.ε<loss D.val ((stoppedStep D.val η)^[j] 0):=by
-  by_cases zero:T=0
-  · subst T;exact ⟨P,fun j hj=>by simpa only [Nat.eq_zero_of_le_zero hj,Function.iterate_zero_apply,loss_zero] using eu⟩
-  obtain ⟨F⟩:=fundedPlan ep mp room (by omega : 0<T) cap
   let g:=p.γ/p.R
   let B:=η*p.R^2/(p.n:ℝ)
   have actual:B*(p.n:ℝ)/p.R^2=η:=by dsimp only [B];field_simp
@@ -91,6 +87,15 @@ lemma atCount {p : Params} (P : Instance p) (rp : 0<p.R) (gp : 0<p.γ) (ep : 0<p
   exact LongTails.Proofs.SeparableLogisticExactCalendar.paid F.n_eq F.core F.helpers (g:=g) (div_pos gp rp) (by dsimp only [g];field_simp)
     F.price F.space F.fit (by dsimp only [g];field_simp) rp ep eu F.G F.net F.key F.l F.v
     F.nonneg F.mass F.schedule F.positive F.bounded F.accuracy F.cost ⟨P⟩ B (by dsimp only [B];positivity)
+
+lemma atCount {p : Params} (P : Instance p) (rp : 0<p.R) (gp : 0<p.γ) (ep : 0<p.ε)
+    (eu : p.ε<log 2) {m T : ℕ} (mp : 0<m) (room : 2*m<(p.n:ℕ))
+    (cap : T≤offer p.n m ((p.R/p.γ)^2) p.ε) (η : ℝ) (ηp : 0<η) :
+    ∃D:Instance p,∀j≤T,p.ε<loss D.val ((stoppedStep D.val η)^[j] 0):=by
+  by_cases zero:T=0
+  · subst T;exact ⟨P,fun j hj=>by simpa only [Nat.eq_zero_of_le_zero hj,Function.iterate_zero_apply,loss_zero] using eu⟩
+  obtain ⟨F⟩:=fundedPlan ep mp room (by omega : 0<T) cap
+  exact F.hard P rp gp ep eu η ηp
 
 lemma selected {p:Params}(P:Instance p)(rp:0<p.R)(gp:0<p.γ)(ep:0<p.ε)(eu:p.ε<log 2)
     {T:ℕ}(cap:T≤(Finset.range (((p.n:ℕ)-1)/2)).sup (fun j=>offer p.n (j+1) ((p.R/p.γ)^2) p.ε))(η:ℝ)(ηp:0<η):

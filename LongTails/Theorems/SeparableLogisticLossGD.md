@@ -2,6 +2,20 @@
 
 The algorithm receives the sample count $n$, maximum row norm $R$, maximum separating margin $\gamma>0$, and accuracy $0<\varepsilon<\log 2$. For signed rows $z_i=y_ix_i\in\mathbb R^n$, the objective is $F(w)=n^{-1}\sum_i\log(1+\exp(-\langle w,z_i\rangle))$. Both $R$ and $\gamma$ are exact. Each full-batch call returns the gradient and the truth value of $F(w)\le\varepsilon$. GD starts at zero, uses one positive step chosen from the four public parameters, and freezes on success. The output is the final iterate. The last update can enter the target without needing a further call. The initial loss is exactly $\log 2$, so zero calls suffice for every target at or above that value. [Setup and allowed update](../Setups/SeparableLogisticLossGD.lean) · [Step selection](../Algorithms/SeparableLogisticPrecisionRates.lean) · [Upper theorem and budget](SeparableLogisticLossGD.lean)
 
+## Joint dependence on margin, sample count and target loss
+
+Take $c=(R/\gamma)^2=n^{1+a}$ and $n\varepsilon=n^{-\kappa n}$ with fixed $a,\kappa>0$. The table gives lower and upper bounds on the leading coefficient of $\log T/(n\log n)$ as $n$ grows. $T$ is the optimal worst-case number of full-gradient calls over all allowed positive constant steps. No sign or sparsity condition is imposed on the data.
+
+| Precision at this margin | Lower coefficient | Upper coefficient | Remaining gap |
+|---|---:|---:|---|
+| $0<\kappa\le a$ | $\kappa/2$ | $\kappa/2$ | The coefficient is determined. The ratio of the sufficient and necessary counts is at most $\exp(O_{a,\kappa}(n))$. |
+| $a<\kappa<2a$ | $a/2$ | $\kappa/2$ | The interval has width $(\kappa-a)/2$. |
+| $\kappa\ge2a$ | $a/2$ | $a$ | A factor of two remains between the leading coefficients. |
+
+The lower estimate comes from a chain of adjacent pairs of signed rows. The finite lower theorem gives $\log(1+D)\ge\frac12\min(a,\kappa)n\log n-O_{a,\kappa}(n)$ after substitution. The two upper estimates are the scalar horizon $O(c/\sqrt\varepsilon)$ in this regime and the product of two binomial coefficients with lower index $n$ and upper indices $n+O(\log(1/\varepsilon)+\log(nc))$ and $n+O(c)$. The inequality $\binom{n+m}{n}\le[e(1+m/n)]^n$ gives the coefficient $a$ with additive error $O_{a,\kappa}(n\log\log n)$ in the log count. For example, $c=n^2$ and $n\varepsilon=n^{-n}$ give $\log T=\frac12n\log n+O(n)$. The older two-row pairing term gave coefficient $1/5$ at this point. [Finite public lower comparison](../Proofs/SeparableLogisticAdjacentPairs/Comparison.lean) · [Construction and assumptions](SeparableLogisticLossGDLowerBound.md#hard-instances-from-adjacent-pairs) · [Finite upper count](../Proofs/SeparableLogisticIntervals/Public.lean)
+
+The same construction can realize pairwise nonpositive signed rows. At $n^2\le c\le2n^2$ it gives the exact leading coefficient $\min(\kappa,1)/2$ for that class and for any class permitting at most $o(n)$ endpoints of positive off-diagonal entries. For the lower estimate, use $b=n$ and reserve at least four helper rows in the finite bound below. For the upper estimate, take the better of the unrestricted scalar horizon and the sign-dependent count. Each step choice uses only the public parameters. The comparison leaves room for superpolylogarithmic ratios in the counts. [All-step signed hard instance](../Proofs/SeparableLogisticAdjacentPairs/Tagged.lean) · [Sign-dependent execution bound](../Proofs/SeparableLogisticPositiveSupport/CommonStep.lean)
+
 ## The leading exponent for pairwise nonpositive signed rows
 
 Write $c=(R/\gamma)^2$. Fix $\kappa>5/2$, take $n^2\le c\le2n^2$ and $n\varepsilon=n^{-\kappa n}$, and let $n$ grow. The entries bound $\log T/(n\log n)$, where $T$ is the optimal worst-case number of full-gradient calls for the indicated data. The step is still one positive constant chosen from the public parameters.
@@ -47,7 +61,7 @@ The first estimate charges a nested interval of a real GD trajectory by $q+\mu q
 
 ## Progress at margins of order $R/n$
 
-Write $c=(R/\gamma)^2$. For every $n\ge64$, $n^2\le c\le2n^2$ and $n\varepsilon\le n^{-5n/2}\exp(-64n\sqrt{\log n})$, the necessary number of queries exceeds $n^{\lfloor(n-4)/2\rfloor-1}$. This includes all sufficiently large $n$ at $n\varepsilon=n^{-\kappa n}$ for every fixed $\kappa>5/2$. At $c=n^2$ and fixed $0<\kappa<12$, the leading coefficient of the logarithm of the certified lower count on the $n\log n$ scale improves from $\min(1/2,\kappa/24)$ to at least $\min(1/2,\kappa/5)$. The latter coefficient pertains to a lower bound. Matching the worst-case complexity to within a multiplicative polylogarithmic factor throughout this region remains open. [Lower theorem and comparison](SeparableLogisticLossGDLowerBound.md#a-lower-bound-from-exact-logistic-trajectories) · [Finite-parameter Lean inequality](../Proofs/SeparableLogisticExactCalendar/Comparison.lean)
+Write $c=(R/\gamma)^2$. For every $n\ge64$, $n^2\le c\le2n^2$ and $n\varepsilon\le n^{-5n/2}\exp(-64n\sqrt{\log n})$, the necessary number of queries exceeds $n^{\lfloor(n-4)/2\rfloor-1}$. This includes all sufficiently large $n$ at $n\varepsilon=n^{-\kappa n}$ for every fixed $\kappa>5/2$. At $c=n^2$ and fixed $0<\kappa<12$, the earlier exact-calendar construction improved the leading coefficient of the log lower count on the $n\log n$ scale from $\min(1/2,\kappa/24)$ to at least $\min(1/2,\kappa/5)$. The adjacent-pair construction above now gives the lower coefficient $\min(1/2,\kappa/2)$, a strict increase for $0<\kappa<5/2$. Matching the worst-case complexity to within a multiplicative polylogarithmic factor throughout this region remains open. [Lower theorem and comparison](SeparableLogisticLossGDLowerBound.md#a-lower-bound-from-exact-logistic-trajectories) · [Finite-parameter Lean inequality](../Proofs/SeparableLogisticExactCalendar/Comparison.lean)
 
 ## Query ratios for the cycle construction
 

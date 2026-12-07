@@ -24,7 +24,7 @@ structure Scheme {ι:Type*} [DecidableEq ι] (G:ι→ι→ℝ) (q f:ℝ) where
 
 variable {ι:Type*} [Fintype ι] [DecidableEq ι] {G:ι→ι→ℝ} {q f σ:ℝ}
 
-lemma realization (P:Scheme G q f) (Gfit:Network G f σ) (q0:0≤q) (q1:q≤1) (f0:0≤f) (f1:f≤1)
+lemma realization {f₀:ℝ} (P:Scheme G q f) (Gfit:Network G f₀ σ) (q0:0≤q) (q1:q≤1) (f0:0≤f) (f1:f≤1)
     (x:P.X) (t:ℕ) (v:ι→ℝ) (vn:∀i,0≤v i) :
     ∃l:List ι, volume t (P.costs x)≤l.length ∧ (∀i∈l,i∈P.carrier x) ∧
       pivots G (q^t*f^(P.costs x).length*v (P.head x)) l v := by

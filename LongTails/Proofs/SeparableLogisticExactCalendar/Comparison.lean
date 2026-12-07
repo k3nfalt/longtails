@@ -15,6 +15,7 @@ lemma publicOffer (p:Params) {m:ℕ} (mp:0<m) (fit:2*m<(p.n:ℕ)):
   apply le_trans _ (le_max_right ..)
   apply le_trans _ (le_max_right ..)
   apply le_trans _ (le_max_right ..)
+  apply le_trans _ (le_max_left ..)
   let a j:=offer p.n (j+1) ((p.R/p.γ)^2) p.ε
   have mem:m-1∈Finset.range (((p.n:ℕ)-1)/2):=Finset.mem_range.mpr (by omega)
   have h:=Finset.le_sup (f:=a) mem
