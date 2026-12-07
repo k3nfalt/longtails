@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticExactCalendar.Budget
 import LongTails.Proofs.SeparableLogisticSparseCycle.Budget
 import LongTails.Proofs.SeparableLogisticSeededStart.Budget
 import LongTails.Proofs.SeparableLogisticAlternatingStart.Budget
@@ -205,6 +206,22 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
       let d := k-1
       min (⌊Real.exp S⌋₊-4) (LongTails.Theorems.SeparableLogisticPairedClock.binom (j+d) d)
     else 0
+  let Z := (Finset.range ⌊(((p.n:ℕ)-1:ℕ):ℝ)/((2:ℕ):ℝ)⌋₊).sup fun j =>
+    let m := j+1
+    let r := 2*m
+    let N := (p.n:ℕ)-r
+    if max 64 (3*(r:ℝ)-1)≤c ∧ 1+(((p.n:ℝ)+r)/(N:ℝ))^2≤c then
+      let E := (p.n:ℝ)*p.ε
+      let f := (1-1/c)/c
+      let q := (1-1/c)*(1-(3*(r:ℝ)-2)/c)
+      let ρ := -Real.log q
+      let K := ⌈Real.log (1/f)/ρ⌉₊
+      let d := r-1
+      (Finset.range (⌊Real.log (1/E)/ρ⌋₊+1)).sup fun b =>
+        let δ := q^b*f^d/(128*c)
+        min ⌊(LongTails.Theorems.SeparableLogisticPairedClock.binom (b+d) d:ℝ)/(K:ℝ)^(m-1)⌋₊
+          ⌊δ/(32768*E*Real.log (64*(p.n:ℝ)*c^2/δ))⌋₊
+    else 0
   let J :=
     let a := c-(p.n:ℝ)
     let h := ⌈max (512-a) ((Real.sqrt (a^2+24576*(p.n:ℝ))-a)/2)/3⌉₊
@@ -232,7 +249,7 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
       if 10^500≤v then ⌊v^5/10^1425⌋₊ else 0
     else 0
   let B :=
-    max T <| max (max P (max D₂ (max H (max Y J)))) <| max V <| max (max (max D D₉) (max A (max F G))) <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
+    max T <| max (max P (max D₂ (max H (max Y (max J Z))))) <| max V <| max (max (max D D₉) (max A (max F G))) <| if 4≤(p.n:ℕ) ∧ 3≤c ∧ c≤16/5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L/Real.log (4/max p.ε (c-C₂)))/65536⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤C₃+min (1/(100*(p.n:ℝ))) ((p.n:ℝ)*p.ε/2^22) ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L)/2^19⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 16/5≤c ∧ c≤5 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L+(L/Real.log (4/max p.ε (c-C₃)))^2)/2^40⌋₊
     else if 10^6≤(p.n:ℝ) ∧ 5≤c ∧ c≤6 ∧ (p.n:ℝ)*p.ε<Real.log 2 then ⌊((p.n:ℝ)+L^2+(L/Real.log (4/max p.ε (c-C₄)))^3)/2^64⌋₊
@@ -434,8 +451,15 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
               have small:=seeded.trans (le_of_eq showBudget)
               obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticSeededStart.stripHard rp hp.1.2.1 hp.1.1 hp.2 I η hη
               exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (fail _ small)⟩
-            · obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticSparseCycle.hardness rp hp.1.2.1 hp.1.1 hp.2 I η hη
-              exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (fail _ sparse)⟩
+            · rcases le_max_iff.mp sparse with ringBound|paid
+              · obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticSparseCycle.hardness rp hp.1.2.1 hp.1.1 hp.2 I η hη
+                exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b (fail _ ringBound)⟩
+              · obtain ⟨D,fail⟩:=LongTails.Proofs.SeparableLogisticExactCalendar.Paired.selected I rp hp.1.2.1 hp.1.1 hp.2
+                  (T:=b (0:Fin 1)) (by
+                    simpa only [LongTails.Proofs.SeparableLogisticExactCalendar.Paired.offer,
+                      LongTails.Proofs.SeparableLogisticExactCalendar.Paired.rate,LongTails.Theorems.SeparableLogisticPairedClock.binom,
+                      ← Nat.cast_pow,Nat.floor_div_natCast,Nat.floor_natCast] using paid) η hη
+                exact ⟨D,exactOracle D,fun _ _ _=>rfl,misses D η b fail⟩
     rcases le_max_iff.mp fresh with bank|fresh
     case inl =>
       let Λ:=Real.log (1/(2*(p.n:ℝ)*p.ε))

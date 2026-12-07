@@ -4,6 +4,37 @@ There are $n$ binary labeled observations in $\mathbb R^n$. The public parameter
 
 Write $c=(R/\gamma)^2$, $H=1/\sqrt\varepsilon$, $\Delta=\log 2-\varepsilon$, and $T$ for worst-case calls with the best allowed step. The lower theorem states that for **each positive public step and each budget up to and including the displayed integer**, some admissible dataset still has loss strictly above $\varepsilon$. The dataset can depend on the step and budget. Its rows are fixed before execution and independent of the realized seed. Execution uses the true gradient and loss bit. Since zero queries fail, a lower budget rounded down to zero still gives $T\ge1$. [Execution proof](../Proofs/SeparableLogisticLowerExecution.lean) · [Matching upper theorem](SeparableLogisticLossGD.lean)
 
+## A lower bound from exact logistic trajectories
+
+For every integer $n\ge64$, including odd $n$, the inclusive lower budget $D$ covers the following band of margins and accuracies. Write $c=(R/\gamma)^2$ and $E=n\varepsilon$.
+
+$$
+n^2\le c\le2n^2,\qquad E\le n^{-5n/2}\exp(-64n\sqrt{\log n})
+\quad\Longrightarrow\quad
+D\ge n^{\lfloor(n-4)/2\rfloor-1}.
+$$
+
+At $c=n^2$ and $E=n^{-\kappa n}$, every fixed $\kappa>5/2$ eventually meets this sufficient condition. The lower theorem tests each budget through $D$ for every permitted step. The number of rows, exact norm, exact margin, loss target, and original GD update are those of the common setup. [Comparison with the public lower budget](../Proofs/SeparableLogisticExactCalendar/Comparison.lean) · [Precision and margin inequalities](../Proofs/SeparableLogisticExactCalendar/Band.lean)
+
+The general bound optimizes over even core sizes $r=2m<n$, with $m\ge1$, $N=n-r$, $c\ge\max(64,3r-1)$ and $1+((n+r)/N)^2\le c$. These inequalities ensure that the hard dataset fits the specified norm and separating margin. Define
+$$
+ f=(1-1/c)/c,\quad q=(1-1/c)(1-(3r-2)/c),\quad
+ \rho=-\log q,\quad K=\lceil\log(1/f)/\rho\rceil,\quad d=r-1 .
+$$
+For every integer $0\le b\le\lfloor\log(1/E)/\rho\rfloor_+$, put $\delta_b=q^bf^d/(128c)$. The lower budget includes the maximum, over those $m,b$, of
+$$
+ \min\left\{\left\lfloor\frac{\binom{b+d}{d}}{K^{m-1}}\right\rfloor,\,
+ \left\lfloor\frac{\delta_b}{32768 E\log(64nc^2/\delta_b)}\right\rfloor_+\right\}.
+$$
+The binomial term certifies the length of one realizable reverse sequence. Increasing $b$ raises that length bound while lowering the guaranteed sigmoid weight $\delta_b/2$ on its active row. The second term is the duration this weight can support for every positive step. The finite search retains every $b$ giving a positive affordable duration. The band above follows by taking $r=2\lfloor(n-4)/2\rfloor$ and $b=d\lceil\sqrt{Kn}\rceil$. [Counting and cutoff](../Proofs/SeparableLogisticExactCalendar/Paired.lean) · [Choice of width](../Proofs/SeparableLogisticExactCalendar/Width.lean)
+
+For a large normalized step $B=\eta R^2/n$, we construct the true logistic trajectory by solving simultaneously for its starting scores, the active scores at each date, and the sigmoid weights of the other rows. The paired core has stronger negative inner products than the auxiliary sequence uses. This difference pays for the other rows' positive sigmoid weights. Summing the score recurrence over rows bounds the total core activation uniformly in the sequence length. A single Brouwer fixed point enforces both the reverse core equations and the forward equations for the repeated helper row. Calibrating that row as a continuous function of the starting scores makes the first update from zero exact. It suffices that $B\ge4c\log(64nc^2/\delta_b)/\delta_b$, independently of the sequence length. For smaller $B$, a separate admissible dataset fails whenever $E(1+BT/c)\le1/4096$. Combining the two proves the stated duration, including its endpoint. [Score sums](../Proofs/SeparableLogisticExactCalendar/Path.lean) · [Fixed point](../Proofs/SeparableLogisticExactCalendar/Shooting.lean) · [Physical data and updates](../Proofs/SeparableLogisticExactCalendar/Execution.lean) · [All step sizes](../Proofs/SeparableLogisticExactCalendar/Allowance.lean)
+
+On the slice $c=n^2$, $E=n^{-\kappa n}$, the logarithm of the new term is
+$\min(1/2,\kappa/5)n\log n+O_\kappa(n\log\log n)$ for each fixed $\kappa>0$. To see the coefficient, set $r=xn+O(1)$ and $b=n^2$. The logarithm of the binomial after division by $K^{m-1}$ has leading coefficient $x/2$, while the affordable duration has coefficient $\kappa-2x$. Maximizing their minimum gives the formula. For the reverse inequality, the finite cutoff bounds $b=O_\kappa(n^3\log n/r)$ and $K=\Theta(n^2\log n/r)$. Ranks $r\le n/\log n$ contribute $O_\kappa(n)$ to the log count. At larger ranks the binomial upper estimate and the thermal term bound both coefficients uniformly, to $O_\kappa(n\log\log n)$. These are analytic evaluations of the displayed formula. The finite band implication above is Lean-checked.
+
+On the same slice the earlier paired term requires $r\le\kappa n/12$, giving coefficient $\min(1/2,\kappa/24)$. It attains this coefficient with an even rank just below $\min(n-4,\kappa n/12-n/\log n)$. The other lower terms at the two compared revisions have no larger coefficient. In particular, the sparse binomial has $t=O_\kappa(n\log n)$ and degree at most $n$, so its logarithm is $O_\kappa(n\log\log n)$. The companion paired, mixed and triple ring terms require precision of order at least $n^2$ in $\log(1/E)$. Thus the improvement in certified calls is exponential on the $n\log n$ scale for $0<\kappa<12$. Whether the worst-case number of calls on this slice admits upper and lower bounds within a multiplicative polylogarithmic factor remains open. Wen, Wen and Teng's Theorem 1 and Corollary 2 have fixed-sample-size constants and a sample-size-dependent margin threshold. Their results do not give this uniform band or precision tradeoff. [Earlier lower budget](https://github.com/k3nfalt/longtails/blob/87ca6dcdbab26475b108c44d0a7fc6805e1ff9a2/LongTails/Theorems/SeparableLogisticLossGDLowerBound.lean) · [Companion lower budgets](https://github.com/k3nfalt/longtails/tree/4bd6025c8b1f294880d8fc7d3223149a8f4451fb/LongTails/Theorems) · [Wen, Wen and Teng, Theorem 1, Corollary 2 and Appendix E](https://arxiv.org/html/2610.01459v1)
+
 ## A binomial lower bound with one row per degree
 
 Write $S=\log(1/(n\varepsilon))/12$, $a=c-n$ and $M=\max(n,c)$. Define

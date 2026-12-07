@@ -166,7 +166,8 @@ lemma publicFloor (p:Params):profile p.n ((p.R/p.γ)^2) p.ε ≤ OracleTemplate.
   apply le_trans _ (le_max_right ..)
   apply le_trans _ (le_max_right ..)
   apply le_trans _ (le_max_right ..)
-  exact le_max_right ..
+  apply le_trans _ (le_max_right ..)
+  exact le_max_left ..
 
 lemma queryRatio (p:Params)(n5:5≤(p.n:ℕ))(ep:0<p.ε)(precision:(p.n:ℝ)^2*p.ε<1):
     let n:ℕ:=p.n
