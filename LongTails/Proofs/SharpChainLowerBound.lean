@@ -254,17 +254,15 @@ lemma dim_aux (K M Q X d : ℝ) (hK : 1 ≤ K) (hM : K ≤ M) (hQ : 1 ≤ Q)
 end Budget
 
 set_option maxHeartbeats 400000 in
-lemma exists_failure (p : Params)
+lemma calibrate (p : Params)
     (hp : LongTails.Setups.HighDimensionalSharpLipschitzConvex.spec.valid p) (N : ℕ)
-    (hN : N ≤ ⌊(p.L / p.μ) ^ 2 * (1 + Real.log (p.μ * p.D / p.ε)) / 4608⌋₊)
-    (A : Algorithm (EuclideanSpace ℝ (Fin p.d)) (ℝ × EuclideanSpace ℝ (Fin p.d))
-      (EuclideanSpace ℝ (Fin p.d))) :
-    ∃ (f : EuclideanSpace ℝ (Fin p.d) → ℝ)
-      (O : Oracle (EuclideanSpace ℝ (Fin p.d)) (ℝ × EuclideanSpace ℝ (Fin p.d))),
-      LongTails.Setups.SharpLipschitzConvex.spec.admissible p f O ∧
-        ¬ LongTails.Setups.SharpLipschitzConvex.spec.successful p f
-          (fun w : A.Seed × ((k : ℕ) → O.Seed k) => execute O A (fun _ => N) w.1 w.2)
-          ⟨(A.law : Measure _).prod (O.law : Measure _), inferInstance⟩ := by
+    (hN : N ≤ ⌊(p.L / p.μ) ^ 2 * (1 + Real.log (p.μ * p.D / p.ε)) / 4608⌋₊) :
+    ∃ a c Dc : ℝ, let B := 8 * p.D; let θ := threshold a p.D N
+      0 < a ∧ a ≤ 1 / 2 ∧ 0 < c ∧ 3 * c = p.L ∧ c * (a / 16) = p.μ ∧
+      0 < θ ∧ 0 < Dc ∧ Dc + (N + 1 : ℕ) ≤ p.d ∧
+      4 * ((N + 1 : ℕ) ^ 2 * (B ^ 2 / θ ^ 2)) ≤ Dc ∧
+      ∀ (π : Fin (N + 1) ↪ Fin p.d) (u : EuclideanSpace ℝ (Fin p.d)),
+        (‖u‖ ≤ B → |u (π (Fin.last N))| ≤ θ) → 2 * p.ε ≤ c * hardValue a p.D π u := by
   obtain ⟨hμ, hLμ, hD, hε, hεD, hdim⟩ := hp
   have hL : 0 < p.L := by linarith
   set μ0 := 48 * p.μ / p.L with hμ0def
@@ -343,6 +341,37 @@ lemma exists_failure (p : Params)
     rw [hcast, hDcK]
     exact dim_aux K _ _ _ _ hK hM hQ hs hdim
   have hsize : 4 * ((N + 1 : ℕ) ^ 2 * (B ^ 2 / θ ^ 2)) ≤ Dc := le_of_eq hDcdef.symm
+  refine ⟨μ0, c, Dc, hμ0, hμ1, hc, hLc, hμc, hθpos, hDc0, hDs, hsize, ?_⟩
+  intro π u hs
+  have h := good_loss μ0 p.D π hμ0 hμ1 hD u hs
+  have h2 := mul_le_mul_of_nonneg_left h hc.le
+  have h3 : c * (μ0 * gap μ0 p.D N / 4) = 4 * p.μ * gap μ0 p.D N := by
+    have : c * μ0 = 16 * p.μ := by linarith [hμc]
+    calc c * (μ0 * gap μ0 p.D N / 4) = c * μ0 * gap μ0 p.D N / 4 := by ring
+      _ = _ := by rw [this]; ring
+  have h4 : p.ε / 2 ≤ p.μ * gap μ0 p.D N := by
+    calc p.ε / 2 = p.μ * (p.ε / (2 * p.μ)) := by field_simp
+      _ ≤ _ := mul_le_mul_of_nonneg_left hgap hμ.le
+  linarith
+
+set_option maxHeartbeats 400000 in
+lemma exists_failure (p : Params)
+    (hp : LongTails.Setups.HighDimensionalSharpLipschitzConvex.spec.valid p) (N : ℕ)
+    (hN : N ≤ ⌊(p.L / p.μ) ^ 2 * (1 + Real.log (p.μ * p.D / p.ε)) / 4608⌋₊)
+    (A : Algorithm (EuclideanSpace ℝ (Fin p.d)) (ℝ × EuclideanSpace ℝ (Fin p.d))
+      (EuclideanSpace ℝ (Fin p.d))) :
+    ∃ (f : EuclideanSpace ℝ (Fin p.d) → ℝ)
+      (O : Oracle (EuclideanSpace ℝ (Fin p.d)) (ℝ × EuclideanSpace ℝ (Fin p.d))),
+      LongTails.Setups.SharpLipschitzConvex.spec.admissible p f O ∧
+        ¬ LongTails.Setups.SharpLipschitzConvex.spec.successful p f
+          (fun w : A.Seed × ((k : ℕ) → O.Seed k) => execute O A (fun _ => N) w.1 w.2)
+          ⟨(A.law : Measure _).prod (O.law : Measure _), inferInstance⟩ := by
+  obtain ⟨μ0, c, Dc, hμ0, hμ1, hc, hLc, hμc, hθpos, hDc0, hDs, hsize, hgood⟩ :=
+    calibrate p hp N hN
+  obtain ⟨_, _, hD, hε, _, _⟩ := hp
+  let B := 8 * p.D
+  let θ := threshold μ0 p.D N
+  have hB0 : 0 < B := by dsimp [B]; positivity
   let full := fun (π : Fin (N + 1) ↪ Fin p.d) (u : EuclideanSpace ℝ (Fin p.d)) =>
     (c * (answer μ0 p.D π u).1, c • (answer μ0 p.D π u).2)
   let part := fun (π : Fin (N + 1) ↪ Fin p.d) (t : ℕ) (u : EuclideanSpace ℝ (Fin p.d)) =>
@@ -361,18 +390,7 @@ lemma exists_failure (p : Params)
   have hnn : ∀ π s, 0 ≤ loss π s := fun π s => mul_nonneg hc.le (hard_nonneg μ0 p.D π hμ0.le _)
   have hloss : ∀ π s, (‖A.output s - p.x0‖ ≤ B →
       |(A.output s - p.x0) (π (Fin.last N))| ≤ θ) → 2 * p.ε ≤ loss π s := by
-    intro π s hs
-    have h := good_loss μ0 p.D π hμ0 hμ1 hD (A.output s - p.x0) hs
-    have h2 := mul_le_mul_of_nonneg_left h hc.le
-    have h3 : c * (μ0 * gap μ0 p.D N / 4) = 4 * p.μ * gap μ0 p.D N := by
-      have : c * μ0 = 16 * p.μ := by linarith [hμc]
-      calc c * (μ0 * gap μ0 p.D N / 4) = c * μ0 * gap μ0 p.D N / 4 := by ring
-        _ = _ := by rw [this]; ring
-    have h4 : p.ε / 2 ≤ p.μ * gap μ0 p.D N := by
-      calc p.ε / 2 = p.μ * (p.ε / (2 * p.μ)) := by field_simp
-        _ ≤ _ := mul_le_mul_of_nonneg_left hgap hμ.le
-    change 2 * p.ε ≤ c * hardValue μ0 p.D π (A.output s - p.x0)
-    linarith
+    exact fun π s => hgood π (A.output s - p.x0)
   let P : ProbabilityMeasure (A.Seed × (ℕ → Unit)) :=
     ⟨(A.law : Measure A.Seed).prod (Measure.dirac (fun _ : ℕ => ())), inferInstance⟩
   obtain ⟨π, hbad⟩ := LongTails.Proofs.SharpChainHiding.exists_failure (d := p.d) (k := N)
