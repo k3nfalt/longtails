@@ -8,6 +8,11 @@ git = "https://github.com/facebookresearch/atlas-lean"
 rev = "5cf485caafa7e15346bbd096a9e81dccd67aeee9"
 
 [[require]]
+name = "fixed-point-theorems"
+git = "https://github.com/harfe/fixed-point-theorems-lean4"
+rev = "93a3eed3364281a9dbf9652bb52356a8db65057c"
+
+[[require]]
 name = "mathlib"
 scope = "leanprover-community"
 git = "https://github.com/leanprover-community/mathlib4"
