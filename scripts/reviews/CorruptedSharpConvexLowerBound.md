@@ -1,0 +1,32 @@
+# What does a corrupted subgradient cost under weak sharpness?
+
+Every randomized optimizer can fail to attain expected objective gap $\varepsilon$ on a fixed globally sharp convex objective when at most $k$ replies are corrupted, and a deterministic restart algorithm matches the necessary call count up to constants in the stated dimension regime. [Lower theorem](../../LongTails/Theorems/CorruptedSharpConvexLowerBound.lean) · [Setup](../../LongTails/Setups/HighDimensionalCorruptedSharpConvex.lean) · [Matching algorithm](../../LongTails/Algorithms/CorruptedSharpRestart.lean)
+
+The public inputs are $x_0,d,L,\mu,D,\varepsilon,k$. On $\mathbb R^d$, $f$ is convex and $L$-Lipschitz, a minimizer lies within $D$ of $x_0$, and $f-f_\star\ge\mu\,\mathrm{dist}(\cdot,\arg\min f)$ everywhere. Each query anywhere returns one vector without a value. On every reachable history at most $k$ vectors violate the subgradient inequality. For every valid input, every algorithm and **every integer budget** from zero through
+
+$$
+\left\lfloor\frac{(L/\mu)^2[1+\log(\mu D/\varepsilon)]+(L/\mu)k}{8192}\right\rfloor,
+$$
+
+some objective and deterministic oracle, chosen independently of the realized seed, defeat its arbitrary output. Formally the gap has no integrable almost-sure majorant of mean at most $\varepsilon$ under the product seed law. The restrictions are $\mu,D>0$, $L\ge96\mu$, $0<\varepsilon\le\mu D$, $k\in\mathbb N$, and $d\ge1024\{1+(L/\mu)^2[1+\log(\mu D/\varepsilon)]\}^6(LD/\varepsilon)^2$. Even $L=96$, $\mu=D=\varepsilon=1$, $k=0$ gives a positive excluded budget in sufficiently large dimension. [Oracle and success criterion](../../LongTails/Setups/CorruptedSharpConvex.lean) · [Budget split](../../LongTails/Proofs/CorruptedSharpLower.lean)
+
+| Previous result (source and theorem) | Previous complexity → This result | Complexity improvement | Setup / assumptions improved | Adaptivity / output improved | Extra assumptions / tradeoffs |
+|---|---|---|---|---|---|
+| [SharpLipschitzConvexLowerBound.result](../../LongTails/Theorems/SharpLipschitzConvexLowerBound.lean), Nov 20, 2026, combined here with a prefix of $k$ zero replies | Necessary calls $\Omega((L/\mu)^2[1+\log(\mu D/\varepsilon)]+k)\to\Omega((L/\mu)^2[1+\log(\mu D/\varepsilon)]+(L/\mu)k)$ | Fault term grows by $L/\mu$. Total order increases when $k\gg(L/\mu)[1+\log(\mu D/\varepsilon)]$ and $L/\mu$ grows. | Truthful replies → up to $k$ query-dependent faults on the same objectives. The prefix reduction already covers this model. | None for measurable outputs. Both allow randomization. | Earlier clean oracle also returns values. Discarding them preserves clean hardness. Runtime padding simulates the zero prefix without querying the clean oracle. |
+| [Wang, arXiv v1, Dec 2025, Cor. 1 and §3](https://arxiv.org/pdf/2512.13863), clean span-method overlap $k=0$ | $\Omega((L/\mu)^2\log(\mu D/\varepsilon))\to\Omega((L/\mu)^2[1+\log(\mu D/\varepsilon)])$ | Same order for $\varepsilon\le\mu D/e$. Wang's displayed bound vanishes at $\varepsilon=\mu D$. | Span-restricted queries and output → arbitrary randomized queries and output, already achieved by the November theorem. | No separate output-selection gain. | Wang needs only $d\ge N+1$ for $N$ calls. Taking $h(t)=\mu t$ globally gives a sharp hard objective and gap at least $\mu D(1-\mu^2/L^2)^{N/2}$. |
+
+The clean proof reuses the repository’s hidden-coordinate chain and finite-family averaging to handle arbitrary seed maps. The corruption proof embeds search among $m=\lfloor L/(12\mu)\rfloor$ possibilities by deleting one coordinate facet: every query tests at most one deletion, the first $k$ such tests can be masked, and no output has gap below $2\varepsilon$ for two deletions. The counting principle also occurs in edge queries on a star with lies. The optimization step is realizing those tests with $L$-Lipschitz objectives whose distance to a minimizer is at most $3m(f-f_\star)/L$. [Clean transfer](../../LongTails/Proofs/CorruptedSharpClean.lean) · [Facet construction](../../LongTails/Proofs/CorruptedSharpFacets.lean) · [Transcript averaging](../../LongTails/Proofs/CorruptedSharpTesting.lean) · [Dereniowski et al., SOSA 2019, edge queries](https://doi.org/10.4230/OASIcs.SOSA.2019.4)
+
+The companion note’s matching-order claim survives comparison. Zhang–Cutkosky’s lower bound uses changing linear losses, Gösgens–Van Parys permit dense errors under an energy budget and restrict iterates to a cone, and Turan et al. give an upper bound under random fault times. None supplies the required sparse-fault hard objective. [ICML 2025, Thm. 5.2 and App. E](https://proceedings.mlr.press/v267/zhang25o.html) · [Gösgens–Van Parys, 2025 preprint, Thm. 1 and (12)–(13)](https://arxiv.org/pdf/2510.03072) · [Turan et al., v5, 2021, Thm. 2](https://arxiv.org/pdf/2009.13725)
+
+Search through December 10, 2026 UTC covered repository history, arXiv, ICML, ICLR, NeurIPS and search-with-lies proceedings. I found no independent result establishing or superseding the fault term before or after its December 1 introduction in commit `b6acfc85`.
+
+## Conclusion
+
+**Yes, the lower bound establishes how much adaptively placed faults can cost.** The November repository theorem already explains the clean cost, and hiding the first $k$ answers adds a delay of $k$ calls. The December result shows that this understates the worst case even for an optimizer that knows the fault allowance and can query anywhere.
+
+At $\mu=D=\varepsilon=1$, take integer $L\ge96$, $k=L^2$, and a dimension satisfying the theorem. The necessary total grows from $\Omega(L^2)$ by the prefix argument to $\Omega(L^3)$, while for $k\le(L/\mu)[1+\log(\mu D/\varepsilon)]$ the clean cost still determines the order. The companion algorithm attains both terms pathwise: one initial training batch and one training batch plus one chord check per phase are all included. [CorruptedSharpRestart.result](../../LongTails/Theorems/CorruptedSharpRestart.lean) · [Call count](../../LongTails/Proofs/CorruptedSharpRate.lean)
+
+The large dimension comes from the clean construction. Whether the same penalty is necessary when faulty times are fixed in advance remains open here. The contribution is a matching high-dimensional minimax bound for one sharp objective observed through a subgradient oracle with query-dependent faults.
+
+**Verdict: SUBSTANTIVE NOVELTY SUPPORTED** · **Confidence: medium**
