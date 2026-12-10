@@ -66,7 +66,7 @@ def generate(root, names, jobs):
                 name,
                 "--dangerous",
                 "--agent",
-                "claude",
+                "codex",
                 "--output-dir",
                 "scripts/reviews",
             ],

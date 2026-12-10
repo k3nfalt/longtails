@@ -48,7 +48,7 @@ jobs:
             postprocess-lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-
 
       # Run multiple isolated runner services with this label for concurrent PRs.
-      # Each service needs authenticated Claude, gh, lake, Python, openssl, curl,
+      # Each service needs authenticated Codex, gh, lake, Python, openssl, curl,
       # and AUTO_MATH_BOT_KEY / AUTO_MATH_BOT_INSTALLATION_ID.
       # The GitHub App needs Contents, Pull requests, and Actions write access.
       - name: Generate theorem reviews
