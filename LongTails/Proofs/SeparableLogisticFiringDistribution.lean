@@ -130,9 +130,8 @@ lemma root_load (F : Model k) (x : ℕ → Node F) (t : ℕ) (hm : Move F (x t) 
   rw [load,le_div_iff₀ (F.wp _)]
   linarith only [h,hm.lower]
 
-lemma upper (F : Model k) (x : ℕ → Node F) (T : ℕ) (j : Fin (k+1)) (N : ℝ)
-    (hu : ∀ i : Site k,total F x T i ≤ 2*F.π i.1*N) :
-    (∑ t ∈ hits x T j,load F x t) ≤ 4*(F.π j*N/F.w j) := by
+lemma active_load (F : Model k) (x : ℕ → Node F) (T : ℕ) (j : Fin (k+1)) :
+    (∑ t ∈ hits x T j,load F x t) ≤ (total F x T (j,true)+total F x T (j,false))/F.w j := by
   let q := fun t => mass F (x (t+1))
   have h (t : ℕ) (ht : t ∈ hits x T j) : load F x t ≤ (q t (j,true)+q t (j,false))/F.w j := by
     have hd : (active x t).1=j := Fin.ext (Finset.mem_filter.mp ht).2
@@ -147,10 +146,14 @@ lemma upper (F : Model k) (x : ℕ → Node F) (T : ℕ) (j : Fin (k+1)) (N : �
   apply hh.trans
   have hs := Finset.sum_le_sum_of_subset_of_nonneg (f := fun t => q t (j,true)+q t (j,false))
     (show hits x T j ⊆ Finset.range T from Finset.filter_subset _ _) (fun t _ _ => add_nonneg (mass_pos F _ _).le (mass_pos F _ _).le)
+  rw [div_le_div_iff_of_pos_right (F.wp _)]
+  exact hs.trans_eq (by rw [Finset.sum_add_distrib]; rfl)
+
+lemma upper (F : Model k) (x : ℕ → Node F) (T : ℕ) (j : Fin (k+1)) (N : ℝ)
+    (hu : ∀ i : Site k,total F x T i ≤ 2*F.π i.1*N) :
+    (∑ t ∈ hits x T j,load F x t) ≤ 4*(F.π j*N/F.w j) := by
+  apply (active_load F x T j).trans
   rw [mul_div_assoc',div_le_div_iff_of_pos_right (F.wp _)]
-  apply hs.trans
-  rw [Finset.sum_add_distrib]
-  change total F x T (j,true)+total F x T (j,false) ≤ _
   linarith only [hu (j,true),hu (j,false)]
 
 lemma gross (F : Model k) (x : ℕ → Node F) (T : ℕ) (j : Fin (k+1))
@@ -251,6 +254,61 @@ lemma ratio (F : Model k) {N : ℝ} (hN : 0 ≤ N) (i j : Fin (k+1)) (hj : j < i
   nlinarith only [mul_le_mul_of_nonneg_right hh hN,mul_le_mul_of_nonneg_right
     (mul_le_mul_of_nonneg_right hh hN) (F.wp i).le]
 
+structure Capacity (F : Model k) (x : ℕ → Node F) (T : ℕ) where
+  scale : Fin (k+1) → ℝ
+  unit : ∀ i, 1 ≤ scale i
+  transfer : ∀ i j : Fin (k+1), j < i →
+    scale j ≤ scale i*(2*((i.val-j.val:ℕ)+1:ℝ)^2*(1/8:ℝ)^(i.val-j.val))
+  load_bound : ∀ j, (∑ t ∈ hits x T j,load F x t) ≤ 4*scale j
+
+noncomputable def weighted_capacity (F : Model k) (x : ℕ → Node F) (T : ℕ) (N : ℝ)
+    (hN : 0 ≤ N) (hu : ∀ j : Fin (k+1),1 ≤ F.π j*N/F.w j)
+    (hmass : ∀ i : Site k,total F x T i ≤ 2*F.π i.1*N) : Capacity F x T :=
+  ⟨fun j => F.π j*N/F.w j, hu, ratio F hN, fun j => upper F x T j N hmass⟩
+
+noncomputable def total_capacity (F : Model k) (x : ℕ → Node F) (T : ℕ) (N P : ℝ)
+    (total_eq : (∑ i,total F x T i)=N) (hP : 0 ≤ P) (hlo : P/2 ≤ F.s*N)
+    (hnorm : (∑ i : Site k,F.π i.1)=1) (hunits : ∀ j : Fin (k+1),2*F.s*F.w j ≤ F.π j*P) :
+    Capacity F x T := by
+  have hn (i : Site k) : 0 ≤ total F x T i := Finset.sum_nonneg fun t _ => (mass_pos F _ i).le
+  have hN : 0 ≤ N := total_eq ▸ Finset.sum_nonneg (fun i _ => hn i)
+  refine ⟨fun j => N/F.w j, ?_, ?_, ?_⟩
+  · intro j
+    have hπ : F.π j ≤ 1 := hnorm ▸ Finset.single_le_sum (f := fun i : Site k => F.π i.1)
+      (fun i _ => (F.hp i.1).le) (Finset.mem_univ (j,true))
+    rw [le_div_iff₀ (F.wp j),one_mul]
+    apply le_of_mul_le_mul_left (a := F.s) _ F.hs
+    linarith only [hlo,(hunits j).trans (mul_le_of_le_one_left hP hπ)]
+  · intro i j hj
+    let d := i.val-j.val
+    have hd : sep j i=d := by dsimp only [sep,d]; change j.val < i.val at hj; omega
+    have decay_eq : (1/8:ℝ)^d=F.w i/F.w j := by
+      simpa only [decay,hd] using weight_ratio (by linarith [F.hM] : 0 < F.M) j i hj.le
+    have exact_ratio : N/F.w j=(N/F.w i)*(1/8:ℝ)^d := by rw [decay_eq]; field_simp [(F.wp i).ne']
+    change N/F.w j ≤ (N/F.w i)*(2*((d:ℝ)+1)^2*(1/8:ℝ)^d)
+    rw [exact_ratio]
+    apply mul_le_mul_of_nonneg_left _ (div_nonneg hN (F.wp _).le)
+    apply le_mul_of_one_le_left (by positivity)
+    nlinarith only [Nat.cast_nonneg (α := ℝ) d,sq_nonneg (d:ℝ)]
+  · intro j
+    have pair : total F x T (j,true)+total F x T (j,false) ≤ N := by
+      rw [← total_eq,Fintype.sum_prod_type]
+      have h := Finset.single_le_sum (s := Finset.univ) (f := fun i : Fin (k+1) => ∑ b : Bool,total F x T (i,b))
+        (fun i _ => Finset.sum_nonneg fun b _ => hn (i,b)) (Finset.mem_univ j)
+      simpa only [Fintype.sum_bool,add_comm] using h
+    apply (active_load F x T j).trans
+    rw [mul_div_assoc',div_le_div_iff_of_pos_right (F.wp _)]
+    linarith only [pair,hN]
+
+lemma Capacity.transfer_nat {F : Model k} {x : ℕ → Node F} {T : ℕ} (C : Capacity F x T)
+    (j i : ℕ) (hj : j < i) (hi : i ≤ k) :
+    C.scale (clip k j) ≤ C.scale (clip k i)*(2*((i-j:ℕ)+1:ℝ)^2*(1/8:ℝ)^(i-j)) := by
+  have hc (n : ℕ) (h : n ≤ k) : (clip k n).val=n := Nat.min_eq_left h
+  have hj' : j ≤ k := by omega
+  have hlt : clip k j < clip k i := by
+    change (clip k j).val < (clip k i).val; rwa [hc j hj',hc i hi]
+  simpa only [hc j hj',hc i hi] using C.transfer _ _ hlt
+
 lemma root_score (F : Model k) (x : ℕ → Node F) (t : ℕ) (j : Fin (k+1)) (hj : (active x t).1=j)
     (hm : Move F (x t) (x (t+1))) :
     load F x t ≤ 4*potential F.π F.w (x t).Y j := by
@@ -260,52 +318,57 @@ lemma root_score (F : Model k) (x : ℕ → Node F) (t : ℕ) (j : Fin (k+1)) (h
   have hu := mul_le_mul_of_nonneg_right hm.upper (F.hp a.1).le
   nlinarith only [mul_le_mul_of_nonneg_right h (F.wp a.1).le,mul_le_mul_of_nonneg_right hu (F.wp a.1).le]
 
-lemma bound (F : Model k) (x : ℕ → Node F) (T : ℕ) (N : ℝ) (hN : 0 < N)
-    (hu : ∀ j : Fin (k+1),1 ≤ F.π j*N/F.w j) (hb : F.b ≤ 1/2^40)
+lemma Capacity.initial_moment {F : Model k} {x : ℕ → Node F} {T : ℕ} (C : Capacity F x T)
+    (φ : ℝ → ℝ) {M : ℝ} (hM : 0 ≤ M) (hφ : ∀ a,0 ≤ a → a ≤ 4*F.B → φ a ≤ M*a)
+    (hm : ∀ t < T,Move F (x t) (x (t+1))) :
+    (∑ t ∈ hits x T 0,φ (load F x t))/C.scale 0 ≤ 4*M := by
+  have point (t : ℕ) (ht : t ∈ hits x T 0) : φ (load F x t) ≤ M*load F x t := by
+    have mem := Finset.mem_filter.mp ht
+    have active_zero : (active x t).1=0 := Fin.ext mem.2
+    have cap := (x t).control 0
+    change potential F.π F.w (x t).Y 0 ≤ F.B*(1+5*(96*F.b))^min 0 ((x t).p.1.val+1) at cap
+    simp only [Nat.zero_min,pow_zero,mul_one] at cap
+    apply hφ _ (div_nonneg (mass_pos F _ _).le (F.wp _).le)
+    exact (root_score F x t 0 active_zero (hm t (Finset.mem_range.mp mem.1))).trans
+      (mul_le_mul_of_nonneg_left cap (by norm_num))
+  rw [div_le_iff₀ (zero_lt_one.trans_le (C.unit 0))]
+  have h := Finset.sum_le_sum point
+  rw [← Finset.mul_sum] at h
+  linarith only [h,mul_le_mul_of_nonneg_left (C.load_bound 0) hM]
+
+lemma amplification_sq (F : Model k) (hb : F.b ≤ 1/2^40) :
+    (1+5*(96*F.b))^2 ≤ 36/35 := by
+  have h : 1+5*(96*F.b) ≤ 101/100 := by norm_num at hb ⊢; linarith
+  exact (pow_le_pow_left₀ (by linarith [F.hb]) h 2).trans (by norm_num)
+
+lemma bound_with_capacity (F : Model k) (x : ℕ → Node F) (T : ℕ) (C : Capacity F x T)
+    (hb : F.b ≤ 1/2^40)
     (hm : ∀ t < T,Move F (x t) (x (t+1))) (hstart : 0 < T → root F x 0)
-    (hinit : ∀ j : Fin (k+1),0 < j.val → potential F.π F.w (x 0).Y j ≤ 96)
-    (hmass : ∀ i : Site k,total F x T i ≤ 2*F.π i.1*N) :
+    (hinit : ∀ j : Fin (k+1),0 < j.val → potential F.π F.w (x 0).Y j ≤ 96) :
     (∑ t ∈ hits x T (Fin.last k),(load F x t)^2) ≤
-      (24*(2^31/F.b)+16*F.B*(1/2:ℝ)^k)*(F.π (Fin.last k)*N/F.w (Fin.last k)) := by
+      (24*(2^31/F.b)+16*F.B*(1/2:ℝ)^k)*C.scale (Fin.last k) := by
   classical
   let L := fun t => (active x t).1.val
   let r := load F x
   let A := 1+5*(96*F.b)
   let S := fun j : ℕ => SeparableLogisticNormalizedCharge.group L T j
-  let U := fun j : ℕ => F.π (clip k j)*N/F.w (clip k j)
+  let U := fun j : ℕ => C.scale (clip k j)
   let E := fun j : ℕ => (∑ t ∈ S j,(r t)^2)/U j
   have hr (t : ℕ) : 0 ≤ r t := div_nonneg (mass_pos F _ _).le (F.wp _).le
-  have hp (j : ℕ) : 0 < U j := div_pos (mul_pos (F.hp _) hN) (F.wp _)
+  have hp (j : ℕ) : 0 < U j := zero_lt_one.trans_le (C.unit _)
   have hE (j : ℕ) : 0 ≤ E j := div_nonneg (Finset.sum_nonneg fun t _ => sq_nonneg _) (hp j).le
   have hsq (j : ℕ) : E j*U j=∑ t ∈ S j,(r t)^2 := div_mul_cancel₀ _ (hp j).ne'
   have hc (j : ℕ) (hj : j ≤ k) : (clip k j).val=j := Nat.min_eq_left hj
   have hs (j : ℕ) (hj : j ≤ k) : S j=hits x T (clip k j) := by
     dsimp only [S,hits,L]; rw [hc j hj]
   have hsum (j : ℕ) (hj : j ≤ k) : (∑ t ∈ S j,r t) ≤ 4*U j := by
-    rw [hs j hj]; exact upper F x T (clip k j) N hmass
+    rw [hs j hj]; exact C.load_bound _
   have h₀ : E 0 ≤ 16*F.B := by
-    have hmax (t : ℕ) (ht : t ∈ S 0) : r t ≤ 4*F.B := by
-      have hmem := Finset.mem_filter.mp ht
-      have ha : (active x t).1=0 := Fin.ext hmem.2
-      have h := (x t).control 0
-      change potential F.π F.w (x t).Y 0 ≤ F.B*(1+5*(96*F.b))^min 0 ((x t).p.1.val+1) at h
-      simp only [Nat.zero_min,pow_zero,mul_one] at h
-      exact (root_score F x t 0 ha (hm t (Finset.mem_range.mp hmem.1))).trans (mul_le_mul_of_nonneg_left h (by norm_num))
-    dsimp only [E]; rw [div_le_iff₀ (hp 0)]
-    have hh := Finset.sum_le_sum (s := S 0) fun t ht => show (r t)^2 ≤ 4*F.B*r t by
-      rw [sq]; exact mul_le_mul_of_nonneg_right (hmax t ht) (hr t)
-    rw [← Finset.mul_sum] at hh
-    nlinarith only [hh,mul_le_mul_of_nonneg_left (hsum 0 (Nat.zero_le _)) (by linarith [F.sizeBound] : 0 ≤ 4*F.B)]
-  have hA : A^2 ≤ 2 := by
-    have h₁ : A ≤ 7/5 := by dsimp only [A]; norm_num at hb ⊢; linarith
-    have hh := pow_le_pow_left₀ (show 0 ≤ A by dsimp only [A]; linarith [F.hb]) h₁ 2
-    nlinarith only [hh]
-  have hratio (j i : ℕ) (hj : j < i) (hi : i ≤ k) :
-      U j ≤ U i*(2*((i-j:ℕ)+1:ℝ)^2*(1/8:ℝ)^(i-j)) := by
-    have hj' : j ≤ k := by omega
-    have hlt : clip k j < clip k i := by
-      change (clip k j).val < (clip k i).val; rwa [hc j hj',hc i hi]
-    simpa only [U,hc j hj',hc i hi] using ratio F hN.le _ _ hlt
+    have h := C.initial_moment (fun a => a^2) (M := 4*F.B)
+      (by linarith [F.sizeBound]) (fun a ha hcap => by rw [sq]; exact mul_le_mul_of_nonneg_right hcap ha) hm
+    change E 0 ≤ 4*(4*F.B) at h
+    linarith only [h]
+  have hA : A^2 ≤ 2 := (amplification_sq F hb).trans (by norm_num)
   have hcost (i : ℕ) (hi : 0 < i) (hk : i ≤ k) : F.b/512*(E i*U i) ≤ 96^2+∑ j ∈ Finset.range i,
       192^2*(A^2)^(i-j)*(16*U j+2*F.b^2*(E j*U j)) := by
     let l := clip k i
@@ -332,11 +395,20 @@ lemma bound (F : Model k) (x : ℕ → Node F) (T : ℕ) (N : ℝ) (hN : 0 < N)
     apply mul_le_mul_of_nonneg_left _ (by positivity)
     linarith only [hsum j hj']
   have h := SeparableLogisticFiniteMoments.bound E U F.b A (16*F.B) k F.hb hb
-    (by linarith [F.sizeBound]) h₀ hE (fun j _ => hu _) hA hratio hcost
+    (by linarith [F.sizeBound]) h₀ hE (fun j _ => C.unit _) hA C.transfer_nat hcost
   have he : clip k k=Fin.last k := Fin.ext (hc k le_rfl)
   have hf := mul_le_mul_of_nonneg_right h (hp k).le
   rw [hsq,hs k le_rfl,he] at hf
   simpa only [U,he,r] using hf
+
+lemma bound (F : Model k) (x : ℕ → Node F) (T : ℕ) (N : ℝ) (hN : 0 < N)
+    (hu : ∀ j : Fin (k+1),1 ≤ F.π j*N/F.w j) (hb : F.b ≤ 1/2^40)
+    (hm : ∀ t < T,Move F (x t) (x (t+1))) (hstart : 0 < T → root F x 0)
+    (hinit : ∀ j : Fin (k+1),0 < j.val → potential F.π F.w (x 0).Y j ≤ 96)
+    (hmass : ∀ i : Site k,total F x T i ≤ 2*F.π i.1*N) :
+    (∑ t ∈ hits x T (Fin.last k),(load F x t)^2) ≤
+      (24*(2^31/F.b)+16*F.B*(1/2:ℝ)^k)*(F.π (Fin.last k)*N/F.w (Fin.last k)) :=
+  bound_with_capacity F x T (weighted_capacity F x T N hN.le hu hmass) hb hm hstart hinit
 
 end LongTails.Proofs.SeparableLogisticLeafMoment
 
@@ -435,34 +507,26 @@ lemma duration (F : Model k) (D z : ℝ) (hD : 0 ≤ D) (hB : 96+D/F.w 0 ≤ F.B
     exact SeparableLogisticInitialCharge.first_regular F D _ h
   obtain ⟨hlo,_,hocc⟩ := distribution F x T D z hD hY wh hm halt hz hπ hnorm hroom
   change F.π 0*D/2 ≤ F.s*N at hlo
-  have hDp : 0 < D := by linarith [F.wp 0]
-  have hNp : 0 < N := by
-    by_contra! hh
-    linarith only [hlo,mul_pos (F.hp 0) hDp,mul_nonpos_of_nonneg_of_nonpos F.hs.le hh]
-  have hu (j : Fin (k+1)) : 1 ≤ F.π j*N/F.w j := by
-    rw [le_div_iff₀ (F.wp j),one_mul]
-    apply le_of_mul_le_mul_right (a := F.s) _ F.hs
-    nlinarith only [hunits j,mul_le_mul_of_nonneg_left hlo (F.hp j).le]
+  let C := SeparableLogisticLeafMoment.total_capacity F x T N (F.π 0*D) rfl
+    (mul_nonneg (F.hp 0).le hD) hlo hnorm hunits
   let leaf : Fin (k+1) := Fin.last k
-  have hmoment := SeparableLogisticLeafMoment.bound F x T N hNp hu hb hm hstart
-    (fun j hj => hY ▸ initial_tail F D j hj) (fun i => (hocc i).2)
+  have hmoment := SeparableLogisticLeafMoment.bound_with_capacity F x T C hb hm hstart
+    (fun j hj => hY ▸ initial_tail F D j hj)
   have hload := clearing F x T leaf N rfl hm hleaf (hocc (leaf,true)).1
   let W := F.w leaf
+  have hscale : 0 < N/W := zero_lt_one.trans_le (C.unit leaf)
   have hW : 0 < W := F.wp leaf
   let V := (2:ℝ)^37/F.b
   have hV : 0 < V := div_pos (by norm_num) F.hb
-  have hpi : F.π leaf ≤ 1 := hnorm ▸ Finset.single_le_sum (f := fun i : Site k => F.π i.1) (fun i _ => (F.hp i.1).le) (Finset.mem_univ (leaf,true))
   have hleafSize : (1/80)*(N/W) ≤ ∑ t ∈ hits x T leaf,load F x t := by
     rw [show (1/80)*(N/W)=(N/80)/W by ring,div_le_iff₀ hW]; exact hload
-  have hmul : 0 ≤ F.π leaf*N/W := div_nonneg (mul_nonneg (F.hp _).le hNp.le) hW.le
   have hbound : 24*(2^31/F.b)+16*F.B*(1/2:ℝ)^k ≤ V := by
     dsimp only [V]; rw [show (2:ℝ)^37/F.b=64*(2^31/F.b) by ring]; nlinarith only [hdecay,show (0:ℝ) ≤ 2^31/F.b by positivity [F.hb]]
   have hsqs : (∑ t ∈ hits x T leaf,(load F x t)^2) ≤ V*1*(N/W) := by
-    apply hmoment.trans
-    rw [mul_one]; apply mul_le_mul hbound _ hmul hV.le
-    exact div_le_div_of_nonneg_right (by linarith only [mul_le_mul_of_nonneg_right hpi hNp.le]) hW.le
+    rw [mul_one]
+    exact hmoment.trans (mul_le_mul_of_nonneg_right hbound hscale.le)
   have hcnt := SeparableLogisticFiringMoments.count (hits x T leaf) (load F x)
-    (div_pos hNp hW) (by norm_num : (0:ℝ) ≤ 1/80) hV (by norm_num : (0:ℝ) < 1) hleafSize hsqs
+    hscale (by norm_num : (0:ℝ) ≤ 1/80) hV (by norm_num : (0:ℝ) < 1) hleafSize hsqs
   have hcard : (hits x T leaf).card ≤ T := (Finset.card_le_card (show hits x T leaf ⊆ Finset.range T from Finset.filter_subset _ _)).trans_eq (Finset.card_range T)
   refine ⟨T,x,hx,halt,hm,by rwa [hx],?_⟩
   rw [div_le_iff₀ (by positivity [F.hs] : 0 < 2^51*F.s*W)]
