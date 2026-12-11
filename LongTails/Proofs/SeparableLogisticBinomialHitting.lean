@@ -120,11 +120,7 @@ lemma hit {p : Params} (D : Instance p) (hR : 0<p.R) (hγ : 0<p.γ) (hε : 0<p.�
     have hbad : p.ε<loss D.val ((step D.val (B*n/p.R^2))^[j] 0) := by
       by_contra! hh
       exact (not_lt_of_ge (stopped_reaches D.val _ hj.le hh)) miss
-    rw [path_scaled D.val x hR.ne' hr] at hbad
-    unfold loss at hbad
-    simp_rw [score_scaled D.val x hR.ne' hr] at hbad
-    rw [lt_div_iff₀ hnp] at hbad
-    simpa [m,n] using mass_of_failure x B p.ε j (by simpa [mul_comm] using hbad)
+    exact mass_of_scaled_failure D.val x hR.ne' hr hbad
   obtain ⟨u,hu,hsep⟩ := SeparableLogisticComparator.exists_separator D hγ
   have hg : 0<p.γ/(2*p.R) := by positivity
   have hs (i) : p.γ/(2*p.R) ≤ ⟪u,x i⟫ := by

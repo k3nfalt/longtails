@@ -94,34 +94,29 @@ lemma total_bound (x : ι → E) (u : E) (B : ℝ) {γ m₀ : ℝ} (hγ : 0 < γ
   simpa only [one_add_one_eq_two] using total_bound_factor (c := 1) x u B hγ hu hsep hx hm
     hBp zero_le_one (by simpa only [one_mul] using hB) T hb
 
+private lemma loss_le_twice_sigmoid {s : ℝ} (h : Real.sigmoid (-s) < 1/2) :
+    Real.log (1 + Real.exp (-s)) ≤ 2 * Real.sigmoid (-s) := by
+  have hc : 1 ≤ 2 * Real.sigmoid s := by rw [Real.sigmoid_neg] at h; linarith
+  rw [← Real.sigmoid_mul_rexp_neg s, ← mul_assoc]
+  calc
+    _ ≤ Real.exp (-s) := by
+      simpa using Real.log_le_sub_one_of_pos (show 0 < 1 + Real.exp (-s) by positivity)
+    _ ≤ _ := le_mul_of_one_le_left (Real.exp_pos _).le hc
+
 lemma mass_of_failure (x : ι → E) (B ε : ℝ) (t : ℕ)
     (hfail : (Fintype.card ι : ℝ) * ε <
       ∑ i, Real.log (1 + Real.exp (-(B * ⟪point x B t, x i⟫)))) :
     min (1 / 2) ((Fintype.card ι : ℝ) * ε / 2) ≤ ∑ i, weight x B t i := by
-  let s := fun i => B * ⟪point x B t, x i⟫
-  by_cases hn : ∃ i, s i ≤ 0
-  · obtain ⟨i, hi⟩ := hn
-    apply (min_le_left _ _).trans
-    have hqi : 1 / 2 ≤ weight x B t i := by
-      have h := Real.sigmoid_monotone (neg_nonneg.mpr hi)
-      simpa [weight, s] using h
-    exact hqi.trans (Finset.single_le_sum (f := weight x B t)
-      (fun j _ => Real.sigmoid_nonneg _) (Finset.mem_univ i))
-  · push Not at hn
-    have hs (i : ι) : Real.log (1 + Real.exp (-s i)) ≤ 2 * weight x B t i := by
-      have h := Real.log_le_sub_one_of_pos (show 0 < 1 + Real.exp (-s i) by positivity)
-      apply h.trans
-      change _ ≤ 2 * Real.sigmoid (-s i)
-      rw [Real.sigmoid_def, neg_neg, ← div_eq_mul_inv, le_div_iff₀ (by positivity), Real.exp_neg]
-      have he := Real.one_le_exp (hn i).le
-      field_simp
-      linarith
-    have h := Finset.sum_le_sum (s := Finset.univ) fun i _ => hs i
-    rw [← Finset.mul_sum] at h
-    apply (min_le_right _ _).trans
-    change _ < ∑ i, Real.log (1 + Real.exp (-s i)) at hfail
-    linarith
-
+  by_contra h
+  have hsmall := lt_of_not_ge h
+  have hrow (i : ι) : weight x B t i < 1/2 :=
+    (Finset.single_le_sum (f := weight x B t) (fun j _ => Real.sigmoid_nonneg _)
+      (Finset.mem_univ i)).trans_lt (hsmall.trans_le (min_le_left _ _))
+  have hsum := Finset.sum_le_sum (s := Finset.univ) fun i _ =>
+    loss_le_twice_sigmoid (s := B * ⟪point x B t, x i⟫) (hrow i)
+  change _ ≤ ∑ i, 2 * weight x B t i at hsum
+  rw [← Finset.mul_sum] at hsum
+  linarith only [hfail, hsum, hsmall.trans_le (min_le_right _ _)]
 
 lemma point_interval (x : ι → E) (B : ℝ) (s t : ℕ) :
     point x B s + ∑ i, (coeff x B t i - coeff x B s i) • x i = point x B t := by
