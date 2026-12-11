@@ -3,8 +3,8 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-if (( $# != 0 )); then
-    printf 'Usage: %s\n' "$0" >&2
+if (( $# > 1 )) || [[ $# == 1 && $1 != --update-codex ]]; then
+    printf 'Usage: %s [--update-codex]\n' "$0" >&2
     exit 2
 fi
 
@@ -114,7 +114,7 @@ if [[ "$(ruff --version 2>/dev/null || true)" != "ruff $ruff_version" ]]; then
 fi
 ruff --version
 
-if ! command -v codex >/dev/null; then
+if [[ ${1:-} == --update-codex ]] || ! command -v codex >/dev/null; then
     curl --fail --silent --show-error --location \
         'https://github.com/openai/codex/releases/latest/download/install.sh' \
         --output "$installer_dir/codex-install.sh"
