@@ -31,16 +31,12 @@ lemma straddle {f:Frame} {w:State} (k:f.k=129/100) (θ:f.θ=3/4) (d:f.δ∈Ioc (
   have other:w.second f∈Icc 0 (f.δ/1000) → w.first∈Icc (f.δ/50) (4*f.δ/10):=by
     intro A
     constructor <;> nlinarith only [eq,Z.1,Z.2,mul_le_mul_of_nonneg_right a.1 zn,mul_le_mul_of_nonneg_right a.2 zn,mul_le_mul_of_nonneg_left A.2 p,mul_le_mul_of_nonneg_right a.2 d.1.le,mul_nonneg p A.1,d.1]
-  have second:w.second f∈Icc 0 (4*f.δ/10):=by
-    rcases mark with u|u
-    · exact ⟨by linarith only [(half u).1,d.1],(half u).2⟩
-    · exact ⟨u.1,by linarith only [u.2,d.1]⟩
-  have l:=axis f w;have e:=vertical f w
-  have chk:0≤f.b ∧ f.b≤1:=by change 0≤f.θ+f.k*f.δ ∧ f.θ+f.k*f.δ≤1;rw [θ,k];constructor <;> linarith only [d.1,d.2]
-  have scale:f.K=333/100:=by dsimp only [Frame.K];rw [θ,k];norm_num
-  have el:w.E≤f.δ:=by nlinarith only [e,mul_le_mul_of_nonneg_right a.2 zn,Z.2,mul_le_mul_of_nonneg_left second.2 d.1.le,mul_le_mul_of_nonneg_left d.2 d.1.le,d.1]
-  have la:w.lam≤f.δ:=by linarith only [l,second.1,Z.2,d.1]
-  refine ⟨⟨half,other⟩,?_⟩
-  dsimp only [State.third];rw [scale]
-  nlinarith only [h,el,mul_le_mul_of_nonneg_left la chk.1,mul_le_mul_of_nonneg_right chk.2 d.1.le,d.1]
+  have caps : w.first ≤ 4*f.δ/10 ∧ w.second f ≤ 4*f.δ/10 := by
+    rcases mark with close | close
+    · exact ⟨by linarith only [close.2,d.1],(half close).2⟩
+    · exact ⟨(other close).2,by linarith only [close.2,d.1]⟩
+  have lower := third_from_caps f w (by rw [θ,k]; norm_num) (by rw [k]; norm_num) caps.1 caps.2
+  rw [θ,k] at lower
+  exact ⟨⟨half,other⟩,by linarith only [h,lower,d.1]⟩
+
 end LogisticUniformCollision.HighPulse

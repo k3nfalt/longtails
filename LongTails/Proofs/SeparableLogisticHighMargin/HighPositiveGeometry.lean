@@ -36,7 +36,7 @@ lemma pair_sides {B ν Z:ℝ} {f:Frame} {w:State} (A:Env B ν f) (a:Bool) (s:til
     (z:Z∈Icc (f.δ/100) f.δ) (small:|read a f w|≤f.δ/10000) (high:10*f.δ≤w.h):
     read (!a) f w∈Icc (198*Z/100) (202*Z/100) ∧ f.δ≤w.third f:=by
   have d:=A.delta;have zp:0≤Z:=by linarith only [z.1,d.1]
-  obtain ⟨ar,br,kr,_⟩:=factors A.band A.theta ⟨d.1.le,d.2⟩
+  obtain ⟨ar,_,_,_⟩:=factors A.band A.theta ⟨d.1.le,d.2⟩
   have a0:0≤f.a:=by linarith only [ar.1]
   have a1:999/1000≤f.a:=by change 999/1000≤1-f.δ;linarith only [d.2]
   have eq:=HighPulse.pair_tilt f w;rw [s] at eq
@@ -52,17 +52,15 @@ lemma pair_sides {B ν Z:ℝ} {f:Frame} {w:State} (A:Env B ν f) (a:Bool) (s:til
       · nlinarith only [eq,u.2,(abs_le.mp small).1,mul_le_mul_of_nonneg_left nn.le a0,mul_le_mul_of_nonneg_right a1 zp,zlo,zp,nn,δpos]
     · change |w.second f|≤_ at small;change _≤w.first ∧ w.first≤_
       constructor <;> nlinarith only [eq,u.1,u.2,mul_le_mul_of_nonneg_left (abs_le.mp small).1 a0,mul_le_mul_of_nonneg_left (abs_le.mp small).2 a0,mul_le_mul_of_nonneg_right ar.2 d.1.le,z.1,zp]
-  have sv:w.second f∈Icc (-(f.δ/10000)) (3*f.δ):=by
+  have selected : read a f w ≤ 5*f.δ/2 := by linarith only [(abs_le.mp small).2,δpos]
+  have other : read (!a) f w ≤ 5*f.δ/2 := by linarith only [main.2,zhi,δpos]
+  have caps : w.first ≤ 5*f.δ/2 ∧ w.second f ≤ 5*f.δ/2 := by
     cases a
-    · change w.second f∈Icc _ _ at main
-      exact ⟨by linarith only [main.1,zp,d.1],by linarith only [main.2,zhi,δpos]⟩
-    · exact ⟨(abs_le.mp small).1,by change |w.second f|≤_ at small;linarith only [(abs_le.mp small).2,d.1]⟩
-  have ell:=axis f w;rw [s] at ell
-  have E:=vertical f w;rw [s] at E
-  have lu:w.lam≤2*f.δ:=by linarith only [ell,z.2,sv.1,d.1]
-  have eu:w.E≤15*f.δ/10:=by nlinarith only [E,sv.2,mul_le_mul_of_nonneg_left sv.2 d.1.le,mul_le_mul_of_nonneg_right d.2 d.1.le,mul_le_mul_of_nonneg_right ar.2 zp,z.2,d.1]
-  have ba:0≤f.b:=by linarith only [br.1]
-  have ka:0≤f.K:=by linarith only [kr.1]
-  refine ⟨main,?_⟩;change f.δ≤w.h-f.b*w.lam-f.K*w.E
-  nlinarith only [high,mul_le_mul_of_nonneg_left lu ba,mul_le_mul_of_nonneg_left eu ka,mul_le_mul_of_nonneg_right br.2 d.1.le,mul_le_mul_of_nonneg_right kr.2 d.1.le,d.1]
+    · exact ⟨selected,other⟩
+    · exact ⟨other,selected⟩
+  have lower := third_from_caps f w (by linarith only [A.theta,A.band.1]) (by linarith only [A.band.1])
+    caps.1 caps.2
+  rw [A.theta] at lower
+  exact ⟨main, by nlinarith only [lower,high,mul_le_mul_of_nonneg_right A.band.2 δpos.le,δpos]⟩
+
 end LogisticUniformCollision.HighBox
