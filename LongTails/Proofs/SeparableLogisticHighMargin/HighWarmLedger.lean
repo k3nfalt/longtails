@@ -37,13 +37,15 @@ lemma step {B ν:ℝ} {f:Frame} {w:State} (t:ℕ) (old:Receipt B ν f w t) (_d:0
   let p:=orbit B f w (elapsed t);let v:=orbit B f w (elapsed (t+1))
   obtain ⟨sp,lo,hi,ex⟩:=advance
   have si:|tilt f v-f.δ*centre (t+1)|≤f.δ*(1/100+12*((t+1:ℕ):ℝ)*ν):=by
+    let drift : ℝ := if t%26=25 then 1 else -(1/25)
+    have localError : |tilt f v - tilt f p - f.δ*drift| ≤ 12*ν*f.δ := by
+      by_cases last : t%26=25 <;> simpa [drift,last,div_eq_mul_inv] using sp
     rw [centre_next]
-    by_cases h:t%26=25
-    all_goals simp only [h,ite_true,ite_false] at sp ⊢
-    · have id:tilt f v-f.δ*(centre t+1)=(tilt f v-tilt f p-f.δ)+(tilt f p-f.δ*centre t):=by ring
-      rw [id];push_cast;exact (abs_add_le ..).trans (by nlinarith only [old.slow,sp])
-    · have id:tilt f v-f.δ*(centre t+ -(1/25))=(tilt f v-tilt f p- -(f.δ/25))+(tilt f p-f.δ*centre t):=by ring
-      rw [id];push_cast;exact (abs_add_le ..).trans (by nlinarith only [old.slow,sp])
+    change |tilt f v - f.δ*(centre t + drift)| ≤ _
+    rw [show tilt f v - f.δ*(centre t + drift) =
+      (tilt f v - tilt f p - f.δ*drift) + (tilt f p - f.δ*centre t) by ring]
+    push_cast
+    exact (abs_add_le ..).trans (by nlinarith only [old.slow,localError])
   constructor
   · exact si
   · by_cases h:t%26=25

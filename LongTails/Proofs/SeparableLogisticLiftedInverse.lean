@@ -1,4 +1,5 @@
 import LongTails.Proofs.SeparableLogisticBoxInverse
+import LongTails.Proofs.SeparableLogisticExtremeMargin.FamilySolve
 import Mathlib.Analysis.InnerProductSpace.Basic
 import LongTails.Proofs.SeparableLogisticControlledSchedule
 import LongTails.Proofs.SeparableLogisticRelayGeometry
@@ -125,23 +126,9 @@ omit [InnerProductSpace ℝ E] in
 lemma fixed_ball [CompleteSpace E] (f : E → E) (hzero : ‖f 0‖ ≤ 1/16)
     (hlip : ∀ v,‖v‖ ≤ 1/8 → ∀ w,‖w‖ ≤ 1/8 → ‖f v-f w‖ ≤ (1/4)*‖v-w‖) :
     ∃ v : E,‖v‖ ≤ 1/8 ∧ f v=v := by
-  let S := Metric.closedBall (0:E) (1/8)
-  have mem (v : E) : v ∈ S ↔ ‖v‖ ≤ 1/8 := by simp [S]
-  have hmap : Set.MapsTo f S S := by
-    intro v hv
-    have hh := hlip v ((mem v).mp hv) 0 (by simp)
-    rw [sub_zero] at hh
-    exact (mem _).mpr (by linarith only [hh,hzero,((mem v).mp hv),norm_sub_norm_le (f v) (f 0)])
-  let F : S → S := fun v => ⟨f v,hmap v.property⟩
-  have : Nonempty S := ⟨⟨0,(mem 0).mpr (by simp)⟩⟩
-  have : CompleteSpace S := Metric.isClosed_closedBall.completeSpace_coe
-  have hf : ContractingWith (1/4 : NNReal) F := by
-    refine ⟨by norm_num,LipschitzWith.of_dist_le_mul fun v w => ?_⟩
-    change dist (f v.val) (f w.val) ≤ ((1/4:NNReal):ℝ)*dist v.val w.val
-    rw [dist_eq_norm,dist_eq_norm]
-    simpa using hlip v.val ((mem _).mp v.property) _ ((mem _).mp w.property)
-  let v := hf.fixedPoint F
-  exact ⟨v,(mem _).mp v.property,congrArg Subtype.val hf.fixedPoint_isFixedPt.eq⟩
+  apply SeparableLogisticExtremeMargin.FixedMain.fixed_point_in_ball f (r := 1/8) (by norm_num) (by linarith)
+  intro v w hv hw
+  linarith only [hlip v hv w hw,norm_nonneg (v-w)]
 
 end LongTails.Proofs.SeparableLogisticRankInverse
 

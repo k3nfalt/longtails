@@ -1,7 +1,6 @@
 import LongTails.Proofs.SeparableLogisticLiftedInverse
 import Mathlib.Analysis.Normed.Group.Completeness
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Topology.MetricSpace.Contracting
 import Mathlib.Tactic
 
 namespace LongTails.Proofs.SeparableLogisticReplicaResponse
@@ -44,27 +43,11 @@ lemma solve (L : E →ₗ[ℝ] E) (f : E → E) {K r : ℝ} (_hK : 0 < K) (hr : 
     have h := hinv (A.symm (f 0)); change ‖A.symm (f 0)‖ ≤ K*‖A (A.symm (f 0))‖ at h
     rw [A.apply_symm_apply] at h
     simpa [F] using h.trans hzero
-  let S := Metric.closedBall (0:E) r
-  have mem (v : E) : v ∈ S ↔ ‖v‖ ≤ r := by simp [S]
-  have map : Set.MapsTo F S S := by
-    intro v hv; apply (mem _).mpr
-    have h := hlip v 0 ((mem _).mp hv) (by simpa using hr.le)
-    rw [sub_zero] at h
-    linarith only [h,hz,norm_sub_norm_le (F v) (F 0),(mem v).mp hv]
-  let G : S → S := fun v => ⟨F v,map v.property⟩
-  have : Nonempty S := ⟨⟨0,(mem _).mpr (by simpa using hr.le)⟩⟩
-  have : CompleteSpace S := Metric.isClosed_closedBall.completeSpace_coe
-  have hG : ContractingWith (1/2:NNReal) G := by
-    refine ⟨by norm_num,LipschitzWith.of_dist_le_mul (fun v w => ?_)⟩
-    change dist (F v.val) (F w.val) ≤ ((1/2:NNReal):ℝ)*dist v.val w.val
-    rw [dist_eq_norm,dist_eq_norm]
-    simpa using (show ‖F v.val-F w.val‖ ≤ (1/2:ℝ)*‖v.val-w.val‖ by
-      linarith only [hlip v.val w.val ((mem _).mp v.property) ((mem _).mp w.property)])
-  let v := hG.fixedPoint G
-  have hv : F v.val=v.val := congrArg Subtype.val hG.fixedPoint_isFixedPt.eq
-  have hfix : A.symm (f v.val)=0 := by dsimp only [F] at hv; exact sub_eq_self.mp hv
-  refine ⟨v.val,(mem _).mp v.property,?_⟩
-  rw [← A.apply_symm_apply (f v.val),hfix,map_zero]
+  obtain ⟨v,hv,fix⟩ := SeparableLogisticExtremeMargin.FixedMain.fixed_point_in_ball F hr.le hz
+    hlip
+  have hfix : A.symm (f v)=0 := sub_eq_self.mp fix
+  refine ⟨v,hv,?_⟩
+  rw [← A.apply_symm_apply (f v),hfix,map_zero]
 
 end LongTails.Proofs.SeparableLogisticTrajectoryNewton
 
