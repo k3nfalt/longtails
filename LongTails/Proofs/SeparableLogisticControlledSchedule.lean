@@ -66,18 +66,13 @@ lemma account (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (j m i : ℕ) {C d b :
     have hhi : h ≤ i-j := Nat.min_le_right _ _
     exact ite_eq_right (by omega))
   have hseg : (P i m)^2+(∑ t ∈ Finset.range m,q t) ≤ (P i h)^2 := by
-    have bound (u : ℕ) (hu : h+u ≤ m) :
-        (P i (h+u))^2+(∑ t ∈ Finset.range u,q (h+t)) ≤ (P i h)^2 := by
-      induction u with
-      | zero => simp
-      | succ t ih =>
-        rw [Finset.sum_range_succ,← Nat.add_assoc]
-        linarith only [ih (by omega),he (h+t) (by omega) (by omega)]
-    have H := bound (m-h) (by omega)
-    have hm : h+(m-h)=m := by omega
-    rw [hm] at H
-    rw [← hm,Finset.sum_range_add,zeroes,zero_add,hm]
-    exact H
+    rw [← Finset.sum_range_add_sum_Ico q hhm,zeroes,zero_add]
+    apply (le_sub_iff_add_le').mp
+    calc
+      ∑ t ∈ Finset.Ico h m,q t ≤ ∑ t ∈ Finset.Ico h m, (-((P i (t+1))^2) - (-((P i t)^2))) :=
+        Finset.sum_le_sum fun t ht => by
+          linarith only [he t (Finset.mem_Ico.mp ht).1 (Finset.mem_Ico.mp ht).2]
+      _ = _ := by rw [Finset.sum_Ico_sub (fun t => -((P i t)^2)) hhm]; ring
   change _+(∑ t ∈ Finset.range m,q t) ≤ _
   apply hseg.trans
   split

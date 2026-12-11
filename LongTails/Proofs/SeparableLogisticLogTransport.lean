@@ -37,25 +37,21 @@ lemma logEnergy (A : ι → ι → ℝ) (π u : ι → ℝ) (s : ℝ)
     (hpos : ∀ i,0 < u i) (hA : ∀ i j,0 ≤ A i j) (hsym : ∀ i j,A i j=A j i)
     (hπ : ∑ i,π i=1) (hsuper : ∀ i,0 ≤ current A u i+s*π i*u i) :
     energy A (fun i => Real.log (u i)) ≤ 2*s := by
-  let f := fun i j => A i j*(u j-u i)/u i
-  have pair (i j) : A i j*(Real.log (u i)-Real.log (u j))^2 ≤ f i j+f j i := by
+  let v := fun i => -(u i)⁻¹
+  have edge (i j) : A i j*(Real.log (u i)-Real.log (u j))^2 ≤
+      A i j*(u i-u j)*(v i-v j) := by
     apply (mul_le_mul_of_nonneg_left (logSquared (hpos i) (hpos j)) (hA i j)).trans_eq
-    dsimp only [f]; rw [← hsym i j]; field_simp [(hpos i).ne',(hpos j).ne']; ring
-  have row (i) : ∑ j,f i j ≤ s*π i := by
-    apply (le_of_mul_le_mul_right (a := u i) _ (hpos i))
-    rw [Finset.sum_mul]
-    have hf (j) : f i j*u i= -(A i j*(u i-u j)) := by
-      dsimp only [f]; rw [div_mul_cancel₀ _ (hpos i).ne']; ring
-    simp_rw [hf,Finset.sum_neg_distrib]
-    linarith only [hsuper i,show current A u i=∑ j,A i j*(u i-u j) from rfl]
-  have total := Finset.sum_le_sum (s := Finset.univ) (fun i _ => row i)
-  rw [← Finset.mul_sum,hπ,mul_one] at total
-  have he := Finset.sum_le_sum (s := Finset.univ) (fun i _ =>
-    Finset.sum_le_sum (s := Finset.univ) (fun j _ => pair i j))
-  simp_rw [Finset.sum_add_distrib] at he
-  have hx : (∑ i,∑ j,f i j) = ∑ i,∑ j,f j i := Finset.sum_comm
-  change (∑ i,∑ j,A i j*(Real.log (u i)-Real.log (u j))^2) ≤ _
-  linarith only [he,hx,total]
+    dsimp only [v]; field_simp [(hpos i).ne',(hpos j).ne']; ring
+  have row (i) : v i*current A u i ≤ s*π i := by
+    change -((u i)⁻¹)*current A u i ≤ _
+    rw [neg_mul,← mul_neg,inv_mul_eq_div]
+    exact (div_le_iff₀ (hpos i)).mpr (by linarith only [hsuper i])
+  calc
+    energy A (fun i => Real.log (u i)) ≤ ∑ i,∑ j,A i j*(u i-u j)*(v i-v j) :=
+      Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => edge i j
+    _ = _ := pairing A hsym u v
+    _ ≤ 2*∑ i,s*π i := mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => row i) (by norm_num)
+    _ = 2*s := by rw [← Finset.mul_sum,hπ,mul_one]
 
 lemma compare (A : ι → ι → ℝ) (π u : ι → ℝ) {s R X : ℝ}
     (hpos : ∀ i,0 < u i) (hA : ∀ i j,0 ≤ A i j) (hsym : ∀ i j,A i j=A j i)

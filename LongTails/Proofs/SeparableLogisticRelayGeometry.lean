@@ -181,16 +181,20 @@ def current (A : ι → ι → ℝ) (v : ι → ℝ) (i : ι) : ℝ := ∑ j,A i
 
 def energy (A : ι → ι → ℝ) (v : ι → ℝ) : ℝ := ∑ i,∑ j,A i j*(v i-v j)^2
 
+lemma pairing (A : ι → ι → ℝ) (hA : ∀ i j,A i j=A j i) (u v : ι → ℝ) :
+    (∑ i,∑ j,A i j*(u i-u j)*(v i-v j))=2*∑ i,v i*current A u i := by
+  let f := fun i j => A i j*(u i-u j)*v i
+  have pair (i j) : A i j*(u i-u j)*(v i-v j)=f i j+f j i := by
+    dsimp only [f]; rw [← hA i j]; ring
+  have row (i) : v i*current A u i=∑ j,f i j := by
+    simp only [current,Finset.sum_mul,f,mul_comm (v i)]
+  simp_rw [pair,row,Finset.sum_add_distrib]
+  linarith only [show (∑ i,∑ j,f i j)=∑ i,∑ j,f j i from Finset.sum_comm]
+
 lemma symmetry (A : ι → ι → ℝ) (hA : ∀ i j,A i j=A j i) (v : ι → ℝ) (a : ℝ) :
     energy A v=2*∑ i,(v i-a)*current A v i := by
-  let F := fun i j => A i j*(v i-v j)*(v i-a)
-  have hh : (∑ i,∑ j,F i j)=(∑ i,∑ j,F j i) := Finset.sum_comm
-  have hpair (i j : ι) : A i j*(v i-v j)^2=F i j+F j i := by
-    dsimp only [F]; rw [← hA i j]; ring
-  have hrow (i : ι) : (v i-a)*current A v i=∑ j,F i j := by
-    rw [current,Finset.mul_sum]; apply Finset.sum_congr rfl; intro j _; dsimp only [F]; ring
-  simp_rw [energy,hpair,Finset.sum_add_distrib,hrow]
-  linarith only [hh]
+  simpa only [energy,sub_sub_sub_cancel_right,sq,mul_assoc] using
+    pairing A hA v (fun i => v i-a)
 
 lemma oscillation (A : ι → ι → ℝ) (hA : ∀ i j,A i j=A j i) (v : ι → ℝ) {R m M B : ℝ}
     (hm : ∀ i,m ≤ v i) (hM : ∀ i,v i ≤ M) (hmM : m ≤ M) (hR : 0 ≤ R)
