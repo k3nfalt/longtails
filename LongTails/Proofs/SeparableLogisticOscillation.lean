@@ -65,6 +65,15 @@ lemma drift_small {k H y : ℝ} (hk : 8192 ≤ k) (hH : |H| ≤ 1 / 32) (hy : 3 
   constructor <;> linarith
 
 
+private lemma drift_separated {k H J x y : ℝ} (hk : 8192 ≤ k)
+    (hH : |H| ≤ 1/32) (hJ : |J| ≤ 1/32) (hx : 3/16 ≤ x) (hxy : x+1/8 ≤ y) :
+    2*drift k J y ≤ drift k H x := by
+  have hk' : 0 ≤ k := by linarith
+  have gap : (1:ℝ)/16 ≤ (y-1/32)-(x+1/32) := by linarith
+  have h := tails_compare (k := k) (l := x+1/32) (r := y-1/32) (C := 12)
+    (by nlinarith only [hk,mul_le_mul_of_nonneg_left gap hk'])
+  linarith only [h,(drift_bounds hk' hH hx).1,(drift_bounds hk' hJ (by linarith : 3/16 ≤ y)).2]
+
 lemma cycle {k H₁ H₂ H₃ y : ℝ} (hk : 8192 ≤ k)
     (h₁ : |H₁| ≤ 1 / 32) (h₂ : |H₂| ≤ 1 / 32) (h₃ : |H₃| ≤ 1 / 32)
     (hlo : 1 / 4 ≤ y) (hhi : y ≤ 3 / 4) :
@@ -77,21 +86,14 @@ lemma cycle {k H₁ H₂ H₃ y : ℝ} (hk : 8192 ≤ k)
   let B := drift k (-H₂) u
   let v := y + 1 + A - B
   let C := drift k H₃ v
-  have hk' : 0 ≤ k := by linarith
-  have hy : 3 / 16 ≤ y := by linarith
-  obtain ⟨hA, hA'⟩ := drift_small hk h₁ hy
-  change 0 ≤ A at hA
-  change A ≤ 1 / 64 at hA'
-  have hu : 3 / 16 ≤ u := by dsimp only [u]; linarith
-  have hn₂ : |-H₂| ≤ 1 / 32 := by rwa [abs_neg]
-  obtain ⟨hB, hB'⟩ := drift_small hk hn₂ hu
-  change 0 ≤ B at hB
-  change B ≤ 1 / 64 at hB'
+  have hy : 3/16 ≤ y := by linarith
+  obtain ⟨hA, hA'⟩ : 0 ≤ A ∧ A ≤ 1/64 := drift_small hk h₁ hy
+  have hu : 3/16 ≤ u := by dsimp only [u]; linarith
+  have hn₂ : |-H₂| ≤ 1/32 := by rwa [abs_neg]
+  obtain ⟨hB, hB'⟩ : 0 ≤ B ∧ B ≤ 1/64 := drift_small hk hn₂ hu
   have hvy : y ≤ v := by dsimp only [v]; linarith
   have hv := hy.trans hvy
-  obtain ⟨hC, hC'⟩ := drift_small hk h₃ hv
-  change 0 ≤ C at hC
-  change C ≤ 1 / 64 at hC'
+  obtain ⟨hC, hC'⟩ : 0 ≤ C ∧ C ≤ 1/64 := drift_small hk h₃ hv
   have e₁ : next k H₁ y = -u := by rw [next_pos]; change y - 1 + A = -u; dsimp only [u]; ring
   have e₂ : next k H₂ (-u) = v := by
     rw [next_neg]; change -u + 2 - B = v; dsimp only [u, v]; ring
@@ -100,30 +102,15 @@ lemma cycle {k H₁ H₂ H₃ y : ℝ} (hk : 8192 ≤ k)
   dsimp only
   rw [e₁, e₂, e₃]
   refine ⟨by linarith, hv, ?_, ?_⟩
-  · by_cases h : y ≤ 3 / 8
-    · have hg : 5 / 32 ≤ (u - 1 / 32) - (y + 1 / 32) := by dsimp only [u]; linarith
-      have hc := tails_compare (k := k) (l := y + 1 / 32) (r := u - 1 / 32) (C := 6)
-        (by nlinarith [mul_le_mul_of_nonneg_left hg hk'])
-      have hl := (drift_bounds hk' h₁ hy).1
-      have hr := (drift_bounds hk' hn₂ hu).2
-      change _ ≤ A at hl
-      change B ≤ _ at hr
-      linarith
-    · linarith
-  · by_cases h : 5 / 8 ≤ y
-    · have hg : 3 / 16 ≤ (y - 1 / 32) - (u + 1 / 32) := by dsimp only [u]; linarith
-      have hc := tails_compare (k := k) (l := u + 1 / 32) (r := y - 1 / 32) (C := 12)
-        (by nlinarith [mul_le_mul_of_nonneg_left hg hk'])
-      have hl := (drift_bounds hk' hn₂ hu).1
-      have hr := (drift_bounds hk' h₁ hy).2
-      have ht := (drift_bounds hk' h₃ hv).2
-      have hv' := tail_anti hk' (show y - 1 / 32 ≤ v - 1 / 32 by linarith)
-      change _ ≤ B at hl
-      change A ≤ _ at hr
-      change C ≤ _ at ht
-      linarith
-    · linarith
-
+  · by_contra! below
+    have gap : y+1/8 ≤ u := by dsimp only [u]; linarith
+    have inward : 2*B ≤ A := drift_separated hk h₁ hn₂ hy gap
+    linarith
+  · by_contra! above
+    have gap : u+1/8 ≤ y := by dsimp only [u]; linarith
+    have left : 2*A ≤ B := drift_separated hk hn₂ h₁ hu gap
+    have right : 2*C ≤ B := drift_separated hk hn₂ h₃ hu (gap.trans hvy)
+    linarith
 
 lemma trace {k : ℝ} (hk : 8192 ≤ k) (H y : ℕ → ℝ) (K : ℕ) (hy : y 0 = 1 / 2)
     (hH : ∀ j < 3 * K, |H j| ≤ 1 / 32)

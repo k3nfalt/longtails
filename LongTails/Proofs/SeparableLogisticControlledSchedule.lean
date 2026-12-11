@@ -20,26 +20,28 @@ lemma before_cut (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) {j m : ℕ} {C d : 
     (hcap : ∀ t < m,r t ≤ 4*P (j+t) t) :
     ∀ t ≤ m,0<t → ∀ i,j+t ≤ i →
       P i t ≤ (C+d*(1+r 0))*(1+5*d)^(t-1) := by
-  intro t; induction t with
-  | zero => omega
-  | succ t ih =>
-    intro ht _ i hi
-    have htm : t < m := by omega
-    have hh := hup t htm i (by omega)
-    by_cases ht0 : t=0
-    · subst t; simp only [Nat.add_one_sub_one,pow_zero,mul_one]
-      linarith only [hh,hroot i (by omega)]
-    · have htp : 0 < t := by omega
-      let X := (C+d*(1+r 0))*(1+5*d)^(t-1)
-      have h₁ : P i t ≤ X := ih htm.le htp i (by omega)
-      have h₂ : r t ≤ 4*X := (hcap t htm).trans (mul_le_mul_of_nonneg_left (ih htm.le htp _ le_rfl) (by norm_num))
-      have hx' : 1 ≤ C+d*(1+r 0) := by linarith [mul_nonneg hd (by linarith [hr 0] : 0 ≤ 1+r 0)]
-      have hpow : 1 ≤ (1+5*d)^(t-1) := one_le_pow₀ (by linarith)
-      have hx : 1 ≤ X := one_le_mul_of_one_le_of_one_le hx' hpow
-      rw [Nat.add_one_sub_one,show t=(t-1)+1 by omega,pow_succ,← mul_assoc]
-      change P i (t-1+1+1) ≤ X*(1+5*d)
-      rw [show t-1+1=t by omega]
-      nlinarith only [h₁,h₂,hh,mul_le_mul_of_nonneg_right h₂ hd,mul_le_mul_of_nonneg_right hx hd]
+  let bound (n : ℕ) := (C+d*(1+r 0))*(1+5*d)^n
+  have hbase : 1 ≤ C+d*(1+r 0) := by
+    linarith only [hC,mul_nonneg hd (by linarith [hr 0] : 0 ≤ 1+r 0)]
+  have reach (n : ℕ) : n+1 ≤ m → ∀ i, j+(n+1) ≤ i → P i (n+1) ≤ bound n := by
+    induction n with
+    | zero =>
+      intro hm i hi
+      simpa [bound] using (hup 0 (by omega) i (by omega)).trans
+        (add_le_add (hroot i (by omega)) le_rfl)
+    | succ n ih =>
+      intro hm i hi
+      have hfront := ih (by omega) (j+(n+1)) le_rfl
+      have hr' := (hcap (n+1) (by omega)).trans (mul_le_mul_of_nonneg_left hfront (by norm_num))
+      have hB : 1 ≤ bound n := one_le_mul_of_one_le_of_one_le hbase (one_le_pow₀ (by linarith))
+      calc
+        P i (n+1+1) ≤ P i (n+1)+d*(1+r (n+1)) := hup _ (by omega) i (by omega)
+        _ ≤ bound n+d*(bound n+4*bound n) :=
+          add_le_add (ih (by omega) i (by omega)) (mul_le_mul_of_nonneg_left (add_le_add hB hr') hd)
+        _ = bound (n+1) := by simp only [bound,pow_succ]; ring
+  rintro (_|n) hm ht i hi
+  · omega
+  · exact reach n hm i hi
 
 lemma account (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (j m i : ℕ) {C d b : ℝ}
     (hC : 1 ≤ C) (hd : 0 ≤ d) (hb : 0 ≤ b)
