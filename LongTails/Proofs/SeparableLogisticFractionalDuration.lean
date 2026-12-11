@@ -18,42 +18,11 @@ lemma propagate (E : ℕ → ℝ) {C v z : ℝ} (hv : 0 ≤ v) (hC : 0 ≤ C) (h
     (hrec : ∀ t,E (t+1) ≤ C*∑ j ∈ Finset.range (t+1),
       (((j+1:ℕ):ℝ)+1)^2*(9/70:ℝ)^(j+1)*(1+v*E (t-j))) :
     ∀ t,E t ≤ 4096*C+z*(1/7:ℝ)^t := by
-  let k := fun j : ℕ => ((j:ℝ)+1)^2*(9/10:ℝ)^j
-  have hk (j : ℕ) : 0 ≤ k j := by dsimp only [k]; positivity
-  have hk' (t : ℕ) : (∑ j ∈ Finset.range (t+1),k (j+1)) ≤ 2048 := by
-    have hh := kernel (t+2)
-    change (∑ j ∈ Finset.range (t+2),k j) ≤ 2048 at hh
-    rw [Finset.sum_range_succ'] at hh
-    linarith only [hh,hk 0]
-  intro t; induction t using Nat.strong_induction_on with
-  | h t ih =>
-    cases t with
-    | zero => simpa using h₀.trans (show z ≤ 4096*C+z by linarith)
-    | succ t =>
-      let P := (1/7:ℝ)^(t+1)
-      have hP : 0 ≤ P := by dsimp [P]; positivity
-      let A := 1+4096*C*v+z*P*v
-      have hA : 0 ≤ A := by dsimp [A]; positivity
-      have bound (j : ℕ) (hj : j ∈ Finset.range (t+1)) :
-          (((j+1:ℕ):ℝ)+1)^2*(9/70:ℝ)^(j+1)*(1+v*E (t-j)) ≤ k (j+1)*A := by
-        have hjt := Finset.mem_range_succ_iff.mp hj
-        have he := ih (t-j) (by omega)
-        have h₁ : (9/70:ℝ)^(j+1) = (9/10:ℝ)^(j+1)*(1/7:ℝ)^(j+1) := by rw [← mul_pow]; norm_num
-        have h₂ : (1/7:ℝ)^(j+1)*(1/7:ℝ)^(t-j)=P := by rw [← pow_add,show j+1+(t-j)=t+1 by omega]
-        have h₃ := pow_le_one₀ (by norm_num : 0 ≤ (1/7:ℝ)) (by norm_num) (n := j+1)
-        have h₄ := mul_le_mul_of_nonneg_left he (by positivity : 0 ≤ (1/7:ℝ)^(j+1)*v)
-        have h₅ := mul_le_mul_of_nonneg_right h₃ (by positivity : 0 ≤ C*v)
-        have h₆ := congrArg (fun x : ℝ => z*v*x) h₂
-        have h₇ : (1/7:ℝ)^(j+1)*(1+v*E (t-j)) ≤ A := by dsimp only [A]; nlinarith only [h₃,h₄,h₅,h₆]
-        rw [h₁]; dsimp only [k]; convert mul_le_mul_of_nonneg_left h₇ (hk (j+1)) using 1; dsimp only [k]; ring
-      have hsum := Finset.sum_le_sum bound
-      rw [← Finset.sum_mul] at hsum
-      have hfinal := (hrec t).trans (mul_le_mul_of_nonneg_left
-        (hsum.trans (mul_le_mul_of_nonneg_right (hk' t) hA)) hC)
-      change E (t+1) ≤ 4096*C+z*P
-      dsimp only [A] at hfinal
-      nlinarith only [hfinal,mul_le_mul_of_nonneg_right hsmall hC,
-        mul_le_mul_of_nonneg_right hsmall (mul_nonneg hz hP),mul_nonneg hz hP]
+  intro t
+  simpa only [show (2:ℝ)*2048=4096 by norm_num] using
+    SeparableLogisticLevelMoments.discounted E t (q := 9/10) (d := 1/7)
+      (by norm_num) (by constructor <;> norm_num) (by norm_num : (9/10:ℝ)*(1/7)=9/70)
+      (by norm_num) hC hv hz kernel hsmall h₀ (fun i _ => hrec i)
 
 end LongTails.Proofs.SeparableLogisticFractionalKernel
 
@@ -107,44 +76,8 @@ lemma normalize (E U : ℕ → ℝ) (b A : ℝ) (N : ℕ) (hb : 0 < b) (hE : ∀
         192^2*(A^2)^(i-j)*(16*U j+2*mom b*(E j*U j))) :
     ∀ t,t < N → E (t+1) ≤ (2^31/b)*∑ j ∈ Finset.range (t+1),
         (((j+1:ℕ):ℝ)+1)^2*(9/70:ℝ)^(j+1)*(1+mom b*E (t-j)) := by
-  intro t ht
-  let i := t+1
-  let W (j : ℕ) := (((i-j:ℕ):ℝ)+1)^2*(9/70:ℝ)^(i-j)*(1+mom b*E j)
-  have hle (j : ℕ) (hj : j ∈ Finset.range i) :
-      192^2*(A^2)^(i-j)*(16*U j+2*mom b*(E j*U j)) ≤ (2^21*U i)*W j := by
-    let d := i-j
-    have h₁ : (A^2)^d ≤ (36/35:ℝ)^d := pow_le_pow_left₀ (sq_nonneg _) hA d
-    have h₂ := hr j i (Finset.mem_range.mp hj) ht
-    have heq : (36/35:ℝ)^d*(1/8:ℝ)^d=(9/70:ℝ)^d := by rw [← mul_pow]; norm_num
-    have hj' : 0 ≤ U j := by linarith [hU j (by dsimp only [i] at hj; simp only [Finset.mem_range] at hj; omega)]
-    have hm := mul_le_mul h₁ h₂ hj' (by positivity)
-    have h₃ : 0 ≤ mom b*E j := mul_nonneg (nonneg hb.le) (hE j)
-    have hx : (A^2)^d*U j ≤ (U i*2*(((d:ℝ)+1)^2))*(9/70:ℝ)^d := by
-      rw [← heq]; dsimp only [d] at *; nlinarith only [hm]
-    have hpos : 0 ≤ (A^2)^d*U j := mul_nonneg (pow_nonneg (sq_nonneg _) _) hj'
-    dsimp only [W]; change 192^2*(A^2)^d*_ ≤ 2^21*U i*((((d:ℝ)+1)^2*(9/70:ℝ)^d)*(1+mom b*E j))
-    nlinarith only [hx,mul_le_mul_of_nonneg_right hx h₃,hpos,mul_nonneg hpos h₃]
-  have hs := Finset.sum_le_sum hle
-  rw [← Finset.mul_sum] at hs
-  have hw (j : ℕ) : 0 ≤ W j := by dsimp only [W]; positivity [hE j,nonneg hb.le]
-  have hone : 1/2 ≤ ∑ j ∈ Finset.range i,W j := by
-    have hm := Finset.single_le_sum (s := Finset.range i) (fun j _ => hw j)
-      (Finset.mem_range.mpr (show t < i from Nat.lt_succ_self _))
-    have h : i-t=1 := by dsimp only [i]; omega
-    have hh : 1/2 ≤ W t := by dsimp only [W]; rw [h]; norm_num; nlinarith only [mul_nonneg (nonneg hb.le) (hE t)]
-    exact hh.trans hm
-  have hcost' := hcost i (Nat.zero_lt_succ _) ht
-  have hui := hU i ht
-  have hx : b/512*E i ≤ 2^22*∑ j ∈ Finset.range i,W j := by
-    apply le_of_mul_le_mul_right (a := U i) _ (by linarith)
-    have hcombine := hcost'.trans (add_le_add (le_refl (96^2:ℝ)) hs)
-    linarith only [hcombine,mul_le_mul hui hone (by norm_num) (by linarith only [hui])]
-  have heq : (∑ j ∈ Finset.range i,W j)=∑ j ∈ Finset.range (t+1),
-      (((j+1:ℕ):ℝ)+1)^2*(9/70:ℝ)^(j+1)*(1+mom b*E (t-j)) := by
-    rw [← Finset.sum_range_reflect W i]; apply Finset.sum_congr rfl
-    intro j hj; dsimp only [W,i] at *; simp only [Finset.mem_range] at hj
-    rw [show t+1-1-j=t-j by omega,show t+1-(t-j)=j+1 by omega]
-  rw [← heq,div_mul_eq_mul_div,le_div_iff₀ hb]; linarith only [hx]
+  exact SeparableLogisticNormalizedCharge.normalize_moment E U b A (36/35) (9/70)
+    (mom b) N hb hE hU hA (by norm_num) (by norm_num) (nonneg hb.le) hr hcost
 
 end LongTails.Proofs.SeparableLogisticFractionalCharge
 
@@ -160,23 +93,14 @@ lemma bound (E U : ℕ → ℝ) (b A z : ℝ) (N : ℕ) (hb : 0 < b) (hsmall : r
       b/512*(E i*U i) ≤ 96^2+∑ j ∈ Finset.range i,
         192^2*(A^2)^(i-j)*(16*U j+2*mom b*(E j*U j))) :
     E N ≤ 4096*(2^31/b)+z*(1/7:ℝ)^N := by
-  let F := fun i => if i ≤ N then E i else 0
-  have hF (j : ℕ) : 0 ≤ F j := by dsimp only [F]; split <;> first | exact hE _ | exact le_rfl
   have hrec := SeparableLogisticFractionalCharge.normalize E U b A N hb hE hU hA hr hcost
-  have h₀ : F 0 ≤ z := by simpa only [F,Nat.zero_le,ite_true] using hinit
   have hs : 2048*(2^31/b)*mom b ≤ 1/2 := by
     have he : 2048*(2^31/b)*mom b=2048*2^31*rad b := by dsimp only [mom]; field_simp [hb.ne']
     rw [he]; norm_num at hsmall ⊢; linarith
-  have h := SeparableLogisticFractionalKernel.propagate F (nonneg hb.le) (by positivity : 0 ≤ (2:ℝ)^31/b) hz hs h₀ (by
-    intro t
-    by_cases ht : t < N
-    · rw [show F (t+1)=E (t+1) by simp [F,ht]]
-      convert hrec t ht using 2
-      apply Finset.sum_congr rfl; intro j hj
-      simp only [F,ite_eq_left (show t-j ≤ N by omega)]
-    · rw [show F (t+1)=0 by simp [F,show ¬t+1 ≤ N by omega]]
-      exact mul_nonneg (by positivity) (Finset.sum_nonneg fun j _ => by positivity [hF (t-j),nonneg hb.le])) N
-  simpa [F] using h
+  simpa only [show (2:ℝ)*2048=4096 by norm_num] using
+    SeparableLogisticLevelMoments.discounted E N (q := 9/10) (d := 1/7)
+      (by norm_num) (by constructor <;> norm_num) (by norm_num : (9/10:ℝ)*(1/7)=9/70)
+      (by norm_num) (by positivity) (nonneg hb.le) hz SeparableLogisticFractionalKernel.kernel hs hinit hrec
 
 end LongTails.Proofs.SeparableLogisticFractionalFinite
 
@@ -202,18 +126,8 @@ variable {k : ℕ}
 def clip (k j : ℕ) : Fin (k+1) := ⟨min j k,by omega⟩
 
 lemma ratio (F : Model k) {N : ℝ} (hN : 0 ≤ N) (i j : Fin (k+1)) (hj : j < i) :
-    F.π j*N/F.w j ≤ (F.π i*N/F.w i)*(2*((i.val-j.val:ℕ)+1:ℝ)^2*(1/8:ℝ)^(i.val-j.val)) := by
-  let d := i.val-j.val
-  have hd : sep i j=d := by dsimp only [sep,d]; change j.val < i.val at hj; omega
-  have hh := F.ratio i j
-  rw [hd] at hh
-  have hdec : (1/8:ℝ)^d=F.w i/F.w j := by
-    have he : sep j i=d := by dsimp only [sep,d]; change j.val < i.val at hj; omega
-    simpa only [decay,he] using weight_ratio (by linarith [F.hM] : 0 < F.M) j i hj.le
-  change F.π j*N/F.w j ≤ F.π i*N/F.w i*(2*((d:ℝ)+1)^2*(1/8:ℝ)^d)
-  rw [hdec]; field_simp [(F.wp j).ne',(F.wp i).ne',(F.wp j),(F.wp i)]
-  nlinarith only [mul_le_mul_of_nonneg_right hh hN,mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_right hh hN) (F.wp i).le]
+    F.π j*N/F.w j ≤ (F.π i*N/F.w i)*(2*((i.val-j.val:ℕ)+1:ℝ)^2*(1/8:ℝ)^(i.val-j.val)) :=
+  SeparableLogisticLeafMoment.ratio F hN i j hj
 
 lemma bound (F : Model k) (x : ℕ → Node F) (T : ℕ) (N : ℝ) (hN : 0 < N)
     (hu : ∀ j : Fin (k+1),1 ≤ F.π j*N/F.w j) (hb : F.b ≤ 1/2^40) (hrad : rad F.b ≤ 1/2^48)

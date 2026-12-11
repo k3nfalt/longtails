@@ -42,6 +42,56 @@ lemma aggregate (L : ℕ → ℕ) (r : ℕ → ℝ) (root : ℕ → Prop) [Decid
   dsimp only [f]
   rw [Finset.mul_sum,Finset.mul_sum,← Finset.sum_add_distrib,Finset.mul_sum]
 
+lemma normalize_moment (E U : ℕ → ℝ) (b A D q v : ℝ) (N : ℕ) (hb : 0 < b) (hE : ∀ j,0 ≤ E j)
+    (hU : ∀ i ≤ N,1 ≤ U i) (hA : A^2 ≤ D) (scaled : D*(1/8)=q)
+    (hq : 1/8 ≤ q) (hv : 0 ≤ v)
+    (hr : ∀ j i,j < i → i ≤ N → U j ≤ U i*(2*((i-j:ℕ)+1:ℝ)^2*(1/8:ℝ)^(i-j)))
+    (hcost : ∀ i,0 < i → i ≤ N →
+      b/512*(E i*U i) ≤ 96^2+∑ j ∈ Finset.range i,
+        192^2*(A^2)^(i-j)*(16*U j+2*v*(E j*U j))) :
+    ∀ t,t < N → E (t+1) ≤ (2^31/b)*∑ j ∈ Finset.range (t+1),
+        (((j+1:ℕ):ℝ)+1)^2*q^(j+1)*(1+v*E (t-j)) := by
+  have hD : 0 ≤ D := (sq_nonneg _).trans hA
+  have hq₀ : 0 ≤ q := le_trans (by norm_num : (0:ℝ) ≤ 1/8) hq
+  intro t ht
+  let i := t+1
+  let W (j : ℕ) := (((i-j:ℕ):ℝ)+1)^2*q^(i-j)*(1+v*E j)
+  have hle (j : ℕ) (hj : j ∈ Finset.range i) :
+      192^2*(A^2)^(i-j)*(16*U j+2*v*(E j*U j)) ≤ (2^21*U i)*W j := by
+    let d := i-j
+    have h₁ : (A^2)^d ≤ D^d := pow_le_pow_left₀ (sq_nonneg _) hA d
+    have h₂ := hr j i (Finset.mem_range.mp hj) ht
+    have heq : D^d*(1/8:ℝ)^d=q^d := by rw [← mul_pow, scaled]
+    have hj' : 0 ≤ U j := by linarith [hU j (by dsimp only [i] at hj; simp only [Finset.mem_range] at hj; omega)]
+    have hm := mul_le_mul h₁ h₂ hj' (by positivity)
+    have h₃ : 0 ≤ v*E j := mul_nonneg (hv) (hE j)
+    have hx : (A^2)^d*U j ≤ (U i*2*(((d:ℝ)+1)^2))*q^d := by
+      rw [← heq]; dsimp only [d] at *; nlinarith only [hm]
+    have hpos : 0 ≤ (A^2)^d*U j := mul_nonneg (pow_nonneg (sq_nonneg _) _) hj'
+    dsimp only [W]; change 192^2*(A^2)^d*_ ≤ 2^21*U i*((((d:ℝ)+1)^2*q^d)*(1+v*E j))
+    nlinarith only [hx,mul_le_mul_of_nonneg_right hx h₃,hpos,mul_nonneg hpos h₃]
+  have hs := Finset.sum_le_sum hle
+  rw [← Finset.mul_sum] at hs
+  have hw (j : ℕ) : 0 ≤ W j := by dsimp only [W]; positivity [hE j,hv]
+  have hone : 1/2 ≤ ∑ j ∈ Finset.range i,W j := by
+    have hm := Finset.single_le_sum (s := Finset.range i) (fun j _ => hw j)
+      (Finset.mem_range.mpr (show t < i from Nat.lt_succ_self _))
+    have h : i-t=1 := by dsimp only [i]; omega
+    have hh : 1/2 ≤ W t := by dsimp only [W]; rw [h]; norm_num; nlinarith only [hq,mul_nonneg hq₀ (mul_nonneg hv (hE t))]
+    exact hh.trans hm
+  have hcost' := hcost i (Nat.zero_lt_succ _) ht
+  have hui := hU i ht
+  have hx : b/512*E i ≤ 2^22*∑ j ∈ Finset.range i,W j := by
+    apply le_of_mul_le_mul_right (a := U i) _ (by linarith)
+    have hcombine := hcost'.trans (add_le_add (le_refl (96^2:ℝ)) hs)
+    linarith only [hcombine,mul_le_mul hui hone (by norm_num) (by linarith only [hui])]
+  have heq : (∑ j ∈ Finset.range i,W j)=∑ j ∈ Finset.range (t+1),
+      (((j+1:ℕ):ℝ)+1)^2*q^(j+1)*(1+v*E (t-j)) := by
+    rw [← Finset.sum_range_reflect W i]; apply Finset.sum_congr rfl
+    intro j hj; dsimp only [W,i] at *; simp only [Finset.mem_range] at hj
+    rw [show t+1-1-j=t-j by omega,show t+1-(t-j)=j+1 by omega]
+  rw [← heq,div_mul_eq_mul_div,le_div_iff₀ hb]; linarith only [hx]
+
 lemma normalize (E U : ℕ → ℝ) (b A : ℝ) (N : ℕ) (hb : 0 < b) (hE : ∀ j,0 ≤ E j)
     (hU : ∀ i ≤ N,1 ≤ U i) (hA : A^2 ≤ 2)
     (hr : ∀ j i,j < i → i ≤ N → U j ≤ U i*(2*((i-j:ℕ)+1:ℝ)^2*(1/8:ℝ)^(i-j)))
@@ -50,44 +100,8 @@ lemma normalize (E U : ℕ → ℝ) (b A : ℝ) (N : ℕ) (hb : 0 < b) (hE : ∀
         192^2*(A^2)^(i-j)*(16*U j+2*b^2*(E j*U j))) :
     ∀ t,t < N → E (t+1) ≤ (2^31/b)*∑ j ∈ Finset.range (t+1),
         (((j+1:ℕ):ℝ)+1)^2*(1/4:ℝ)^(j+1)*(1+b^2*E (t-j)) := by
-  intro t ht
-  let i := t+1
-  let W (j : ℕ) := (((i-j:ℕ):ℝ)+1)^2*(1/4:ℝ)^(i-j)*(1+b^2*E j)
-  have hle (j : ℕ) (hj : j ∈ Finset.range i) :
-      192^2*(A^2)^(i-j)*(16*U j+2*b^2*(E j*U j)) ≤ (2^21*U i)*W j := by
-    let d := i-j
-    have h₁ : (A^2)^d ≤ (2:ℝ)^d := pow_le_pow_left₀ (sq_nonneg _) hA d
-    have h₂ := hr j i (Finset.mem_range.mp hj) ht
-    have heq : (2:ℝ)^d*(1/8:ℝ)^d=(1/4:ℝ)^d := by rw [← mul_pow]; norm_num
-    have hj' : 0 ≤ U j := by linarith [hU j (by dsimp only [i] at hj; simp only [Finset.mem_range] at hj; omega)]
-    have hm := mul_le_mul h₁ h₂ hj' (by positivity)
-    have h₃ : 0 ≤ b^2*E j := mul_nonneg (sq_nonneg _) (hE j)
-    have hx : (A^2)^d*U j ≤ (U i*2*(((d:ℝ)+1)^2))*(1/4:ℝ)^d := by
-      rw [← heq]; dsimp only [d] at *; nlinarith only [hm]
-    have hpos : 0 ≤ (A^2)^d*U j := mul_nonneg (pow_nonneg (sq_nonneg _) _) hj'
-    dsimp only [W]; change 192^2*(A^2)^d*_ ≤ 2^21*U i*((((d:ℝ)+1)^2*(1/4:ℝ)^d)*(1+b^2*E j))
-    nlinarith only [hx,mul_le_mul_of_nonneg_right hx h₃,hpos,mul_nonneg hpos h₃]
-  have hs := Finset.sum_le_sum hle
-  rw [← Finset.mul_sum] at hs
-  have hw (j : ℕ) : 0 ≤ W j := by dsimp only [W]; positivity [hE j]
-  have hone : 1 ≤ ∑ j ∈ Finset.range i,W j := by
-    have hm := Finset.single_le_sum (s := Finset.range i) (fun j _ => hw j)
-      (Finset.mem_range.mpr (show t < i from Nat.lt_succ_self _))
-    have h : i-t=1 := by dsimp only [i]; omega
-    have hh : 1 ≤ W t := by dsimp only [W]; rw [h]; norm_num; positivity [hE t]
-    exact hh.trans hm
-  have hcost' := hcost i (Nat.zero_lt_succ _) ht
-  have hui := hU i ht
-  have hx : b/512*E i ≤ 2^22*∑ j ∈ Finset.range i,W j := by
-    apply le_of_mul_le_mul_right (a := U i) _ (by linarith)
-    have hcombine := hcost'.trans (add_le_add (le_refl (96^2:ℝ)) hs)
-    linarith only [hcombine,one_le_mul_of_one_le_of_one_le hui hone]
-  have heq : (∑ j ∈ Finset.range i,W j)=∑ j ∈ Finset.range (t+1),
-      (((j+1:ℕ):ℝ)+1)^2*(1/4:ℝ)^(j+1)*(1+b^2*E (t-j)) := by
-    rw [← Finset.sum_range_reflect W i]; apply Finset.sum_congr rfl
-    intro j hj; dsimp only [W,i] at *; simp only [Finset.mem_range] at hj
-    rw [show t+1-1-j=t-j by omega,show t+1-(t-j)=j+1 by omega]
-  rw [← heq,div_mul_eq_mul_div,le_div_iff₀ hb]; linarith only [hx]
+  exact normalize_moment E U b A 2 (1/4) (b^2) N hb hE hU hA
+    (by norm_num) (by norm_num) (sq_nonneg b) hr hcost
 
 end LongTails.Proofs.SeparableLogisticNormalizedCharge
 
@@ -194,23 +208,14 @@ lemma bound (E U : ℕ → ℝ) (b A z : ℝ) (N : ℕ) (hb : 0 < b) (hsmall : b
       b/512*(E i*U i) ≤ 96^2+∑ j ∈ Finset.range i,
         192^2*(A^2)^(i-j)*(16*U j+2*b^2*(E j*U j))) :
     E N ≤ 24*(2^31/b)+z*(1/2:ℝ)^N := by
-  let F := fun i => if i ≤ N then E i else 0
-  have hF (j : ℕ) : 0 ≤ F j := by dsimp only [F]; split <;> first | exact hE _ | exact le_rfl
   have hrec := SeparableLogisticNormalizedCharge.normalize E U b A N hb hE hU hA hr hcost
-  have h₀ : F 0 ≤ z := by simpa only [F,Nat.zero_le,ite_true] using hinit
   have hs : 12*(2^31/b)*b^2 ≤ 1/2 := by
     have he : 12*(2^31/b)*b^2=12*2^31*b := by field_simp [hb.ne']
     rw [he]; norm_num at hsmall ⊢; linarith
-  have h := SeparableLogisticLevelMoments.propagate F (by positivity : 0 ≤ (2:ℝ)^31/b) hz hs h₀ (by
-    intro t
-    by_cases ht : t < N
-    · rw [show F (t+1)=E (t+1) by simp [F,ht]]
-      convert hrec t ht using 2
-      apply Finset.sum_congr rfl; intro j hj
-      simp only [F,ite_eq_left (show t-j ≤ N by omega)]
-    · rw [show F (t+1)=0 by simp [F,show ¬t+1 ≤ N by omega]]
-      exact mul_nonneg (by positivity) (Finset.sum_nonneg fun j _ => by positivity [hF (t-j)])) N
-  simpa [F] using h
+  simpa only [show (2:ℝ)*12=24 by norm_num] using
+    SeparableLogisticLevelMoments.discounted E N (q := 1/2) (d := 1/2)
+      (by norm_num) (by constructor <;> norm_num) (by norm_num : (1/2:ℝ)*(1/2)=1/4)
+      (by norm_num) (by positivity) (sq_nonneg b) hz SeparableLogisticLevelMoments.kernel hs hinit hrec
 
 end LongTails.Proofs.SeparableLogisticFiniteMoments
 

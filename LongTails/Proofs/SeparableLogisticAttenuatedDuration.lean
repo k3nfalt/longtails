@@ -72,26 +72,26 @@ private lemma count {ι : Type*} (S : Finset ι) (f : ι → ℝ) {N T W V E : �
     (hc : (S.card:ℝ) ≤ T) (hload : N/(40*E) ≤ (∑ i ∈ S,f i)*W+T)
     (hsq : (∑ i ∈ S,(f i)^2) ≤ V*E*(N/W)) :
     N ≤ (6400*V*W*E^3)*T := by
-  let A := 40*V*E^2
-  have vpos := lt_of_lt_of_le zero_lt_one hV
-  have epos := lt_of_lt_of_le zero_lt_one hE
-  have wpos := lt_of_lt_of_le zero_lt_one hW
-  have tangent := Finset.sum_le_sum (s := S) (fun i _ =>
-    show 2*A*f i ≤ (f i)^2+A^2 by nlinarith only [sq_nonneg (f i-A)])
-  rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul] at tangent
-  have mass := (div_le_iff₀ (by positivity : 0 < 40*E)).mp hload
-  have moment := (le_div_iff₀ wpos).mp
-    (show (∑ i ∈ S,(f i)^2) ≤ V*E*N/W by simpa only [mul_div_assoc] using hsq)
+  have hpV : 0 ≤ V := zero_le_one.trans hV
+  have hpW : 0 < W := zero_lt_one.trans_le hW
+  have hpE : 0 < E := zero_lt_one.trans_le hE
   have coeff : 1 ≤ V*W*E^2 := one_le_mul_of_one_le_of_one_le
     (one_le_mul_of_one_le_of_one_le hV hW) (one_le_pow₀ hE)
-  have bound := mul_le_mul_of_nonneg_right tangent wpos.le
-  have cards := mul_le_mul_of_nonneg_right hc (show 0 ≤ A^2*W by positivity)
-  dsimp only [A] at bound cards
-  have scaled := mul_le_mul_of_nonneg_right mass (show 0 ≤ 2*V*E by positivity)
-  apply le_of_mul_le_mul_left (a := V*E) _ (by positivity)
-  nlinarith only [scaled,bound,moment,cards,
-    mul_nonneg (sub_nonneg.mpr coeff) (show 0 ≤ 80*V*E^2*T by positivity),
-    mul_nonneg (show 0 ≤ V^2*W*E^4 by positivity) hT]
+  by_cases easy : N ≤ 80*E*T
+  · apply easy.trans
+    apply mul_le_mul_of_nonneg_right _ hT
+    nlinarith only [mul_le_mul_of_nonneg_right coeff hpE.le,hpE.le]
+  have hN : 0 < N := lt_of_le_of_lt (by positivity) (lt_of_not_ge easy)
+  have mass := (div_le_iff₀ (by positivity : 0 < 40*E)).mp hload
+  have lower : N ≤ (80*E*W)*(∑ i ∈ S,f i) := by linarith only [mass,lt_of_not_ge easy]
+  have sqsum := sq_sum_le_card_mul_sum_sq (s := S) (f := f)
+  have upper := sqsum.trans (mul_le_mul hc hsq (Finset.sum_nonneg fun _ _ => sq_nonneg _) hT)
+  apply le_of_mul_le_mul_right (a := N) _ hN
+  calc N*N = N^2 := (sq _).symm
+    _ ≤ ((80*E*W)*(∑ i ∈ S,f i))^2 := pow_le_pow_left₀ hN.le lower 2
+    _ ≤ (80*E*W)^2*(T*(V*E*(N/W))) := by
+      rw [mul_pow]; exact mul_le_mul_of_nonneg_left upper (sq_nonneg _)
+    _ = _ := by field_simp; ring
 
 lemma duration (F : Model k) (D z X : ℝ) (hD : 0 ≤ D) (hB : 96+D/F.w 0 ≤ F.B)
     (wh : 384*F.w 0 ≤ D) (hz : 0 < z) (hπ : ∀ l,z ≤ F.π l) (hnorm : (∑ i : Site k,F.π i.1)=1)
