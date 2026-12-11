@@ -68,31 +68,30 @@ open SeparableLogisticChainMass SeparableLogisticTraceMoments SeparableLogisticL
 variable {k : ℕ}
 
 private lemma count {ι : Type*} (S : Finset ι) (f : ι → ℝ) {N T W V E : ℝ}
-    (hN : 0 < N) (hT : 0 ≤ T) (hW : 1 ≤ W) (hV : 1 ≤ V) (hE : 1 ≤ E)
+    (hT : 0 ≤ T) (hW : 1 ≤ W) (hV : 1 ≤ V) (hE : 1 ≤ E)
     (hc : (S.card:ℝ) ≤ T) (hload : N/(40*E) ≤ (∑ i ∈ S,f i)*W+T)
     (hsq : (∑ i ∈ S,(f i)^2) ≤ V*E*(N/W)) :
     N ≤ (6400*V*W*E^3)*T := by
-  have hp : 0 < E := by linarith
-  have hwp : 0 < W := by linarith
-  have hvp : 0 < V := by linarith
-  have hmass := (div_le_iff₀ (by positivity : 0 < 40*E)).mp hload
-  by_cases h : N ≤ 80*E*T
-  · have hh := mul_le_mul_of_nonneg_right (show E ≤ E^3 by
-      simpa only [pow_succ E 2] using le_mul_of_one_le_left hp.le (one_le_pow₀ hE (n := 2))) hT
-    have hVW : 1 ≤ V*W := one_le_mul_of_one_le_of_one_le hV hW
-    have h₂ := mul_le_mul_of_nonneg_right hVW (mul_nonneg (pow_nonneg hp.le 3) hT)
-    nlinarith only [h,hh,h₂,mul_nonneg (pow_nonneg hp.le 3) hT]
-  · have hsum : (1/(80*E))*(N/W) ≤ ∑ i ∈ S,f i := by
-      rw [show (1/(80*E))*(N/W)=N/(W*(80*E)) by ring,div_le_iff₀ (by positivity)]
-      nlinarith only [hmass,lt_of_not_ge h]
-    have hsq' : (∑ i ∈ S,(f i)^2) ≤ (V*E)*1*(N/W) := by rwa [mul_one]
-    have hh := SeparableLogisticFiringMoments.count S f (div_pos hN hwp)
-      (by positivity : 0 ≤ 1/(80*E)) (mul_pos hvp hp) zero_lt_one hsum hsq'
-    rw [div_le_iff₀ (by positivity),mul_one] at hh
-    have hbad := mul_le_mul_of_nonneg_right hh (show 0 ≤ (80*E)^2*W by positivity)
-    have hx : (1/(80*E))^2*(N/W)*((80*E)^2*W)=N := by field_simp
-    rw [hx] at hbad
-    nlinarith only [hbad,mul_le_mul_of_nonneg_right hc (mul_nonneg (mul_nonneg hvp.le hwp.le) (pow_nonneg hp.le 3))]
+  let A := 40*V*E^2
+  have vpos := lt_of_lt_of_le zero_lt_one hV
+  have epos := lt_of_lt_of_le zero_lt_one hE
+  have wpos := lt_of_lt_of_le zero_lt_one hW
+  have tangent := Finset.sum_le_sum (s := S) (fun i _ =>
+    show 2*A*f i ≤ (f i)^2+A^2 by nlinarith only [sq_nonneg (f i-A)])
+  rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul] at tangent
+  have mass := (div_le_iff₀ (by positivity : 0 < 40*E)).mp hload
+  have moment := (le_div_iff₀ wpos).mp
+    (show (∑ i ∈ S,(f i)^2) ≤ V*E*N/W by simpa only [mul_div_assoc] using hsq)
+  have coeff : 1 ≤ V*W*E^2 := one_le_mul_of_one_le_of_one_le
+    (one_le_mul_of_one_le_of_one_le hV hW) (one_le_pow₀ hE)
+  have bound := mul_le_mul_of_nonneg_right tangent wpos.le
+  have cards := mul_le_mul_of_nonneg_right hc (show 0 ≤ A^2*W by positivity)
+  dsimp only [A] at bound cards
+  have scaled := mul_le_mul_of_nonneg_right mass (show 0 ≤ 2*V*E by positivity)
+  apply le_of_mul_le_mul_left (a := V*E) _ (by positivity)
+  nlinarith only [scaled,bound,moment,cards,
+    mul_nonneg (sub_nonneg.mpr coeff) (show 0 ≤ 80*V*E^2*T by positivity),
+    mul_nonneg (show 0 ≤ V^2*W*E^4 by positivity) hT]
 
 lemma duration (F : Model k) (D z X : ℝ) (hD : 0 ≤ D) (hB : 96+D/F.w 0 ≤ F.B)
     (wh : 384*F.w 0 ≤ D) (hz : 0 < z) (hπ : ∀ l,z ≤ F.π l) (hnorm : (∑ i : Site k,F.π i.1)=1)
@@ -151,7 +150,7 @@ lemma duration (F : Model k) (D z X : ℝ) (hD : 0 ≤ D) (hB : 96+D/F.w 0 ≤ F
     apply le_trans _ ((hocc (leaf,true)).1.trans (gross F x T leaf hm))
     rw [div_le_div_iff₀ (by positivity) (by positivity)]
     nlinarith only [mul_le_mul_of_nonneg_right hleaf (mul_nonneg hp.le hNp.le)]
-  have hcount := count (hits x T leaf) (load F x) hNp (Nat.cast_nonneg T) hW hV he hc hl hsq
+  have hcount := count (hits x T leaf) (load F x) (Nat.cast_nonneg T) hW hV he hc hl hsq
   refine ⟨T,x,hx,halt,hm,by rwa [hx],?_⟩
   rw [div_le_iff₀ (show 0 < 2^51*F.s*W*E^3 by positivity [F.hs,F.wp leaf])]
   have hh := mul_le_mul_of_nonneg_right hcount F.hb.le
