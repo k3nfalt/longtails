@@ -16,7 +16,7 @@ lemma exponential_hard {p : Params} (hp : spec.valid p)
     (ht : t ≤ ⌊exp (s/2)/2^18000⌋₊) :
     ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   obtain ⟨I⟩ := instance_exists hp
-  have ⟨n5, hc, ep, eu, gp, _⟩ := hp
+  have ⟨n5, hc, ep, eu, gp, margin_le_radius⟩ := hp
   by_cases small : s ≤ 1
   · have h : exp (s/2) < 3 := (exp_le_exp.mpr (by linarith : s/2 ≤ 1)).trans_lt exp_one_lt_three
     have z := Nat.floor_eq_zero.mpr ((div_lt_one (by positivity)).mpr (by linarith only [h] :
@@ -34,12 +34,11 @@ lemma exponential_hard {p : Params} (hp : spec.valid p)
   have cp : 0 < c := by linarith
   by_cases room : (p.n : ℝ) ≤ Y
   · let g := p.γ/p.R
-    have rp := (SeparableLogisticNormalization.rows_scaled I gp).1
+    have rp := gp.trans_le margin_le_radius
     have gg : 0 < g := div_pos gp rp
     have inv : c*g^2 = 1 := by dsimp [c,g]; field_simp
     have eqc : 1/g^2 = c := (div_eq_iff (sq_pos_of_pos gg).ne').mpr inv.symm
-    have g1 : g ≤ 1 := by nlinarith only [inv,hc,gg,sq_nonneg (g-1),
-      mul_le_mul_of_nonneg_right hc (sq_nonneg g)]
+    have g1 : g ≤ 1 := (div_le_one rp).mpr margin_le_radius
     have hs : 1+s ≤ 2*s := by linarith
     have hsq := mul_le_mul_of_nonneg_right sc (sq_nonneg g)
     have root : 2^40*g*sqrt (1+s) ≤ 1/16 := by
@@ -54,38 +53,20 @@ lemma exponential_hard {p : Params} (hp : spec.valid p)
     have lossScale : max 1 (log c/Y) ≤ c := max_le (by linarith) ((div_le_iff₀ yp).mpr
       ((log_le_sub_one_of_pos cp).trans (by linarith only [le_mul_of_one_le_right cp.le y1])))
     have hY : Y ≤ 1/sqrt p.ε := (exp_le_exp.mpr sH).trans_eq (exp_log (by positivity))
-    have eps : p.ε ≤ 1/Y^2 := by
-      have h := pow_le_pow_left₀ yp.le hY 2
-      rw [div_pow, one_pow, sq_sqrt ep.le] at h
-      rw [le_div_iff₀ (sq_pos_of_pos yp), mul_comm]
-      exact (le_div_iff₀ ep).mp h
-    have en : 1/Y^2 < log 2 := by
-      have n : 5 ≤ (p.n : ℝ) := by exact_mod_cast n5
-      have y5 := n.trans room
-      have hh := pow_le_pow_left₀ (by norm_num : 0 ≤ (5:ℝ)) y5 2
-      apply (div_lt_iff₀ (sq_pos_of_pos yp)).mpr
-      nlinarith only [mul_le_mul_of_nonneg_left hh (show 0 ≤ log 2 by positivity),log_two_gt_d9]
-    let I' : Instance {p with ε := 1/Y^2} := ⟨SeparableLogisticFineProfile.retarget I.val _,I.property⟩
-    apply Exists.elim (p := fun D : Instance {p with ε := 1/Y^2} =>
-      1/Y^2 < loss D.val ((stoppedStep D.val η)^[t] 0)) _ (fun D h =>
-        SeparableLogisticFineProfile.transfer eps D h)
-    apply SeparableLogisticFineProfile.at_scale I' gg g1 rp
-      (show p.R*g = p.γ by dsimp [g]; field_simp) hη (by change 0 < 1/Y^2; positivity) en
-      (show 1/Y^2*Y^2 = 1 by field_simp) room
-      (by rw [ly]; change 128*(1+s) ≤ (p.n:ℝ); linarith)
-      (by rw [ly,eqc]; linarith only [hs,sc]) t
+    apply SeparableLogisticFineProfile.at_smaller_scale I gg g1 rp
+      (show p.R*g = p.γ by dsimp [g]; field_simp) hη (by positivity)
+      (show p.ε*(1/sqrt p.ε)^2 = 1 by rw [div_pow,one_pow,sq_sqrt ep.le]; field_simp)
+      hY room (by rw [ly]; linarith only [hs,sn]) (by rw [ly,eqc]; linarith only [hs,sc]) t
     apply ht.trans (Nat.floor_mono _)
     simp only [SeparableLogisticAttenuatedHorizon.distance, ly, eqc]
-    change exp (s/2)/2^18000 ≤ Y/(2^18000*g^2*exp (3*max 0 (X-4))*max 1 (log c/Y))
-    have hd := le_trans (mul_le_mul_of_nonneg_left lossScale (sq_nonneg g)) (le_of_eq (mul_comm _ _ |>.trans inv))
-    have hE := exp_le_exp.mpr xle
+    change exp (s/2)/2^18000 ≤ c*Y/(2^18000*exp (3*max 0 (X-4))*max 1 (log c/Y))
+    have attenuation : exp (s/2)*exp (3*max 0 (X-4)) ≤ Y := by
+      rw [← exp_add]
+      exact exp_le_exp.mpr (by linarith only [xle])
     have pos : 0 < max 1 (log c/Y) := zero_lt_one.trans_le (le_max_left ..)
     apply (div_le_div_iff₀ (by positivity) (by positivity)).mpr
-    have prod := mul_le_mul (mul_le_mul_of_nonneg_left hE (exp_pos (s/2)).le) hd
-      (mul_nonneg (sq_nonneg g) pos.le) (by positivity)
-    have half : exp (s/2)*exp (s/2) = Y := by rw [← exp_add,add_halves]
-    rw [half, mul_one] at prod
-    nlinarith only [mul_le_mul_of_nonneg_left prod (show 0 ≤ (2:ℝ)^18000 by positivity)]
+    have product := mul_le_mul attenuation lossScale pos.le yp.le
+    nlinarith only [mul_le_mul_of_nonneg_left product (show 0 ≤ (2:ℝ)^18000 by positivity)]
   · apply practical hp hη t
     apply ht.trans (Nat.floor_mono _)
     obtain ⟨_, acc, hm⟩ := precision ep n5 fine
