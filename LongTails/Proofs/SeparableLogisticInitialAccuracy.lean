@@ -68,14 +68,15 @@ lemma near_horizon {p : Params} (D : Instance p) (hγ : 0 < p.γ)
       loss D.val (w (t+1)) ≤ loss D.val (w t)-η/2*‖gradient D.val (w t)‖^2 := by
     have hs : η*p.R^2*loss D.val (w t) ≤ 1/8 := by rw [hηR]; linarith [Real.log_two_lt_d9]
     simpa only [w,Function.iterate_succ_apply'] using step_bound D hη hR hs
+  have decrease (t : ℕ) (ht : loss D.val (w t) ≤ Real.log 2) :
+      loss D.val (w (t+1)) ≤ loss D.val (w t) :=
+    (hdstep t ht).trans (sub_le_self _ (by positivity))
   have hsmall (t : ℕ) : loss D.val (w t) ≤ Real.log 2 := by
     induction t with
     | zero => exact (loss_zero D.val).le
-    | succ t ih => linarith [hdstep t ih,mul_nonneg (div_nonneg hη.le (by norm_num : (0:ℝ) ≤ 2)) (sq_nonneg ‖gradient D.val (w t)‖)]
-  have hmono : Antitone (fun t => loss D.val (w t)) := by
-    apply antitone_nat_of_succ_le
-    intro t
-    linarith [hdstep t (hsmall t),mul_nonneg (div_nonneg hη.le (by norm_num : (0:ℝ) ≤ 2)) (sq_nonneg ‖gradient D.val (w t)‖)]
+    | succ t ih => exact (decrease t ih).trans ih
+  have hmono : Antitone (fun t => loss D.val (w t)) :=
+    antitone_nat_of_succ_le fun t => decrease t (hsmall t)
   change loss D.val (w K) ≤ p.ε
   by_contra! hfail
   have grow (t : ℕ) (ht : t ≤ K) : ‖w t-z‖^2+(t : ℝ)*(2*η*d) ≤ ‖z‖^2 := by

@@ -105,9 +105,7 @@ private lemma score_step {B k c d y z : ℝ} (hB : 0 < B) (hk : 1 ≤ k)
         mul_le_mul_of_nonneg_right hk hp]
     nlinarith only [hy,hmax,hdrop,mul_le_mul_of_nonneg_left hnet hB.le]
   · change Real.exp (z+dz) ≤ _
-    have he := convexOn_exp.2 (Set.mem_univ 0) (Set.mem_univ (1:ℝ))
-      (sub_nonneg.mpr (hmax.trans hunit)) hlow (show 1-dz+dz=1 by ring)
-    simp only [smul_eq_mul,mul_zero,zero_add,Real.exp_zero,mul_one] at he
+    have he := exp_chord (Δ := dz) (C := 1) hlow (hmax.trans hunit) (by simp)
     have hsec : Real.exp dz ≤ 1+2*dz := by
       nlinarith only [he,mul_le_mul_of_nonneg_left Real.exp_one_lt_three.le hlow]
     rw [Real.exp_add]

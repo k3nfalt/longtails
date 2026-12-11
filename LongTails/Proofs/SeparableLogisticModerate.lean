@@ -6,22 +6,26 @@ open LongTails.Proofs.SeparableLogisticFiring
 
 namespace LongTails.Proofs.SeparableLogisticModerate
 
+lemma exp_chord {q Δ C : ℝ} (hq : 0 ≤ q) (hu : q ≤ 1) (hΔ : Δ ≤ C*q) :
+    Real.exp Δ ≤ 1-q+q*Real.exp C := by
+  have chord := convexOn_exp.2 (Set.mem_univ 0) (Set.mem_univ C)
+    (sub_nonneg.mpr hu) hq (show 1-q+q=1 by ring)
+  apply (Real.exp_le_exp.mpr hΔ).trans
+  simpa only [smul_eq_mul, mul_zero, zero_add, Real.exp_zero, mul_one, mul_comm q C] using chord
+
 lemma exp_increment {x b X : ℝ} (hX : 0 ≤ X)
     (hb : b ≤ X*Real.sigmoid (-x)) :
     Real.exp (x+b) ≤ Real.exp x+(Real.exp X-1) := by
   let q := Real.sigmoid (-x)
   have hq : 0 ≤ q := Real.sigmoid_nonneg _
   have hq' : q ≤ 1 := Real.sigmoid_le_one _
-  have hh := convexOn_exp.2 (Set.mem_univ 0) (Set.mem_univ X) (sub_nonneg.mpr hq') hq
-    (show 1-q+q=1 by ring)
-  simp only [smul_eq_mul,mul_zero,zero_add,Real.exp_zero,mul_one] at hh
-  have hxb : Real.exp b ≤ Real.exp (q*X) := Real.exp_le_exp.mpr (by simpa [q,mul_comm] using hb)
+  have chord := exp_chord hq hq' hb
   have hprod : Real.exp x*q ≤ 1 := by
     have hh := mul_le_mul_of_nonneg_left (sigmoid_neg_le_exp x) (Real.exp_pos x).le
     simpa [q,Real.exp_neg] using hh
   rw [Real.exp_add]
   have hpos := Real.one_le_exp_iff.mpr hX
-  nlinarith only [mul_le_mul_of_nonneg_left (hxb.trans hh) (Real.exp_pos x).le,
+  nlinarith only [mul_le_mul_of_nonneg_left chord (Real.exp_pos x).le,
     mul_le_mul_of_nonneg_right hprod (sub_nonneg.mpr hpos)]
 
 lemma small_step {X : ℝ} (hx : 0 ≤ X) (z : ℕ → ℝ) (hz : z 0=0)
@@ -39,13 +43,10 @@ lemma mass_increment {v Δ C : ℝ} (hv : 0 ≤ v) (hΔ : Δ ≤ C*Real.exp (-v)
   let q := Real.exp (-v)
   have hq : 0 ≤ q := (Real.exp_pos _).le
   have hq' : q ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
-  have hh := convexOn_exp.2 (Set.mem_univ 0) (Set.mem_univ C) (sub_nonneg.mpr hq') hq
-    (show 1-q+q=1 by ring)
-  simp only [smul_eq_mul,mul_zero,zero_add,Real.exp_zero,mul_one] at hh
-  have hxb : Real.exp Δ ≤ Real.exp (q*C) := Real.exp_le_exp.mpr (by simpa [q,mul_comm] using hΔ)
+  have chord := exp_chord hq hq' hΔ
   have he : Real.exp v*q=1 := by simp [q,Real.exp_neg]
   rw [Real.exp_add]
-  nlinarith only [mul_le_mul_of_nonneg_left (hxb.trans hh) (Real.exp_pos v).le,
+  nlinarith only [mul_le_mul_of_nonneg_left chord (Real.exp_pos v).le,
     he,congrArg (fun z : ℝ => z*Real.exp C) he]
 
 lemma choose_angle {g b : ℝ} (k : ℕ) (hk : 0 < k) (hg : 0 < g) (hg' : g ≤ 1/8)

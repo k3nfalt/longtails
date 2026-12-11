@@ -5,31 +5,23 @@ namespace LongTails.Proofs.SeparableLogisticLogTransport
 
 open SeparableLogisticGraphFlux
 
-private lemma logChord {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : b ≤ a) :
-    (Real.log a-Real.log b)^2 ≤ (a-b)^2/(a*b) := by
-  let t := (Real.log a-Real.log b)/2
-  have ht : 0 ≤ t := by dsimp only [t]; linarith only [Real.log_le_log hb hab]
-  have h := Real.self_le_sinh_iff.mpr ht
-  rw [Real.sinh_eq] at h
-  have hsq := sq_le_sq₀ (by linarith only [ht] : 0 ≤ 2*t)
-    (by linarith only [ht,h] : 0 ≤ Real.exp t-Real.exp (-t))
-  have hs := hsq.mpr (by linarith only [h])
-  have he : Real.exp t^2=a/b := by
-    rw [sq,← Real.exp_add,show t+t=Real.log a-Real.log b by dsimp only [t]; ring,
-      Real.exp_sub,Real.exp_log ha,Real.exp_log hb]
-  have hf : Real.exp (-t)^2=b/a := by
-    rw [Real.exp_neg,inv_pow,he,inv_div]
-  have hx : Real.exp t*Real.exp (-t)=1 := by rw [← Real.exp_add,add_neg_cancel,Real.exp_zero]
-  have hdiff : (Real.exp t-Real.exp (-t))^2=(a-b)^2/(a*b) := by
-    rw [sub_sq,show 2*Real.exp t*Real.exp (-t)=2*(Real.exp t*Real.exp (-t)) by ring,hx,he,hf]
-    field_simp; ring
-  rwa [hdiff,show 2*t=Real.log a-Real.log b by dsimp only [t]; ring] at hs
-
 lemma logSquared {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     (Real.log a-Real.log b)^2 ≤ (a-b)^2/(a*b) := by
-  rcases le_total b a with h|h
-  · exact logChord ha hb h
-  · simpa only [sub_sq_comm (Real.log b) (Real.log a),sub_sq_comm b a,mul_comm b a] using logChord hb ha h
+  let t := (Real.log a - Real.log b) / 2
+  have double : 2*t = Real.log a - Real.log b := by dsimp [t]; ring
+  have chord : t^2 ≤ (Real.sinh t)^2 := by
+    apply sq_le_sq.mpr
+    rw [Real.abs_sinh]
+    exact Real.self_le_sinh_iff.mpr (abs_nonneg t)
+  calc
+    (Real.log a - Real.log b)^2 = 4*t^2 := by rw [← double]; ring
+    _ ≤ 4*(Real.sinh t)^2 := by linarith only [chord]
+    _ = 2*Real.cosh (2*t)-2 := by rw [Real.cosh_two_mul, Real.cosh_sq]; ring
+    _ = (a-b)^2/(a*b) := by
+      rw [double, Real.cosh_eq, neg_sub, Real.exp_sub, Real.exp_sub,
+        Real.exp_log ha, Real.exp_log hb]
+      field_simp
+      ring
 
 variable {ι : Type*} [Fintype ι]
 
@@ -59,11 +51,12 @@ lemma compare (A : ι → ι → ℝ) (π u : ι → ℝ) {s R X : ℝ}
     (hpath : ∀ v : ι → ℝ,∀ i j,(v i-v j)^2 ≤ R*energy A v) (hR : 0 ≤ R)
     (hX : 0 ≤ X) (hs : 2*s*R ≤ X^2) (i j : ι) :
     u i ≤ Real.exp X*u j := by
-  have he := mul_le_mul_of_nonneg_left (logEnergy A π u s hpos hA hsym hπ hsuper) hR
-  have hb := hpath (fun a => Real.log (u a)) i j
   have hh : Real.log (u i)-Real.log (u j) ≤ X := by
-    change (Real.log (u i)-Real.log (u j))^2 ≤ _ at hb
-    exact (le_abs_self _).trans ((sq_le_sq₀ (abs_nonneg _) hX).mp (by rw [sq_abs]; linarith only [hb,he,hs,mul_comm R (2*s)]))
+    apply le_of_sq_le_sq _ hX
+    calc
+      _ ≤ R*energy A (fun a => Real.log (u a)) := hpath _ i j
+      _ ≤ R*(2*s) := mul_le_mul_of_nonneg_left (logEnergy A π u s hpos hA hsym hπ hsuper) hR
+      _ ≤ X^2 := by rwa [mul_comm]
   have H := Real.exp_le_exp.mpr (show Real.log (u i) ≤ X+Real.log (u j) by linarith only [hh])
   rwa [Real.exp_add,Real.exp_log (hpos i),Real.exp_log (hpos j)] at H
 
