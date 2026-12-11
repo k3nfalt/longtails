@@ -146,30 +146,21 @@ lemma singleton_margin (x : ι → E) {B θ γ : ℝ} (u : E) (i : ι) (t : ℕ)
   have hγ' := hsep.trans (real_inner_le_norm _ _)
   rw [hu, one_mul] at hγ'
   have hsq := pow_le_pow_left₀ hγ hγ' 2
-  have hterm (j : ι) (hj : j ∈ Finset.univ.erase i) :
-      -θ ≤ weight x B t j * ⟪x j, x i⟫ := by
-    have hq : weight x B t j ≤ θ := by
-      by_contra! h
-      exact Finset.ne_of_mem_erase hj (Finset.mem_singleton.mp (hsub
-        (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h.le⟩)))
-    have hi : -⟪x j, x i⟫ ≤ 1 := by
-      calc
-        _ ≤ |-⟪x j, x i⟫| := le_abs_self _
-        _ = |⟪x j, x i⟫| := abs_neg _
-        _ ≤ ‖x j‖ * ‖x i‖ := abs_real_inner_le_norm _ _
-        _ ≤ 1 * 1 := mul_le_mul (hx j) (hx i) (norm_nonneg _) zero_le_one
-        _ = _ := one_mul _
-    have hq' : 0 ≤ weight x B t j := Real.sigmoid_nonneg _
-    nlinarith [mul_le_mul_of_nonneg_left hi hq']
+  have outside := singleton_weight x B hθ t i hsub
+  rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i)] at outside
+  have hterm (j : ι) (_ : j ∈ Finset.univ.erase i) :
+      -(weight x B t j) ≤ weight x B t j * ⟪x j, x i⟫ := by
+    have bound := (abs_real_inner_le_norm (x j) (x i)).trans
+      (show ‖x j‖ * ‖x i‖ ≤ 1 by simpa using mul_le_mul (hx j) (hx i) (norm_nonneg _) zero_le_one)
+    have nonneg : 0 ≤ weight x B t j := Real.sigmoid_nonneg _
+    simpa only [mul_neg_one] using mul_le_mul_of_nonneg_left (abs_le.mp bound).1 nonneg
   have h := Finset.sum_le_sum (s := Finset.univ.erase i) hterm
-  rw [Finset.sum_const, nsmul_eq_mul] at h
+  rw [Finset.sum_neg_distrib] at h
   change _ ≤ ⟪point x B t + ∑ j, weight x B t j • x j, x i⟫
   rw [inner_add_left, sum_inner]
   simp only [real_inner_smul_left]
   rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i), real_inner_self_eq_norm_sq]
-  have hcard : ((Finset.univ.erase i).card : ℝ) ≤ Fintype.card ι := by
-    exact_mod_cast Finset.card_le_univ (Finset.univ.erase i)
-  nlinarith [mul_le_mul_of_nonneg_right hcard hθ,
+  nlinarith only [hw, outside, h,
     mul_le_mul_of_nonneg_left hsq (show 0 ≤ weight x B t i from Real.sigmoid_nonneg _)]
 
 lemma no_singleton (x : ι → E) {B θ γ m : ℝ} (u : E) (i : ι) (t : ℕ)

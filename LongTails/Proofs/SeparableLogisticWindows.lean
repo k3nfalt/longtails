@@ -54,22 +54,17 @@ lemma positive_row [Nonempty ι] (x : ι → E) {B γ : ℝ} (u : E) (hu : ‖u�
     rw [show 1 = 0+1 by decide, total_succ] at h
     simpa [point, total, coeff, weight, div_eq_mul_inv] using h
   have hp : 0 < total x B t := lt_of_lt_of_le (by positivity) hS
-  have hnorm := SeparableLogisticMass.displacement_lower x (coeff x B t) hu (coeff_nonneg x B t) hsep
-  rw [← point_eq] at hnorm
-  have hsq := pow_le_pow_left₀ (mul_nonneg hγ.le hp.le) hnorm 2
-  have he : (∑ i, coeff x B t i * ⟪point x B t, x i⟫) = ‖point x B t‖^2 := by
-    calc
-      _ = ⟪point x B t, ∑ i, coeff x B t i • x i⟫ := by simp [inner_sum, real_inner_smul_right]
-      _ = _ := by rw [← point_eq, real_inner_self_eq_norm_sq]
-  by_contra! hn
-  have hw (i : ι) : 0 < coeff x B t i := by
-    obtain ⟨t, rfl⟩ := Nat.exists_eq_succ_of_ne_zero ht.ne'
-    simpa [coeff, weight, Finset.sum_range_succ] using add_pos_of_nonneg_of_pos
-      (coeff_nonneg x B t i) (Real.sigmoid_pos (-(B * ⟪point x B t, x i⟫)))
-  have hsum := Finset.sum_lt_sum_of_nonempty (Finset.univ_nonempty (α := ι))
-    (fun i _ => mul_lt_mul_of_pos_left (hn i) (hw i))
-  rw [he, ← Finset.sum_mul] at hsum
-  change _ < total x B t * _ at hsum
-  nlinarith [mul_le_mul_of_nonneg_right hS (mul_nonneg (sq_nonneg γ) hp.le)]
+  have lower := SeparableLogisticMass.weighted_end_score x (coeff x B t) 0 u hu hγ.le
+    (coeff_nonneg x B t) hsep (by simp)
+  rw [zero_add, ← point_eq] at lower
+  obtain ⟨i, _, largest⟩ := Finset.exists_max_image Finset.univ (fun j => ⟪point x B t, x j⟫)
+    Finset.univ_nonempty
+  have upper := Finset.sum_le_sum (s := Finset.univ) fun j hj =>
+    mul_le_mul_of_nonneg_left (largest j hj) (coeff_nonneg x B t j)
+  rw [← Finset.sum_mul] at upper
+  change γ^2 * (total x B t)^2 ≤ _ at lower
+  change _ ≤ total x B t * ⟪point x B t, x i⟫ at upper
+  refine ⟨i, (mul_le_mul_iff_right₀ hp).mp ?_⟩
+  nlinarith only [lower.trans upper, mul_le_mul_of_nonneg_right hS (mul_nonneg (sq_nonneg γ) hp.le)]
 
 end LongTails.Proofs.SeparableLogisticWindows
