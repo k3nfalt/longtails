@@ -127,13 +127,15 @@ lemma exists_step (K : ι → ι → ℝ) (v m D : ι → ℝ) (a : ι) {l u : �
   obtain ⟨q,hq,hf⟩ := box_fixed_continuous L U hlu' F hmap (by
     intro q hq i
     by_cases hi : i=a
-    · simp only [F, if_pos hi]
+    · simp only [F, ite_eq_left hi]
+      have quotient : Continuous (fun r : ι → ℝ => r a / m a) := (continuous_apply a).div_const _
       have ho := (continuousAt_odds (div_pos (hlp.trans_le (primary hq).1) (hm a))
-        ((qfrac hq).2.trans_lt ufrac)).comp ((continuous_apply a).continuousAt.div_const (m a))
-      exact (continuousAt_const.add (by unfold off; fun_prop)).sub ho
-    · simp only [F, if_neg hi]
-      exact continuousAt_const.mul (Real.continuous_sigmoid.continuousAt.comp
-        (by dsimp only [y, off]; fun_prop)))
+        ((qfrac hq).2.trans_lt ufrac)).comp (f := fun r : ι → ℝ => r a / m a)
+          quotient.continuousAt
+      exact (continuousAt_const.add (continuous_off K a).continuousAt).sub ho
+    · simp only [F, ite_eq_right hi]
+      exact (continuous_const.mul (continuous_sigmoid.comp
+        ((continuous_const.sub (continuous_apply i)).add (continuous_off K i)).neg)).continuousAt)
   refine ⟨q,(primary hq).1,(primary hq).2,secondary hq,?_⟩
   intro i
   by_cases hi : i=a
