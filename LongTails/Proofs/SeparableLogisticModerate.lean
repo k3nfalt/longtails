@@ -48,10 +48,11 @@ lemma mass_increment {v Δ C : ℝ} (hv : 0 ≤ v) (hΔ : Δ ≤ C*Real.exp (-v)
   nlinarith only [mul_le_mul_of_nonneg_left (hxb.trans hh) (Real.exp_pos v).le,
     he,congrArg (fun z : ℝ => z*Real.exp C) he]
 
-lemma tune {g b : ℝ} (k : ℕ) (hk : 0 < k) (hg : 0 < g) (hg' : g ≤ 1/8)
-    (hb : 1/2 ≤ b) (B : ℝ) (hB : 0 < B) (hX : 1 ≤ B*g^2) :
+lemma choose_angle {g b : ℝ} (k : ℕ) (hk : 0 < k) (hg : 0 < g) (hg' : g ≤ 1/8)
+    (hb : 1/2 ≤ b) (B : ℝ) (hB : 0 < B) (target : ℝ → ℝ) (cont : Continuous target)
+    (range : ∀ s, 0 ≤ target s ∧ target s ≤ B*(g^2+s^2)/2) :
     ∃ s : ℝ, 0 < s ∧ g^2-b*s ≤ 0 ∧ g^2+s^2 ≤ 2*g^2 ∧
-      B*(g^2+s^2+k*(g^2-b*s))/2 = Real.log (B*g^2) := by
+      B*(g^2+s^2+k*(g^2-b*s))/2 = target s := by
   let lo := g^2/b
   let hi := (1+2/(k : ℝ))*g^2/b
   let f := fun s : ℝ => B*(g^2+s^2+k*(g^2-b*s))/2
@@ -71,18 +72,16 @@ lemma tune {g b : ℝ} (k : ℕ) (hk : 0 < k) (hg : 0 < g) (hg' : g ≤ 1/8)
       mul_le_mul_of_nonneg_left hg' hg.le,mul_le_mul_of_nonneg_left hb hg.le]
   have helo : b*lo=g^2 := by dsimp [lo]; field_simp
   have hehi : k*(g^2-b*hi) = -2*g^2 := by dsimp [hi]; field_simp; ring
-  have hleft : Real.log (B*g^2) ≤ f lo := by
-    dsimp only [f]; rw [helo,sub_self,mul_zero,add_zero]
-    have h := Real.log_le_sub_one_of_pos (show 0 < B*g^2/2 by positivity)
-    rw [Real.log_div (by positivity : B*g^2≠0) (by norm_num : (2:ℝ)≠0)] at h
-    nlinarith [Real.log_two_lt_d9,mul_nonneg hB.le (sq_nonneg lo)]
-  have hright : f hi ≤ Real.log (B*g^2) := by
+  have hleft : 0 ≤ f lo - target lo := by
+    dsimp only [f]; rw [helo,sub_self,mul_zero,add_zero]; exact sub_nonneg.mpr (range lo).2
+  have hright : f hi - target hi ≤ 0 := by
     dsimp only [f]; rw [hehi]
-    have hh := pow_le_pow_left₀ (hlo.le.trans hhi) hbound 2
-    nlinarith [mul_le_mul_of_nonneg_left hh hB.le,Real.log_nonneg hX]
-  obtain ⟨s,hsm,hs⟩ := intermediate_value_Icc' hhi (show ContinuousOn f (Set.Icc lo hi) by
-    dsimp [f]; fun_prop) (show Real.log (B*g^2) ∈ Set.Icc (f hi) (f lo) from ⟨hright,hleft⟩)
-  refine ⟨s,hlo.trans_le hsm.1,?_,?_,hs⟩
+    nlinarith only [mul_le_mul_of_nonneg_left
+      (pow_le_pow_left₀ (hlo.le.trans hhi) hbound 2) hB.le,(range hi).1]
+  obtain ⟨s,hsm,hs⟩ := intermediate_value_Icc' hhi
+    (show ContinuousOn (fun s => f s - target s) (Set.Icc lo hi) by dsimp [f]; fun_prop)
+    (show (0:ℝ) ∈ Set.Icc (f hi-target hi) (f lo-target lo) from ⟨hright,hleft⟩)
+  refine ⟨s,hlo.trans_le hsm.1,?_,?_,sub_eq_zero.mp hs⟩
   · linarith [mul_le_mul_of_nonneg_left hsm.1 hb'.le]
   · nlinarith [pow_le_pow_left₀ (hlo.le.trans hsm.1) (hsm.2.trans hbound) 2]
 

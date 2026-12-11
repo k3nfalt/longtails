@@ -224,25 +224,10 @@ lemma hard {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g) (hg' : g �
   obtain ⟨hs,_,_⟩ := SeparableLogisticFractionalRoom.regularity (k := 0) (by simpa using hl) hg hr
   obtain ⟨hsc,_⟩ := SeparableLogisticWideShooting.scales hH hg (SeparableLogisticFractionalLevels.small_scale hH le_rfl hg hbig)
   have hp : 16 ≤ H := by nlinarith only [hsc,mul_le_mul_of_nonneg_left hg' hHp.le]
-  have hlog : Real.log (1+H/(4096*g^2)) ≤ 1+3*Real.log H := by
-    have hh' := pow_le_pow_left₀ zero_le_one (show 1 ≤ H*g by linarith only [hsc]) 2
-    rw [one_pow,mul_pow] at hh'
-    have hv : H/(4096*g^2) ≤ H^3 := by
-      rw [div_le_iff₀ (by positivity)]; nlinarith only [mul_le_mul_of_nonneg_left hh' hHp.le,hHp.le]
-    have ht := Real.log_le_log (show 0 < 1+H/(4096*g^2) by positivity)
-      (show 1+H/(4096*g^2) ≤ 2*H^3 by linarith only [hv,one_le_pow₀ hH (n := 3)])
-    rw [Real.log_mul (by norm_num) (pow_pos hHp 3).ne',Real.log_pow] at ht
-    norm_num at ht
-    linarith only [ht,Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)]
   have hsize : 128 ≤ (p.n:ℝ) := by nlinarith only [hn,hl,sq_nonneg (Real.log H)]
   have hn₂ : 2 ≤ (p.n:ℕ) := by exact_mod_cast (show 2 ≤ (p.n:ℝ) by linarith)
-  have hroom : 16*(6+Real.log (1+H/(4096*g^2)))*g^2 ≤ (p.n:ℝ)-1 := by
-    have hs₂ := pow_le_one₀ hg.le hg' (n := 2)
-    have hu := mul_le_mul_of_nonneg_right hlog (sq_nonneg g)
-    have hz := mul_le_mul_of_nonneg_right hs₂ hl
-    nlinarith only [hn,hu,hz,hs₂,sq_nonneg (Real.log H),hl]
   obtain ⟨I,hI⟩ := SeparableLogisticShortStep.at_scale P hg (by linarith only [hs]) hR hγ hη
-    (by linarith only [hp]) hn₂ hnH hε he hscale (le_of_not_ge hh) hroom
+    (by linarith only [hp]) hn₂ hnH hε he hscale (le_of_not_ge hh)
   refine ⟨I,fun t ht => hI t (ht.trans (Nat.floor_mono ?_))⟩
   apply div_le_div_of_nonneg_left hHp.le (by positivity)
   nlinarith only [sq_nonneg g]

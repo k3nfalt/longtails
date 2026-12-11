@@ -356,8 +356,7 @@ lemma hard {par : Params} {g H η : ℝ} (P : Instance par) (hg : 0<g)
       linarith only [q,hs]
     have num : 2≤(par.n:ℕ) := by exact_mod_cast (show (2:ℝ)≤par.n by linarith only [hn,log])
     have low : 16≤H := by linarith only [hi]
-    have room := SeparableLogisticTimerParameters.short_room low hg gr hn'
-    obtain ⟨J,hJ⟩ := SeparableLogisticShortStep.below P hg gr hR hγ hη low num hnH hε he scale le_rfl (le_of_not_ge large) room
+    obtain ⟨J,hJ⟩ := SeparableLogisticShortStep.below P hg gr hR hγ hη low num hnH hε he scale le_rfl (le_of_not_ge large)
     refine ⟨J,fun t ht => hJ t (ht.trans (Nat.floor_mono ?_))⟩
     rw [div_le_div_iff₀ (by positivity) (by positivity)]
     nlinarith only [mul_nonneg (sq_nonneg H) (sq_nonneg g)]

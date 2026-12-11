@@ -523,9 +523,7 @@ lemma hard {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g)
   have hH' : 16 ≤ H := by linarith only [hH]
   have hy := Real.log_nonneg (show 1 ≤ H by linarith only [hH'])
   have hn' : 2 ≤ (p.n:ℕ) := by exact_mod_cast (show (2:ℝ) ≤ p.n by nlinarith only [hn,hy,sq_nonneg (Real.log H)])
-  have hroom := SeparableLogisticTimerParameters.short_room hH' hg hg'
-    hn
-  obtain ⟨I,hI⟩ := SeparableLogisticShortStep.below P hg hg' hR hγ hη hH' hn' hnH hε he hscale hZ (le_of_not_ge hh) hroom
+  obtain ⟨I,hI⟩ := SeparableLogisticShortStep.below P hg hg' hR hγ hη hH' hn' hnH hε he hscale hZ (le_of_not_ge hh)
   refine ⟨I,fun t ht => hI t (ht.trans (Nat.floor_mono ?_))⟩
   apply div_le_div_of_nonneg_left (sq_nonneg H) (show 0 < 4096*g^2*Z by positivity)
   change 4096*g^2*Z ≤ 2^512*g^2*Z

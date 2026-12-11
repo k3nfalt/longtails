@@ -6,25 +6,6 @@ namespace LongTails.Proofs.SeparableLogisticTimerParameters
 
 set_option exponentiation.threshold 8192
 
-lemma short_room {H g : ℝ} {n : ℕ} (hH : 16 ≤ H) (hg : 0 < g) (hg' : g ≤ 1/8)
-    (hn : 128*(1+Real.log H) ≤ n) :
-    16*(6+Real.log (1+H/(4096*g^2)))*g^2 ≤ (n:ℝ)-1 := by
-  have hp : 0 < H := by linarith
-  have hl := Real.log_nonneg (show 1 ≤ H by linarith)
-  have hs := pow_le_pow_left₀ hg.le hg' 2
-  have hs' : 0 < g^2 := sq_pos_of_pos hg
-  have hi := Real.log_le_sub_one_of_pos (inv_pos.mpr hs')
-  have hrev := mul_le_mul_of_nonneg_right hi hs'.le
-  rw [sub_mul,inv_mul_cancel₀ hs'.ne',one_mul] at hrev
-  have hdiv : 1+H/(4096*g^2) ≤ (2*H)*(g^2)⁻¹ := by
-    rw [← div_eq_mul_inv,le_div_iff₀ hs']; field_simp; nlinarith only [hs,hH]
-  have hh := Real.log_le_log (show 0 < 1+H/(4096*g^2) by positivity) hdiv
-  rw [Real.log_mul (by positivity) (by positivity),Real.log_mul (by norm_num) hp.ne'] at hh
-  have h₂ := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)
-  have h₃ := mul_le_mul_of_nonneg_right hh hs'.le
-  have h₄ := mul_le_mul_of_nonneg_right h₂ hs'.le
-  nlinarith only [h₃,h₄,hs,hrev,mul_le_mul_of_nonneg_left hs hl,hl,sq_nonneg (Real.log H),hn]
-
 lemma log_small {h H d : ℝ} (hd : 1 ≤ d) (hH : (2:ℝ)^400*d^4 ≤ H) (hh : H ≤ h) :
     Real.log h ≤ h/(2^40*d) := by
   have dp : 0 < d := by linarith
