@@ -43,6 +43,64 @@ lemma before_cut (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) {j m : ℕ} {C d : 
   · omega
   · exact reach n hm i hi
 
+structure Moment where
+  value : ℝ → ℝ
+  nonneg : ∀ {x}, 0 ≤ x → 0 ≤ value x
+  mono : ∀ {x y}, 0 ≤ x → x ≤ y → value x ≤ value y
+  spend : ∀ {P Q b r}, 0 ≤ Q → 0 ≤ b → 0 ≤ r → Q+b*r ≤ P → r ≤ 4*P →
+    value Q+b*value r/4 ≤ value P
+
+noncomputable def square : Moment where
+  value x := x^2
+  nonneg _ := sq_nonneg _
+  mono hx hxy := pow_le_pow_left₀ hx hxy 2
+  spend := inside
+
+lemma Moment.account (φ : Moment) (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (j m i : ℕ) {C d b : ℝ}
+    (hC : 1 ≤ C) (hd : 0 ≤ d) (hb : 0 ≤ b)
+    (hr : ∀ t,0 ≤ r t) (hp : ∀ t,0 ≤ P i t)
+    (hroot : ∀ i, j < i → P i 0 ≤ C)
+    (hup : ∀ t < m,∀ i, j+t < i → P i (t+1) ≤ P i t+d*(1+r t))
+    (hcap : ∀ t < m,r t ≤ 4*P (j+t) t)
+    (hdec : ∀ t < m,i ≤ j+t → P i (t+1)+(if i=j+t then b*r t else 0) ≤ P i t) :
+    φ.value (P i m)+(∑ t ∈ Finset.range m,if i=j+t then b*φ.value (r t)/4 else 0) ≤ φ.value (P i 0)+
+      (if j < i then φ.value ((C+d*(1+r 0))*(1+5*d)^(i-j)) else 0) := by
+  let h := min m (i-j)
+  have hhm : h ≤ m := Nat.min_le_left _ _
+  let q := fun t : ℕ => if i=j+t then b*φ.value (r t)/4 else 0
+  have he (t : ℕ) (ht : h ≤ t) (hm : t < m) : φ.value (P i (t+1))+q t ≤ φ.value (P i t) := by
+    have hi : i ≤ j+t := by dsimp only [h] at ht; omega
+    have hh := hdec t hm hi
+    by_cases hit : i=j+t
+    · rw [ite_eq_left hit] at hh; rw [show q t=b*φ.value (r t)/4 by simp [q,hit]]
+      exact φ.spend (hp _) hb (hr t) hh (by simpa only [hit] using hcap t hm)
+    · simp only [ite_eq_right hit,add_zero] at hh
+      simpa [q,hit] using φ.mono (hp _) hh
+  have zeroes : (∑ t ∈ Finset.range h,q t)=0 := Finset.sum_eq_zero (fun t ht => by
+    have hlt := Finset.mem_range.mp ht
+    have hhi : h ≤ i-j := Nat.min_le_right _ _
+    exact ite_eq_right (by omega))
+  have hseg : φ.value (P i m)+(∑ t ∈ Finset.range m,q t) ≤ φ.value (P i h) := by
+    rw [← Finset.sum_range_add_sum_Ico q hhm,zeroes,zero_add]
+    apply (le_sub_iff_add_le').mp
+    calc
+      ∑ t ∈ Finset.Ico h m,q t ≤ ∑ t ∈ Finset.Ico h m, (-(φ.value (P i (t+1))) - (-(φ.value (P i t)))) :=
+        Finset.sum_le_sum fun t ht => by
+          linarith only [he t (Finset.mem_Ico.mp ht).1 (Finset.mem_Ico.mp ht).2]
+      _ = _ := by rw [Finset.sum_Ico_sub (fun t => -(φ.value (P i t))) hhm]; ring
+  change _+(∑ t ∈ Finset.range m,q t) ≤ _
+  apply hseg.trans
+  split
+  next hij =>
+    by_cases H : h=0
+    · rw [H]; linarith only [φ.nonneg (show 0 ≤ (C+d*(1+r 0))*(1+5*d)^(i-j) by positivity [hr 0,hC])]
+    · have hh := before_cut P r hC hd hr hroot hup hcap h hhm (by omega) i (by dsimp only [h]; omega)
+      have hbase : 0 ≤ C+d*(1+r 0) := by linarith [mul_nonneg hd (by linarith [hr 0] : 0 ≤ 1+r 0)]
+      have hpow := pow_le_pow_right₀ (show 1 ≤ 1+5*d by linarith) (show h-1 ≤ i-j by dsimp only [h]; omega)
+      have hx := φ.mono (hp h) (hh.trans (mul_le_mul_of_nonneg_left hpow hbase))
+      linarith only [hx,φ.nonneg (hp 0)]
+  next hij => simp [h,Nat.sub_eq_zero_of_le (le_of_not_gt hij)]
+
 lemma account (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (j m i : ℕ) {C d b : ℝ}
     (hC : 1 ≤ C) (hd : 0 ≤ d) (hb : 0 ≤ b)
     (hr : ∀ t,0 ≤ r t) (hp : ∀ t,0 ≤ P i t)
@@ -51,42 +109,8 @@ lemma account (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (j m i : ℕ) {C d b :
     (hcap : ∀ t < m,r t ≤ 4*P (j+t) t)
     (hdec : ∀ t < m,i ≤ j+t → P i (t+1)+(if i=j+t then b*r t else 0) ≤ P i t) :
     (P i m)^2+(∑ t ∈ Finset.range m,if i=j+t then b*(r t)^2/4 else 0) ≤ (P i 0)^2+
-      (if j < i then ((C+d*(1+r 0))*(1+5*d)^(i-j))^2 else 0) := by
-  let h := min m (i-j)
-  have hhm : h ≤ m := Nat.min_le_left _ _
-  let q := fun t : ℕ => if i=j+t then b*(r t)^2/4 else 0
-  have he (t : ℕ) (ht : h ≤ t) (hm : t < m) : (P i (t+1))^2+q t ≤ (P i t)^2 := by
-    have hi : i ≤ j+t := by dsimp only [h] at ht; omega
-    have hh := hdec t hm hi
-    by_cases hit : i=j+t
-    · rw [ite_eq_left hit] at hh; rw [show q t=b*(r t)^2/4 by simp [q,hit]]
-      exact inside (hp _) hb (hr t) hh (by simpa only [hit] using hcap t hm)
-    · simp only [ite_eq_right hit,add_zero] at hh
-      simpa [q,hit] using pow_le_pow_left₀ (hp _) hh 2
-  have zeroes : (∑ t ∈ Finset.range h,q t)=0 := Finset.sum_eq_zero (fun t ht => by
-    have hlt := Finset.mem_range.mp ht
-    have hhi : h ≤ i-j := Nat.min_le_right _ _
-    exact ite_eq_right (by omega))
-  have hseg : (P i m)^2+(∑ t ∈ Finset.range m,q t) ≤ (P i h)^2 := by
-    rw [← Finset.sum_range_add_sum_Ico q hhm,zeroes,zero_add]
-    apply (le_sub_iff_add_le').mp
-    calc
-      ∑ t ∈ Finset.Ico h m,q t ≤ ∑ t ∈ Finset.Ico h m, (-((P i (t+1))^2) - (-((P i t)^2))) :=
-        Finset.sum_le_sum fun t ht => by
-          linarith only [he t (Finset.mem_Ico.mp ht).1 (Finset.mem_Ico.mp ht).2]
-      _ = _ := by rw [Finset.sum_Ico_sub (fun t => -((P i t)^2)) hhm]; ring
-  change _+(∑ t ∈ Finset.range m,q t) ≤ _
-  apply hseg.trans
-  split
-  next hij =>
-    by_cases H : h=0
-    · rw [H]; linarith only [sq_nonneg ((C+d*(1+r 0))*(1+5*d)^(i-j))]
-    · have hh := before_cut P r hC hd hr hroot hup hcap h hhm (by omega) i (by dsimp only [h]; omega)
-      have hbase : 0 ≤ C+d*(1+r 0) := by linarith [mul_nonneg hd (by linarith [hr 0] : 0 ≤ 1+r 0)]
-      have hpow := pow_le_pow_right₀ (show 1 ≤ 1+5*d by linarith) (show h-1 ≤ i-j by dsimp only [h]; omega)
-      have hx := pow_le_pow_left₀ (hp h) (hh.trans (mul_le_mul_of_nonneg_left hpow hbase)) 2
-      linarith only [hx,sq_nonneg (P i 0)]
-  next hij => simp [h,Nat.sub_eq_zero_of_le (le_of_not_gt hij)]
+      (if j < i then ((C+d*(1+r 0))*(1+5*d)^(i-j))^2 else 0) :=
+  square.account P r j m i hC hd hb hr hp hroot hup hcap hdec
 
 end LongTails.Proofs.SeparableLogisticMacroCharge
 

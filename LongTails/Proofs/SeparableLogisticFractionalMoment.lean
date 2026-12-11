@@ -58,7 +58,13 @@ end LongTails.Proofs.SeparableLogisticFractionalPower
 namespace LongTails.Proofs.SeparableLogisticFractionalMacro
 
 open LongTails.Proofs.SeparableLogisticFractionalPower
-open LongTails.Proofs.SeparableLogisticMacroCharge (before_cut)
+open LongTails.Proofs.SeparableLogisticMacroCharge (Moment)
+
+private noncomputable def fractional : Moment where
+  value := mom
+  nonneg := SeparableLogisticFractionalPower.nonneg
+  mono := SeparableLogisticFractionalPower.mono
+  spend := SeparableLogisticFractionalPower.inside
 
 lemma account (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (j m i : ℕ) {C d b : ℝ}
     (hC : 1 ≤ C) (hd : 0 ≤ d) (hb : 0 ≤ b)
@@ -68,47 +74,8 @@ lemma account (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (j m i : ℕ) {C d b :
     (hcap : ∀ t < m,r t ≤ 4*P (j+t) t)
     (hdec : ∀ t < m,i ≤ j+t → P i (t+1)+(if i=j+t then b*r t else 0) ≤ P i t) :
     mom (P i m)+(∑ t ∈ Finset.range m,if i=j+t then b*mom (r t)/4 else 0) ≤ mom (P i 0)+
-      (if j < i then mom ((C+d*(1+r 0))*(1+5*d)^(i-j)) else 0) := by
-  let h := min m (i-j)
-  have hhm : h ≤ m := Nat.min_le_left _ _
-  let q := fun t : ℕ => if i=j+t then b*mom (r t)/4 else 0
-  have he (t : ℕ) (ht : h ≤ t) (hm : t < m) : mom (P i (t+1))+q t ≤ mom (P i t) := by
-    have hi : i ≤ j+t := by dsimp only [h] at ht; omega
-    have hh := hdec t hm hi
-    by_cases hit : i=j+t
-    · rw [ite_eq_left hit] at hh; rw [show q t=b*mom (r t)/4 by simp [q,hit]]
-      exact SeparableLogisticFractionalPower.inside (hp _) hb (hr t) hh (by simpa only [hit] using hcap t hm)
-    · simp only [ite_eq_right hit,add_zero] at hh
-      simpa [q,hit] using mono (hp _) hh
-  have zeroes : (∑ t ∈ Finset.range h,q t)=0 := Finset.sum_eq_zero (fun t ht => by
-    have hlt := Finset.mem_range.mp ht
-    have hhi : h ≤ i-j := Nat.min_le_right _ _
-    exact ite_eq_right (by omega))
-  have hseg : mom (P i m)+(∑ t ∈ Finset.range m,q t) ≤ mom (P i h) := by
-    have bound (u : ℕ) (hu : h+u ≤ m) :
-        mom (P i (h+u))+(∑ t ∈ Finset.range u,q (h+t)) ≤ mom (P i h) := by
-      induction u with
-      | zero => simp
-      | succ t ih =>
-        rw [Finset.sum_range_succ,← Nat.add_assoc]
-        linarith only [ih (by omega),he (h+t) (by omega) (by omega)]
-    have H := bound (m-h) (by omega)
-    have hm : h+(m-h)=m := by omega
-    rw [hm] at H
-    rw [← hm,Finset.sum_range_add,zeroes,zero_add,hm]
-    exact H
-  change _+(∑ t ∈ Finset.range m,q t) ≤ _
-  apply hseg.trans
-  split
-  next hij =>
-    by_cases H : h=0
-    · rw [H]; linarith only [nonneg (show 0 ≤ (C+d*(1+r 0))*(1+5*d)^(i-j) by positivity [hr 0,hC])]
-    · have hh := before_cut P r hC hd hr hroot hup hcap h hhm (by omega) i (by dsimp only [h]; omega)
-      have hbase : 0 ≤ C+d*(1+r 0) := by linarith [mul_nonneg hd (by linarith [hr 0] : 0 ≤ 1+r 0)]
-      have hpow := pow_le_pow_right₀ (show 1 ≤ 1+5*d by linarith) (show h-1 ≤ i-j by dsimp only [h]; omega)
-      have hx := mono (hp h) (hh.trans (mul_le_mul_of_nonneg_left hpow hbase))
-      linarith only [hx,nonneg (hp 0)]
-  next hij => simp [h,Nat.sub_eq_zero_of_le (le_of_not_gt hij)]
+      (if j < i then mom ((C+d*(1+r 0))*(1+5*d)^(i-j)) else 0) :=
+  fractional.account P r j m i hC hd hb hr hp hroot hup hcap hdec
 
 lemma charge (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (level : ℕ → ℕ) (root : ℕ → Prop)
     [DecidablePred root] (T i : ℕ) (C d b : ℝ) (hC : 1 ≤ C) (hd : 0 ≤ d) (hb : 0 ≤ b)
@@ -120,55 +87,9 @@ lemma charge (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (level : ℕ → ℕ) (
     (hdec : ∀ t < T,i ≤ level t → P i (t+1)+(if i=level t then b*r t else 0) ≤ P i t) :
     mom (P i T)+(∑ t ∈ Finset.range T,if i=level t then b*mom (r t)/4 else 0) ≤
       mom (P i 0)+∑ t ∈ Finset.range T,if root t ∧ level t < i then
-        mom ((C+d*(1+r t))*(1+5*d)^(i-level t)) else 0 := by
-  let cost (t : ℕ) := if i=level t then b*mom (r t)/4 else 0
-  let fee (t : ℕ) := if root t ∧ level t < i then mom ((C+d*(1+r t))*(1+5*d)^(i-level t)) else 0
-  have claim (n : ℕ) (hn : n ≤ T) : mom (P i n)+(∑ t ∈ Finset.range n,cost t) ≤ mom (P i 0)+∑ t ∈ Finset.range n,fee t := by
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      by_cases hzero : n=0
-      · subst n; simp
-      let S := (Finset.range n).filter root
-      have hs : S.Nonempty := ⟨0,Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),hstart (by omega)⟩⟩
-      let t := S.max' hs
-      have hts := Finset.mem_filter.mp (Finset.max'_mem S hs)
-      have htn : t < n := Finset.mem_range.mp hts.1
-      have htr : root t := hts.2
-      have hno (j : ℕ) (hj : t < j) (hn' : j < n) : ¬root j := by
-        intro hh
-        have hmem : j ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hn',hh⟩
-        exact (not_le_of_gt hj) (Finset.le_max' S j hmem)
-      let m := n-t
-      have hm : t+m=n := by dsimp only [m]; omega
-      have hlevel (u : ℕ) (hu : u < m) : level (t+u)=level t+u := by
-        induction u with
-        | zero => simp
-        | succ j hj =>
-          rw [← Nat.add_assoc,hrelay (t+j) (by omega) (hno _ (by omega) (by omega)),hj (by omega),Nat.add_assoc]
-      have h := account (fun l u => P l (t+u)) (fun u => r (t+u)) (level t) m i
-        hC hd hb (fun u => hr _) (fun u => hp _) (by simpa using hroot t (by omega) htr)
-        (by
-          intro u hu l hl
-          simpa only [← Nat.add_assoc] using hup (t+u) (by omega) l ((hlevel u hu).symm ▸ hl))
-        (by
-          intro u hu; rw [← hlevel u hu]; exact hcap _ (by omega))
-        (by
-          intro u hu hl; rw [← hlevel u hu] at hl ⊢
-          simpa only [← Nat.add_assoc] using hdec (t+u) (by omega) hl)
-      have hsum : (∑ u ∈ Finset.range m,cost (t+u))=(∑ u ∈ Finset.range m,if i=level t+u then b*mom (r (t+u))/4 else 0) :=
-        Finset.sum_congr rfl (fun u hu => by dsimp only [cost]; rw [hlevel u (Finset.mem_range.mp hu)])
-      have hfee : (if level t < i then mom ((C+d*(1+r t))*(1+5*d)^(i-level t)) else 0) ≤
-          ∑ u ∈ Finset.range m,fee (t+u) := by
-        have hz : 0 ∈ Finset.range m := Finset.mem_range.mpr (by omega)
-        have hx := Finset.single_le_sum (f := fun u => fee (t+u)) (fun j _ => by
-          dsimp only [fee]; split
-          · apply nonneg; positivity [hC,hr (t+j)]
-          · exact le_rfl) hz
-        simpa only [Nat.add_zero,fee,htr,true_and] using hx
-      simp only [hm,Nat.add_zero] at h
-      rw [← hm,Finset.sum_range_add,Finset.sum_range_add,hm,hsum]
-      linarith only [h,ih t htn (by omega),hfee]
-  exact claim T le_rfl
+        mom ((C+d*(1+r t))*(1+5*d)^(i-level t)) else 0 :=
+  SeparableLogisticMacroPartition.charge_moment fractional P r level root T i C d b hC hd hb
+    hstart hrelay hr hp hroot hup hcap hdec
 
 end LongTails.Proofs.SeparableLogisticFractionalMacro
 
