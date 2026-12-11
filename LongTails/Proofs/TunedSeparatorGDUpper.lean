@@ -38,17 +38,18 @@ lemma mul_exp_neg_le {a x : ℝ} (ha : 1 ≤ a) (hx : a ≤ x) :
         mul_le_mul_of_nonneg_right h1 (Real.exp_pos _).le
     _ = a * Real.exp (-a) := by rw [mul_assoc, h2]
 
+private lemma sigmoid_tangent (a x : ℝ) :
+    Real.sigmoid (-x)*x ≤ (a-1)*Real.sigmoid (-x)+Real.exp (-a) := by
+  have odds : Real.sigmoid (-x)*Real.exp x ≤ 1 := by
+    simpa only [neg_neg] using (Real.sigmoid_mul_rexp_neg (-x)).trans_le (Real.sigmoid_le_one _)
+  have tangent := mul_le_mul_of_nonneg_left (Real.add_one_le_exp (x-a)) (Real.sigmoid_nonneg (-x))
+  rw [sub_eq_add_neg, Real.exp_add] at tangent
+  nlinarith only [tangent,mul_le_mul_of_nonneg_right odds (Real.exp_pos (-a)).le]
+
 lemma sigmoid_mul_le {a : ℝ} (ha : 1 ≤ a) (x : ℝ) :
     Real.sigmoid (-x) * x ≤ Real.sigmoid (-x) * a + a * Real.exp (-a) := by
-  have hea : 0 ≤ a * Real.exp (-a) := mul_nonneg (by linarith) (Real.exp_pos _).le
-  have hs := Real.sigmoid_nonneg (-x)
-  rcases le_or_gt x a with h | h
-  · nlinarith
-  · calc Real.sigmoid (-x) * x ≤ Real.exp (-x) * x :=
-          mul_le_mul_of_nonneg_right (sigmoid_neg_le_exp x) (by linarith)
-      _ = x * Real.exp (-x) := mul_comm _ _
-      _ ≤ a * Real.exp (-a) := mul_exp_neg_le ha h.le
-      _ ≤ _ := by nlinarith
+  nlinarith only [sigmoid_tangent a x, Real.sigmoid_nonneg (-x),
+    mul_le_mul_of_nonneg_right ha (Real.exp_pos (-a)).le]
 
 noncomputable def weight (z : Data p) (w : Point p) (i : Fin p.n) : ℝ :=
   Real.sigmoid (-⟪w, z i⟫)
@@ -88,12 +89,8 @@ lemma mass_ge {z : Data p} {w : Point p} (h : ¬ Separates z w) :
     unfold weight; linarith
   have hsum : weight z w i ≤ ∑ j, weight z w j :=
     Finset.single_le_sum (fun j _ => weight_nonneg z w j) (Finset.mem_univ i)
-  unfold mass
-  have hn := (n_pos (p := p))
-  rw [div_le_iff₀ (by positivity)]
-  rw [show ((p.n : ℝ)⁻¹ * ∑ j, weight z w j) * (2 * (p.n : ℝ)) = 2 * ∑ j, weight z w j by
-    field_simp]
-  linarith
+  rw [mass,one_div,mul_inv_rev]
+  exact mul_le_mul_of_nonneg_left (by simpa only [one_div] using hw.trans hsum) (inv_nonneg.mpr n_pos.le)
 
 lemma inner_push (z : Data p) (w v : Point p) :
     ⟪v, push z w⟫ = (p.n : ℝ)⁻¹ * ∑ i, weight z w i * ⟪v, z i⟫ := by
@@ -126,51 +123,6 @@ lemma inner_push_u {z : Data p} {u : Point p} {γ : ℝ} (hu : ∀ i, γ ≤ ⟪
 
 noncomputable def logTerm (p : Params) : ℝ := Real.log (2 * Real.exp 1 * p.n)
 
-lemma inner_push_self_le {z : Data p} {w : Point p} (h : ¬ Separates z w) :
-    ⟪w, push z w⟫ ≤ 2 * logTerm p * mass z w := by
-  unfold logTerm
-  set a := Real.log (2 * Real.exp 1 * p.n) with ha_def
-  have hn := (n_pos (p := p))
-  have ha : a = Real.log (2 * p.n) + 1 := by
-    rw [ha_def, show 2 * Real.exp 1 * (p.n : ℝ) = (2 * p.n) * Real.exp 1 by ring,
-      Real.log_mul (by positivity) (Real.exp_pos 1).ne', Real.log_exp]
-  have ha1 : 1 ≤ a := by
-    rw [ha]
-    have : 0 ≤ Real.log (2 * p.n) := Real.log_nonneg (by
-      have : (1 : ℝ) ≤ p.n := by exact_mod_cast p.n.pos
-      linarith)
-    linarith
-  have hexp : Real.exp (-a) ≤ 1 / (2 * p.n) := by
-    rw [ha, neg_add, Real.exp_add, Real.exp_neg, Real.exp_log (by positivity)]
-    have h1 : Real.exp (-1) ≤ 1 := by
-      rw [Real.exp_le_one_iff]; norm_num
-    have h2 : 0 < (2 * (p.n : ℝ))⁻¹ := by positivity
-    calc (2 * (p.n : ℝ))⁻¹ * Real.exp (-1) ≤ (2 * (p.n : ℝ))⁻¹ * 1 :=
-          mul_le_mul_of_nonneg_left h1 h2.le
-      _ = 1 / (2 * p.n) := by ring
-  have hm := mass_ge h
-  rw [inner_push]
-  have hsum : ∑ i, weight z w i * ⟪w, z i⟫ ≤ ∑ i, (weight z w i * a + a * Real.exp (-a)) :=
-    Finset.sum_le_sum fun i _ => sigmoid_mul_le ha1 _
-  rw [Finset.sum_add_distrib, ← Finset.sum_mul, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul] at hsum
-  have hn' := inv_pos.2 hn
-  have key : (p.n : ℝ)⁻¹ * ∑ i, weight z w i * ⟪w, z i⟫ ≤
-      mass z w * a + a * Real.exp (-a) := by
-    unfold mass
-    calc (p.n : ℝ)⁻¹ * ∑ i, weight z w i * ⟪w, z i⟫
-        ≤ (p.n : ℝ)⁻¹ * ((∑ i, weight z w i) * a + (p.n : ℝ) * (a * Real.exp (-a))) :=
-          mul_le_mul_of_nonneg_left hsum hn'.le
-      _ = (p.n : ℝ)⁻¹ * (∑ i, weight z w i) * a + a * Real.exp (-a) := by
-          field_simp
-  have : a * Real.exp (-a) ≤ a * mass z w :=
-    mul_le_mul_of_nonneg_left (hexp.trans hm) (by linarith)
-  linarith
-
-lemma step_not_eq {z : Data p} {w : Point p} (h : ¬ Separates z w) :
-    step η z w = w + η • push z w := by
-  rw [step_of_not h, gradient_eq, smul_neg, sub_neg_eq_add]
-
 lemma logTerm_ge_one (p : Params) : 1 ≤ logTerm p := by
   have hn : (1 : ℝ) ≤ p.n := by exact_mod_cast p.n.pos
   unfold logTerm
@@ -178,6 +130,37 @@ lemma logTerm_ge_one (p : Params) : 1 ≤ logTerm p := by
     Real.log_mul (by positivity) (Real.exp_pos 1).ne', Real.log_exp]
   have : 0 ≤ Real.log (2 * p.n) := Real.log_nonneg (by linarith)
   linarith
+
+lemma inner_push_self_le {z : Data p} {w : Point p} (h : ¬ Separates z w) :
+    ⟪w, push z w⟫ ≤ 2 * logTerm p * mass z w := by
+  let M := mass z w
+  have hn := n_pos (p := p)
+  have lower : 1/(2*p.n) ≤ M := mass_ge h
+  have hM : 0 < M := lt_of_lt_of_le (by positivity) lower
+  let a := Real.log M⁻¹
+  have tail : Real.exp (-a) = M := by simp [a,Real.exp_log hM]
+  have sumM : ∑ i,weight z w i = (p.n:ℝ)*M := by dsimp only [M,mass]; field_simp
+  have score := Finset.sum_le_sum (s := Finset.univ) fun i _ =>
+    sigmoid_tangent a ⟪w,z i⟫
+  change (∑ i,weight z w i*⟪w,z i⟫) ≤ ∑ i,((a-1)*weight z w i+Real.exp (-a)) at score
+  rw [tail,Finset.sum_add_distrib,← Finset.mul_sum,Finset.sum_const,Finset.card_univ,
+    Fintype.card_fin,nsmul_eq_mul,sumM] at score
+  have ent : ⟪w,push z w⟫ ≤ a*M := by
+    rw [inner_push,inv_mul_le_iff₀ hn]
+    linarith only [score]
+  have hlog : a ≤ logTerm p := by
+    apply Real.log_le_log (inv_pos.mpr hM)
+    have inv : M⁻¹ ≤ 2*p.n := by
+      rw [inv_le_iff_one_le_mul₀ hM]
+      linarith only [(div_le_iff₀ (by positivity : 0 < 2*(p.n:ℝ))).mp lower]
+    have he := Real.one_le_exp (show (0:ℝ) ≤ 1 by norm_num)
+    nlinarith only [inv,mul_le_mul_of_nonneg_right he hn.le]
+  apply ent.trans (mul_le_mul_of_nonneg_right _ hM.le)
+  linarith only [hlog,logTerm_ge_one p]
+
+lemma step_not_eq {z : Data p} {w : Point p} (h : ¬ Separates z w) :
+    step η z w = w + η • push z w := by
+  rw [step_of_not h, gradient_eq, smul_neg, sub_neg_eq_add]
 
 noncomputable def anchor (p : Params) (η γ R : ℝ) : ℝ := (2 * logTerm p + η * R ^ 2 / 2) / γ
 
@@ -302,36 +285,32 @@ lemma radius_bound (z : Data p) (i : Fin p.n) : ‖z i‖ ≤ radius z := by
   unfold radius
   exact le_ciSup (f := fun j => ‖z j‖) (Set.finite_range _).bddAbove i
 
+private lemma margin_direction (z : Data p) :
+    ∃ u : Point p, ‖u‖ = 1 ∧ ∀ i, margin z ≤ ⟪u, z i⟫ := by
+  let score (v : Point p) := ⨅ i, ⟪v, z i⟫
+  have hc : Continuous score := by
+    simp only [score, ← Finset.inf'_univ_eq_ciInf]
+    fun_prop
+  have hs : (Metric.sphere (0 : Point p) 1).Nonempty :=
+    ⟨EuclideanSpace.single ⟨0, p.d.pos⟩ 1, by simp⟩
+  obtain ⟨u, hu, best⟩ := (isCompact_sphere _ _).exists_isMaxOn hs hc.continuousOn
+  have unit : ‖u‖ = 1 := by simpa using hu
+  let : Nonempty {v : Point p // ‖v‖ = 1} := ⟨⟨u, unit⟩⟩
+  have hmax : margin z ≤ score u :=
+    ciSup_le fun v => best (by simpa using v.property)
+  exact ⟨u, unit, fun i => hmax.trans (ciInf_le (Set.finite_range _).bddBelow i)⟩
+
 lemma exists_direction (z : Data p) {γ' : ℝ} (h : γ' < margin z) :
     ∃ u : Point p, ‖u‖ = 1 ∧ ∀ i, γ' ≤ ⟪u, z i⟫ := by
-  have : Nonempty {u : Point p // ‖u‖ = 1} :=
-    ⟨⟨EuclideanSpace.single ⟨0, p.d.pos⟩ 1, by simp⟩⟩
-  obtain ⟨u, hu⟩ := exists_lt_of_lt_ciSup h
-  exact ⟨u.val, u.property, fun i => hu.le.trans (ciInf_le (Set.finite_range _).bddBelow i)⟩
+  obtain ⟨u, unit, hmax⟩ := margin_direction z
+  exact ⟨u, unit, fun i => h.le.trans (hmax i)⟩
 
 lemma first_separation (z : Data p) (hγ : 0 < margin z) (hη : 0 < η) :
     ∃ t : ℕ, (t : ℝ) * margin z ^ 2 ≤
         4 * p.n * (2 * logTerm p + η * radius z ^ 2 / 2) / η ∧
       Separates z ((step η z)^[t] 0) := by
-  classical
-  have hR := radius_bound z
-  obtain ⟨u0, hu01, hu0⟩ := exists_direction z (half_lt_self hγ)
-  obtain ⟨t0, -, hs0⟩ := separated_by (half_pos hγ) hη hu0 hR hu01
-  have hex : ∃ t, Separates z ((step η z)^[t] 0) := ⟨t0, hs0⟩
-  refine ⟨Nat.find hex, ?_, Nat.find_spec hex⟩
-  set B := 4 * p.n * (2 * logTerm p + η * radius z ^ 2 / 2) / η
-  have hall : ∀ γ' ∈ Set.Ioo 0 (margin z), (Nat.find hex : ℝ) * γ' ^ 2 ≤ B := by
-    rintro γ' ⟨h0, h1⟩
-    obtain ⟨u, hu1, hu⟩ := exists_direction z h1
-    obtain ⟨t, ht, hs⟩ := separated_by h0 hη hu hR hu1
-    have : Nat.find hex ≤ t := Nat.find_min' hex hs
-    calc (Nat.find hex : ℝ) * γ' ^ 2 ≤ t * γ' ^ 2 :=
-          mul_le_mul_of_nonneg_right (by exact_mod_cast this) (sq_nonneg _)
-      _ ≤ B := ht
-  have hlim : Tendsto (fun γ' : ℝ => (Nat.find hex : ℝ) * γ' ^ 2) (𝓝[<] margin z)
-      (𝓝 ((Nat.find hex : ℝ) * margin z ^ 2)) :=
-    ((continuous_const.mul (continuous_pow 2)).tendsto _).mono_left nhdsWithin_le_nhds
-  exact le_of_tendsto hlim (Filter.mem_of_superset (Ioo_mem_nhdsLT hγ) fun γ' h => hall γ' h)
+  obtain ⟨u, unit, hmax⟩ := margin_direction z
+  exact separated_by hγ hη hmax (radius_bound z) unit
 
 lemma iterate_stable {z : Data p} {t : ℕ} (hs : Separates z ((step η z)^[t] 0)) :
     ∀ K, t ≤ K → (step η z)^[K] 0 = (step η z)^[t] 0 := by
