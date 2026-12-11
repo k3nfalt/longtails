@@ -42,9 +42,10 @@ noncomputable def extend (x : ι → E) {B m loss e : ℝ} {s t T q : ℕ}
   have hvec' : M • v=d := by simp [v,smul_smul,hM.ne']
   have hsum' : ∑ i,(P.coef i+z i/M) • x i=W+v := by simp only [add_smul,Finset.sum_add_distrib,hvec,W]
   have before (i : ι) : M*⟪W,x i⟫ ≤ ⟪point x B s,x i⟫ := by
-    by_cases hi : 0≤⟪W,x i⟫
-    · exact (mul_le_mul_of_nonneg_right hslow hi).trans (P.order i)
-    · exact (mul_nonpos_of_nonneg_of_nonpos hM.le (le_of_not_ge hi)).trans (hs i)
+    apply le_of_mul_le_mul_left (a := P.H) _ (hm.trans_le P.lower)
+    calc P.H*(M*⟪W,x i⟫) = M*(P.H*⟪W,x i⟫) := mul_left_comm _ _ _
+      _ ≤ M*⟪point x B s,x i⟫ := mul_le_mul_of_nonneg_left (P.order i) hM.le
+      _ ≤ P.H*⟪point x B s,x i⟫ := mul_le_mul_of_nonneg_right hslow (hs i)
   refine ⟨M,hpre,fun i => P.coef i+z i/M,fun i => add_nonneg (P.nonneg i) (div_nonneg (hz i) hM.le),?_,?_,?_⟩
   · rw [Finset.sum_add_distrib,P.mass,← Finset.sum_div,hsum,div_self hM.ne',Nat.cast_succ]
   · rw [hsum',norm_add_sq_real,Nat.cast_succ]
