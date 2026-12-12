@@ -1,0 +1,52 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{Convex Minimization with Flat Preferences}
+We consider minimizing a convex Lipschitz function $f$ on the closed Euclidean unit ball $B\subset\mathbb{R}^d$, where $d\geq 1$. For each pair $x,y\in B$, the oracle uses a fresh independent sample to return a sign with mean $\psi(f(x)-f(y))$. The unknown transfer function $\psi$ vanishes at zero and has increments locally comparable to those of $t\mapsto t|t|^k$ for an integer $k\geq 1$. Given $\varepsilon>0$ and $\delta\in(0,1)$, the goal is a measurable output $\bar{x}\in B$ satisfying $f(\bar{x})-\min_{x\in B}f(x)\leq\varepsilon$ with probability at least $1-\delta$.
+
+For $f:\mathbb{R}^d\to\mathbb{R}$, the optimization problem is
+\[
+\min_{x\in B} f(x),
+\qquad B=\{x\in\mathbb{R}^d:\|x\|_2\leq 1\}.
+\]
+The algorithm receives $d,k,G,c,C,r,\varepsilon,\delta$, where $G>0$, $0<c\leq C$, $r>0$, and $cr^{k+1}\leq 1$.
+
+Our assumptions:
+\begin{assumption}[Convexity and Lipschitz continuity]
+For every $x,y\in B$ and $\lambda\in[0,1]$,
+\[
+\begin{aligned}
+f((1-\lambda)x+\lambda y)&\leq (1-\lambda)f(x)+\lambda f(y),\\
+|f(x)-f(y)|&\leq G\|x-y\|_2.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Flat preference response]
+The transfer function $\psi:\mathbb{R}\to[-1,1]$ satisfies $\psi(0)=0$. Write $h_k(t)=t|t|^k$. For every $-r\leq s\leq t\leq r$,
+\[
+\begin{aligned}
+c\bigl(h_k(t)-h_k(s)\bigr)&\leq \psi(t)-\psi(s)\\
+&\leq C\bigl(h_k(t)-h_k(s)\bigr).
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Stochastic comparisons]
+On call $i$ at an ordered pair $(x,y)\in B\times B$, the oracle returns $g(x,y,Z_i)$. The samples $Z_i$ are independent and identically distributed with law $\nu$ on a measurable space $\Omega$, independently of the algorithm's randomness. The map $g:B\times B\times\Omega\to\{-1,1\}$ is jointly measurable and satisfies, for every $x,y\in B$,
+\[
+\mathbb{E}_{Z\sim\nu}[g(x,y,Z)]
+=\psi\bigl(f(x)-f(y)\bigr).
+\]
+\end{assumption}
+
+Let $x^\star\in\operatorname*{arg\,min}_{x\in B}f(x)$. After the allotted comparisons, the algorithm must return a measurable $B$-valued output $\bar{x}$ such that
+\[
+P\bigl(f(\bar{x})-f(x^\star)>\varepsilon\bigr)\leq\delta,
+\]
+where $P$ is the joint law of the algorithm's randomness and the oracle samples.
+\end{document}

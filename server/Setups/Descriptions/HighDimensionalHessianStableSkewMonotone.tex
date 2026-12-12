@@ -1,0 +1,50 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{High-Dimensional Hessian-Stable Monotone Equations}
+We seek a zero of a differentiable monotone operator $F:\mathbb{R}^d\to\mathbb{R}^d$ in high dimension $d$. Its Jacobian is the sum of a fixed skew-symmetric matrix and a symmetric positive semidefinite matrix satisfying an exponential stability bound. A given starting point $x^0\in\mathbb{R}^d$ lies within distance $D>0$ of a zero $x^\star$, near which the Jacobian is bounded. Two exact oracles return $F(x)$ and its Jacobian $J_F(x)$, respectively, at $x$. For a tolerance $\varepsilon>0$, the goal is an output $\bar{x}\in\mathbb{R}^d$ satisfying $\mathbb{E}[\|F(\bar{x})\|]\leq\varepsilon$ over the algorithm's randomness.
+
+The problem is to solve
+\[
+F(x)=0,\qquad x\in\mathbb{R}^d.
+\]
+We use the Euclidean norm $\|\cdot\|$ and its induced operator norm $\|\cdot\|_{\mathrm{op}}$. The algorithm receives $d$, $x^0$, the stability parameter $M>0$, the radius $D$, the tolerance $\varepsilon$, and the local Jacobian bound $\Lambda\geq 0$. We consider the parameter regime
+\[
+\begin{aligned}
+MD &\geq 2^{60},\\
+\varepsilon(MD)^2 &\leq \Lambda D,\\
+d &\geq 2^{21}(MD)^{10/3},\qquad d\in\mathbb{N}.
+\end{aligned}
+\]
+
+Our assumptions:
+\begin{assumption}[Skew-symmetric component and Hessian stability]
+The operator $F$ is Fr\'echet differentiable everywhere on $\mathbb{R}^d$. There exists a fixed matrix $S\in\mathbb{R}^{d\times d}$ with $S^\top=-S$ such that $H(x)=J_F(x)-S$ is symmetric and positive semidefinite for every $x\in\mathbb{R}^d$. For all $x,y\in\mathbb{R}^d$,
+\[
+H(y)\preceq \exp\bigl(M\|y-x\|\bigr)H(x),
+\]
+where $\preceq$ denotes the positive semidefinite order.
+\end{assumption}
+
+\begin{assumption}[Initial distance and local Jacobian bound]
+There exists $x^\star\in\mathbb{R}^d$ such that
+\[
+F(x^\star)=0,\qquad \|x^0-x^\star\|\leq D,
+\]
+and the full Jacobian satisfies
+\[
+\|J_F(x)\|_{\mathrm{op}}\leq\Lambda
+\qquad\text{whenever}\qquad
+\|x-x^\star\|\leq 3D+\frac{1}{4M}.
+\]
+\end{assumption}
+
+Both oracles may be queried anywhere in $\mathbb{R}^d$. Calls to the operator-value oracle and the Jacobian oracle are counted separately. After the allotted calls, the residual norm $\|F(\bar{x})\|$ must be integrable under the law $P$ of the algorithm's randomness and satisfy
+\[
+\mathbb{E}_{P}\bigl[\|F(\bar{x})\|\bigr]\leq\varepsilon.
+\]
+\end{document}

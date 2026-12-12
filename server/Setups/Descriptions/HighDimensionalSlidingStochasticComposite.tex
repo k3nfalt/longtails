@@ -1,0 +1,80 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{High-Dimensional Stochastic Composite Minimization}
+We consider minimizing a lower-bounded sum $F=f+h$ on a high-dimensional Euclidean space $\mathbb{R}^d$. The possibly nonconvex function $f$ has an $\ell$-Lipschitz gradient, where $\ell>0$, and $h$ is convex with an $L$-Lipschitz gradient, where $L\geq\ell$. The initial objective gap is bounded. Two oracles return $\nabla f(x)$ and an unbiased estimate of $\nabla h(x)$ with bounded variance, respectively, using independent binary samples for stochastic replies. For $\varepsilon>0$, the goal is an output $\bar{x}\in\mathbb{R}^d$ satisfying $\mathbb{E}[F(\bar{x})-\inf_{y\in\mathbb{R}^d}\{F(y)+\ell\|y-\bar{x}\|^2\}]\leq\varepsilon^2/(8\ell)$ over the algorithm and oracle randomness.
+
+The optimization problem is
+\[
+\inf_{x\in\mathbb{R}^d} F(x),
+\qquad F(x)=f(x)+h(x),
+\]
+where $f,h:\mathbb{R}^d\to\mathbb{R}$ and $\|\cdot\|$ denotes the Euclidean norm. The algorithm receives $d,\ell,L,\sigma,\Delta,\varepsilon$, the starting point $x^0\in\mathbb{R}^d$, and the auxiliary parameters $c\in\{0,1\}$ and $K\in\mathbb{Z}_{\geq 0}$.
+
+Our assumptions:
+\begin{assumption}[Parameter and dimension regime]
+The real parameters satisfy
+\[
+0<\ell\leq L,\qquad \sigma\geq 0,\qquad
+\varepsilon>0,\qquad 2^{62}\varepsilon^2\leq\ell\Delta.
+\]
+Writing $a=\ell\Delta/\varepsilon^2$ and $r=\sqrt{L/\ell}$, the dimension $d\in\mathbb{N}$ satisfies
+\[
+\begin{aligned}
+d\geq {}&2^{200}\left(1+K+a\left(1+\frac{\sigma^2}{\varepsilon^2}+r\right)\right)\\
+&{}\cdot(1+a)^3(1+r)^9.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Smoothness and convexity]
+Both components are differentiable everywhere. For every $x,y\in\mathbb{R}^d$,
+\[
+\begin{aligned}
+\|\nabla f(x)-\nabla f(y)\|&\leq\ell\|x-y\|,\\
+\|\nabla h(x)-\nabla h(y)\|&\leq L\|x-y\|.
+\end{aligned}
+\]
+Moreover, for every $t\in[0,1]$,
+\[
+h((1-t)x+ty)\leq(1-t)h(x)+t h(y).
+\]
+\end{assumption}
+
+\begin{assumption}[Initial objective gap]
+There exists $F_{\mathrm{lb}}\in\mathbb{R}$ such that
+\[
+\begin{aligned}
+F_{\mathrm{lb}}&\leq F(x) &&\text{for every }x\in\mathbb{R}^d,\\
+F(x^0)-F_{\mathrm{lb}}&\leq\Delta.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Stochastic gradient of the convex component]
+Let $(\xi_k)_{k\geq 0}$ be independent, identically distributed random variables with common law $\mu$ on $\{0,1\}$, independent of the algorithm's randomness. The map $g:\mathbb{R}^d\times\{0,1\}\to\mathbb{R}^d$ is jointly measurable. For every $x\in\mathbb{R}^d$ and $\xi\sim\mu$, the vector $g(x,\xi)$ is Bochner integrable, the squared error $\|g(x,\xi)-\nabla h(x)\|^2$ is integrable, and
+\[
+\begin{aligned}
+\mathbb{E}_{\xi\sim\mu}[g(x,\xi)]&=\nabla h(x),\\
+\mathbb{E}_{\xi\sim\mu}\bigl[\|g(x,\xi)-\nabla h(x)\|^2\bigr]&\leq\sigma^2.
+\end{aligned}
+\]
+\end{assumption}
+
+Either oracle may be queried at any $x\in\mathbb{R}^d$, and calls to the two oracles are counted separately. The exact oracle returns $\nabla f(x)$ at $x$. The stochastic oracle returns $g(x,\xi_k)$ at $x$, where $k$ is the total number of preceding calls to either oracle.
+
+Define the Moreau envelope gap by
+\[
+G_\ell(x)=F(x)-\inf_{y\in\mathbb{R}^d}
+\left\{F(y)+\ell\|y-x\|^2\right\}.
+\]
+After the allotted oracle calls, the output $\bar{x}\in\mathbb{R}^d$ must be measurable, $G_\ell(\bar{x})$ must be integrable, and
+\[
+\mathbb{E}\bigl[G_\ell(\bar{x})\bigr]\leq\frac{\varepsilon^2}{8\ell},
+\]
+where the expectation is over the joint law of the algorithm's randomness and the sample sequence.
+\end{document}

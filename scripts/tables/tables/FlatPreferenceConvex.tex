@@ -1,0 +1,52 @@
+\begin{table}[tp]
+\centering
+\caption{Sufficient comparison budgets for \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/FlatPreferenceConvex.lean}{convex optimization with flat preferences}}\label{tab:FlatPreferenceConvex}
+\parbox{\linewidth}{\footnotesize
+On the closed Euclidean unit ball $B\subset\mathbb R^d$, $f$ is convex and $G$-Lipschitz. Each query $x,y\in B$ uses fresh IID randomness and a jointly measurable sign response with mean $\psi(f(x)-f(y))$. The unknown link satisfies $|\psi|\le1$, $\psi(0)=0$ and
+$c[\phi(t)-\phi(s)]\le\psi(t)-\psi(s)\le C[\phi(t)-\phi(s)]$ for $-r\le s\le t\le r$, where $\phi(t)=t|t|^{q-1}$.
+Public parameters satisfy $d,k\in\mathbb N_{>0}$, $q=k+1$, $G,r,\varepsilon>0$, $0<c\le C$, $cr^q\le1$ and $0<\delta<1$.
+Return a measurable $\hat x\in B$ with $\Pr[f(\hat x)-\min_B f\le\varepsilon]\ge1-\delta$.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/FlatPreferenceConvexUpperBound.lean}{Flat\allowbreak Preference\allowbreak Convex\allowbreak Upper\allowbreak Bound} \textbf{(Ours)} $(\star\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/FlatPreferenceConvexUpperBound.md}{(review)}
+& $\begin{aligned}
+&\mathcal{O}\!\left(\frac{q^2\kappa^6 R^{2q+1}}{c^2\varepsilon^{2q}}\Big[
+\right.\\[-2pt]
+&\quad (2^{62}d)^q U(\ell+\log U)\\
+&\left.\quad +2^{28q} F^{4(q-1)}d^2\ell\Big]\right)
+\end{aligned}$ & & \\
+\midrule[1.2pt]
+\textbf{(2)} PDD \citep[Thm.~2]{pmlr-v267-saha25a}\newline
+$\beta$-smooth, $\varepsilon<\bar\varepsilon$
+& $\mathcal{O}\!\left(1+\left[1+\frac{(b\beta)^{2q}d^{2q+1}}{q^2c^2\varepsilon^{4q}}\right]\log\frac1\delta\right)$
+\newline Some iterate succeeds. Selection costs excluded.
+& \textbf{(1)}: For fixed $q\ge3,\beta,R,\kappa,\delta$, $d^q\varepsilon^{-2q}$ replaces $d^{2q+1}\varepsilon^{-4q}$ at common $c$. At $q=3$, $d^3/\varepsilon^6$ replaces $d^7/\varepsilon^{12}$. Identifies an accurate point, permits nonsmooth $f$ and keeps queries feasible.
+& \textbf{(1)}: Unit ball only. Needs known $C$, excluding linear behavior near ties. Costs grow with $R,\kappa$ and as $2^{\mathcal{O}(q^2)}$. \\
+\midrule
+\textbf{(3)} Epoch-PDD \citep[Thm.~4]{pmlr-v267-saha25a}\newline
+$\alpha$-strongly convex, $\beta$-smooth, global minimizer in $B$, $\varepsilon<\bar\varepsilon$
+& $\mathcal{O}\!\left(K+\frac{(a\beta)^{2q}d^{2q+1}}{q^2c^2\alpha^{2q}\varepsilon^{2q}}\log\frac K\delta\right)$
+\newline \textbf{(2)}, \textbf{(3)}: $f$ defined on $\mathbb R^d$, queries may leave $B$. Differentiable nondecreasing link with $\psi'(t)\ge cq|t|^{q-1}$ for $|t|<r$.
+& \textbf{(1)}: For fixed $q\ge3,R,\kappa$, replaces $d^{2q+1}(\beta/\alpha)^{2q}$ by $d^q$ at the same $\varepsilon^{-2q}$ power. Drops smoothness, strong convexity and the global minimizer requirement. \textbf{(1)} versus \textbf{(2)}, \textbf{(3)}: No differentiability or global monotonicity of $\psi$ required.
+& \textbf{(1)}: Restricted to the ball and requires the upper increment bound $C$ even on smooth strongly convex instances. \\
+\midrule
+\textbf{(4)} Local\allowbreak Reference\allowbreak Dueling \citep{flatLocalRef2026}\newline
+$\mu$-strongly convex, $L$-smooth, $C^1$ objective
+& $\mathcal{O}\!\left(1+d^2[H S^2+M^2L^2H^2]\right)$
+\newline Expected gap $\le\varepsilon$. Odd nondecreasing $C^1$ link with $qc|t|^{q-1}\le\psi'(t)\le M$ on $[-r,r]$.
+& \textbf{(1)}: Gives adjustable confidence without strong convexity, smoothness or odd $C^1$ links. Eliminates $\mu^{-(4q-2)}$ and replaces $c^{-4}$ by $c^{-2}$ in the leading term at fixed $M,\kappa$. This gain can vanish if $M$ scales with $c$.
+& \textbf{(1)}: Needs $C$. For expected error use $\varepsilon/2,\delta=\varepsilon/(4G)$. At fixed odd $q\ge3$ and other model constants, $d^q\varepsilon^{-2q}\log(4G/\varepsilon)$ versus $d^2\varepsilon^{-2}$ for $\varepsilon<G$. \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $R=\max\{1,2G/r\}$, $\kappa=1+C/c$, $F=2^{16q}q\kappa^2$, $U=1+\mathbf{1}_{\{q=2\}}\log d$, $\ell=1+\log(R/\delta)$.
+$\bar\varepsilon=5\beta\min\{4d,2\sqrt d\,r/G\}$, $a,b$ universal constants, $K=\max\{1,\lceil\log_2(2\beta/\varepsilon)\rceil\}$.
+$S=\max\{1,8G/r\}$, $H=(4/\mu)^{2(q-1)}S^{4(q-1)}/(q^2c^2\mu\varepsilon)$, $qc$ is the slope coefficient in \textbf{(4)}.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

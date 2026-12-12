@@ -1,0 +1,45 @@
+\begin{table}[tp]
+\centering
+\caption{Necessary oracle budgets for \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/HighDimensionalSlidingStochasticComposite.lean}{high-dimensional stochastic composite optimization}}\label{tab:HighDimensionalSlidingStochasticComposite}
+\parbox{\linewidth}{\footnotesize On $\mathbb R^d$, $F=f+h$ is bounded below, $F(x_0)-\inf F\le\Delta$, $f$ is $\ell$-smooth and possibly nonconvex, and $h$ is convex and $L$-smooth. Queries return exact $\nabla f$ or jointly measurable, unbiased estimates of $\nabla h$ with variance at most $\sigma^2$ from IID Boolean samples. For $0<\ell\le L$, $\sigma\ge0$, $\varepsilon>0$, $A=\ell\Delta/\varepsilon^2\ge2^{62}$ and $K\in\mathbb N$, require
+$d\ge 2^{200}[1+K+A(1+\sigma^2/\varepsilon^2+\sqrt{L/\ell})](1+A)^3(1+\sqrt{L/\ell})^9$.
+Each lower bound allows at most $K$ calls to the other oracle. The target is a measurable output with integrable gap satisfying $\mathbb E\,\Gamma(\hat x)\le\varepsilon^2/(8\ell)$, where $\Gamma(x)=F(x)-\inf_y\{F(y)+\ell\|y-x\|^2\}$.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/SlidingStochasticCompositeLowerBound.lean}{Sliding\allowbreak Stochastic\allowbreak Composite\allowbreak Lower\allowbreak Bound} \textbf{(Ours)} $(\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/SlidingStochasticCompositeLowerBound.md}{(review)}
+& Randomized lower bounds\newline
+$N_f=\Omega(\ell\Delta/\varepsilon^2)$\newline
+$N_h=\Omega\!\left(A\left(\frac{\sigma^2}{\varepsilon^2}+\sqrt{\frac L\ell}\right)\right)$
+& & \\
+\midrule[1.2pt]
+\textbf{(2)} \citep[Thm.~4.7, $n=1$]{slidingZhouGuV1}\newline Derived bound
+& Linear-span lower bound\newline
+$N_h=\Omega(A\sqrt{L/\ell})$\newline
+Exact $\nabla h$, known quadratic $f$, $\varepsilon^2\lesssim\ell\Delta$.
+& \textbf{(1)} extends the same curvature term to arbitrary randomized algorithms under the Moreau-gap criterion.
+& \textbf{(1)} requires much larger $d$ than the $\mathcal{O}(A\sqrt{L/\ell})$ construction in \textbf{(2)}. \\
+\midrule
+\textbf{(3)} \citep[Thm.~3, (23)]{hdabcArjevaniV2}\newline Derived bound
+& Randomized lower bound\newline
+$N_h=\Omega(A\sigma^2/\varepsilon^2)$\newline
+Known quadratic $f$, Bernoulli noise, $\sigma>0$, $\varepsilon^2\lesssim\ell\Delta$.
+& \textbf{(1)} formalizes the same noise term for the Moreau gap. The quadratic shift in \textbf{(3)} already confines noise to convex $h$.
+& \\
+\midrule
+\textbf{(4)} \citep[Thm.~2, $p=1$]{hdabcCarmonV3}\newline Derived bound
+& Randomized lower bound\newline
+$N_f=\Omega(\ell\Delta/\varepsilon^2)$ for $h=0$ with identically zero replies.
+& \textbf{(1)} matches the known order for the Moreau gap. In \textbf{(4)}, calls to $\nabla h$ reveal nothing.
+& \textbf{(1)} requires larger $d$ than the $\mathcal{O}(A^2\log A)$ construction in \textbf{(4)}. \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $N_f,N_h$ count exact $f$-gradient and sampled $h$-gradient calls, respectively. The quadratic shift is $f(x)=-a\|x\|^2/2$, $h=F-f$, with $a=\ell/2$ for an $\ell/2$-weakly convex, $L/2$-smooth $F$. Derived bounds use gradient-norm hardness at tolerance proportional to $\varepsilon$ on the cited hard instances.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

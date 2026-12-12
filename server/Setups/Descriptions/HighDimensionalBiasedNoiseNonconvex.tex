@@ -1,0 +1,63 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{High-Dimensional Nonconvex Optimization with Biased Gradients}
+We consider minimizing a differentiable, possibly nonconvex function $f:\mathbb{R}^{d+1}\to\mathbb{R}$ in high dimension, where $d$ is a nonnegative integer. The gradient is Lipschitz, and the objective gap at a given starting point $x^0$ is bounded relative to the finite infimum of $f$. At each query, the oracle returns a stochastic gradient estimate based on a fresh independent sample, with relative and additive bounds on its bias and variance. For $\varepsilon>0$, the goal is an output $\bar{x}\in\mathbb{R}^{d+1}$ satisfying $\mathbb{E}\|\nabla f(\bar{x})\|\leq\varepsilon$ over the algorithm and oracle randomness.
+
+Write $E=\mathbb{R}^{d+1}$ with the Euclidean norm $\|\cdot\|$. The optimization problem is
+\[
+\inf_{x\in E} f(x).
+\]
+The algorithm receives $d$, $x^0\in E$, and the parameters $L>0$, $0\leq m<1$, $M\geq 0$, $\sigma\geq 0$, $\zeta\geq 0$, $\Delta\geq 0$, and $\varepsilon>0$. Writing $a=(1-m)\varepsilon^2$, we restrict attention to the regime
+\[
+\begin{aligned}
+16\zeta^2 &\leq a,\\
+2^{28}\varepsilon^2 &\leq L\Delta,\\
+d &\geq 2^{40}\left(1+\frac{L\Delta}{a}
+\left(1+M+\frac{\sigma^2}{a}\right)\right)^4.
+\end{aligned}
+\]
+
+Our assumptions:
+\begin{assumption}[Smoothness]
+The function $f$ is Fr\'echet differentiable everywhere on $E$, and its gradient satisfies
+\[
+\|\nabla f(x)-\nabla f(y)\|\leq L\|x-y\|,
+\qquad x,y\in E.
+\]
+\end{assumption}
+
+\begin{assumption}[Initial objective gap]
+The infimum $f_\star=\inf_{x\in E}f(x)$ is finite, and
+\[
+f(x^0)-f_\star\leq\Delta.
+\]
+\end{assumption}
+
+\begin{assumption}[Biased stochastic gradients]
+On call $k$, the oracle returns $g(x,\xi_k)$ at any query $x\in E$, where $g:E\times\mathbb{R}\to E$ is jointly measurable. The real-valued random variables $(\xi_k)_{k\geq 0}$ are independent and identically distributed with common probability law $\nu$, and the sequence is independent of the algorithm's randomness.
+
+For every $x\in E$, the map $g(x,\cdot)$ is Bochner integrable under $\nu$. Define its mean by
+\[
+\mu(x)=\mathbb{E}_{\xi\sim\nu}[g(x,\xi)].
+\]
+The squared deviation $\|g(x,\cdot)-\mu(x)\|^2$ is integrable under $\nu$, and the bias and variance satisfy
+\[
+\begin{aligned}
+\|\mu(x)-\nabla f(x)\|^2
+&\leq m\|\nabla f(x)\|^2+\zeta^2,\\
+\mathbb{E}_{\xi\sim\nu}\|g(x,\xi)-\mu(x)\|^2
+&\leq M\|\mu(x)\|^2+\sigma^2.
+\end{aligned}
+\]
+\end{assumption}
+
+After the allotted oracle calls, the output $\bar{x}\in E$ must be measurable, its gradient norm must be integrable, and
+\[
+\mathbb{E}\|\nabla f(\bar{x})\|\leq\varepsilon.
+\]
+\end{document}

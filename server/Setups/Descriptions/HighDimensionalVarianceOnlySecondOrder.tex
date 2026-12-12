@@ -1,0 +1,69 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{High-Dimensional Stochastic Second-Order Stationarity}
+We consider minimizing a possibly nonconvex function $f:\mathbb{R}^d\to\mathbb{R}$ in high dimension $d\geq 1$. Its gradient and Hessian are Lipschitz with constants $L>0$ and $\rho>0$, respectively, and the objective gap at the origin is at most $\Delta\geq 0$. The oracle returns an unbiased stochastic gradient with variance at most $\sigma^2$, where $\sigma\geq 0$, using a fresh independent sample at each call. For $\varepsilon>0$ and $0<\delta\leq 1/2$, the goal is an output $\bar{x}\in\mathbb{R}^d$ satisfying $\|\nabla f(\bar{x})\|\leq\varepsilon$ and $\lambda_{\min}(\nabla^2 f(\bar{x}))\geq-\sqrt{\rho\varepsilon}$ with probability at least $1-\delta$, where $\lambda_{\min}$ denotes the smallest eigenvalue.
+
+The optimization problem is
+\[
+\inf_{x\in\mathbb{R}^d} f(x).
+\]
+We use the Euclidean norm $\|\cdot\|$ and its induced operator norm $\|\cdot\|_{\mathrm{op}}$. The algorithm receives $d,L,\rho,\sigma,\Delta,\varepsilon,\delta$. We restrict attention to the parameter regime defined by
+\[
+D=\frac{\sqrt{\rho}\,\Delta}{\varepsilon^{3/2}}
+\]
+and the inequalities
+\[
+\begin{aligned}
+2^{130}\sqrt{\rho\varepsilon}&\leq L,\\
+2^{200}\varepsilon&\leq\sigma,\\
+2^{390}&\leq D,\\
+D^2\log\left(\frac{d\sigma D}{\varepsilon}\right)&\leq 2^{480}d.
+\end{aligned}
+\]
+
+Our assumptions:
+\begin{assumption}[Gradient and Hessian smoothness]
+The function $f$ is twice continuously differentiable. For every $x,y\in\mathbb{R}^d$,
+\[
+\begin{aligned}
+\|\nabla f(x)-\nabla f(y)\|&\leq L\|x-y\|,\\
+\|\nabla^2 f(x)-\nabla^2 f(y)\|_{\mathrm{op}}&\leq\rho\|x-y\|.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Initial objective gap]
+The reference point $x^0=0$ satisfies
+\[
+f(x^0)-\inf_{x\in\mathbb{R}^d}f(x)\leq\Delta.
+\]
+\end{assumption}
+
+\begin{assumption}[Stochastic gradients with bounded variance]
+At call $k$, a query $x\in\mathbb{R}^d$ returns $g(x,\xi_k)$, where $g:\mathbb{R}^d\times\mathbb{R}\to\mathbb{R}^d$ is jointly measurable. The real-valued random variables $(\xi_k)_{k\geq 0}$ are independent and identically distributed with common law $\nu$, independently of the algorithm's randomness. For every $x\in\mathbb{R}^d$ and $\xi\sim\nu$, the vector $g(x,\xi)$ is Bochner integrable, the squared error $\|g(x,\xi)-\nabla f(x)\|^2$ is integrable, and
+\[
+\begin{aligned}
+\mathbb{E}_{\xi\sim\nu}[g(x,\xi)]&=\nabla f(x),\\
+\mathbb{E}_{\xi\sim\nu}\bigl[\|g(x,\xi)-\nabla f(x)\|^2\bigr]&\leq\sigma^2.
+\end{aligned}
+\]
+\end{assumption}
+
+The algorithm may choose its initialization and query points adaptively. Its initialization, query, update, and output maps must be measurable, with the update jointly measurable in the current state and the oracle reply. After the allotted oracle calls, the measurable output $\bar{x}\in\mathbb{R}^d$ must satisfy
+\[
+P\left(
+\begin{aligned}
+&\|\nabla f(\bar{x})\|\leq\varepsilon,\\
+&\langle v,\nabla^2 f(\bar{x})v\rangle
+\geq-\sqrt{\rho\varepsilon}\,\|v\|^2
+\quad\text{for all }v\in\mathbb{R}^d
+\end{aligned}
+\right)\geq 1-\delta,
+\]
+where $P$ is the joint law of the algorithm's randomness and the oracle samples.
+\end{document}

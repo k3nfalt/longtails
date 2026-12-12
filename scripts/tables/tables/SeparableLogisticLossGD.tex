@@ -1,0 +1,112 @@
+\begin{table}[tp]
+\centering
+\caption{Constant-step GD for \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/SeparableLogisticLossGD.lean}{separable logistic loss}}\label{tab:SeparableLogisticLossGD}
+\parbox{\linewidth}{\footnotesize For $n\ge5$ signed samples $z_i=y_ix_i\in\mathbb R^n$, $y_i\in\{-1,1\}$, let $R=\max_i\|z_i\|$ and $\gamma=\max_{\|u\|=1}\min_i\langle u,z_i\rangle$ with $0<\gamma\le R/8$. From $w_0=0$, GD uses one constant $\eta>0$ chosen from $(n,R,\gamma,\varepsilon)$ alone. Each call returns the full gradient and the bit indicating $f(w)=n^{-1}\sum_i\log(1+e^{-\langle w,z_i\rangle})\le\varepsilon$, where $0<\varepsilon<\log 2$. GD freezes on success. The output must satisfy this inequality almost surely.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.32\linewidth}>{\raggedright\arraybackslash}p{0.255\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/LogisticTargetLossLowerBound.lean}{Logistic\allowbreak{}Target\allowbreak{}Loss\allowbreak{}Lower\allowbreak{}Bound} \textbf{(Ours)} $(\star\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/LogisticTargetLossLowerBound.md}{(review)}
+& \textbf{Lower bound (necessary)}\newline
+$n\ge H$: $\Omega(1+\kappa\Delta M)$.\newline
+For $n<H$:\newline
+$\Omega(\kappa H)$ if $\kappa\ge H$ or
+$n\ge G,\ \kappa\ge\max(G,L^3)$;\newline
+$\Omega(e^{\kappa^{1/3}/2})$ if $n\ge G$ and
+$G\le\kappa<\min(L^3,H)$;\newline
+$\Omega(e^{\min(n,\kappa)/2^{94}})$ otherwise.\newline
+Prefactors as small as $e^{-10^{34}}$.
+& & \\
+\midrule
+\textbf{(2)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/LogisticTargetLoss.lean}{Logistic\allowbreak{}Target\allowbreak{}Loss} \textbf{(Ours)} $(\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/LogisticTargetLoss.md}{(review)}
+& \textbf{Upper bound (sufficient)}\newline
+$n\ge H$: $\mathcal{O}(1+\kappa\Delta M)$.\newline
+For $n<H$:\newline
+$\mathcal{O}(\kappa H)$ if $\kappa\ge H$ or
+$n\ge G,\ \kappa\ge\max(G,L^3)$;\newline
+$\mathcal{O}(e^{2\kappa})$ if $n\ge G$ and
+$G\le\kappa<\min(L^3,H)$;\newline
+$\mathcal{O}(\ell^q)$ otherwise, where
+$q=\kappa+4$ if $\kappa\le n$ and
+$q=2n+4$ if $\kappa>n$.\newline
+
+& & \\
+\midrule[1.2pt]
+\textbf{(3)} \citep[Thm.~3]{WuEtAl2402v2}
+& \textbf{Lower bound} $\Omega(c_0(g)/\varepsilon)$ for nonincreasing loss on two fixed points, $0<g<0.1$.
+& \textbf{(1)} covers every public step, including nonmonotone runs, with explicit margin dependence. Sample sizes differ. \textbf{(1)} and \textbf{(2)} match for $n\ge H$ and in the $\kappa H$ case. Exponent gaps remain elsewhere.
+& \textbf{(1)} may choose the data separately for each step size and budget. \\
+\midrule
+\textbf{(4)} \citep[Thm.~3.1]{CrawshawLiu2602v2}
+& \textbf{Lower bound} $\Omega(n\sqrt\kappa+\kappa)$ in dimension two to reach $1/(8s)$, $s\ge\max\{n,32\kappa\log(3\sqrt\kappa)\}$.
+& \textbf{(1)} covers all steps at fixed $\varepsilon$. For $H\le n=M$, $\Delta\ge1/2$, its $n$ term is $n\kappa$ versus $n\sqrt\kappa$. Different targets preclude a rate comparison.
+& \textbf{(1)} may require $n$ dimensions. \\
+\midrule
+\textbf{(5)} \citep[Cor.~2]{WenWenTeng2610v1}
+& \textbf{Lower bound} $\Omega_{n,g}((\log s)^{n-2})$ to reach $1/(8s)$ as $s\to\infty$, fixed $n$, margin $\ge g$ with $g\le\gamma_n$, dimension $n$.
+& \textbf{(1)} quantifies hardness for every step at fixed accuracy and exact margin. Transition times and fixed-target rates are incomparable.
+& \textbf{(1)}'s exponential branches stop growing with $1/\varepsilon$ at fixed $n,\kappa$. \\
+\midrule
+\textbf{(6)} \citep[Thm.~E.1]{MusatBoumal2610v1}
+& \textbf{Lower bound} $>N$ steps to stability for any $N$ and $s\ge s_N$, on three points in $\mathbb R^3$ with margin $\ge1/(2\sqrt{13})$.
+& \textbf{(1)} gives explicit target-loss bounds for all steps. Sample sizes and targets differ, so rates are incomparable.
+& \\
+\bottomrule
+\end{tabularx}
+\end{threeparttable}
+\end{table}
+\clearpage
+\begin{table}[tp]
+\centering
+\parbox{\linewidth}{\centering Table~\ref{tab:SeparableLogisticLossGD} (continued).}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.32\linewidth}>{\raggedright\arraybackslash}p{0.255\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(7)} \citep[Cor.~4.2, App.~A]{MusatBoumal2610v1}
+& \textbf{Upper bound} $\mathcal{O}(\kappa\max\{n,H\})$ at a prescribed iterate.
+& \textbf{(2)} replaces $n$ by $\Delta M$ for $n\ge H$ up to rounding, saving a factor $n\varepsilon/\log(2/\varepsilon)$ when $n>M$. It matches the $\kappa H$ rate in that branch and saves calls when $\ell^q\ll\kappa H$ in its power branch.
+& \textbf{(2)} can cost more in the $e^{2\kappa}$ branch or when $\ell^q\gg\kappa H$. It guarantees a hit, without a bound on unfrozen GD at the deadline. \\
+\midrule
+\textbf{(8)} \citep[Cor.~2.3(i)]{GongLi2610v1}
+& \textbf{Upper bound} $\mathcal{O}(C\log^p(1/\varepsilon))$ for $1/\varepsilon\ge\lceil128K(1+\log K)\rceil$, $s=1/\varepsilon$.
+& \textbf{(2)} covers all targets. At $n=5$, $\kappa=10^6$, $\varepsilon=e^{-2\cdot10^8}$, the public bounds are about $e^{561}$ versus $e^{1073}$ ($q=14$ versus $p=54$).
+& \textbf{(2)} pays $n^{\kappa+4}$ in its $\kappa+4$ branch versus linear $n$ in $C$ once $p$ saturates. \\
+\midrule
+\textbf{(9)} \citep[Cor.~3]{WenWenTeng2610v1}
+& \textbf{Upper bound} $\mathcal{O}_{n,g}(\log^{n-2}(1/\varepsilon))$ for fixed $n,g$ as $\varepsilon\to0$.
+& \textbf{(2)} makes constants and parameter dependence explicit over the full accuracy range.
+& \textbf{(2)} has exponent $2n+4$ instead of $n-2$ for fixed $n<\kappa$ as $\varepsilon\to0$. \\
+\midrule
+\textbf{(10)} Derived bound \citep[Thm.~1]{WuEtAl2402v2}
+& \textbf{Upper bound} $\mathcal{O}(\kappa\varepsilon^{-1}\log^2(2/\varepsilon))$ for a hit with $s=1$.
+& \textbf{(2)} saves one logarithm for $n\ge\varepsilon^{-1}\log^2(2/\varepsilon)$ and tracks $\Delta$ near $\log 2$ down to one call.
+& \textbf{(2)} has a large prefactor $2^{17}$ for $n\ge H$. \\
+\midrule
+\textbf{(11)} \citep[Cor.~2]{WuEtAl2402v2}
+& \textbf{Upper bound} $\mathcal{O}(\kappa\max\{n,H\log(2/\varepsilon)\})$ at a prescribed iterate.
+& \textbf{(2)} removes $\log(2/\varepsilon)$ in its $\kappa H$ branch, matching \textbf{(7)}.
+& \textbf{(2)} does not guarantee accuracy at the prescribed iterate without freezing. \\
+\midrule
+\textbf{(12)} \citep[Thm.~1.4]{MusatBoumal2610v1}
+& \textbf{Upper bound} $\mathcal{O}(n\kappa)$ updates with a data-dependent constant step.
+& \textbf{(2)} chooses the step from public parameters alone. \textbf{(1)} does not cover data-dependent tuning.
+& \textbf{(2)} can exceed $n\kappa$ for $n<H$. \\
+\midrule
+\textbf{(13)} Adaptive GD \citep[Thm.~2.1]{ZhangEtAl2504v2}
+& \textbf{Upper bound} $\mathcal{O}(\kappa)$ gradient and loss evaluations for an averaged iterate.
+& \textbf{(2)} uses a threshold bit instead of exact losses. \textbf{(1)} applies only to public constant steps.
+& \textbf{(2)} can cost more by a factor $H$ in its $\kappa H$ branch. \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $g=\gamma/R$, $\kappa=g^{-2}$, $s=R^2\eta$ (step on unit-radius data), $H=\varepsilon^{-1/2}$, $L=\log H$, $G=2^{91}L$, $\Delta=\log 2-\varepsilon$, $M=\min\{n,\varepsilon^{-1}\log(2/\varepsilon)\}$, $\ell=512n\kappa(1+L)$. $\gamma_n$ is the margin threshold in \textbf{(5)}, $s_N$ the step threshold in \textbf{(6)}. For \textbf{(8)} with rank bounded by $n$, $h=\lceil\log(16\kappa)\rceil$, $\nu=\min\{n,\lfloor\kappa+(\kappa-1)/(h-1)\rfloor\}-2$, $p=\nu+\lceil\nu\log(18h\kappa/\nu)/\log\nu\rceil$, $C=80\kappa^2h(n+h\log(4\kappa))$, $K=e^4+h\kappa+p+\log(2\kappa C)$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

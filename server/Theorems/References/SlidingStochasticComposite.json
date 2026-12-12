@@ -1,0 +1,115 @@
+{
+  "setup": "LongTails.Setups.SlidingStochasticComposite",
+  "searched_at": "2026-12-12T13:59:47.955091+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": null,
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &M \\\\ &\\text{where}\\quad M = \\left\\lceil \\frac{32 \\cdot ℓ \\cdot \\Delta}{\\varepsilon^{2}} \\right\\rceil_{+} + 1\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.SlidingStochasticComposite.spec.Params → ℕ",
+          "value": "fun p =>\n  have M := ⌈32 * p.ℓ * p.Δ / p.ε ^ 2⌉₊ + 1;\n  M"
+        },
+        {
+          "latex": "\\begin{aligned} &M \\cdot N \\\\ &\\text{where}\\quad M = \\left\\lceil \\frac{32 \\cdot ℓ \\cdot \\Delta}{\\varepsilon^{2}} \\right\\rceil_{+} + 1 \\\\ &\\phantom{\\text{where}\\quad} N = \\left\\lceil 4 \\cdot \\sqrt{1 + \\frac{L}{ℓ}} + \\frac{256 \\cdot \\sigma^{2}}{\\varepsilon^{2}} \\right\\rceil_{+}\\end{aligned}",
+          "oracle": 1,
+          "type": "LongTails.Setups.SlidingStochasticComposite.spec.Params → ℕ",
+          "value": "fun p =>\n  have M := ⌈32 * p.ℓ * p.Δ / p.ε ^ 2⌉₊ + 1;\n  have N := ⌈4 * √(1 + p.L / p.ℓ) + 256 * p.σ ^ 2 / p.ε ^ 2⌉₊;\n  M * N"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.SlidingStochasticCompositeUpperBound",
+      "namespace": "LongTails.Setups.SlidingStochasticComposite",
+      "setup": "LongTails.Setups.SlidingStochasticComposite",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.SlidingStochasticComposite.spec\n  LongTails.Theorems.SlidingStochasticCompositeUpperBound.budget",
+      "theorem": "LongTails.Theorems.SlidingStochasticCompositeUpperBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.SlidingStochasticCompositeUpperBound",
+      "theorem": "LongTails.Theorems.SlidingStochasticCompositeUpperBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "nonconvex",
+        "details": "The objective F=f+h permits nonconvex f with ℓ-Lipschitz gradient. F is ℓ-weakly convex and bounded below, with F(x₀)−inf F ≤ Δ.",
+        "evidence": "LongTails/Setups/SlidingStochasticComposite.lean: objective, spec.admissible"
+      },
+      {
+        "label": "composite",
+        "details": "Unconstrained additive objective F=f+h, where h is convex with L-Lipschitz gradient and f is differentiable with ℓ-Lipschitz gradient.",
+        "evidence": "LongTails/Setups/SlidingStochasticComposite.lean: Instance, objective, spec.admissible"
+      }
+    ],
+    "oracle": [
+      {
+        "label": "exact_gradient",
+        "details": "Oracle 0 returns ∇f(x) exactly at any queried point x.",
+        "evidence": "LongTails/Setups/SlidingStochasticComposite.lean: spec.admissible, oracle answer"
+      },
+      {
+        "label": "stochastic_gradient",
+        "details": "Oracle 1 returns g(x,ω) with E[g(x,ω)]=∇h(x), using independent identically distributed seeds across calls. The oracle supplies gradients without function values or proximal evaluations.",
+        "evidence": "LongTails/Setups/SlidingStochasticComposite.lean: spec.admissible, oracle answer and unbiasedness. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean: IID"
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "bounded_variance",
+        "details": "For every x, E‖g(x,ω)−∇h(x)‖² ≤ σ², with σ ≥ 0. No individual sample smoothness or exponential-tail assumption is imposed.",
+        "evidence": "LongTails/Setups/SlidingStochasticComposite.lean: spec.valid, spec.admissible"
+      },
+      {
+        "label": "finite_dimensional",
+        "details": "E is a finite-dimensional real inner product space equipped with its Borel measurable structure.",
+        "evidence": "LongTails/Setups/SlidingStochasticComposite.lean: Params.innerE, Params.finiteE, Params.borelE"
+      },
+      {
+        "label": "other",
+        "details": "The two components have separately budgeted gradient access. The parameters ℓ>0, L≥0, σ≥0, Δ≥0, ε>0, x₀ and the ambient and seed spaces are public. The functions, stochastic gradient map and sampling laws are instance or oracle data. No ordering between L and ℓ or minimizer existence is required.",
+        "evidence": "LongTails/Setups/SlidingStochasticComposite.lean: Params, Instance, spec.Public, spec.publicInput, spec.valid, spec.admissible. LongTails/Template.lean: OracleTemplate.Convergence, OracleTemplate.executeWithTrace"
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "expected",
+        "details": "The Moreau-gap bound holds in expectation over the joint product law of algorithm randomness and oracle seeds, under fixed separate oracle budgets.",
+        "evidence": "LongTails/Setups/SlidingStochasticComposite.lean: spec.successful. LongTails/Template.lean: OracleTemplate.Convergence, OracleTemplate.executeWithTrace"
+      },
+      {
+        "label": "other",
+        "details": "Return a measurable point X in E with integrable Moreau gap G(X)=F(X)−inf_y{F(y)+ℓ‖y−X‖²}. The target is E[G(X)] ≤ ε²/(8ℓ). This is a function-value gap to the Moreau envelope with parameter 1/(2ℓ).",
+        "evidence": "LongTails/Setups/SlidingStochasticComposite.lean: moreauGap, spec.Output, spec.successful"
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The setup combines asymmetric exact and stochastic gradient access to distinct smooth components, separate oracle budgets, a potentially nonconvex total objective and an expected Moreau-envelope value-gap criterion. This combination is a specialized variant of stochastic composite optimization."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.SlidingStochasticCompositeUpperBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.SlidingStochasticCompositeUpperBound",
+          "theorem": "LongTails.Theorems.SlidingStochasticCompositeUpperBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

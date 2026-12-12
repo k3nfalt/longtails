@@ -1,0 +1,148 @@
+{
+  "setup": "LongTails.Setups.SeparableLogisticLossGD",
+  "searched_at": "2026-12-12T13:59:14.769881+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\begin{cases} low & H \\leq n \\\\ \\begin{cases} \\begin{cases} rank & \\kappa < G \\\\ \\begin{cases} middle & \\kappa < L^{3} \\land \\kappa < H \\\\ \\begin{cases} cubic & \\kappa < H \\\\ large & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} & G \\leq n \\\\ \\begin{cases} rank & \\kappa \\leq n \\\\ \\begin{cases} samples & \\kappa < H \\\\ large & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad \\kappa = \\left(\\frac{R}{\\gamma}\\right)^{2} \\\\ &\\phantom{\\text{where}\\quad} H = \\frac{1}{\\sqrt{\\varepsilon}} \\\\ &\\phantom{\\text{where}\\quad} L = \\log\\left(H\\right) \\\\ &\\phantom{\\text{where}\\quad} G = 2^{91} \\cdot L \\\\ &\\phantom{\\text{where}\\quad} \\Delta = \\log\\left(2\\right) - \\varepsilon \\\\ &\\phantom{\\text{where}\\quad} M = \\min\\left\\{ n, \\frac{\\log\\left(\\frac{2}{\\varepsilon}\\right)}{\\varepsilon} \\right\\} \\\\ &\\phantom{\\text{where}\\quad} low = \\left\\lceil 2^{17} \\cdot \\kappa \\cdot \\Delta \\cdot M \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} rank = \\left\\lfloor \\exp\\left(\\left(\\kappa + 4\\right) \\cdot \\log\\left(512 \\cdot n \\cdot \\kappa \\cdot \\left(1 + L\\right)\\right)\\right) \\right\\rfloor_{+} \\\\ &\\phantom{\\text{where}\\quad} middle = \\left\\lfloor \\exp\\left(2 \\cdot \\kappa + 10\\right) \\right\\rfloor_{+} \\\\ &\\phantom{\\text{where}\\quad} cubic = \\left\\lceil 2144 \\cdot \\kappa \\cdot H \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} large = \\left\\lceil 2144 \\cdot \\kappa \\cdot H \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} samples = \\left\\lfloor \\exp\\left(\\left(2 \\cdot n + 4\\right) \\cdot \\log\\left(512 \\cdot n \\cdot \\kappa \\cdot \\left(1 + L\\right)\\right)\\right) \\right\\rfloor_{+}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.SeparableLogisticLossGD.spec.Params → ℕ",
+        "value": "fun p =>\n  have κ := (p.R / p.γ) ^ 2;\n  have H := (√p.ε)⁻¹;\n  have L := Real.log H;\n  have G := 2 ^ 91 * L;\n  have Δ := Real.log 2 - p.ε;\n  have M := min (↑↑p.n) (Real.log (2 / p.ε) / p.ε);\n  have low := ⌈2 ^ 17 * κ * Δ * M⌉₊;\n  have rank := ⌊Real.exp ((κ + 4) * Real.log (512 * ↑↑p.n * κ * (1 + L)))⌋₊;\n  have middle := ⌊Real.exp (2 * κ + 10)⌋₊;\n  have cubic := ⌈2144 * κ * H⌉₊;\n  have large := ⌈2144 * κ * H⌉₊;\n  have samples := ⌊Real.exp ((2 * ↑↑p.n + 4) * Real.log (512 * ↑↑p.n * κ * (1 + L)))⌋₊;\n  if H ≤ ↑↑p.n then low\n  else\n    if G ≤ ↑↑p.n then if κ < G then rank else if κ < L ^ 3 ∧ κ < H then middle else if κ < H then cubic else large\n    else if κ ≤ ↑↑p.n then rank else if κ < H then samples else large"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\begin{cases} low & H \\leq n \\\\ \\begin{cases} \\begin{cases} rank & \\kappa < G \\\\ \\begin{cases} middle & \\kappa < L^{3} \\land \\kappa < H \\\\ \\begin{cases} cubic & \\kappa < H \\\\ large & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} & G \\leq n \\\\ \\begin{cases} rank & \\kappa \\leq n \\\\ \\begin{cases} samples & \\kappa < H \\\\ large & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad \\kappa = \\left(\\frac{R}{\\gamma}\\right)^{2} \\\\ &\\phantom{\\text{where}\\quad} H = \\frac{1}{\\sqrt{\\varepsilon}} \\\\ &\\phantom{\\text{where}\\quad} L = \\log\\left(H\\right) \\\\ &\\phantom{\\text{where}\\quad} G = 2^{91} \\cdot L \\\\ &\\phantom{\\text{where}\\quad} \\Delta = \\log\\left(2\\right) - \\varepsilon \\\\ &\\phantom{\\text{where}\\quad} M = \\min\\left\\{ n, \\frac{\\log\\left(\\frac{2}{\\varepsilon}\\right)}{\\varepsilon} \\right\\} \\\\ &\\phantom{\\text{where}\\quad} low = \\left\\lceil 2^{17} \\cdot \\kappa \\cdot \\Delta \\cdot M \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} rank = \\left\\lfloor \\exp\\left(\\left(\\kappa + 4\\right) \\cdot \\log\\left(512 \\cdot n \\cdot \\kappa \\cdot \\left(1 + L\\right)\\right)\\right) \\right\\rfloor_{+} \\\\ &\\phantom{\\text{where}\\quad} middle = \\left\\lfloor \\exp\\left(2 \\cdot \\kappa + 10\\right) \\right\\rfloor_{+} \\\\ &\\phantom{\\text{where}\\quad} cubic = \\left\\lceil 2144 \\cdot \\kappa \\cdot H \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} large = \\left\\lceil 2144 \\cdot \\kappa \\cdot H \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} samples = \\left\\lfloor \\exp\\left(\\left(2 \\cdot n + 4\\right) \\cdot \\log\\left(512 \\cdot n \\cdot \\kappa \\cdot \\left(1 + L\\right)\\right)\\right) \\right\\rfloor_{+}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.SeparableLogisticLossGD.spec.Params → ℕ",
+          "value": "fun p =>\n  have κ := (p.R / p.γ) ^ 2;\n  have H := (√p.ε)⁻¹;\n  have L := Real.log H;\n  have G := 2 ^ 91 * L;\n  have Δ := Real.log 2 - p.ε;\n  have M := min (↑↑p.n) (Real.log (2 / p.ε) / p.ε);\n  have low := ⌈2 ^ 17 * κ * Δ * M⌉₊;\n  have rank := ⌊Real.exp ((κ + 4) * Real.log (512 * ↑↑p.n * κ * (1 + L)))⌋₊;\n  have middle := ⌊Real.exp (2 * κ + 10)⌋₊;\n  have cubic := ⌈2144 * κ * H⌉₊;\n  have large := ⌈2144 * κ * H⌉₊;\n  have samples := ⌊Real.exp ((2 * ↑↑p.n + 4) * Real.log (512 * ↑↑p.n * κ * (1 + L)))⌋₊;\n  if H ≤ ↑↑p.n then low\n  else\n    if G ≤ ↑↑p.n then if κ < G then rank else if κ < L ^ 3 ∧ κ < H then middle else if κ < H then cubic else large\n    else if κ ≤ ↑↑p.n then rank else if κ < H then samples else large"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.LogisticTargetLoss",
+      "namespace": "LongTails.Setups.SeparableLogisticLossGD",
+      "setup": "LongTails.Setups.SeparableLogisticLossGD",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.SeparableLogisticLossGD.spec OracleTemplate.LogisticTargetLoss.budget",
+      "theorem": "OracleTemplate.LogisticTargetLoss.result"
+    },
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\begin{cases} low & H \\leq n \\\\ \\begin{cases} \\begin{cases} rank & \\kappa < G \\\\ \\begin{cases} middle & \\kappa < L^{3} \\land \\kappa < H \\\\ \\begin{cases} cubic & \\kappa < H \\\\ large & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} & G \\leq n \\\\ \\begin{cases} rank & \\kappa \\leq n \\\\ \\begin{cases} samples & \\kappa < H \\\\ large & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad \\kappa = \\left(\\frac{R}{\\gamma}\\right)^{2} \\\\ &\\phantom{\\text{where}\\quad} H = \\frac{1}{\\sqrt{\\varepsilon}} \\\\ &\\phantom{\\text{where}\\quad} L = \\log\\left(H\\right) \\\\ &\\phantom{\\text{where}\\quad} G = 2^{91} \\cdot L \\\\ &\\phantom{\\text{where}\\quad} \\Delta = \\log\\left(2\\right) - \\varepsilon \\\\ &\\phantom{\\text{where}\\quad} M = \\min\\left\\{ n, \\frac{\\log\\left(\\frac{2}{\\varepsilon}\\right)}{\\varepsilon} \\right\\} \\\\ &\\phantom{\\text{where}\\quad} low = \\left\\lfloor \\frac{\\kappa \\cdot \\Delta \\cdot M}{2^{42}} \\right\\rfloor_{+} \\\\ &\\phantom{\\text{where}\\quad} rank = \\left\\lfloor \\frac{\\exp\\left(\\frac{\\kappa}{2^{94}}\\right)}{2^{18000}} \\right\\rfloor_{+} \\\\ &\\phantom{\\text{where}\\quad} middle = \\left\\lfloor \\frac{\\exp\\left(\\frac{\\kappa^{\\frac{1}{3}}}{2}\\right)}{2^{18000}} \\right\\rfloor_{+} \\\\ &\\phantom{\\text{where}\\quad} cubic = \\left\\lfloor \\frac{\\kappa \\cdot H}{2^{18000} \\cdot \\exp\\left(3 \\cdot 2^{42}\\right)} \\right\\rfloor_{+} \\\\ &\\phantom{\\text{where}\\quad} large = \\left\\lfloor \\frac{\\kappa \\cdot H}{\\exp\\left(10^{34}\\right)} \\right\\rfloor_{+} \\\\ &\\phantom{\\text{where}\\quad} samples = \\left\\lfloor \\frac{\\exp\\left(\\frac{n}{2^{94}}\\right)}{2^{18000}} \\right\\rfloor_{+}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.SeparableLogisticLossGD.spec.Params → ℕ",
+        "value": "fun p =>\n  have κ := (p.R / p.γ) ^ 2;\n  have H := (√p.ε)⁻¹;\n  have L := Real.log H;\n  have G := 2 ^ 91 * L;\n  have Δ := Real.log 2 - p.ε;\n  have M := min (↑↑p.n) (Real.log (2 / p.ε) / p.ε);\n  have low := ⌊κ * Δ * M / 2 ^ 42⌋₊;\n  have rank := ⌊Real.exp (κ / 2 ^ 94) / 2 ^ 18000⌋₊;\n  have middle := ⌊Real.exp (κ ^ 3⁻¹ / 2) / 2 ^ 18000⌋₊;\n  have cubic := ⌊κ * H / (2 ^ 18000 * Real.exp (3 * 2 ^ 42))⌋₊;\n  have large := ⌊κ * H / Real.exp (10 ^ 34)⌋₊;\n  have samples := ⌊Real.exp (↑↑p.n / 2 ^ 94) / 2 ^ 18000⌋₊;\n  if H ≤ ↑↑p.n then low\n  else\n    if G ≤ ↑↑p.n then if κ < G then rank else if κ < L ^ 3 ∧ κ < H then middle else if κ < H then cubic else large\n    else if κ ≤ ↑↑p.n then rank else if κ < H then samples else large"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\begin{cases} low & H \\leq n \\\\ \\begin{cases} \\begin{cases} rank & \\kappa < G \\\\ \\begin{cases} middle & \\kappa < L^{3} \\land \\kappa < H \\\\ \\begin{cases} cubic & \\kappa < H \\\\ large & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} & G \\leq n \\\\ \\begin{cases} rank & \\kappa \\leq n \\\\ \\begin{cases} samples & \\kappa < H \\\\ large & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad \\kappa = \\left(\\frac{R}{\\gamma}\\right)^{2} \\\\ &\\phantom{\\text{where}\\quad} H = \\frac{1}{\\sqrt{\\varepsilon}} \\\\ &\\phantom{\\text{where}\\quad} L = \\log\\left(H\\right) \\\\ &\\phantom{\\text{where}\\quad} G = 2^{91} \\cdot L \\\\ &\\phantom{\\text{where}\\quad} \\Delta = \\log\\left(2\\right) - \\varepsilon \\\\ &\\phantom{\\text{where}\\quad} M = \\min\\left\\{ n, \\frac{\\log\\left(\\frac{2}{\\varepsilon}\\right)}{\\varepsilon} \\right\\} \\\\ &\\phantom{\\text{where}\\quad} low = \\left\\lfloor \\frac{\\kappa \\cdot \\Delta \\cdot M}{2^{42}} \\right\\rfloor_{+} \\\\ &\\phantom{\\text{where}\\quad} rank = \\left\\lfloor \\frac{\\exp\\left(\\frac{\\kappa}{2^{94}}\\right)}{2^{18000}} \\right\\rfloor_{+} \\\\ &\\phantom{\\text{where}\\quad} middle = \\left\\lfloor \\frac{\\exp\\left(\\frac{\\kappa^{\\frac{1}{3}}}{2}\\right)}{2^{18000}} \\right\\rfloor_{+} \\\\ &\\phantom{\\text{where}\\quad} cubic = \\left\\lfloor \\frac{\\kappa \\cdot H}{2^{18000} \\cdot \\exp\\left(3 \\cdot 2^{42}\\right)} \\right\\rfloor_{+} \\\\ &\\phantom{\\text{where}\\quad} large = \\left\\lfloor \\frac{\\kappa \\cdot H}{\\exp\\left(10^{34}\\right)} \\right\\rfloor_{+} \\\\ &\\phantom{\\text{where}\\quad} samples = \\left\\lfloor \\frac{\\exp\\left(\\frac{n}{2^{94}}\\right)}{2^{18000}} \\right\\rfloor_{+}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.SeparableLogisticLossGD.spec.Params → ℕ",
+          "value": "fun p =>\n  have κ := (p.R / p.γ) ^ 2;\n  have H := (√p.ε)⁻¹;\n  have L := Real.log H;\n  have G := 2 ^ 91 * L;\n  have Δ := Real.log 2 - p.ε;\n  have M := min (↑↑p.n) (Real.log (2 / p.ε) / p.ε);\n  have low := ⌊κ * Δ * M / 2 ^ 42⌋₊;\n  have rank := ⌊Real.exp (κ / 2 ^ 94) / 2 ^ 18000⌋₊;\n  have middle := ⌊Real.exp (κ ^ 3⁻¹ / 2) / 2 ^ 18000⌋₊;\n  have cubic := ⌊κ * H / (2 ^ 18000 * Real.exp (3 * 2 ^ 42))⌋₊;\n  have large := ⌊κ * H / Real.exp (10 ^ 34)⌋₊;\n  have samples := ⌊Real.exp (↑↑p.n / 2 ^ 94) / 2 ^ 18000⌋₊;\n  if H ≤ ↑↑p.n then low\n  else\n    if G ≤ ↑↑p.n then if κ < G then rank else if κ < L ^ 3 ∧ κ < H then middle else if κ < H then cubic else large\n    else if κ ≤ ↑↑p.n then rank else if κ < H then samples else large"
+        }
+      ],
+      "kind": "lower",
+      "module": "LongTails.Theorems.LogisticTargetLossLowerBound",
+      "namespace": "LongTails.Setups.SeparableLogisticLossGD",
+      "setup": "LongTails.Setups.SeparableLogisticLossGD",
+      "statement": "OracleTemplate.NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec\n  OracleTemplate.LogisticTargetLossLowerBound.budget",
+      "theorem": "OracleTemplate.LogisticTargetLossLowerBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.LogisticTargetLoss",
+      "theorem": "OracleTemplate.LogisticTargetLoss.result",
+      "references": "None",
+      "match_status": "none"
+    },
+    {
+      "module": "LongTails.Theorems.LogisticTargetLossLowerBound",
+      "theorem": "OracleTemplate.LogisticTargetLossLowerBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "convex",
+        "details": "Unconstrained empirical binary logistic regression on linearly separable data. The loss is convex and smooth, with infimum zero that is unattained at finite points.",
+        "evidence": "LongTails/Setups/SeparableLogisticLossGD.lean — loss, signed, margin, Instance, spec.valid"
+      },
+      {
+        "label": "finite_sum",
+        "details": "The objective averages n logistic losses, f(w) = (1/n) Σᵢ log(1 + exp(−⟨w,zᵢ⟩)), where zᵢ is the signed feature vector.",
+        "evidence": "LongTails/Setups/SeparableLogisticLossGD.lean — Data, signed, loss"
+      }
+    ],
+    "oracle": [
+      {
+        "label": "exact_gradient",
+        "details": "Each call returns the exact full empirical gradient at the queried point. The reply is independent of history and randomness.",
+        "evidence": "LongTails/Setups/SeparableLogisticLossGD.lean — gradient, answer, spec.admissible"
+      },
+      {
+        "label": "other",
+        "details": "The same call also returns the exact Boolean predicate f(w) ≤ ε. The numerical loss value and individual examples are unavailable.",
+        "evidence": "LongTails/Setups/SeparableLogisticLossGD.lean — answer, spec.Reply, spec.admissible"
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "finite_dimensional",
+        "details": "There are n ≥ 5 examples in Euclidean space ℝⁿ. The ambient dimension equals the sample size.",
+        "evidence": "LongTails/Setups/SeparableLogisticLossGD.lean — Point, Data, spec.valid"
+      },
+      {
+        "label": "other",
+        "details": "The hidden dataset has exact maximum feature norm R and exact maximum unit-vector separation margin γ. The public parameters are n, ε, γ and R, with 0 < γ ≤ R, (R/γ)² ≥ 64 and 0 < ε < log 2.\nOnly gradient descent initialized at zero with one positive constant step size chosen from the public parameters is allowed. The state freezes once the oracle confirms the target loss.",
+        "evidence": "LongTails/Setups/SeparableLogisticLossGD.lean — Params, radius, margin, Instance, spec.Public, spec.publicInput, spec.valid\nLongTails/Setups/SeparableLogisticLossGD.lean — gd, spec.allowedAlgorithm; LongTails/Template.lean — Convergence"
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "objective_gap",
+        "details": "The output must satisfy f(w) ≤ ε, equivalently f(w) − inf f ≤ ε because positive separability implies inf f = 0. The output is the current iterate after the fixed oracle budget, retaining any earlier successful iterate.",
+        "evidence": "LongTails/Setups/SeparableLogisticLossGD.lean — loss, margin, gd, spec.successful; LongTails/Template.lean — _run, execute"
+      },
+      {
+        "label": "deterministic",
+        "details": "The allowed algorithm starts at zero independently of its seed, and every admissible oracle returns the same exact answer for a given query. Consequently the output and its success are deterministic.",
+        "evidence": "LongTails/Setups/SeparableLogisticLossGD.lean — gd, spec.admissible, spec.allowedAlgorithm"
+      },
+      {
+        "label": "almost_sure",
+        "details": "The target loss must hold almost surely under the joint algorithm and oracle seed law for every admissible instance.",
+        "evidence": "LongTails/Setups/SeparableLogisticLossGD.lean — spec.successful; LongTails/Template.lean — Convergence"
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "Separable logistic regression is a classical benchmark. This formulation additionally restricts the algorithm to zero-initialized constant-step gradient descent, supplies an exact target-loss decision bit, fixes the dimension equal to the sample size, and makes the exact geometric parameters public. Together these restrictions define a specialized worst-case hitting-time problem."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "OracleTemplate.LogisticTargetLoss.result",
+        "OracleTemplate.LogisticTargetLossLowerBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.LogisticTargetLoss",
+          "theorem": "OracleTemplate.LogisticTargetLoss.result",
+          "match_status": "none"
+        },
+        {
+          "module": "LongTails.Theorems.LogisticTargetLossLowerBound",
+          "theorem": "OracleTemplate.LogisticTargetLossLowerBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

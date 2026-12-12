@@ -1,0 +1,55 @@
+\begin{table}[tp]
+\centering
+\caption{Necessary and sufficient query budgets for \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/HighDimensionalHessianStableSkewMonotone.lean}{high-dimensional Hessian-stable monotone equations with constant skew coupling}}\label{tab:HighDimensionalHessianStableSkewMonotone}
+\parbox{\linewidth}{\footnotesize
+Let $F:\mathbb R^d\to\mathbb R^d$ be differentiable with $DF(x)=S+H(x)$, $S^\top=-S$ constant, $H(x)=H(x)^\top\succeq0$ and $H(y)\preceq e^{M\|y-x\|}H(x)$ for all $x,y$.
+Assume $F(x_\star)=0$, $\|x_0-x_\star\|\le D$ and $\|DF(x)\|\le\Lambda$ for $\|x-x_\star\|\le3D+1/(4M)$.
+Take $M,D,\varepsilon>0$, $MD\ge2^{60}$, $\Lambda\ge\varepsilon M^2D$ and $d\ge2^{21}(MD)^{10/3}$.
+All parameters are public. With separate exact $F$ and $DF$ queries, require an integrable residual with $\mathbb E\|F(\hat x)\|\le\varepsilon$ over algorithm randomness.
+The budget ratio \textbf{(2)} to \textbf{(1)} is $\mathcal{O}(\log^{2/3}(MD)\ell^3)$. The lower bound leaves the $\varepsilon,\Lambda$ dependence open. The gap can be polynomial in $MD$ for $\Lambda=e^{\Theta(MD)}$.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/HessianStableNewtonLowerBound.lean}{Hessian\allowbreak Stable\allowbreak Newton\allowbreak Lower\allowbreak Bound} \textbf{(Ours)} $(\star\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/HessianStableNewtonLowerBound.md}{(review)}
+& \textbf{Lower bound (necessary)}\newline
+$\Omega((MD/\log(MD))^{2/3})$ calls on at least one channel, even for randomized algorithms with $S=0$. & & \\
+\midrule
+\textbf{(2)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/HessianStableExpectedNewton.lean}{Hessian\allowbreak Stable\allowbreak Expected\allowbreak Newton} \textbf{(Ours)} \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/HessianStableExpectedNewton.md}{(review)}
+& \textbf{Upper bound (sufficient)}\newline
+$\mathcal{O}((MD)^{2/3}\ell^3)$ calls per channel. Ball-constrained affine solves are uncharged. & & \\
+\midrule[1.2pt]
+\textbf{(3)} \citep[Thm.~24]{hssCarmon2020v1}\newline Convex $1$-Lipschitz functions on $B_D(0)$
+& \textbf{Lower bound (necessary)}\newline
+$\Omega((D/r)^{2/3})$ $r$-local queries. With probability $\ge1-\delta$, queried gaps stay $\ge D^{2/3}r^{1/3}$ for $0<r<D$, $0<\delta<1$, $d=\lceil60(D/r)^2\log(D/(\delta r))\rceil$.
+& \textbf{(1)} constructs a Hessian-stable convex zero-chain for expected gradient norm under randomized pointwise $(\nabla f,\nabla^2 f)$ access. The hard functions in \textbf{(3)} lack Hessian stability.
+& At $r=1/M$, \textbf{(1)} has a $\log^{2/3}(MD)$ smaller expression and needs higher dimension for fixed $\delta$. Different classes, oracles and targets preclude a rate comparison. \\
+\midrule
+\textbf{(4)} Ball-anchored Newton \citep{hdhsSkewNewton2476}
+& \textbf{Upper bound (sufficient)}\newline
+$\mathcal{O}((MD)^{2/3}\ell^3)$ per channel in the shared regime.
+& \textbf{(2)} matches the exact budget of \textbf{(4)} by integrating its deterministic residual guarantee. Updates do not require $\Lambda$.
+& \textbf{(2)} states only expected accuracy and adds the scale, accuracy and dimension restrictions above. \textbf{(4)} allows any finite dimension and all $M,D,\varepsilon>0$. \\
+\midrule
+\textbf{(5)} AEP Newton \citep[Thms.~4.4, 4.6]{hssJiangYoon2026v1}
+& \textbf{Upper bound (sufficient)}\newline
+$\mathcal{O}(1+T^{2/5}\log(1+T))$ total $F,DF$ calls including trials, for globally $L_2$-Lipschitz $DF$, $L_2>0$.
+& \textbf{(2)} needs no global $L_2$. On the overlap, $\log^3(1/\varepsilon)$ replaces $\varepsilon^{-2/5}\log(1/\varepsilon)$ as $\varepsilon\to0$ with other parameters fixed.
+& \textbf{(2)} requires stable $H$ and constant skew. \textbf{(5)} allows general monotone fields with the stated Jacobian regularity. \\
+\midrule
+\textbf{(6)} MS-BACON \citep[Cor.~12, $A=I$]{hssCarmon2020v1}\newline $F=\nabla f$, $f$ convex, globally $L$-smooth and $M$-quasi-self-concordant
+& \textbf{Upper bound (sufficient)}\newline
+$\mathcal{O}\big((MD)^{2/3}\log(2+\Delta/\eta)$\newline
+$\qquad{}\cdot\log^3(2+LD^2(1+MD)/\eta)\big)$ linear solves for objective gap $\eta$, $0<\eta\le\Delta$.
+& \textbf{(2)} extends the $2/3$ exponent to constant skew coupling and directly controls residuals. For \textbf{(6)}, $\eta=\varepsilon^2/(2L)$ suffices for gradient norm, costing only logarithmic factors.
+&  \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $\ell=\log(MD+M\Lambda D^2/\varepsilon)$, $T=L_2D^2/\varepsilon$, $\Delta\ge f(x_0)-f(x_\star)$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

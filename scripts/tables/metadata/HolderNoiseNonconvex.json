@@ -1,6 +1,7 @@
 {
   "contribution": 3,
   "theorems": {
-    "HolderNoiseMinimaxUpper": 3
+    "HolderNoiseMinimaxUpper": 3,
+    "HolderNoiseLevelAllocation": 2
   }
 }

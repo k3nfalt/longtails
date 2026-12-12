@@ -1,0 +1,65 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{Convex Minimization with Batched Comparisons}
+We minimize a convex Lipschitz function $f$ on a closed Euclidean ball $K\subset\mathbb{R}^d$ of dimension $d\geq 1$. The objective is an expected loss whose centered pairwise differences have $L^q$ norm bounded by a constant times the distance between points, for $1<q\leq\infty$. The oracle returns one bit comparing loss sums at two points on a shared batch of independent, identically distributed samples. For tolerance $\varepsilon>0$ and failure probability $0<\delta\leq 1/8$, the goal is a measurable output $\bar{x}\in K$ satisfying $f(\bar{x})-\min_{x\in K}f(x)\leq\varepsilon$ with probability at least $1-\delta$.
+
+For $f:\mathbb{R}^d\to\mathbb{R}$, the optimization problem is
+\[
+\min_{x\in K} f(x),
+\qquad K=\{x\in\mathbb{R}^d:\|x\|_2\leq R\}.
+\]
+Let $R>0$, $L>0$, $G\geq 0$, and let the batch cap $B$ be a positive integer. The moment exponent is $q=1/r$ for $0\leq r<1$, with $q=\infty$ when $r=0$. We restrict attention to the regime
+\[
+64\varepsilon\leq R\min\{L,G\}.
+\]
+The algorithm receives $d,R,L,G,r,B,\varepsilon,\delta$. An additional integer $N\geq 0$ may enter the oracle-call budget but is not an algorithm input.
+
+Our assumptions:
+\begin{assumption}[Convexity and Lipschitz continuity]
+For every $x,y\in K$ and $t\in[0,1]$,
+\[
+\begin{aligned}
+f((1-t)x+ty)&\leq (1-t)f(x)+tf(y),\\
+|f(x)-f(y)|&\leq L\|x-y\|_2.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Stochastic loss and difference moments]
+Let $\nu$ be a probability measure on a measurable space $\Xi$. There is a jointly measurable loss $\ell:K\times\Xi\to\mathbb{R}$ such that, for every $x\in K$,
+\[
+\ell(x,\cdot)\in L^1(\nu),
+\qquad \mathbb{E}_{\xi\sim\nu}[\ell(x,\xi)]=f(x).
+\]
+For every $x,y\in K$, the centered loss difference
+\[
+Z_{x,y}(\xi)=\ell(x,\xi)-\ell(y,\xi)-(f(x)-f(y))
+\]
+satisfies
+\[
+\|Z_{x,y}\|_{L^q(\nu)}\leq G\|x-y\|_2,
+\]
+where the $L^\infty$ norm is the essential supremum of the absolute value.
+\end{assumption}
+
+The oracle uses a sequence $(\xi_k)_{k\geq 1}$ of independent measurable samples with common law $\nu$, independent of the algorithm's randomness. Each call consumes one sample. On call $k$, the algorithm either makes a blank query, which yields no reply, or submits a pair $(x,y)\in K\times K$. Let $s_k$ be the number of consecutive blank queries immediately preceding call $k$. A pair query uses $m_k=\min\{B,s_k+1\}$ samples and returns the bit
+\[
+\mathbf{1}\left\{
+\sum_{j=0}^{m_k-1}\ell(x,\xi_{k-j})
+\leq \sum_{j=0}^{m_k-1}\ell(y,\xi_{k-j})
+\right\}.
+\]
+Both blank and pair queries count toward the call budget.
+
+After the allotted calls, the output $\bar{x}$ must be measurable and take values in $K$. For some $x^\star\in\operatorname*{arg\,min}_{x\in K}f(x)$, it must satisfy
+\[
+\mathbb{P}\bigl(f(\bar{x})-f(x^\star)\leq\varepsilon\bigr)
+\geq 1-\delta,
+\]
+where $\mathbb{P}$ is the joint law of the algorithm's randomness and the sample sequence.
+\end{document}

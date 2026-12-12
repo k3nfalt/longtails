@@ -1,0 +1,65 @@
+\begin{table}[tp]
+\centering
+\caption{Necessary oracle budgets for \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/HighDimensionalStochasticNonconvexPL.lean}{high-dimensional stochastic nonconvex--PL minimax optimization}}\label{tab:HighDimensionalStochasticNonconvexPL}
+\parbox{\linewidth}{\footnotesize
+For $x,y\in\mathbb R^d$, each partial gradient of $f$ is $L$-Lipschitz in the sum of Euclidean norms.
+The maximum $\Phi(x)=\max_y f(x,y)$ is attained, $\inf\Phi>-\infty$, and
+$\|\nabla_y f(x,y)\|^2\ge 2\mu(\Phi(x)-f(x,y))$.
+At $z_0=(x_0,y_0)$ require
+$2\Phi(x_0)-\inf\Phi-f(z_0)+\|\nabla_x f(z_0)\|^2/L\le\Delta$.
+Each call uses a fresh IID real sample and returns only a jointly measurable unbiased gradient pair with total variance at most $\sigma^2$.
+For $\mu,\varepsilon>0$, $\sigma\ge0$, require $\kappa,R\ge2^{47}$ and
+$d\ge2^{99}[\frac{\kappa L\Delta}{\varepsilon^2}(1+\kappa\sigma^2/\varepsilon^2)+1]R^2\kappa^3$.
+Any randomized algorithm must return measurable $\hat x$ with integrable Moreau residual and
+$\mathbb E\|\nabla\Phi_{1/(2L)}(\hat x)\|\le\varepsilon$ over algorithm and oracle randomness.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/StochasticNonconvexPLLowerBound.lean}{Stochastic\allowbreak Nonconvex\allowbreak PL\allowbreak Lower\allowbreak Bound} \textbf{(Ours)} $(\star\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/StochasticNonconvexPLLowerBound.md}{(review)}
+& Lower bound\newline
+$\Omega\!\left(\frac{\kappa L\Delta}{\varepsilon^2}(1+\kappa\sigma^2/\varepsilon^2)\right)$
+& & \\
+\midrule[1.2pt]
+\textbf{(2)} \citep{hdPlPanLi26}\newline Deterministic PL
+& Lower bound $\Omega(\kappa LD/\varepsilon^2)$\newline
+$\kappa\ge c_0$, $\varepsilon^2\le c_1LD$, $\|\nabla\Phi(\hat x)\|\le\varepsilon$
+& \textbf{(1)} covers all randomized algorithms under the tighter potential cap and weaker Moreau target. The noise term dominates for $\sigma^2>\varepsilon^2/\kappa$. \textbf{(1)} matches the Smoothed-AGDA Moreau upper bound up to constants.
+& \textbf{(1)} requires large $d$ and excludes function values even at $\sigma=0$. \textbf{(2)} allows exact values and gradients. \\
+\midrule
+\textbf{(3)} \citep[Thm.~3.4]{htWuV2}\newline Randomized, strongly concave in $y$
+& Lower bound\newline
+$\begin{aligned}
+\Omega\big(&\sqrt\kappa LD/\varepsilon^2+\kappa LD\sigma^2/\varepsilon^4\\
+&+\kappa^2\sigma^2/\varepsilon^2\\
+&+\sqrt\kappa\log_+(H/(\varepsilon\sqrt\kappa))\big)
+\end{aligned}$\newline
+$\kappa\ge c_0$, $\varepsilon^2\le c_1LD$
+& \textbf{(1)} establishes PL hardness with $\kappa$ versus $\sqrt\kappa$ in the deterministic term and $\kappa^2$ versus $\kappa$ in the gap-dependent noise term. Rates are incomparable.
+& \textbf{(1)} does not cover the strongly concave guarantee. \textbf{(3)} uses separate $D,H$ caps and $\Pr(\|\nabla\Phi(\hat x)\|\le\varepsilon)\ge 2/3$. \\
+\midrule
+\textbf{(4)} \citep[Cor.~5.2, Thm.~4.1]{hdNcscLift}\newline Zero-respecting, strongly concave in $y$
+& Lower bound\newline
+$\Omega\!\left(\frac{LD}{\varepsilon^2}(1+\kappa\sigma^2/\varepsilon^2)\right)$\newline
+$\kappa\ge8$, $\varepsilon^2\le c_1LD$
+& \textbf{(1)} covers arbitrary randomized algorithms for the same Moreau target. The PL noise term scales as $\kappa^2$ versus $\kappa$.
+& \textbf{(1)} does not establish that scaling for strong concavity. \textbf{(4)} caps only the primal gap. \\
+\midrule
+\textbf{(5)} \citep[Thm.~1]{hdPlZhou26}\newline Zero-respecting, strongly concave in $y$ on a bounded box
+& Lower bound $\Omega(\kappa LG\sigma^2/\varepsilon^4)$\newline
+$\kappa\ge370$, $\sigma\ge\varepsilon$,
+$\varepsilon^2\le LG/(440\cdot370)$
+& \textbf{(1)} covers arbitrary randomized algorithms for Moreau stationarity, with $\kappa^2$ versus $\kappa$ in the noise term. Different domains and gaps preclude a direct rate comparison.
+& \textbf{(1)} does not cover the bounded dual box with initial gap $G$. \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $\kappa=L/\mu$, $R=L\Delta/\varepsilon^2$, $\Phi_{1/(2L)}(x)=\min_u\{\Phi(u)+L\|u-x\|^2\}$.
+$D,H,G$ bound $\Phi(0)-\inf\Phi$, $\|\nabla_y f(0,0)\|$, $\Phi(0)-\inf_x f(x,0)$, respectively.
+$\log_+ t=\log\max\{1,t\}$. $c_0,c_1$ are result-specific positive universal constants.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

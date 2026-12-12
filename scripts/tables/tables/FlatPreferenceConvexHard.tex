@@ -1,0 +1,44 @@
+\begin{table}[tp]
+\centering
+\caption{Necessary query budgets for convex optimization with \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/FlatPreferenceConvexHard.lean}{flat preferences}}\label{tab:FlatPreferenceConvexHard}
+\parbox{\linewidth}{\footnotesize
+On the closed Euclidean unit ball in $\mathbb R^d$ ($d\ge1$), $f$ is convex and $G$-Lipschitz. Each pair $(x,y)$ yields a sign with mean $\psi(f(x)-f(y))$ via a jointly measurable oracle with fresh IID randomness. Globally $|\psi|\le1$ and $\psi(0)=0$. For $-r\le s<t\le r$,
+$c\le(\psi(t)-\psi(s))/(\phi_q(t)-\phi_q(s))\le C$, where $\phi_q(t)=t|t|^{q-1}$ and $q=k+1\ge2$ is integral.
+Assume $0<c\le C$, $r>0$, $cr^q\le1$, $0<2\varepsilon\le G$, $c(4\varepsilon)^q\le1/2$ and $0<\delta\le1/4$.
+Randomized adaptive algorithms know the parameters and must return a measurable point $\hat x$ in the ball with $\Pr[f(\hat x)-\min f>\varepsilon]\le\delta$.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/FlatPreferenceConvexLowerBound.lean}{Flat\allowbreak Preference\allowbreak Convex\allowbreak Lower\allowbreak Bound} \textbf{(Ours)} $(\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/FlatPreferenceConvexLowerBound.md}{(review)}
+& Lower bound on comparisons\newline
+$\Omega\!\left(\left(\frac{d}{96q\varepsilon^2}\right)^q\frac{\log(1/\delta)}{c^2}\right)$
+& & \\
+\midrule[1.2pt]
+\textbf{(2)} \citep[Thm.~1]{fpchJNR2012}
+& Lower bound on comparisons for expected gap $\le\varepsilon$ with $d\ge8$ and large $T$.\newline
+$\Omega(d\,\varepsilon^{-2q})$ for fixed class and oracle parameters, $\kappa=q+1$.
+& \textbf{(1)} gives $(d/(96q))^q$ versus $d$ for fixed $q$, $d\gg96q$, and explicit $c^{-2}\log(1/\delta)$ for tail risk. Different criteria preclude direct dominance.
+& \textbf{(1)} uses linear instances and leaves $G,C,r$ dependence open. \textbf{(2)} holds for smooth strongly convex functions with correctness $\ge\tfrac12+\min\{\delta_0,\mu|\Delta|^q\}$. \\
+\midrule
+\textbf{(3)} Ridge bandits \citep[Thm.~2, Ex.~1]{fpchRidgeV3}
+& Lower bound on Gaussian observations for expected correlation $\ge1/2$ with unit direction and link $t^q$.\newline
+$\Omega_q(d^q/(\log T)^{q-1})$ for $\log T=o(d)$.
+& \textbf{(1)} transfers the $d^q$ mechanism to Bernoulli comparisons with amplitude $c(4\varepsilon)^q$, explicit $\log(1/\delta)$ and no $\log T$ loss. On linear instances, success means correlation $\ge1/2$. Rates are incomparable across models.
+& \\
+\midrule
+\textbf{(4)} Polynomial bandits \citep[Thm.~3.24]{fpchPolyV1}
+& Lower bound on Gaussian observations for $3/4$ of optimal mean reward with distinct sparse factors $\prod_{i=1}^p\langle\theta_i,a\rangle$.\newline
+$\Omega(d^p/\|\theta\|^{2p})$
+& \textbf{(1)} establishes analogous dimension and inverse squared signal dependence for a single direction with an odd comparison link and explicit confidence. Rates are incomparable across models.
+& \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $T$ is the query horizon, $\Delta=f(x)-f(y)$, $\delta_0,\mu$ are comparison bias parameters, $\Omega_q$ allows constants depending on $q$, $a$ is a unit-ball action, $p$ is the polynomial degree and $\|\theta\|$ is the common factor norm. Gaussian noise is standard normal.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

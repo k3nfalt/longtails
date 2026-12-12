@@ -1,0 +1,104 @@
+{
+  "setup": "LongTails.Setups.LocalGeneralizedSmoothConvex",
+  "searched_at": "2026-12-12T13:58:24.010590+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\left\\lfloor \\frac{\\sqrt{\\frac{L0 \\cdot R^{2}}{\\varepsilon}} + L1 \\cdot R}{2^{26}} \\right\\rfloor_{+}",
+        "oracle": 0,
+        "type": "LongTails.Setups.LocalGeneralizedSmoothConvex.spec.Params → ℕ",
+        "value": "fun p => ⌊(√(p.L0 * p.R ^ 2 / p.ε) + p.L1 * p.R) / 2 ^ 26⌋₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\left\\lfloor \\frac{\\sqrt{\\frac{L0 \\cdot R^{2}}{\\varepsilon}} + L1 \\cdot R}{2^{26}} \\right\\rfloor_{+}",
+          "oracle": 0,
+          "type": "LongTails.Setups.LocalGeneralizedSmoothConvex.spec.Params → ℕ",
+          "value": "fun p => ⌊(√(p.L0 * p.R ^ 2 / p.ε) + p.L1 * p.R) / 2 ^ 26⌋₊"
+        }
+      ],
+      "kind": "lower",
+      "module": "LongTails.Theorems.LocalGeneralizedSmoothLowerBound",
+      "namespace": "LongTails.Setups.LocalGeneralizedSmoothConvex",
+      "setup": "LongTails.Setups.LocalGeneralizedSmoothConvex",
+      "statement": "OracleTemplate.NonConvergence LongTails.Setups.LocalGeneralizedSmoothConvex.spec\n  LongTails.Theorems.LocalGeneralizedSmoothLowerBound.budget",
+      "theorem": "LongTails.Theorems.LocalGeneralizedSmoothLowerBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.LocalGeneralizedSmoothLowerBound",
+      "theorem": "LongTails.Theorems.LocalGeneralizedSmoothLowerBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "convex",
+        "details": "Unconstrained minimization of a continuously differentiable convex function f: ℝᵈ → ℝ, with a global minimizer u satisfying ‖x₀−u‖₂ ≤ R.",
+        "evidence": "LongTails/Setups/LocalGeneralizedSmoothConvex.lean: spec.admissible; LongTails/Setups/SegmentGeneralizedSmoothConvex.lean: Regular"
+      }
+    ],
+    "oracle": [
+      {
+        "label": "other",
+        "details": "Exact local function oracle returning the germ at zero of v ↦ f(x+v). Functions agreeing on some neighborhood of the query yield identical replies. The oracle is independent of history and seed. Algorithms may be randomized and adaptive, with no additional algorithm-class restriction.",
+        "evidence": "LongTails/Setups/LocalGeneralizedSmoothConvex.lean: Reply, atPoint, spec.admissible; LongTails/Template.lean: Algorithm, Setup.allowedAlgorithm"
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "generalized_smoothness",
+        "details": "The gradient is continuous and satisfies ‖∇f(x)−∇f(y)‖₂ ≤ (L₀+L₁ sup_{z∈[x,y]} ‖∇f(z)‖₂)‖x−y‖₂ for every x,y, with L₀>0 and L₁≥0. Twice differentiability is not required.",
+        "evidence": "LongTails/Setups/SegmentGeneralizedSmoothConvex.lean: Regular; LongTails/Setups/LocalGeneralizedSmoothConvex.lean: spec.valid, spec.admissible"
+      },
+      {
+        "label": "finite_dimensional",
+        "details": "Euclidean space ℝᵈ with d ≥ 16⌈2⁴⁴(1+L₁R+√(L₀R²/ε))⁵⌉.",
+        "evidence": "LongTails/Setups/LocalGeneralizedSmoothConvex.lean: Space, spec.valid"
+      },
+      {
+        "label": "other",
+        "details": "All parameters d, L₀, L₁, x₀, R and ε are public. R>0 bounds the distance from x₀ to some minimizer. Neither the objective nor a minimizer is supplied, and there is no additional initial objective-gap bound.",
+        "evidence": "LongTails/Setups/GeneralizedSmoothConvexFull.lean: Params; LongTails/Setups/LocalGeneralizedSmoothConvex.lean: spec.Public, spec.publicInput, spec.admissible"
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "objective_gap",
+        "details": "The algorithm outputs a point x̂ ∈ ℝᵈ whose objective gap relative to a global minimizer u is evaluated, with 0<ε≤L₀R²/16. The output need not be a queried point.",
+        "evidence": "LongTails/Setups/LocalGeneralizedSmoothConvex.lean: spec.Output, spec.valid, spec.successful; LongTails/Template.lean: Algorithm.output"
+      },
+      {
+        "label": "expected",
+        "details": "The objective gap is integrable and satisfies E[f(x̂)−f(u)]≤ε under the execution probability law, with a fixed oracle-call budget.",
+        "evidence": "LongTails/Setups/LocalGeneralizedSmoothConvex.lean: spec.successful; LongTails/Template.lean: executeWithTrace, Convergence"
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The setup combines segment-based generalized smoothness with an exact local function-germ oracle, unrestricted randomized algorithms, and an explicit polynomial dimension threshold. This combination is more specialized than conventional first-order convex optimization benchmarks."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.LocalGeneralizedSmoothLowerBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.LocalGeneralizedSmoothLowerBound",
+          "theorem": "LongTails.Theorems.LocalGeneralizedSmoothLowerBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

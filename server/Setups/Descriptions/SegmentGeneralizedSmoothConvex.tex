@@ -1,0 +1,52 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{Convex Minimization with Segment-Based Generalized Smoothness}
+We consider minimizing a continuously differentiable convex function $f:E\to\mathbb{R}$ on a real Hilbert space $E$. The function $f$ is $(L_0,L_1)$-smooth in the segment sense, with $L_0>0$ and $L_1\geq 0$. A given starting point $x^0\in E$ lies within distance $R>0$ of a global minimizer $x^\star$. The oracle returns $\nabla f(x)$ at $x$. For a tolerance $\varepsilon>0$, the goal is an output $\bar{x}\in E$ satisfying $f(\bar{x})-f(x^\star)\leq\varepsilon$ almost surely under $P$, the law of the algorithm's randomness.
+
+The optimization problem is
+\[
+\min_{x\in E} f(x).
+\]
+The norm $\|\cdot\|$ is induced by the inner product on $E$. The algorithm receives only $E$, $L_0$, $L_1$, and $x^0$. The radius $R$ and tolerance $\varepsilon$ may enter only the oracle-call budget.
+
+Our assumptions:
+\begin{assumption}[Convexity]
+For every $x,y\in E$ and $t\in[0,1]$,
+\[
+f((1-t)x+ty)\leq (1-t)f(x)+t f(y).
+\]
+\end{assumption}
+
+\begin{assumption}[Segment-based generalized smoothness]
+The function $f$ is Fr\'echet differentiable everywhere on $E$, and its gradient is continuous. For $x,y\in E$, let
+\[
+[x,y]=\{(1-t)x+ty:t\in[0,1]\}.
+\]
+For every $x,y\in E$, the gradient satisfies
+\[
+\|\nabla f(x)-\nabla f(y)\|
+\leq \left(L_0+L_1\sup_{z\in[x,y]}\|\nabla f(z)\|\right)\|x-y\|.
+\]
+\end{assumption}
+
+\begin{assumption}[Initial distance]
+There exists $x^\star\in E$ such that
+\[
+\begin{aligned}
+f(x^\star)&\leq f(x) &&\text{for every }x\in E,\\
+\|x^0-x^\star\|&\leq R.
+\end{aligned}
+\]
+\end{assumption}
+
+Queries may be made at any point of $E$. After the allotted oracle calls, the output must satisfy
+\[
+f(\bar{x})-f(x^\star)\leq\varepsilon
+\quad P\text{-a.s.}
+\]
+\end{document}

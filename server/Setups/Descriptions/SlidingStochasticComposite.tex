@@ -1,0 +1,64 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{Stochastic Nonconvex Composite Minimization}
+We consider minimizing $F=f+h$ on a finite-dimensional real inner product space $E$. The possibly nonconvex function $f$ has an $\ell$-Lipschitz gradient, where $\ell>0$, and $h$ is convex with a Lipschitz gradient. The initial gap above a global lower bound is bounded. Two oracles return exact gradients of $f$ and unbiased stochastic gradients of $h$ with bounded variance using independent, identically distributed samples. For $\varepsilon>0$, the goal is an output $\bar{x}\in E$ satisfying $\mathbb{E}[F(\bar{x})-\inf_{y\in E}\{F(y)+\ell\|y-\bar{x}\|^2\}]\leq\varepsilon^2/(8\ell)$ over the algorithm and oracle randomness.
+
+The optimization problem is
+\[
+\inf_{x\in E} F(x),
+\qquad F(x)=f(x)+h(x),
+\]
+where $f,h:E\to\mathbb{R}$ and $\|\cdot\|$ is the norm induced by the inner product on $E$. The algorithm receives $E$, the measurable sample space $\Omega$, a starting point $x^0\in E$, and the parameters $\ell>0$, $L\geq 0$, $\sigma\geq 0$, $\Delta\geq 0$, and $\varepsilon>0$.
+
+Our assumptions:
+\begin{assumption}[Smoothness and convexity]
+Both $f$ and $h$ are Fr\'echet differentiable everywhere on $E$. For every $x,y\in E$,
+\[
+\begin{aligned}
+\|\nabla f(x)-\nabla f(y)\|&\leq \ell\|x-y\|,\\
+\|\nabla h(x)-\nabla h(y)\|&\leq L\|x-y\|.
+\end{aligned}
+\]
+Moreover, for every $x,y\in E$ and $t\in[0,1]$,
+\[
+h((1-t)x+ty)\leq (1-t)h(x)+t h(y).
+\]
+\end{assumption}
+
+\begin{assumption}[Initial objective gap]
+There exists $F_{\mathrm{low}}\in\mathbb{R}$ such that
+\[
+\begin{aligned}
+F_{\mathrm{low}}&\leq F(x) &&\text{for every }x\in E,\\
+F(x^0)-F_{\mathrm{low}}&\leq\Delta.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Stochastic gradients]
+Let $\mu$ be a probability measure on $\Omega$. The map $g:E\times\Omega\to E$ is jointly measurable. For every $x\in E$, $g(x,\cdot)$ is Bochner integrable under $\mu$, the squared error $\|g(x,\cdot)-\nabla h(x)\|^2$ is integrable under $\mu$, and
+\[
+\begin{aligned}
+\mathbb{E}_{\xi\sim\mu}[g(x,\xi)]&=\nabla h(x),\\
+\mathbb{E}_{\xi\sim\mu}\bigl[\|g(x,\xi)-\nabla h(x)\|^2\bigr]&\leq\sigma^2.
+\end{aligned}
+\]
+\end{assumption}
+
+Either oracle may be queried at any $x\in E$, and their calls are counted separately. The exact oracle returns $\nabla f(x)$ at $x$. The stochastic oracle returns $g(x,\xi_k)$ at $x$ when queried on the $k$th call across both oracles, counting from $k=0$. The samples $(\xi_k)_{k\geq 0}$ are independent measurable random variables with common law $\mu$, independent of the algorithm's randomness.
+
+Define the Moreau gap at $x\in E$ by
+\[
+G_{\ell}(x)=F(x)-\inf_{y\in E}\bigl\{F(y)+\ell\|y-x\|^2\bigr\}.
+\]
+After the allotted calls to each oracle, the output $\bar{x}\in E$ must be measurable, $G_{\ell}(\bar{x})$ must be integrable, and
+\[
+\mathbb{E}_{P}[G_{\ell}(\bar{x})]\leq\frac{\varepsilon^2}{8\ell},
+\]
+where $P$ is the joint law of the algorithm's randomness and the sample sequence.
+\end{document}

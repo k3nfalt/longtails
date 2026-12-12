@@ -1,0 +1,62 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{Nonconvex Optimization with Biased Stochastic Gradients}
+We consider minimizing a possibly nonconvex function $f:E\to\mathbb{R}$ with Lipschitz gradient on a separable real Hilbert space $E$. The function is bounded below, with a known bound on the initial objective gap. At each query $x\in E$, the oracle returns a biased stochastic gradient drawn using a fresh independent sample. Its squared bias and variance satisfy relative and additive bounds. For a tolerance $\varepsilon>0$, the goal is an output $\bar{x}\in E$ satisfying $\mathbb{E}[\|\nabla f(\bar{x})\|]\leq\varepsilon$, where the expectation covers both oracle and algorithm randomness.
+
+Write the optimal value as
+\[
+f_\star=\inf_{x\in E} f(x).
+\]
+The norm $\|\cdot\|$ is induced by the inner product on $E$. The algorithm receives $E$, the measurable sample space $\Omega$, the starting point $x^0\in E$, and the parameters $L,m,M,\sigma,\zeta,\Delta,\varepsilon$. These satisfy
+\[
+\begin{aligned}
+&L>0,\qquad 0\leq m<1,\qquad M\geq 0,\\
+&\sigma,\zeta,\Delta\geq 0,\qquad \varepsilon>0,\\
+&16\zeta^2\leq (1-m)\varepsilon^2.
+\end{aligned}
+\]
+
+Our assumptions:
+\begin{assumption}[Smoothness]
+The function $f$ is Fr\'echet differentiable everywhere on $E$, and its gradient satisfies
+\[
+\|\nabla f(x)-\nabla f(y)\|\leq L\|x-y\|,
+\qquad x,y\in E.
+\]
+\end{assumption}
+
+\begin{assumption}[Initial objective gap]
+The infimum $f_\star$ is finite, and
+\[
+f(x^0)-f_\star\leq\Delta.
+\]
+\end{assumption}
+
+\begin{assumption}[Stochastic gradient oracle]
+On call $k$ at any $x\in E$, the oracle returns $g(x,\xi_k)$, where $g:E\times\Omega\to E$ is jointly measurable. The samples $(\xi_k)_{k\geq 0}$ are independent and identically distributed with probability law $\nu$ on $\Omega$, independently of the algorithm's randomness.
+
+For every $x\in E$, the random vector $g(x,\xi)$ is Bochner integrable under $\xi\sim\nu$. Write
+\[
+\mu(x)=\mathbb{E}_{\xi\sim\nu}[g(x,\xi)].
+\]
+The squared deviation $\|g(x,\xi)-\mu(x)\|^2$ is integrable, and the bias and variance satisfy
+\[
+\begin{aligned}
+\|\mu(x)-\nabla f(x)\|^2
+&\leq m\|\nabla f(x)\|^2+\zeta^2,\\
+\mathbb{E}_{\xi\sim\nu}\bigl[\|g(x,\xi)-\mu(x)\|^2\bigr]
+&\leq M\|\mu(x)\|^2+\sigma^2.
+\end{aligned}
+\]
+\end{assumption}
+
+After the allotted oracle calls, the output $\bar{x}\in E$ must be measurable and $\|\nabla f(\bar{x})\|$ must be integrable under the joint law of the algorithm's randomness and the oracle samples. The required stationarity criterion is
+\[
+\mathbb{E}\bigl[\|\nabla f(\bar{x})\|\bigr]\leq\varepsilon.
+\]
+\end{document}

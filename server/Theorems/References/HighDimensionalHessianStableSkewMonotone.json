@@ -1,0 +1,140 @@
+{
+  "setup": "LongTails.Setups.HighDimensionalHessianStableSkewMonotone",
+  "searched_at": "2026-12-12T13:56:05.978508+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": null,
+      "budgets": [
+        {
+          "latex": "\\left\\lceil 2^{17} \\cdot \\left(1 + \\left(M \\cdot D\\right)^{\\frac{2}{3}}\\right) \\cdot \\left(\\log\\left(3 + M \\cdot D + \\frac{M \\cdot \\Lambda \\cdot \\left(D + \\frac{1}{M}\\right)^{2}}{\\varepsilon}\\right)\\right)^{3} \\right\\rceil_{+}",
+          "oracle": 0,
+          "type": "LongTails.Setups.HighDimensionalHessianStableSkewMonotone.spec.Params → ℕ",
+          "value": "fun p => ⌈2 ^ 17 * (1 + (p.M * p.D) ^ (2 / 3)) * Real.log (3 + p.M * p.D + p.M * p.Λ * (p.D + p.M⁻¹) ^ 2 / p.ε) ^ 3⌉₊"
+        },
+        {
+          "latex": "\\left\\lceil 2^{17} \\cdot \\left(1 + \\left(M \\cdot D\\right)^{\\frac{2}{3}}\\right) \\cdot \\left(\\log\\left(3 + M \\cdot D + \\frac{M \\cdot \\Lambda \\cdot \\left(D + \\frac{1}{M}\\right)^{2}}{\\varepsilon}\\right)\\right)^{3} \\right\\rceil_{+}",
+          "oracle": 1,
+          "type": "LongTails.Setups.HighDimensionalHessianStableSkewMonotone.spec.Params → ℕ",
+          "value": "fun p => ⌈2 ^ 17 * (1 + (p.M * p.D) ^ (2 / 3)) * Real.log (3 + p.M * p.D + p.M * p.Λ * (p.D + p.M⁻¹) ^ 2 / p.ε) ^ 3⌉₊"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.HessianStableExpectedNewton",
+      "namespace": "LongTails.Setups.HighDimensionalHessianStableSkewMonotone",
+      "setup": "LongTails.Setups.HighDimensionalHessianStableSkewMonotone",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.HighDimensionalHessianStableSkewMonotone.spec\n  LongTails.Theorems.HessianStableExpectedNewton.budget",
+      "theorem": "LongTails.Theorems.HessianStableExpectedNewton.result"
+    },
+    {
+      "budget": null,
+      "budgets": [
+        {
+          "latex": "\\left\\lfloor \\left(\\frac{M \\cdot D}{2^{18} \\cdot \\log\\left(2 + M \\cdot D\\right)}\\right)^{\\frac{2}{3}} \\right\\rfloor_{+}",
+          "oracle": 0,
+          "type": "LongTails.Setups.HighDimensionalHessianStableSkewMonotone.spec.Params → ℕ",
+          "value": "fun p => ⌊(p.M * p.D / (2 ^ 18 * Real.log (2 + p.M * p.D))) ^ (2 / 3)⌋₊"
+        },
+        {
+          "latex": "\\left\\lfloor \\left(\\frac{M \\cdot D}{2^{18} \\cdot \\log\\left(2 + M \\cdot D\\right)}\\right)^{\\frac{2}{3}} \\right\\rfloor_{+}",
+          "oracle": 1,
+          "type": "LongTails.Setups.HighDimensionalHessianStableSkewMonotone.spec.Params → ℕ",
+          "value": "fun p => ⌊(p.M * p.D / (2 ^ 18 * Real.log (2 + p.M * p.D))) ^ (2 / 3)⌋₊"
+        }
+      ],
+      "kind": "lower",
+      "module": "LongTails.Theorems.HessianStableNewtonLowerBound",
+      "namespace": "LongTails.Setups.HighDimensionalHessianStableSkewMonotone",
+      "setup": "LongTails.Setups.HighDimensionalHessianStableSkewMonotone",
+      "statement": "OracleTemplate.NonConvergence LongTails.Setups.HighDimensionalHessianStableSkewMonotone.spec\n  LongTails.Theorems.HessianStableNewtonLowerBound.budget",
+      "theorem": "LongTails.Theorems.HessianStableNewtonLowerBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.HessianStableExpectedNewton",
+      "theorem": "LongTails.Theorems.HessianStableExpectedNewton.result",
+      "references": "None",
+      "match_status": "none"
+    },
+    {
+      "module": "LongTails.Theorems.HessianStableNewtonLowerBound",
+      "theorem": "LongTails.Theorems.HessianStableNewtonLowerBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "other",
+        "details": "Find an approximate zero of a differentiable monotone operator F on ℝᵈ whose Jacobian decomposes as DF(x) = S + H(x), where S is a fixed skew-symmetric linear operator and H(x) is symmetric positive semidefinite. A zero x★ exists with ‖x₀ − x★‖ ≤ D.",
+        "evidence": "LongTails/Setups/HighDimensionalHessianStableSkewMonotone.lean, spec.Instance and spec.admissible. LongTails/Setups/HessianStableSkewMonotone.lean, spec.admissible."
+      }
+    ],
+    "oracle": [
+      {
+        "label": "other",
+        "details": "Two separately budgeted exact oracles return F(x) and the full Fréchet derivative DF(x), respectively, at arbitrary query points. Replies are independent of history and seeds. All parameters d, x₀, M, D, ε and Λ are public. The operator F, its decomposition and the solution are not supplied as public inputs.",
+        "evidence": "LongTails/Setups/HighDimensionalHessianStableSkewMonotone.lean, Params, spec.Public, spec.publicInput, spec.Query, spec.Reply and spec.admissible. LongTails/Setups/HessianStableSkewMonotone.lean, spec.admissible. LongTails/Template.lean, _run."
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "generalized_smoothness",
+        "details": "The symmetric part H(x) = DF(x) − S satisfies H(y) ≼ exp(M‖y − x‖)H(x) for every x,y. The full Jacobian satisfies ‖DF(x)‖ ≤ Λ whenever ‖x − x★‖ ≤ 3D + 1/(4M).",
+        "evidence": "LongTails/Setups/HessianStableSkewMonotone.lean, spec.admissible. LongTails/Setups/HighDimensionalHessianStableSkewMonotone.lean, spec.admissible and toGeneral."
+      },
+      {
+        "label": "finite_dimensional",
+        "details": "The ambient space is Euclidean ℝᵈ with d ≥ 2²¹(MD)^(10/3).",
+        "evidence": "LongTails/Setups/HighDimensionalHessianStableSkewMonotone.lean, Params, toGeneral and spec.valid."
+      },
+      {
+        "label": "other",
+        "details": "The skew-symmetric component S is constant across all points. Parameters satisfy M > 0, D > 0, ε > 0, Λ ≥ 0, MD ≥ 2⁶⁰ and ε(MD)² ≤ ΛD.",
+        "evidence": "LongTails/Setups/HighDimensionalHessianStableSkewMonotone.lean, spec.valid and spec.admissible. LongTails/Setups/HessianStableSkewMonotone.lean, spec.valid and spec.admissible."
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "expected",
+        "details": "E[‖F(X)‖] ≤ ε under the joint algorithm and oracle seed law. Randomized algorithms are permitted with fixed per-oracle query budgets.",
+        "evidence": "LongTails/Setups/HighDimensionalHessianStableSkewMonotone.lean, spec.successful. LongTails/Template.lean, Algorithm, executeWithTrace and Convergence."
+      },
+      {
+        "label": "other",
+        "details": "Return a point X ∈ ℝᵈ whose operator residual ‖F(X)‖ is integrable. The criterion uses the first power of the Euclidean residual norm.",
+        "evidence": "LongTails/Setups/HighDimensionalHessianStableSkewMonotone.lean, spec.Output and spec.successful."
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The formulation combines a fixed skew-symmetric Jacobian component, multiplicative Hessian stability of the symmetric component, a local full-Jacobian bound, explicit high-dimensional parameter restrictions and an expected operator-residual criterion."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.HessianStableExpectedNewton.result",
+        "LongTails.Theorems.HessianStableNewtonLowerBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.HessianStableExpectedNewton",
+          "theorem": "LongTails.Theorems.HessianStableExpectedNewton.result",
+          "match_status": "none"
+        },
+        {
+          "module": "LongTails.Theorems.HessianStableNewtonLowerBound",
+          "theorem": "LongTails.Theorems.HessianStableNewtonLowerBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "setup": "LongTails.Setups.BatchedOrderConvexLower",
+  "searched_at": "2026-12-12T13:56:24.317606+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\begin{cases} N & 256 \\cdot \\varepsilon \\cdot B^{a} \\leq G \\cdot R \\\\ \\left\\lfloor \\left(\\frac{G \\cdot R}{16 \\cdot \\varepsilon}\\right)^{\\max\\left\\{ 2, \\frac{1}{a} \\right\\}} \\cdot \\log\\left(\\frac{1}{\\delta} \\cdot \\frac{1}{2}\\right) \\right\\rfloor_{+} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad a = 1 - r\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.BatchedOrderConvexLower.spec.Params → ℕ",
+        "value": "fun p =>\n  have a := 1 - ↑p.r;\n  if 256 * p.ε * ↑p.B ^ a ≤ p.G * ↑p.R then p.N else ⌊(p.G * ↑p.R / (16 * p.ε)) ^ max 2 a⁻¹ * Real.log (p.δ⁻¹ * 2⁻¹)⌋₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\begin{cases} N & 256 \\cdot \\varepsilon \\cdot B^{a} \\leq G \\cdot R \\\\ \\left\\lfloor \\left(\\frac{G \\cdot R}{16 \\cdot \\varepsilon}\\right)^{\\max\\left\\{ 2, \\frac{1}{a} \\right\\}} \\cdot \\log\\left(\\frac{1}{\\delta} \\cdot \\frac{1}{2}\\right) \\right\\rfloor_{+} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad a = 1 - r\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.BatchedOrderConvexLower.spec.Params → ℕ",
+          "value": "fun p =>\n  have a := 1 - ↑p.r;\n  if 256 * p.ε * ↑p.B ^ a ≤ p.G * ↑p.R then p.N else ⌊(p.G * ↑p.R / (16 * p.ε)) ^ max 2 a⁻¹ * Real.log (p.δ⁻¹ * 2⁻¹)⌋₊"
+        }
+      ],
+      "kind": "lower",
+      "module": "LongTails.Theorems.BatchedOrderConvexLowerBound",
+      "namespace": "LongTails.Setups.BatchedOrderConvexLower",
+      "setup": "LongTails.Setups.BatchedOrderConvexLower",
+      "statement": "OracleTemplate.NonConvergence LongTails.Setups.BatchedOrderConvexLower.spec\n  LongTails.Theorems.BatchedOrderConvexLowerBound.budget",
+      "theorem": "LongTails.Theorems.BatchedOrderConvexLowerBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.BatchedOrderConvexLowerBound",
+      "theorem": "LongTails.Theorems.BatchedOrderConvexLowerBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "convex",
+        "details": "Minimize an L-Lipschitz convex objective f on the closed Euclidean ball of radius R centered at zero. Convexity and Lipschitz continuity are imposed on the population objective. Individual sample losses need not be convex.",
+        "evidence": "LongTails/Setups/BatchedOrderConvex.lean, Point, Ball and admissible. LongTails/Setups/BatchedOrderConvexLower.lean, spec.admissible."
+      }
+    ],
+    "oracle": [
+      {
+        "label": "other",
+        "details": "A stochastic batched comparison oracle returns only the Boolean indicating whether the sum of sample losses at x is at most the sum at y, using the same samples at both points. A null query consumes one call and returns no information. A comparison consumes one call and uses the current sample together with up to B−1 immediately preceding consecutive null-query samples. Thus a comparison using b samples costs b calls, with 1 ≤ b ≤ B. Neither numerical losses nor gradients are revealed.",
+        "evidence": "LongTails/Setups/BatchedOrderConvex.lean, Query, Reply, blockLength, prefixTape and orderOracle. LongTails/Template.lean, _run and executeWithTrace."
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "heavy_tailed_noise",
+        "details": "For q = 1/r > 1, including q = ∞ when r = 0, the centered loss difference satisfies ‖loss(x,ξ) − loss(y,ξ) − (f(x) − f(y))‖_Lq ≤ G‖x−y‖₂ for every feasible pair. This allows infinite variance when 1 < q < 2. Each loss is integrable with expectation f(x).",
+        "evidence": "LongTails/Setups/BatchedOrderConvex.lean, Params.q, regular and admissible."
+      },
+      {
+        "label": "finite_dimensional",
+        "details": "The feasible set is the closed radius-R ball in ℝᵈ with Euclidean geometry, where d ≥ 1 and R > 0.",
+        "evidence": "LongTails/Setups/BatchedOrderConvex.lean, Point, Ball and regular."
+      },
+      {
+        "label": "other",
+        "details": "The underlying sample sequence is IID. Each comparison uses a fresh, disjoint block shared between its two points. The algorithm can adaptively choose block lengths through null queries, subject to the cap B ≥ 1. The public parameters are d, R, L, G, r, B, ε and δ. The additional natural number N is hidden. Validity requires L > 0, G ≥ 0, 0 ≤ r < 1, ε > 0, 0 < δ ≤ 1/8 and 64ε ≤ min(L,G)R. The lower-bound setup replaces the parent setup's validity condition.",
+        "evidence": "LongTails/Setups/BatchedOrderConvexLower.lean, Params and spec.publicInput, spec.valid. LongTails/Setups/BatchedOrderConvex.lean, Params, regular, blockLength, orderOracle and admissible. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean, IID."
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "objective_gap",
+        "details": "The algorithm must produce a measurable feasible output x̂ in the closed ball satisfying f(x̂) − f(u) ≤ ε, where u is a minimizer over that ball.",
+        "evidence": "LongTails/Setups/BatchedOrderConvexLower.lean, spec.successful. LongTails/Setups/BatchedOrderConvex.lean, spec.Output and spec.successful."
+      },
+      {
+        "label": "high_probability",
+        "details": "The objective-gap event must have probability at least 1−δ under the joint law of the algorithm's random seed and the oracle sample sequence, with 0 < δ ≤ 1/8.",
+        "evidence": "LongTails/Setups/BatchedOrderConvex.lean, spec.successful. LongTails/Setups/BatchedOrderConvexLower.lean, spec.valid. LongTails/Template.lean, Convergence."
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The setup combines convex optimization with comparison-only feedback from adaptively sized, capped batches of shared IID samples. Its distance-scaled moment condition controls centered loss differences, and every sample consumed to construct a comparison counts toward the oracle budget. These features distinguish it from standard stochastic convex optimization and conventional noisy comparison models."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.BatchedOrderConvexLowerBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.BatchedOrderConvexLowerBound",
+          "theorem": "LongTails.Theorems.BatchedOrderConvexLowerBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

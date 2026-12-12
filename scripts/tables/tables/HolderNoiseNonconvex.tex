@@ -32,6 +32,36 @@
 & $\mathcal{O}\!\left(\ell^2\left[1+\frac{L\Delta+\sigma^2}{\varepsilon^2}+\frac{\Delta M^{1/(2\nu)}\sigma^{2-1/\nu}}{\varepsilon^3}\right]\right)$
 & \textbf{(1)}: Scope extends to centered noise and $0<\nu<1/2$, admitting quadratic means. On the common class, no worse order; cheaper when the SGD cap wins.
 & \\
+\midrule
+\textbf{(5)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/HolderNoiseLevelAllocation.lean}{Holder\allowbreak Noise\allowbreak Level\allowbreak Allocation} \textbf{(Ours)} $(\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/HolderNoiseLevelAllocation.md}{(review)}
+& $\mathcal{O}\!\left(\min\left\{C_1,1+D+A+\frac{\Delta B_\nu}{\varepsilon^3 h^2}\right\}\right)$
+\newline $C_1$ is the minimum in \textbf{(1)}, $D=L\Delta/\varepsilon^2$, $A=\sigma^2/\varepsilon^2$, $h=|\nu-1/2|$.
+\newline $B_\nu=\begin{cases}
+M(L/\varepsilon)^{1-2\nu} & \nu<1/2,\\
+M^{1/(2\nu)}\sigma^{2-1/\nu} & \nu>1/2.
+\end{cases}$
+Use $C_1$ alone at $h=0$. & & \\
+\midrule[1.2pt]
+\textbf{(6)} Earlier bound \textbf{(1)} \citep{hnLevelPriorUpper2026}
+& $\mathcal{O}(C_1)$. At $L=M=\sigma=\Delta=1$, $\varepsilon\to0$, \textbf{(6)} $\to$ \textbf{(5)}
+\newline $\nu=\tfrac14$: $\mathcal{O}(\varepsilon^{-7/2}\ell^2)\to\mathcal{O}(\varepsilon^{-7/2})$,
+\newline $\nu=\tfrac34$: $\mathcal{O}(\varepsilon^{-3}\ell^2)\to\mathcal{O}(\varepsilon^{-3})$.
+& \textbf{(5)} replaces $\ell^2$ by $h^{-2}$ in the variance term when $h\gg1/\ell$ and variance reduction beats SGD. For fixed $h>0$, it matches the lower bound \citep{hnLevelPriorLower2026} for $D\ge64$, $E=\mathbb{R}^d$, $d\ge 2^{30}(1+D)^3(1+A)$. At $h=0$ the $\ell^2$ gap remains.
+& \\
+\midrule
+\textbf{(7)} RSG \citep{rvGhadimiLan2013v1}, Cor.~2.2, $E=\mathbb{R}^d$
+& $\mathcal{O}(1+D+DA)$ single-point calls. Jensen's inequality gives the norm target.
+& \textbf{(5)} reduces $DA$ to $DA/(h^2\rho^a)$ on the $h>0$ branch. Total savings for $\sigma\ge\varepsilon$, $h^2\rho^a\gg1$ and $DA\gg1+D+A$.
+& \textbf{(5)} needs paired samples and centered H\"older increments for this gain. \textbf{(7)} also bounds the expected squared norm by $\varepsilon^2$. \\
+\midrule
+\textbf{(8)} Derived bound from \citep{mshFradin2026v2}, Thm.~4.2 and minibatch SGD \citep{rvGhadimiLan2013v1}, Cor.~2.2, $E=\mathbb{R}^d$, $\nu=1$
+& $\begin{gathered}
+\mathcal{O}\Big(1+D+A+\min\Big\{DA,\\
+\frac{\sqrt M\Delta}{\varepsilon^2}(1+\sigma/\varepsilon)\Big\}\Big)
+\end{gathered}$
+\newline $p=q=2$, $\delta=\sqrt M$. Includes initialization. SGD uses $\mathcal{O}(1+D)$ batches of $\mathcal{O}(1+A)$ samples.
+& \textbf{(5)} matches the log-free order at $\nu=1$ and retains the fractional range $0<\nu<1$ of \textbf{(1)}.
+& \\
 \bottomrule
 \end{tabularx}
 \begin{tablenotes}[flushleft]\footnotesize

@@ -1,0 +1,109 @@
+{
+  "setup": "LongTails.Setups.HighDimensionalVarianceOnlySecondOrder",
+  "searched_at": "2026-12-12T13:56:18.093787+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\left\\lfloor \\frac{d \\cdot \\left(\\frac{\\sigma}{\\varepsilon}\\right)^{2} \\cdot D}{2^{703}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad D = \\frac{\\sqrt{\\rho} \\cdot \\Delta}{\\varepsilon \\cdot \\sqrt{\\varepsilon}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.HighDimensionalVarianceOnlySecondOrder.spec.Params → ℕ",
+        "value": "fun q =>\n  have D := √q.ρ * q.Δ / (q.ε * √q.ε);\n  ⌊↑q.d * (q.σ / q.ε) ^ 2 * D / 2 ^ 703⌋₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\left\\lfloor \\frac{d \\cdot \\left(\\frac{\\sigma}{\\varepsilon}\\right)^{2} \\cdot D}{2^{703}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad D = \\frac{\\sqrt{\\rho} \\cdot \\Delta}{\\varepsilon \\cdot \\sqrt{\\varepsilon}}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.HighDimensionalVarianceOnlySecondOrder.spec.Params → ℕ",
+          "value": "fun q =>\n  have D := √q.ρ * q.Δ / (q.ε * √q.ε);\n  ⌊↑q.d * (q.σ / q.ε) ^ 2 * D / 2 ^ 703⌋₊"
+        }
+      ],
+      "kind": "lower",
+      "module": "LongTails.Theorems.VarianceOnlySospLowerBound",
+      "namespace": "LongTails.Setups.HighDimensionalVarianceOnlySecondOrder",
+      "setup": "LongTails.Setups.HighDimensionalVarianceOnlySecondOrder",
+      "statement": "OracleTemplate.NonConvergence LongTails.Setups.HighDimensionalVarianceOnlySecondOrder.spec\n  LongTails.Theorems.VarianceOnlySospLowerBound.budget",
+      "theorem": "LongTails.Theorems.VarianceOnlySospLowerBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.VarianceOnlySospLowerBound",
+      "theorem": "LongTails.Theorems.VarianceOnlySospLowerBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "nonconvex",
+        "details": "Unconstrained twice continuously differentiable objectives f: ℝᵈ → ℝ with L-Lipschitz gradient, ρ-Lipschitz Hessian in operator norm, and f(0) − inf f ≤ Δ. Convexity is unrestricted.",
+        "evidence": "LongTails/Setups/HighDimensionalVarianceOnlySecondOrder.lean: toGeneral, spec.admissible. LongTails/Setups/VarianceOnlySecondOrder.lean: spec.admissible."
+      }
+    ],
+    "oracle": [
+      {
+        "label": "stochastic_gradient",
+        "details": "Each query x receives a single jointly measurable vector g(x,ξ) with E[g(x,ξ)] = ∇f(x), using a fresh IID real-valued seed. The oracle supplies no function values, Hessians, or shared-sample queries. All seven parameters d, L, ρ, σ, Δ, ε, δ are public. The objective, oracle map and sampling distribution are hidden. Algorithms may use independent randomization and adaptive queries subject to measurable policies.",
+        "evidence": "LongTails/Setups/HighDimensionalVarianceOnlySecondOrder.lean: Params, toGeneral, measurablePolicy, spec.publicInput, spec.allowedAlgorithm. LongTails/Setups/VarianceOnlySecondOrder.lean: spec.admissible. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean: IID. LongTails/Template.lean: Algorithm, Oracle, Convergence."
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "bounded_variance",
+        "details": "For every x, E‖g(x,ξ) − ∇f(x)‖² ≤ σ². No exponential-tail, almost-sure noise bound, or samplewise smoothness condition is imposed. The parameter regime requires σ ≥ 2²⁰⁰ε.",
+        "evidence": "LongTails/Setups/VarianceOnlySecondOrder.lean: spec.admissible. LongTails/Setups/HighDimensionalVarianceOnlySecondOrder.lean: spec.valid."
+      },
+      {
+        "label": "finite_dimensional",
+        "details": "Euclidean space ℝᵈ with d ≥ 1 and initial point 0. Writing D = √ρ Δ/ε^(3/2), the dimension satisfies D² log(dσD/ε) ≤ 2⁴⁸⁰d.",
+        "evidence": "LongTails/Setups/HighDimensionalVarianceOnlySecondOrder.lean: toGeneral, spec.valid. LongTails/Setups/VarianceOnlySecondOrder.lean: spec.valid."
+      },
+      {
+        "label": "other",
+        "details": "L, ρ, ε > 0, Δ ≥ 0, ρε ≤ L², L ≥ 2¹³⁰√(ρε), and D = √ρ Δ/ε^(3/2) ≥ 2³⁹⁰. The gradient and Hessian Lipschitz assumptions apply to the population objective.",
+        "evidence": "LongTails/Setups/HighDimensionalVarianceOnlySecondOrder.lean: spec.valid. LongTails/Setups/VarianceOnlySecondOrder.lean: spec.valid, spec.admissible."
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "gradient_norm",
+        "details": "The single measurable output X must satisfy ‖∇f(X)‖₂ ≤ ε jointly with the curvature condition.",
+        "evidence": "LongTails/Setups/HighDimensionalVarianceOnlySecondOrder.lean: spec.successful. LongTails/Setups/VarianceOnlySecondOrder.lean: spec.successful."
+      },
+      {
+        "label": "high_probability",
+        "details": "Both stationarity conditions must hold simultaneously with probability at least 1 − δ over algorithm and oracle randomness, where 0 < δ ≤ 1/2. The output need not be a queried point.",
+        "evidence": "LongTails/Setups/HighDimensionalVarianceOnlySecondOrder.lean: spec.valid, spec.successful. LongTails/Setups/VarianceOnlySecondOrder.lean: spec.valid, spec.successful. LongTails/Template.lean: Algorithm.output, Convergence."
+      },
+      {
+        "label": "other",
+        "details": "Approximate second-order stationarity requires ⟨v,∇²f(X)v⟩ ≥ −√(ρε)‖v‖₂² for every v ∈ ℝᵈ, equivalently λ_min(∇²f(X)) ≥ −√(ρε).",
+        "evidence": "LongTails/Setups/VarianceOnlySecondOrder.lean: spec.successful."
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The setup specializes stochastic second-order stationarity to a variance-only, single-query gradient oracle with unrestricted measurable randomized policies and explicit high-dimensional, high-noise parameter restrictions coupling dimension, initial gap, smoothness and accuracy."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.VarianceOnlySospLowerBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.VarianceOnlySospLowerBound",
+          "theorem": "LongTails.Theorems.VarianceOnlySospLowerBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}
