@@ -1,0 +1,64 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{Convex Minimization with Flat Preferences}
+We consider minimizing a convex, $G$-Lipschitz function $f$ on the closed Euclidean unit ball $B\subset\mathbb{R}^d$, where $d\geq 1$ and $G>0$. For $x,y\in B$, the oracle returns a random sign with mean $\psi(f(x)-f(y))$ using a fresh independent sample. The unknown transfer function $\psi$ vanishes at zero and has increments near zero comparable to those of $t\mapsto t|t|^k$ for an integer $k\geq 1$. Given $\varepsilon>0$ and $0<\delta\leq 1/4$, the goal is a measurable output $\bar{x}\in B$ satisfying $f(\bar{x})-\min_{x\in B}f(x)\leq\varepsilon$ with probability at least $1-\delta$.
+
+The optimization problem is
+\[
+\min_{x\in B} f(x),
+\qquad B=\{x\in\mathbb{R}^d:\|x\|_2\leq 1\}.
+\]
+The algorithm receives $d,k,G,c,C,r,\varepsilon,\delta$, where $c$ and $C$ bound the transfer increments on $[-r,r]$. The parameter ranges are
+\[
+\begin{aligned}
+&d,k\in\{1,2,\ldots\},\qquad 0<c\leq C,\qquad r>0,\\
+&0<2\varepsilon\leq G,\qquad 0<\delta\leq 1/4,\\
+&c r^{k+1}\leq 1,\qquad c(4\varepsilon)^{k+1}\leq 1/2.
+\end{aligned}
+\]
+
+Our assumptions:
+\begin{assumption}[Convexity and Lipschitz continuity]
+The function $f:\mathbb{R}^d\to\mathbb{R}$ satisfies, for every $x,y\in B$ and $\lambda\in[0,1]$,
+\[
+\begin{aligned}
+f((1-\lambda)x+\lambda y)&\leq (1-\lambda)f(x)+\lambda f(y),\\
+|f(x)-f(y)|&\leq G\|x-y\|_2.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Flat preference transfer]
+There exists a function $\psi:\mathbb{R}\to[-1,1]$ with $\psi(0)=0$. Write $h_k(t)=t|t|^k$. For every $-r\leq s\leq t\leq r$,
+\[
+\begin{aligned}
+c\bigl(h_k(t)-h_k(s)\bigr)
+&\leq \psi(t)-\psi(s)\\
+&\leq C\bigl(h_k(t)-h_k(s)\bigr).
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Stochastic comparisons]
+Let $(Z_i)_{i\geq 1}$ be independent random variables with common law $\nu$ on a measurable space $\Omega$, independent of the algorithm's randomness. On call $i$ at an ordered pair $(x,y)\in B\times B$, the oracle returns $g(x,y,Z_i)$, where
+\[
+g:B\times B\times\Omega\to\{-1,1\}
+\]
+is jointly measurable and satisfies, for every $x,y\in B$,
+\[
+\mathbb{E}_{Z\sim\nu}[g(x,y,Z)]
+=\psi\bigl(f(x)-f(y)\bigr).
+\]
+\end{assumption}
+
+After the allotted comparisons, the algorithm must return a measurable $\bar{x}\in B$ such that, for a minimizer $x^\star\in\operatorname*{arg\,min}_{x\in B}f(x)$,
+\[
+P\bigl(f(\bar{x})-f(x^\star)>\varepsilon\bigr)\leq\delta,
+\]
+where $P$ is the joint law of the algorithm's randomness and the oracle samples.
+\end{document}

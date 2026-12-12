@@ -1,0 +1,7 @@
+{
+  "contribution": 3,
+  "theorems": {
+    "LogisticTargetLossLowerBound": 3,
+    "LogisticTargetLoss": 2
+  }
+}

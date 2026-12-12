@@ -1,0 +1,37 @@
+\begin{table}[tp]
+\centering
+\caption{Sufficient exact-gradient calls for \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/SegmentGeneralizedSmoothConvex.lean}{convex minimization under segment generalized smoothness}}\label{tab:SegmentGeneralizedSmoothConvex}
+\parbox{\linewidth}{\footnotesize Let $f$ be convex and $C^1$ on a real Hilbert space, with a minimizer $u$ satisfying $\|x_0-u\|\le R$. For $L_0,R,\varepsilon>0$ and $L_1\ge0$, assume
+$\|\nabla f(x)-\nabla f(y)\|\le (L_0+L_1\sup_{z\in[x,y]}\|\nabla f(z)\|)\|x-y\|$ for all $x,y$.
+The algorithm receives $x_0,L_0,L_1$ and exact gradients. The target is $f(x_{\rm out})-f(u)\le\varepsilon$ almost surely.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/RadiusAdaptiveGeneralizedAcceleration.lean}{Radius\allowbreak Adaptive\allowbreak Generalized\allowbreak Acceleration} \textbf{(Ours)} $(\star\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/RadiusAdaptiveGeneralizedAcceleration.md}{(review)}
+& $\mathcal{O}(1+L_1R+\sqrt{L_0R^2/\varepsilon})$ & & \\
+\midrule[1.2pt]
+\textbf{(2)} SHERPA/\allowbreak CRUISE \citep[Thm.~3.7]{gapEverestI2026v2Verified} on $\mathbb{R}^d$, $L_1>0$
+& $\mathcal{O}(S+(1+B)\log(2+B))$ including line search
+& \textbf{(1)} removes $\log(2+B)$ without line search. As $B\to\infty$, total cost improves for $S=o(B\log B)$, by $\Theta(\log B)$ if $S\le B$. Only stopping needs $R,\varepsilon$. Orders match for $S\gtrsim B\log(2+B)$.\newline \textbf{(1)} matches the randomized expected-gap lower bound \citep{segmentLogFreeLower2026} for $\varepsilon\le L_0R^2/16$ and $d\ge 2^{44}(1+B+S)^5$.
+& \textbf{(1)} has larger constants ($2^{20}$ versus $240$ and $5$).  \\
+\midrule
+\textbf{(3)} Radius\allowbreak Free\allowbreak Generalized\allowbreak Accelerated \citep{kgRadiusRepositoryVerified}, $L_1>0$, pointwise Hessian bound
+& $\mathcal{O}(S+(1+B)\log(2+B))$
+& \textbf{(1)} replaces $B\log B$ by $B$ for large $B$, with the same gain regimes as against \textbf{(2)}. It allows $L_1=0$ and drops gradient differentiability, e.g., $f(t)=\max(t,0)^2/2$.
+& \textbf{(1)} has larger constants ($2^{20}$ versus $32768$ and $64$). \\
+\midrule
+\textbf{(4)} Generalized\allowbreak Accelerated\allowbreak Convex \citep{kgAcceleratedRepositoryVerified}, pointwise Hessian bound, known $\Delta>\varepsilon$
+& $\mathcal{O}(1+S+\lceil B^{2/3}\rceil\ell)$ including two gradients per trial
+& \textbf{(1)} needs no $\Delta$ for updates or stopping. For $B\to\infty$, $\ell=\Theta(B)$ and $S\le B$ (e.g., scaled $\cosh$ loss), $\mathcal{O}(B)$ replaces $\mathcal{O}(B^{5/3})$.
+& \textbf{(1)} pays $B$ instead of $B^{2/3}\ell$ for large $B$. \textbf{(4)} costs less in order when $\ell=o(B^{1/3})$ and $S=o(B)$. \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $B=L_1R$, $S=\sqrt{L_0R^2/\varepsilon}$, $\Delta\ge f(x_0)-f(u)$, $\ell=1+\log(\Delta/\varepsilon)$ for $\Delta>\varepsilon$. The pointwise Hessian bound means $\nabla f$ is differentiable everywhere and $\|\nabla^2 f(x)\|\le L_0+L_1\|\nabla f(x)\|$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

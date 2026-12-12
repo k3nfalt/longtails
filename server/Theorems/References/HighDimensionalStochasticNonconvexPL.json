@@ -1,0 +1,114 @@
+{
+  "setup": "LongTails.Setups.HighDimensionalStochasticNonconvexPL",
+  "searched_at": "2026-12-12T13:55:52.620862+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\left\\lfloor \\frac{L^{2} \\cdot \\Delta}{2^{94} \\cdot \\mu \\cdot \\varepsilon^{2}} \\cdot \\left(1 + \\frac{L \\cdot \\sigma^{2}}{2^{59} \\cdot \\mu \\cdot \\varepsilon^{2}}\\right) \\right\\rfloor_{+}",
+        "oracle": 0,
+        "type": "LongTails.Setups.HighDimensionalStochasticNonconvexPL.spec.Params → ℕ",
+        "value": "fun q => ⌊q.L ^ 2 * q.Δ / (2 ^ 94 * q.μ * q.ε ^ 2) * (1 + q.L * q.σ ^ 2 / (2 ^ 59 * q.μ * q.ε ^ 2))⌋₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\left\\lfloor \\frac{L^{2} \\cdot \\Delta}{2^{94} \\cdot \\mu \\cdot \\varepsilon^{2}} \\cdot \\left(1 + \\frac{L \\cdot \\sigma^{2}}{2^{59} \\cdot \\mu \\cdot \\varepsilon^{2}}\\right) \\right\\rfloor_{+}",
+          "oracle": 0,
+          "type": "LongTails.Setups.HighDimensionalStochasticNonconvexPL.spec.Params → ℕ",
+          "value": "fun q => ⌊q.L ^ 2 * q.Δ / (2 ^ 94 * q.μ * q.ε ^ 2) * (1 + q.L * q.σ ^ 2 / (2 ^ 59 * q.μ * q.ε ^ 2))⌋₊"
+        }
+      ],
+      "kind": "lower",
+      "module": "LongTails.Theorems.StochasticNonconvexPLLowerBound",
+      "namespace": "LongTails.Setups.HighDimensionalStochasticNonconvexPL",
+      "setup": "LongTails.Setups.HighDimensionalStochasticNonconvexPL",
+      "statement": "OracleTemplate.NonConvergence LongTails.Setups.HighDimensionalStochasticNonconvexPL.spec\n  LongTails.Theorems.StochasticNonconvexPLLowerBound.budget",
+      "theorem": "LongTails.Theorems.StochasticNonconvexPLLowerBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.StochasticNonconvexPLLowerBound",
+      "theorem": "LongTails.Theorems.StochasticNonconvexPLLowerBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "nonconvex",
+        "details": "The objective f(x,y) may be nonconvex in x. Both partial gradients are L-Lipschitz with respect to the sum of the two Euclidean distances.",
+        "evidence": "LongTails/Setups/StochasticNonconvexPL.lean, spec.admissible"
+      },
+      {
+        "label": "pl",
+        "details": "One-sided Polyak–Łojasiewicz condition in the maximization variable, ‖∇ᵧf(x,y)‖² ≥ 2μ(maxᵧ′ f(x,y′) − f(x,y)), for every x,y. No primal PL condition or dual concavity is required.",
+        "evidence": "LongTails/Setups/StochasticNonconvexPL.lean, spec.admissible"
+      },
+      {
+        "label": "saddle_point",
+        "details": "Unconstrained minimax optimization with Φ(x) = maxᵧ f(x,y) and Φ* = infₓ Φ(x). Every inner maximum is attained and Φ is bounded below.",
+        "evidence": "LongTails/Setups/StochasticNonconvexPL.lean, spec.admissible, and LongTails/Setups/StochasticTwoSidedPL.lean, maxValue and minimaxValue"
+      }
+    ],
+    "oracle": [
+      {
+        "label": "stochastic_gradient",
+        "details": "One call at (x,y) returns both Gₓ(x,y,ω) and Gᵧ(x,y,ω) using the same fresh real-valued random seed. Each component is unbiased for its corresponding partial gradient. Seeds are independent and identically distributed across calls. Neither function values nor seed reuse are provided.",
+        "evidence": "LongTails/Setups/StochasticNonconvexPL.lean, IsJointOracle and spec.admissible, and LongTails/Setups/HighDimensionalStochasticNonconvexPL.lean, toGeneral and spec.Reply"
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "bounded_variance",
+        "details": "Uniform joint variance bound E[‖Gₓ−∇ₓf‖² + ‖Gᵧ−∇ᵧf‖²] ≤ σ², with σ ≥ 0. Within-call component errors may be dependent. No samplewise smoothness is imposed.",
+        "evidence": "LongTails/Setups/StochasticNonconvexPL.lean, IsJointOracle.variance and spec.admissible"
+      },
+      {
+        "label": "finite_dimensional",
+        "details": "Both variables belong to Euclidean ℝᵈ. Writing κ = L/μ and B = LΔ/ε², the dimension satisfies d ≥ 2⁹⁹(κB(1 + κσ²/ε²) + 1)B²κ³.",
+        "evidence": "LongTails/Setups/HighDimensionalStochasticNonconvexPL.lean, toGeneral and spec.valid"
+      },
+      {
+        "label": "other",
+        "details": "All parameters d,L,μ,σ,Δ,ε,x₀,y₀ are public. The objective and oracle distribution are hidden. The regime requires μ > 0, ε > 0, σ ≥ 0, Δ ≥ 0, L ≥ 2⁴⁷μ and LΔ ≥ 2⁴⁷ε². Initialization satisfies Φ(x₀) − Φ* + Φ(x₀) − f(x₀,y₀) + ‖∇ₓf(x₀,y₀)‖²/L ≤ Δ. The algorithm class permits unrestricted randomized adaptive queries.",
+        "evidence": "LongTails/Setups/HighDimensionalStochasticNonconvexPL.lean, Params, spec.publicInput and spec.valid, LongTails/Setups/StochasticNonconvexPL.lean, spec.valid and spec.admissible, and LongTails/Template.lean, Algorithm and Setup.allowedAlgorithm"
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "gradient_norm",
+        "details": "The output is a single primal point z ∈ ℝᵈ. Its Moreau-envelope gradient norm is measured by R(z) = 2L dist(z, argminₓ{Φ(x) + L‖x−z‖²}), corresponding to envelope parameter 1/(2L). The criterion uses the first power of this norm.",
+        "evidence": "LongTails/Setups/StochasticNonconvexPL.lean, IsProxPoint, moreauResidual and spec.successful, and LongTails/Setups/HighDimensionalStochasticNonconvexPL.lean, spec.Output"
+      },
+      {
+        "label": "expected",
+        "details": "The output must be measurable, R(z) integrable, and E[R(z)] ≤ ε over the algorithm and oracle randomness under a fixed oracle-call budget.",
+        "evidence": "LongTails/Setups/StochasticNonconvexPL.lean, spec.successful, and LongTails/Template.lean, executeWithTrace and Convergence"
+      }
+    ],
+    "setup_category": {
+      "label": "classical",
+      "reason": "Smooth nonconvex minimax optimization with one-sided dual PL structure, fresh unbiased bounded-variance gradients and expected Moreau-envelope stationarity is an established optimization formulation. The explicit high-dimensional and parameter restrictions specialize it to a worst-case oracle lower-bound regime."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.StochasticNonconvexPLLowerBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.StochasticNonconvexPLLowerBound",
+          "theorem": "LongTails.Theorems.StochasticNonconvexPLLowerBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

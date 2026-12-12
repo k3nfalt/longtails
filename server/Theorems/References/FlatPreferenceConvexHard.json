@@ -1,0 +1,99 @@
+{
+  "setup": "LongTails.Setups.FlatPreferenceConvexHard",
+  "searched_at": "2026-12-12T13:56:11.447471+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\left\\lfloor \\frac{-\\left(\\left(\\frac{d}{96 \\cdot q \\cdot \\varepsilon^{2}}\\right)^{q} \\cdot \\log\\left(\\delta\\right)\\right)}{32 \\cdot c^{2}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad q = k + 1\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.FlatPreferenceConvexHard.spec.Params → ℕ",
+        "value": "fun p =>\n  have q := p.k + 1;\n  ⌊-((↑p.d / (96 * ↑q * p.ε ^ 2)) ^ q * Real.log p.δ) / (32 * p.c ^ 2)⌋₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\left\\lfloor \\frac{-\\left(\\left(\\frac{d}{96 \\cdot q \\cdot \\varepsilon^{2}}\\right)^{q} \\cdot \\log\\left(\\delta\\right)\\right)}{32 \\cdot c^{2}} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad q = k + 1\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.FlatPreferenceConvexHard.spec.Params → ℕ",
+          "value": "fun p =>\n  have q := p.k + 1;\n  ⌊-((↑p.d / (96 * ↑q * p.ε ^ 2)) ^ q * Real.log p.δ) / (32 * p.c ^ 2)⌋₊"
+        }
+      ],
+      "kind": "lower",
+      "module": "LongTails.Theorems.FlatPreferenceConvexLowerBound",
+      "namespace": "LongTails.Setups.FlatPreferenceConvexHard",
+      "setup": "LongTails.Setups.FlatPreferenceConvexHard",
+      "statement": "OracleTemplate.NonConvergence LongTails.Setups.FlatPreferenceConvexHard.spec\n  LongTails.Theorems.FlatPreferenceConvexLowerBound.budget",
+      "theorem": "LongTails.Theorems.FlatPreferenceConvexLowerBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.FlatPreferenceConvexLowerBound",
+      "theorem": "LongTails.Theorems.FlatPreferenceConvexLowerBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "convex",
+        "details": "Minimize an unknown convex, G-Lipschitz function on the closed Euclidean unit ball in dimension d ≥ 1. Differentiability and strong convexity are not required.",
+        "evidence": "LongTails/Setups/FlatPreferenceConvex.lean, spec.admissible. LongTails/Setups/StronglyConvexDueling.lean, Point and Ball."
+      }
+    ],
+    "oracle": [
+      {
+        "label": "other",
+        "details": "Binary preference oracle. Each query selects two feasible points x,y and receives a Boolean reply with signed score in {−1,+1} and conditional mean ψ(f(x)−f(y)). Replies use fresh independent identically distributed seeds. The objective and transfer function are hidden. All parameters d,k,G,c,C,r,ε,δ are public.",
+        "evidence": "LongTails/Setups/FlatPreferenceConvex.lean, Params, spec.Public, spec.publicInput, spec.Query, spec.Reply and spec.admissible. LongTails/Setups/StronglyConvexDueling.lean, score. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean, IID."
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "finite_dimensional",
+        "details": "The query and output domain is the closed unit ball of ℝᵈ with the Euclidean norm, where d is a positive integer.",
+        "evidence": "LongTails/Setups/StronglyConvexDueling.lean, Point and Ball. LongTails/Setups/FlatPreferenceConvex.lean, Params.nonzero, spec.Query and spec.Output."
+      },
+      {
+        "label": "other",
+        "details": "The unknown transfer satisfies ψ(0)=0 and |ψ(t)|≤1 globally. With h(t)=t|t|ᵏ and integer k≥1, c(h(t)−h(s))≤ψ(t)−ψ(s)≤C(h(t)−h(s)) for −r≤s≤t≤r. Thus the preference signal vanishes to order k+1 near ties. Global monotonicity, oddness and differentiability are not required. Parameters satisfy 0<c≤C, r>0, cr^(k+1)≤1, G>0, ε>0, 2ε≤G, c(4ε)^(k+1)≤1/2 and 0<δ≤1/4.",
+        "evidence": "LongTails/Setups/FlatPreferenceConvex.lean, signedPower, Transfer and spec.valid. LongTails/Setups/FlatPreferenceConvexHard.lean, spec.valid."
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "objective_gap",
+        "details": "Return a measurable feasible point x̂ whose objective gap f(x̂)−f(x⋆) is at most ε on the success event, for a minimizer x⋆ over the closed unit ball.",
+        "evidence": "LongTails/Setups/FlatPreferenceConvex.lean, spec.Output and spec.successful."
+      },
+      {
+        "label": "high_probability",
+        "details": "The probability that f(x̂)−f(x⋆)>ε must be at most δ, with 0<δ≤1/4, over algorithm and oracle randomness. The supplied result is a necessary fixed comparison budget.",
+        "evidence": "LongTails/Setups/FlatPreferenceConvex.lean, spec.successful and spec.valid. LongTails/Setups/FlatPreferenceConvexHard.lean, spec.valid. LongTails/Template.lean, Algorithm, executeWithTrace and Convergence."
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The setup combines convex Lipschitz minimization with binary preferences governed by an unknown, locally power-flat transfer function, two-sided increment bounds and a high-probability objective-gap criterion. The transfer restrictions and hard parameter regime distinguish it from standard convex optimization benchmarks."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.FlatPreferenceConvexLowerBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.FlatPreferenceConvexLowerBound",
+          "theorem": "LongTails.Theorems.FlatPreferenceConvexLowerBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

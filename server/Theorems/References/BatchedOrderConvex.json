@@ -1,0 +1,104 @@
+{
+  "setup": "LongTails.Setups.BatchedOrderConvex",
+  "searched_at": "2026-12-12T13:56:30.366851+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\begin{cases} 0 & L \\cdot R \\leq \\varepsilon \\\\ M \\cdot C & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad a = 1 - r \\\\ &\\phantom{\\text{where}\\quad} A = 2^{27} \\cdot \\sqrt{d} \\cdot G \\cdot R \\leq \\varepsilon \\cdot B^{a} \\\\ &\\phantom{\\text{where}\\quad} \\kappa = \\begin{cases} \\sqrt{d} & A \\\\ 2 & \\mathrm{otherwise} \\end{cases} \\\\ &\\phantom{\\text{where}\\quad} s = \\begin{cases} 2 \\cdot d & A \\\\ 2 \\cdot 5^{d} & \\mathrm{otherwise} \\end{cases} \\\\ &\\phantom{\\text{where}\\quad} H = \\left\\lceil \\frac{\\log\\left(\\frac{16 \\cdot L \\cdot R}{\\varepsilon}\\right)}{\\log\\left(2\\right)} \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} K = \\left(d + 1\\right) \\cdot \\left(3 \\cdot d \\cdot H + 1\\right) \\\\ &\\phantom{\\text{where}\\quad} k = \\left\\lceil \\frac{\\log\\left(\\frac{2048 \\cdot \\kappa \\cdot L \\cdot R}{\\varepsilon}\\right)}{\\log\\left(2\\right)} \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} M = K \\cdot \\left(K + 1 + s \\cdot \\left(s + k\\right)\\right) \\\\ &\\phantom{\\text{where}\\quad} X = \\max\\left\\{ 1, \\frac{2^{27} \\cdot \\kappa \\cdot G \\cdot R}{\\varepsilon} \\right\\} \\\\ &\\phantom{\\text{where}\\quad} C = \\begin{cases} 1 & G = 0 \\\\ \\left\\lceil 8192 \\cdot X^{\\max\\left\\{ 2, \\frac{1}{a} \\right\\}} \\cdot \\log\\left(\\frac{2 \\cdot M}{\\delta}\\right) \\right\\rceil_{+} & \\mathrm{otherwise} \\end{cases}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.BatchedOrderConvex.spec.Params → ℕ",
+        "value": "fun p =>\n  have a := 1 - ↑p.r;\n  let A := 2 ^ 27 * √↑p.d * p.G * ↑p.R ≤ p.ε * ↑p.B ^ a;\n  have κ := if A then √↑p.d else 2;\n  have s := if A then 2 * p.d else 2 * 5 ^ p.d;\n  have H := ⌈Real.log (16 * p.L * ↑p.R / p.ε) / Real.log 2⌉₊;\n  have K := (p.d + 1) * (3 * p.d * H + 1);\n  have k := ⌈Real.log (2048 * κ * p.L * ↑p.R / p.ε) / Real.log 2⌉₊;\n  have M := K * (K + 1 + s * (s + k));\n  have X := max 1 (2 ^ 27 * κ * p.G * ↑p.R / p.ε);\n  have C := if p.G = 0 then 1 else ⌈8192 * X ^ max 2 a⁻¹ * Real.log (2 * ↑M / p.δ)⌉₊;\n  if p.L * ↑p.R ≤ p.ε then 0 else M * C"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\begin{cases} 0 & L \\cdot R \\leq \\varepsilon \\\\ M \\cdot C & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad a = 1 - r \\\\ &\\phantom{\\text{where}\\quad} A = 2^{27} \\cdot \\sqrt{d} \\cdot G \\cdot R \\leq \\varepsilon \\cdot B^{a} \\\\ &\\phantom{\\text{where}\\quad} \\kappa = \\begin{cases} \\sqrt{d} & A \\\\ 2 & \\mathrm{otherwise} \\end{cases} \\\\ &\\phantom{\\text{where}\\quad} s = \\begin{cases} 2 \\cdot d & A \\\\ 2 \\cdot 5^{d} & \\mathrm{otherwise} \\end{cases} \\\\ &\\phantom{\\text{where}\\quad} H = \\left\\lceil \\frac{\\log\\left(\\frac{16 \\cdot L \\cdot R}{\\varepsilon}\\right)}{\\log\\left(2\\right)} \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} K = \\left(d + 1\\right) \\cdot \\left(3 \\cdot d \\cdot H + 1\\right) \\\\ &\\phantom{\\text{where}\\quad} k = \\left\\lceil \\frac{\\log\\left(\\frac{2048 \\cdot \\kappa \\cdot L \\cdot R}{\\varepsilon}\\right)}{\\log\\left(2\\right)} \\right\\rceil_{+} \\\\ &\\phantom{\\text{where}\\quad} M = K \\cdot \\left(K + 1 + s \\cdot \\left(s + k\\right)\\right) \\\\ &\\phantom{\\text{where}\\quad} X = \\max\\left\\{ 1, \\frac{2^{27} \\cdot \\kappa \\cdot G \\cdot R}{\\varepsilon} \\right\\} \\\\ &\\phantom{\\text{where}\\quad} C = \\begin{cases} 1 & G = 0 \\\\ \\left\\lceil 8192 \\cdot X^{\\max\\left\\{ 2, \\frac{1}{a} \\right\\}} \\cdot \\log\\left(\\frac{2 \\cdot M}{\\delta}\\right) \\right\\rceil_{+} & \\mathrm{otherwise} \\end{cases}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.BatchedOrderConvex.spec.Params → ℕ",
+          "value": "fun p =>\n  have a := 1 - ↑p.r;\n  let A := 2 ^ 27 * √↑p.d * p.G * ↑p.R ≤ p.ε * ↑p.B ^ a;\n  have κ := if A then √↑p.d else 2;\n  have s := if A then 2 * p.d else 2 * 5 ^ p.d;\n  have H := ⌈Real.log (16 * p.L * ↑p.R / p.ε) / Real.log 2⌉₊;\n  have K := (p.d + 1) * (3 * p.d * H + 1);\n  have k := ⌈Real.log (2048 * κ * p.L * ↑p.R / p.ε) / Real.log 2⌉₊;\n  have M := K * (K + 1 + s * (s + k));\n  have X := max 1 (2 ^ 27 * κ * p.G * ↑p.R / p.ε);\n  have C := if p.G = 0 then 1 else ⌈8192 * X ^ max 2 a⁻¹ * Real.log (2 * ↑M / p.δ)⌉₊;\n  if p.L * ↑p.R ≤ p.ε then 0 else M * C"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.BatchedOrderConvex",
+      "namespace": "LongTails.Setups.BatchedOrderConvex",
+      "setup": "LongTails.Setups.BatchedOrderConvex",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.BatchedOrderConvex.spec LongTails.Theorems.BatchedOrderConvex.budget",
+      "theorem": "LongTails.Theorems.BatchedOrderConvex.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.BatchedOrderConvex",
+      "theorem": "LongTails.Theorems.BatchedOrderConvex.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "convex",
+        "details": "Minimize a convex, L-Lipschitz real-valued objective on the closed Euclidean ball of radius R centered at zero. Differentiability and strong convexity are not required.",
+        "evidence": "LongTails/Setups/BatchedOrderConvex.lean: Point, Ball, admissible"
+      }
+    ],
+    "oracle": [
+      {
+        "label": "other",
+        "details": "Batched stochastic comparison oracle. A query (x,y) returns only the Boolean indicator that the sum of sampled losses at x is at most the sum at y, using identical samples at both points. A null query returns no information and accumulates a sample. With t consecutive preceding null queries, the comparison uses min(B,t+1) samples. Every query, including each null query, consumes one oracle call. Neither numerical losses nor gradients are revealed.",
+        "evidence": "LongTails/Setups/BatchedOrderConvex.lean: Query, Reply, blockLength, prefixTape, orderOracle; LongTails/Template.lean: OracleTemplate._run"
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "heavy_tailed_noise",
+        "details": "For q=1/r>1, with q=∞ when r=0, every pair of feasible points satisfies ||loss(x,ξ)−loss(y,ξ)−(f(x)−f(y))||_{L^q} ≤ G||x−y||₂. The sample losses are integrable and have mean f. This permits infinite variance when 1<q<2. The bound controls centered paired differences, with no symmetry or specified comparison probability link.",
+        "evidence": "LongTails/Setups/BatchedOrderConvex.lean: Params.q, regular, admissible"
+      },
+      {
+        "label": "finite_dimensional",
+        "details": "The feasible region is the closed radius-R ball in Euclidean R^d, with positive integer d and R>0.",
+        "evidence": "LongTails/Setups/BatchedOrderConvex.lean: Point, Ball, regular"
+      },
+      {
+        "label": "other",
+        "details": "The underlying samples are IID. Each comparison uses a fresh block of at most B samples, shared across its two points. The loss is jointly measurable. The algorithm knows d,R,L,G,r,B,ε,δ, while the objective, loss representation and sampling law are hidden. Validity requires L>0, G≥0, B≥1, ε>0, 0<δ<1 and either LR≤ε or 2^28 GR≤ε B^(1−r).",
+        "evidence": "LongTails/Setups/BatchedOrderConvex.lean: Params, regular, admissible, orderOracle, spec.Public, spec.publicInput, spec.valid; LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean: IID"
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "objective_gap",
+        "details": "Return a measurable feasible point x̂ in the closed ball satisfying f(x̂)−f(u)≤ε, where u minimizes f over that ball.",
+        "evidence": "LongTails/Setups/BatchedOrderConvex.lean: spec.Output, spec.successful"
+      },
+      {
+        "label": "high_probability",
+        "details": "The objective-gap event must have probability at least 1−δ under the joint law of algorithm randomness and oracle samples, within the prescribed fixed oracle budget.",
+        "evidence": "LongTails/Setups/BatchedOrderConvex.lean: spec.successful; LongTails/Template.lean: OracleTemplate.Convergence, OracleTemplate.executeWithTrace"
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The setup combines convex Lipschitz minimization with a comparison-only oracle that aggregates shared samples before returning one bit, a distance-scaled moment bound on centered loss differences, and an explicit batch-cap feasibility condition. These features distinguish it from standard stochastic function-value and preference-oracle formulations."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.BatchedOrderConvex.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.BatchedOrderConvex",
+          "theorem": "LongTails.Theorems.BatchedOrderConvex.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "setup": "LongTails.Setups.HighDimensionalBiasedNoiseNonconvex",
+  "searched_at": "2026-12-12T13:55:55.510773+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\left\\lfloor \\frac{L \\cdot \\Delta \\cdot \\left(1 + M + \\frac{\\sigma^{2}}{r}\\right)}{2^{60} \\cdot r} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad r = \\left(1 - m\\right) \\cdot \\varepsilon^{2}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.HighDimensionalBiasedNoiseNonconvex.spec.Params → ℕ",
+        "value": "fun q =>\n  have r := (1 - q.m) * q.ε ^ 2;\n  ⌊q.L * q.Δ * (1 + q.M + q.σ ^ 2 / r) / (2 ^ 60 * r)⌋₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\left\\lfloor \\frac{L \\cdot \\Delta \\cdot \\left(1 + M + \\frac{\\sigma^{2}}{r}\\right)}{2^{60} \\cdot r} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad r = \\left(1 - m\\right) \\cdot \\varepsilon^{2}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.HighDimensionalBiasedNoiseNonconvex.spec.Params → ℕ",
+          "value": "fun q =>\n  have r := (1 - q.m) * q.ε ^ 2;\n  ⌊q.L * q.Δ * (1 + q.M + q.σ ^ 2 / r) / (2 ^ 60 * r)⌋₊"
+        }
+      ],
+      "kind": "lower",
+      "module": "LongTails.Theorems.BiasedNoiseLowerBound",
+      "namespace": "LongTails.Setups.HighDimensionalBiasedNoiseNonconvex",
+      "setup": "LongTails.Setups.HighDimensionalBiasedNoiseNonconvex",
+      "statement": "OracleTemplate.NonConvergence LongTails.Setups.HighDimensionalBiasedNoiseNonconvex.spec\n  LongTails.Theorems.BiasedNoiseLowerBound.budget",
+      "theorem": "LongTails.Theorems.BiasedNoiseLowerBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.BiasedNoiseLowerBound",
+      "theorem": "LongTails.Theorems.BiasedNoiseLowerBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "nonconvex",
+        "details": "Unconstrained differentiable objectives on ℝ^(d+1) with globally L-Lipschitz gradient, finite infimum f★ and f(x₀)−f★ ≤ Δ. Convexity and attainment of the infimum are not required.",
+        "evidence": "LongTails/Setups/HighDimensionalBiasedNoiseNonconvex.lean: toGeneral, spec.Instance, spec.admissible. LongTails/Setups/BiasedNoiseNonconvex.lean: spec.admissible."
+      }
+    ],
+    "oracle": [
+      {
+        "label": "stochastic_gradient",
+        "details": "Each query x returns g(x,ξ) with a fresh IID real-valued seed ξ. The jointly measurable estimator is integrable at each x and may be biased. Only its vector reply is available. All parameters d,L,m,M,σ,ζ,Δ,ε,x₀ are public. The objective, estimator and sampling distribution are hidden. Randomized adaptive algorithms are allowed without a linear-span or zero-respecting restriction.",
+        "evidence": "LongTails/Setups/HighDimensionalBiasedNoiseNonconvex.lean: Params, toGeneral, spec.publicInput, spec.Query, spec.Reply, spec.admissible. LongTails/Setups/BiasedNoiseNonconvex.lean: spec.admissible. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean: IID. LongTails/Template.lean: Algorithm, Setup.allowedAlgorithm."
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "bounded_variance",
+        "details": "The centered second moment is finite and satisfies E‖g(x,ξ)−μ(x)‖² ≤ M‖μ(x)‖²+σ² for M,σ ≥ 0. The multiplicative term uses the squared norm of the biased mean.",
+        "evidence": "LongTails/Setups/BiasedNoiseNonconvex.lean: spec.admissible, variance integrability and final inequality. LongTails/Setups/HighDimensionalBiasedNoiseNonconvex.lean: spec.valid."
+      },
+      {
+        "label": "biased_oracle",
+        "details": "Writing μ(x)=E[g(x,ξ)], the squared bias satisfies ‖μ(x)−∇f(x)‖² ≤ m‖∇f(x)‖²+ζ² at every x, with 0 ≤ m < 1, ζ ≥ 0 and 16ζ² ≤ (1−m)ε².",
+        "evidence": "LongTails/Setups/BiasedNoiseNonconvex.lean: spec.admissible. LongTails/Setups/HighDimensionalBiasedNoiseNonconvex.lean: spec.valid."
+      },
+      {
+        "label": "relative_error",
+        "details": "The relative error applies to the oracle mean, with coefficient m on the squared true gradient norm and an additive squared bias allowance ζ². Individual replies need not satisfy a relative error bound.",
+        "evidence": "LongTails/Setups/BiasedNoiseNonconvex.lean: spec.admissible, squared bias inequality."
+      },
+      {
+        "label": "finite_dimensional",
+        "details": "The ambient space is Euclidean ℝ^(d+1). With r=(1−m)ε² and B=LΔ(1+M+σ²/r)/r, the regime requires d ≥ 2^40(1+B)^4 and LΔ ≥ 2^28 ε², with L,ε > 0.",
+        "evidence": "LongTails/Setups/HighDimensionalBiasedNoiseNonconvex.lean: Params.d, toGeneral.E, spec.valid."
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "gradient_norm",
+        "details": "Return a measurable point X in ℝ^(d+1) with integrable gradient norm and E‖∇f(X)‖ ≤ ε. The criterion uses the first power of the Euclidean norm. The output need not be a previously queried point.",
+        "evidence": "LongTails/Setups/HighDimensionalBiasedNoiseNonconvex.lean: spec.Output, spec.successful. LongTails/Setups/BiasedNoiseNonconvex.lean: spec.successful. LongTails/Template.lean: Algorithm.output."
+      },
+      {
+        "label": "expected",
+        "details": "The expectation is over the product of the algorithm's random seed law and the oracle's IID seed-sequence law under a fixed oracle-call budget.",
+        "evidence": "LongTails/Setups/BiasedNoiseNonconvex.lean: spec.successful. LongTails/Template.lean: executeWithTrace, execute, Convergence."
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The setup combines relative and additive bias of the oracle mean with variance growing in the squared biased mean, an accuracy-dependent bias restriction and an explicit high-dimensional regime. These features distinguish it from the standard unbiased bounded-variance nonconvex stationarity benchmark."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.BiasedNoiseLowerBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.BiasedNoiseLowerBound",
+          "theorem": "LongTails.Theorems.BiasedNoiseLowerBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

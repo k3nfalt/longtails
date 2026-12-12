@@ -1,0 +1,55 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{Gradient Descent for Separable Logistic Loss}
+We consider minimizing the average logistic loss $f$ of $n\geq 5$ binary-labeled examples in $\mathbb{R}^n$ by gradient descent from the origin with a constant positive step size. The data are linearly separable through the origin, with maximum margin $\gamma>0$ and maximum example norm $R\geq 8\gamma$. For a tolerance $0<\varepsilon<\log 2$, the oracle returns $\nabla f(w)$ and an indicator of whether $f(w)\leq\varepsilon$ at $w\in\mathbb{R}^n$. The goal is a final iterate $\bar{w}$ satisfying $f(\bar{w})\leq\varepsilon$ almost surely.
+
+Let $x_i\in\mathbb{R}^n$ and $y_i\in\{-1,1\}$ denote the examples and their labels, and write $z_i=y_i x_i$ for $i=1,\ldots,n$. The optimization problem is
+\[
+\inf_{w\in\mathbb{R}^n} f(w),
+\]
+where
+\[
+f(w)=\frac{1}{n}\sum_{i=1}^n
+\log\bigl(1+\exp(-\langle w,z_i\rangle)\bigr).
+\]
+The algorithm receives only $n$, $\varepsilon$, $\gamma$, and $R$ as inputs.
+
+Our assumptions:
+\begin{assumption}[Margin and radius]
+The data have exact Euclidean margin $\gamma$ and radius $R$ given by
+\[
+\begin{aligned}
+\gamma&=\sup_{\|u\|_2=1}\min_{1\leq i\leq n}\langle u,z_i\rangle,\\
+R&=\max_{1\leq i\leq n}\|x_i\|_2.
+\end{aligned}
+\]
+\end{assumption}
+
+At any query point $w\in\mathbb{R}^n$, the oracle returns the pair $(\nabla f(w),b(w))$, where
+\[
+\begin{aligned}
+\nabla f(w)&=-\frac{1}{n}\sum_{i=1}^n
+\frac{z_i}{1+\exp(\langle w,z_i\rangle)},\\
+b(w)&=\mathbf{1}\{f(w)\leq\varepsilon\}.
+\end{aligned}
+\]
+
+We analyze gradient descent with a fixed step size $\eta>0$ chosen from the algorithm inputs. Starting at $w^0=0$, the method queries $w^k$ at each iteration and sets
+\[
+w^{k+1}=\begin{cases}
+w^k, & b(w^k)=1,\\
+w^k-\eta\nabla f(w^k), & b(w^k)=0.
+\end{cases}
+\]
+After $K$ oracle calls, the output $\bar{w}=w^K$ must satisfy
+\[
+f(\bar{w})\leq\varepsilon
+\quad P\text{-a.s.},
+\]
+where $P$ is the law of the algorithm's randomness. The iterates are deterministic.
+\end{document}

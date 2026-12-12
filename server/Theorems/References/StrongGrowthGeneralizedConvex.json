@@ -1,0 +1,104 @@
+{
+  "setup": "LongTails.Setups.StrongGrowthGeneralizedConvex",
+  "searched_at": "2026-12-12T13:59:02.708197+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &2 \\cdot K \\cdot \\left(\\left\\lceil 2 \\cdot \\log\\left(\\frac{8 \\cdot \\left(K + 1\\right)}{\\delta}\\right) \\right\\rceil_{+} + 2\\right) \\cdot \\left(\\left\\lceil 2^{20} \\cdot \\rho \\right\\rceil_{+} + 1\\right) \\\\ &\\text{where}\\quad K = \\left\\lceil 2^{68} \\cdot \\left(1 + \\log\\left(\\frac{4}{\\delta}\\right)\\right) \\cdot \\left(2 + L1 \\cdot R + \\sqrt{\\frac{L0 \\cdot R^{2}}{\\varepsilon}}\\right) \\right\\rceil_{+}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.StrongGrowthGeneralizedConvex.spec.Params → ℕ",
+        "value": "fun p =>\n  have K := ⌈2 ^ 68 * (1 + Real.log (4 / p.δ)) * (2 + p.L1 * p.R + √(p.L0 * p.R ^ 2 / p.ε))⌉₊;\n  2 * K * (⌈2 * Real.log (8 * (↑K + 1) / p.δ)⌉₊ + 2) * (⌈2 ^ 20 * p.ρ⌉₊ + 1)"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &2 \\cdot K \\cdot \\left(\\left\\lceil 2 \\cdot \\log\\left(\\frac{8 \\cdot \\left(K + 1\\right)}{\\delta}\\right) \\right\\rceil_{+} + 2\\right) \\cdot \\left(\\left\\lceil 2^{20} \\cdot \\rho \\right\\rceil_{+} + 1\\right) \\\\ &\\text{where}\\quad K = \\left\\lceil 2^{68} \\cdot \\left(1 + \\log\\left(\\frac{4}{\\delta}\\right)\\right) \\cdot \\left(2 + L1 \\cdot R + \\sqrt{\\frac{L0 \\cdot R^{2}}{\\varepsilon}}\\right) \\right\\rceil_{+}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.StrongGrowthGeneralizedConvex.spec.Params → ℕ",
+          "value": "fun p =>\n  have K := ⌈2 ^ 68 * (1 + Real.log (4 / p.δ)) * (2 + p.L1 * p.R + √(p.L0 * p.R ^ 2 / p.ε))⌉₊;\n  2 * K * (⌈2 * Real.log (8 * (↑K + 1) / p.δ)⌉₊ + 2) * (⌈2 ^ 20 * p.ρ⌉₊ + 1)"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.StrongGrowthSplitAcceleration",
+      "namespace": "LongTails.Setups.StrongGrowthGeneralizedConvex",
+      "setup": "LongTails.Setups.StrongGrowthGeneralizedConvex",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.StrongGrowthGeneralizedConvex.spec OracleTemplate.StrongGrowthSplit.budget",
+      "theorem": "OracleTemplate.StrongGrowthSplit.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.StrongGrowthSplitAcceleration",
+      "theorem": "OracleTemplate.StrongGrowthSplit.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "convex",
+        "details": "Unconstrained minimization of a continuously differentiable convex function f on ℝᵈ. A global minimizer u exists with ‖x₀−u‖ ≤ R.",
+        "evidence": "LongTails/Setups/StrongGrowthGeneralizedConvex.lean, Space and spec.admissible"
+      }
+    ],
+    "oracle": [
+      {
+        "label": "stochastic_gradient",
+        "details": "Each query x returns one vector g(x,ξ) using a fresh i.i.d. seed. The oracle is jointly measurable, integrable and unbiased, with E[g(x,ξ)] = ∇f(x). The parameters d, Ω, L₀, L₁, R, ρ, ε, δ and x₀ are public. The objective, oracle map and sampling distribution are hidden.",
+        "evidence": "LongTails/Setups/StrongGrowthGeneralizedConvex.lean, Params, spec.publicInput and spec.admissible; LongTails/Setups/GapSmoothStrongGrowth.lean, IsStrongGrowthOracle; LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean, IID"
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "generalized_smoothness",
+        "details": "For every x,y, ‖∇f(x)−∇f(y)‖ ≤ (L₀+L₁ sup_{z∈[x,y]} ‖∇f(z)‖)‖x−y‖, with L₀>0 and L₁≥0. The gradient is continuous. No initial objective-gap bound is supplied.",
+        "evidence": "LongTails/Setups/StrongGrowthGeneralizedConvex.lean, Params, spec.valid and spec.admissible"
+      },
+      {
+        "label": "relative_error",
+        "details": "The strong growth condition requires E‖g(x,ξ)−∇f(x)‖² ≤ (ρ−1)‖∇f(x)‖² for every x, with ρ≥1. Equivalently, unbiasedness gives E‖g(x,ξ)‖² ≤ ρ‖∇f(x)‖². Noise vanishes at stationary points. No almost-sure relative error bound or exponential-tail assumption is imposed.",
+        "evidence": "LongTails/Setups/StrongGrowthGeneralizedConvex.lean, spec.valid and spec.admissible; LongTails/Setups/GapSmoothStrongGrowth.lean, IsStrongGrowthOracle.unbiased, integrable_variance and variance"
+      },
+      {
+        "label": "finite_dimensional",
+        "details": "The ambient space is Euclidean ℝᵈ with d∈ℕ. The known starting point x₀ lies within a known radius R>0 of some minimizer.",
+        "evidence": "LongTails/Setups/StrongGrowthGeneralizedConvex.lean, Params, Space, spec.valid and spec.admissible"
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "objective_gap",
+        "details": "Return a measurable point X∈ℝᵈ satisfying f(X)−f(u)≤ε for a global minimizer u, with ε>0. No particular iterate or averaging rule is required.",
+        "evidence": "LongTails/Setups/StrongGrowthGeneralizedConvex.lean, spec.Output, spec.valid and spec.successful"
+      },
+      {
+        "label": "high_probability",
+        "details": "The failure probability P(f(X)−f(u)>ε) must be at most δ, where 0<δ<1, under the joint law of algorithm and oracle randomness and a fixed oracle-call budget.",
+        "evidence": "LongTails/Setups/StrongGrowthGeneralizedConvex.lean, spec.valid and spec.successful; LongTails/Template.lean, Convergence and executeWithTrace"
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The formulation combines segment-based generalized smoothness with unbiased stochastic gradients satisfying a relative second-moment strong growth condition and a high-probability objective-gap requirement. It allows unbounded gradient noise away from stationary points and supplies no initial objective-gap bound."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "OracleTemplate.StrongGrowthSplit.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.StrongGrowthSplitAcceleration",
+          "theorem": "OracleTemplate.StrongGrowthSplit.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

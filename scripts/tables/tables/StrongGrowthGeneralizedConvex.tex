@@ -1,0 +1,49 @@
+\begin{table}[tp]
+\centering
+\caption{Sufficient gradient budgets for \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/StrongGrowthGeneralizedConvex.lean}{generalized smooth convex optimization under strong growth}}\label{tab:StrongGrowthGeneralizedConvex}
+\parbox{\linewidth}{\footnotesize
+Convex $f\in C^1(\mathbb R^d)$ has a minimizer $x^\star$ with $\|x_0-x^\star\|\le R$ and satisfies
+$\|\nabla f(x)-\nabla f(y)\|\le (L_0+L_1\max_{z\in[x,y]}\|\nabla f(z)\|)\|x-y\|$.
+Each call uses a fresh IID sample $\xi\sim\mu$. The jointly measurable $g=g(x,\xi)$ satisfies $\mathbb E_\mu g=\nabla f(x)$ and $\mathbb E_\mu\|g-\nabla f(x)\|^2\le(\rho-1)\|\nabla f(x)\|^2$.
+Given $x_0$, $L_0,R,\varepsilon>0$, $L_1\ge0$, $\rho\ge1$ and $0<\delta<1$, return measurable $X$ with $\Pr[f(X)-f(x^\star)>\varepsilon]\le\delta$.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/StrongGrowthSplitAcceleration.lean}{Strong\allowbreak Growth\allowbreak Split\allowbreak Acceleration} \textbf{(Ours)} $(\star\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/StrongGrowthSplitAcceleration.md}{(review)}
+& $\mathcal{O}\!\left(\rho K\log(e/\delta)\log(eK/\delta)\right)$ including all pilot and update batches & & \\
+\midrule[1.2pt]
+\textbf{(2)} Gap-dependent acceleration \citep{sggcGapOct26}\newline Derived bound
+& $\mathcal{O}\!\bigl(\rho[b+\allowbreak(1+a)\log(1+\Delta_R/\varepsilon)]\bigr)$ for $\delta=1/4$, $\varepsilon\le\Delta_R$, using the sharp gap bound from $R$.
+& \textbf{(1)} reduces $\mathcal{O}(\rho a^2)$ to $\mathcal{O}(\rho a\log a)$ for fixed $\rho>1$, $\delta=1/4$, $\varepsilon=L_0/L_1^2$, $a\to\infty$, with unchanged gradient access and final-iterate accuracy.
+& \textbf{(1)} loses a logarithm as $\varepsilon\to0$ at fixed geometry and confidence. \textbf{(2)} also covers separable Hilbert spaces and exploits tighter gap bounds. \\
+\midrule
+\textbf{(3)} RCSAG \citep[Thm.~9]{sggcRcsagVtwo}
+& $\widetilde{\mathcal{O}}\bigl(S+b+aJ+\allowbreak (\rho-1)(b^2+a^2J)\bigr)$ on $B(x_0,R)$, $\varepsilon<\Delta_R$, second moments and purely relative noise.
+& \textbf{(1)} replaces the $(\rho-1)b^2$ accuracy term by total cost $\mathcal{O}(\rho b\log b)$ for fixed geometry, $\rho>1$ and fixed confidence as $\varepsilon\to0$.
+& \textbf{(1)} excludes infinite variance and persistent noise at minimizers allowed by \textbf{(3)}. \\
+\midrule
+\textbf{(4)} ARC-SG \citep[Thm.~7]{sggcArcVtwo}
+& $\widetilde{\mathcal{O}}\!\left(\rho[1+a+b^6]\right)$ for convex, generalized smooth sample losses with $\|g\|\le\sqrt{\rho}\|\nabla f\|$ almost surely.
+& \textbf{(1)} needs smoothness and convexity only for $f$ and replaces almost-sure growth by second-moment growth. & \\
+\midrule
+\textbf{(5)} \citep[Thm.~3.3]{sggcEverestIVone}
+& $\mathcal{O}(K)$ for exact gradients ($\rho=1$), $\delta=1/4$.
+& \textbf{(1)} permits unbounded absolute variance under relative control. The uniform light-tail and relative models are incomparable.
+& \textbf{(1)} loses a factor $\log(eK)$ on this overlap and excludes noise at minimizers. \\
+\midrule
+\textbf{(6)} Accelerated SGD \citep[Thm.~2]{gssgVaswani2019}\newline Derived bound
+& $\mathcal{O}(1+\rho b)$ for $L_1=0$, $\delta=1/4$ by Markov's inequality applied to expected error.
+& \textbf{(1)} extends acceleration to $L_1>0$. & \textbf{(1)} pays an extra $\log b$ for $L_1=0$, $\delta=1/4$, $b\to\infty$. \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $a=L_1R$, $b=R\sqrt{L_0/\varepsilon}$, $K=1+a+b$, $\Delta_R=L_0(e^a-1-a)/L_1^2$ ($L_0R^2/2$ at $L_1=0$).
+$S=\lceil\log_2(\Delta_R/\varepsilon)\rceil$, $J=\min\{S,\lceil\log_2(\max\{1,L_1^2\Delta_R/L_0\})\rceil\}$.
+$\widetilde{\mathcal{O}}$ suppresses logarithms in confidence and phase indices for \textbf{(3)}, and polylogarithms in problem parameters and confidence for \textbf{(4)}.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

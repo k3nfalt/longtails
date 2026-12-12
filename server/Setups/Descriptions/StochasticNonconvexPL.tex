@@ -1,0 +1,82 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{Stochastic Nonconvex--PL Minimax Optimization}
+We consider minimizing the bounded-below function $\Phi(x)=\max_{y\in F}f(x,y)$ over a finite-dimensional real Hilbert space $E$, where $F$ is a separable real Hilbert space. The payoff $f:E\times F\to\mathbb{R}$ may be nonconvex in $x$, has $L$-Lipschitz partial gradients for $L>0$, and satisfies the Polyak--\L{}ojasiewicz inequality in $y$. Each oracle call returns unbiased estimates of both partial gradients with bounded joint variance using one fresh independent sample. For $\varepsilon>0$, the goal is an output $\bar{x}\in E$ satisfying $2L\mathbb{E}[\operatorname{dist}(\bar{x},\operatorname*{argmin}_{u\in E}\{\Phi(u)+L\|u-\bar{x}\|^2\})]\leq\varepsilon$, where the expectation covers algorithm and oracle randomness.
+
+The minimax problem is
+\[
+\inf_{x\in E}\max_{y\in F} f(x,y).
+\]
+Write $\Phi_\star=\inf_{x\in E}\Phi(x)$. We use the inner-product norms on $E$ and $F$ and the sum norm $\|(x,y)\|_1=\|x\|+\|y\|$ on $E\times F$. The algorithm receives $E$, $F$, the measurable sample space $\Omega$, the starting pair $(x^0,y^0)\in E\times F$, and the parameters
+\[
+0<\mu\leq L,\qquad \sigma\geq 0,\qquad \Delta\geq 0,\qquad \varepsilon>0.
+\]
+
+Our assumptions:
+\begin{assumption}[Smoothness]
+The function $f$ is Fr\'echet differentiable in each variable everywhere. For every $w,w'\in E\times F$,
+\[
+\begin{aligned}
+\|\nabla_x f(w)-\nabla_x f(w')\|&\leq L\|w-w'\|_1,\\
+\|\nabla_y f(w)-\nabla_y f(w')\|&\leq L\|w-w'\|_1.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Inner maximization and value function]
+For every $x\in E$, the maximum defining $\Phi(x)$ is attained, and the Polyak--\L{}ojasiewicz inequality
+\[
+2\mu\bigl(\Phi(x)-f(x,y)\bigr)\leq\|\nabla_y f(x,y)\|^2
+\]
+holds for every $y\in F$. The minimax value satisfies $\Phi_\star> -\infty$.
+\end{assumption}
+
+\begin{assumption}[Initial gaps and gradient]
+The starting pair satisfies
+\[
+\begin{aligned}
+&\Phi(x^0)-\Phi_\star+\Phi(x^0)-f(x^0,y^0)\\
+&\qquad{}+\frac{\|\nabla_x f(x^0,y^0)\|^2}{L}\leq\Delta.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Joint stochastic gradient oracle]
+At any query $w=(x,y)\in E\times F$, the oracle returns
+\[
+\bigl(G_x(w,\xi),G_y(w,\xi)\bigr)\in E\times F.
+\]
+The two components share the same sample $\xi$. Samples across calls are independent with common law $\nu$ on $\Omega$ and are independent of the algorithm's randomness. Both maps are jointly measurable in $(w,\xi)$ and Bochner integrable in $\xi$ for every fixed $w$. For $\xi\sim\nu$,
+\[
+\begin{aligned}
+\mathbb{E}[G_x(w,\xi)]&=\nabla_x f(w),\\
+\mathbb{E}[G_y(w,\xi)]&=\nabla_y f(w).
+\end{aligned}
+\]
+For every $w$, the sum of squared errors
+\[
+\begin{aligned}
+V(w,\xi)={}&\|G_x(w,\xi)-\nabla_x f(w)\|^2\\
+&+\|G_y(w,\xi)-\nabla_y f(w)\|^2
+\end{aligned}
+\]
+is integrable and satisfies $\mathbb{E}_{\xi\sim\nu}[V(w,\xi)]\leq\sigma^2$.
+\end{assumption}
+
+We measure stationarity of the outer value function by the Moreau residual. For $z\in E$, define
+\[
+\begin{aligned}
+\mathcal{P}_L(z)&=\operatorname*{argmin}_{u\in E}\bigl\{\Phi(u)+L\|u-z\|^2\bigr\},\\
+\mathcal{R}_L(z)&=2L\inf_{u\in\mathcal{P}_L(z)}\|z-u\|.
+\end{aligned}
+\]
+After the allotted oracle calls, the output $\bar{x}\in E$ must be measurable, its residual $\mathcal{R}_L(\bar{x})$ must be integrable, and
+\[
+\mathbb{E}\bigl[\mathcal{R}_L(\bar{x})\bigr]\leq\varepsilon.
+\]
+\end{document}

@@ -1,0 +1,52 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{Tuned Gradient Descent for Linear Separation}
+We consider finding a strict linear separator for $n\geq128$ vectors $z_1,\ldots,z_n\in\mathbb{R}^d$, where $d\geq3$. The data have maximum unit-norm margin $\gamma>0$ and maximum Euclidean norm $R\geq8\gamma$. At a point $w\in\mathbb{R}^d$, the oracle returns the gradient of the average logistic loss and indicates whether $w$ strictly separates the data. The goal is to tune a constant step size for gradient descent from zero so that its output $\bar{w}$ satisfies $\langle\bar{w},z_i\rangle>0$ for every $i$ almost surely.
+
+The average logistic loss is
+\[
+f(w)=\frac{1}{n}\sum_{i=1}^n
+\log\bigl(1+\exp(-\langle w,z_i\rangle)\bigr).
+\]
+The algorithm receives only $n,d,\gamma$, and $R$. It accesses the data through the oracle.
+
+Our assumptions:
+\begin{assumption}[Margin and radius]
+The integers $n\geq128$ and $d\geq3$ and the real parameters $\gamma>0$ and $R\geq8\gamma$ satisfy
+\[
+\begin{aligned}
+\gamma&=\max_{\|u\|=1}\min_{1\leq i\leq n}\langle u,z_i\rangle,\\
+R&=\max_{1\leq i\leq n}\|z_i\|,
+\end{aligned}
+\]
+where $\|\cdot\|$ is the Euclidean norm on $\mathbb{R}^d$.
+\end{assumption}
+
+At any $w\in\mathbb{R}^d$, the oracle returns the pair $(\nabla f(w),s(w))$, where
+\[
+\begin{aligned}
+\nabla f(w)&=-\frac{1}{n}\sum_{i=1}^n
+\frac{z_i}{1+\exp(\langle w,z_i\rangle)},\\
+s(w)&=\mathbf{1}\left\{\min_{1\leq i\leq n}\langle w,z_i\rangle>0\right\}.
+\end{aligned}
+\]
+
+We analyze gradient descent with a fixed step size $\eta>0$ chosen as a function of $n,d,\gamma$, and $R$. Starting from $w^0=0$, the method queries $w^k$ at iteration $k$ and sets
+\[
+w^{k+1}=\begin{cases}
+w^k,&s(w^k)=1,\\
+w^k-\eta\nabla f(w^k),&s(w^k)=0.
+\end{cases}
+\]
+After $K$ oracle calls, the output is the last iterate $\bar{w}=w^K$. It must satisfy
+\[
+\min_{1\leq i\leq n}\langle\bar{w},z_i\rangle>0
+\quad P\text{-a.s.},
+\]
+where $P$ is the law of the algorithm's randomness. Both the method and the oracle replies are deterministic.
+\end{document}

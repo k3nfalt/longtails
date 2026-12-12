@@ -1,0 +1,58 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{Convex Minimization under $\rho$-Smoothness}
+We consider minimizing a twice differentiable convex function $f:\mathbb{R}^d\to\mathbb{R}$ in sufficiently large dimension $d$. The function $f$ is $(L_0,L_1)$-smooth with exponent $1<\rho\leq 2$, meaning that its Hessian has operator norm at most $L_0+L_1\|\nabla f(x)\|^\rho$ at each $x$, where $L_0,L_1>0$. A given starting point $x^0$ lies within distance $R>0$ of a global minimizer $x^\star$. The oracle returns $\nabla f(x)$ at $x$. For a tolerance $\varepsilon>0$, the goal is an output $\bar{x}\in\mathbb{R}^d$ with integrable objective gap satisfying $\mathbb{E}[f(\bar{x})-f(x^\star)]\leq\varepsilon$ over the algorithm's randomness.
+
+The optimization problem is
+\[
+\min_{x\in\mathbb{R}^d} f(x).
+\]
+We use the Euclidean norm $\|\cdot\|$ and its induced operator norm $\|\cdot\|_{\mathrm{op}}$. The algorithm receives $d$, $L_0$, $L_1$, $\rho$, $x^0\in\mathbb{R}^d$, $R$, and $\varepsilon$. The tolerance and dimension $d\in\mathbb{N}$ satisfy
+\[
+\begin{aligned}
+0<\varepsilon &\leq \frac{L_0R^2}{16},\\
+d &\geq \left\lceil 2^{44}\left(1+
+\left(\frac{L_0R}{(L_0/L_1)^{1/\rho}}\right)^2
++\sqrt{\frac{L_0R^2}{\varepsilon}}\right)^6\right\rceil.
+\end{aligned}
+\]
+
+Our assumptions:
+\begin{assumption}[Convexity]
+For every $x,y\in\mathbb{R}^d$ and $t\in[0,1]$,
+\[
+f((1-t)x+ty)\leq (1-t)f(x)+t f(y).
+\]
+\end{assumption}
+
+\begin{assumption}[$\rho$-smoothness]
+The function $f$ and its gradient are Fr\'echet differentiable everywhere on $\mathbb{R}^d$. For every $x\in\mathbb{R}^d$,
+\[
+\|\nabla^2 f(x)\|_{\mathrm{op}}
+\leq L_0+L_1\|\nabla f(x)\|^\rho.
+\]
+\end{assumption}
+
+\begin{assumption}[Initial distance]
+There exists $x^\star\in\mathbb{R}^d$ such that
+\[
+\begin{aligned}
+f(x^\star)&\leq f(x) &&\text{for every }x\in\mathbb{R}^d,\\
+\|x^0-x^\star\|&\leq R.
+\end{aligned}
+\]
+\end{assumption}
+
+Queries may be made at any point of $\mathbb{R}^d$. Let $P$ denote the law of the algorithm's randomness. After the allotted oracle calls, the output $\bar{x}\in\mathbb{R}^d$ must satisfy
+\[
+\begin{aligned}
+f(\bar{x})-f(x^\star)&\in L^1(P),\\
+\mathbb{E}_P[f(\bar{x})-f(x^\star)]&\leq\varepsilon.
+\end{aligned}
+\]
+\end{document}

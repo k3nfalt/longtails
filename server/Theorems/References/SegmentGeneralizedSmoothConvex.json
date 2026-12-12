@@ -1,0 +1,99 @@
+{
+  "setup": "LongTails.Setups.SegmentGeneralizedSmoothConvex",
+  "searched_at": "2026-12-12T13:58:26.747916+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\left\\lceil 2^{20} \\cdot \\left(1 + L1 \\cdot R + \\sqrt{\\frac{L0 \\cdot R^{2}}{\\varepsilon}}\\right) \\right\\rceil_{+}",
+        "oracle": 0,
+        "type": "LongTails.Setups.SegmentGeneralizedSmoothConvex.spec.Params → ℕ",
+        "value": "fun p => ⌈2 ^ 20 * (1 + p.L1 * p.R + √(p.L0 * p.R ^ 2 / p.ε))⌉₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\left\\lceil 2^{20} \\cdot \\left(1 + L1 \\cdot R + \\sqrt{\\frac{L0 \\cdot R^{2}}{\\varepsilon}}\\right) \\right\\rceil_{+}",
+          "oracle": 0,
+          "type": "LongTails.Setups.SegmentGeneralizedSmoothConvex.spec.Params → ℕ",
+          "value": "fun p => ⌈2 ^ 20 * (1 + p.L1 * p.R + √(p.L0 * p.R ^ 2 / p.ε))⌉₊"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.RadiusAdaptiveGeneralizedAcceleration",
+      "namespace": "LongTails.Setups.SegmentGeneralizedSmoothConvex",
+      "setup": "LongTails.Setups.SegmentGeneralizedSmoothConvex",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.SegmentGeneralizedSmoothConvex.spec\n  LongTails.Theorems.RadiusAdaptiveGeneralizedAcceleration.budget",
+      "theorem": "LongTails.Theorems.RadiusAdaptiveGeneralizedAcceleration.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.RadiusAdaptiveGeneralizedAcceleration",
+      "theorem": "LongTails.Theorems.RadiusAdaptiveGeneralizedAcceleration.result",
+      "references": "- Mikhail Rudomanov, Ivan Fomin, Alexander V. Gasnikov, Fedor S. Stonyakin. [Descending Everest, Part IV: Oracle Complexity of Convex Stochastic Optimization under $(L_0,L_1)$-Smoothness](https://arxiv.org/pdf/2612.10111). 2026 (arXiv v1). Complexity: $O(1+L_1R+\\sqrt{L_0R^2/\\varepsilon})$ exact-gradient oracle calls for RAPPEL followed by DRUNK-HUSKY, with $\\sigma=0$ and known $R,\\varepsilon$.",
+      "match_status": "related"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "convex",
+        "details": "Unconstrained minimization of a differentiable convex function on a real Hilbert space E. A global minimizer u exists with ‖x₀−u‖ ≤ R, where R > 0.",
+        "evidence": "LongTails/Setups/SegmentGeneralizedSmoothConvex.lean: Regular, spec.admissible, spec.valid. LongTails/Setups/RadiusOnlyGeneralizedSmoothConvex.lean: Public."
+      }
+    ],
+    "oracle": [
+      {
+        "label": "exact_gradient",
+        "details": "Each query x ∈ E returns exactly ∇f(x) ∈ E for every history and seed. No function values or stochastic errors are supplied.",
+        "evidence": "LongTails/Setups/SegmentGeneralizedSmoothConvex.lean: spec.Query, spec.Reply, spec.admissible."
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "generalized_smoothness",
+        "details": "The gradient is continuous and satisfies ‖∇f(x)−∇f(y)‖ ≤ (L₀ + L₁ sup_{z∈[x,y]} ‖∇f(z)‖)‖x−y‖ globally, with known L₀ > 0 and L₁ ≥ 0. No second derivative is required.",
+        "evidence": "LongTails/Setups/SegmentGeneralizedSmoothConvex.lean: Regular, spec.valid, spec.publicInput. LongTails/Setups/RadiusOnlyGeneralizedSmoothConvex.lean: Public."
+      },
+      {
+        "label": "other",
+        "details": "The algorithm receives E, L₀, L₁ and x₀. Both the radius bound R > 0 and target accuracy ε > 0 are hidden from the algorithm, although the external oracle budget depends on them. No initial objective-gap bound is supplied.",
+        "evidence": "LongTails/Setups/RadiusOnlyGeneralizedSmoothConvex.lean: Public, Params. LongTails/Setups/SegmentGeneralizedSmoothConvex.lean: spec.publicInput, spec.valid, spec.admissible. LongTails/Template.lean: Convergence, executeWithTrace."
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "objective_gap",
+        "details": "The returned point must satisfy f(out)−f(u) ≤ ε for a global minimizer u, with ε > 0.",
+        "evidence": "LongTails/Setups/SegmentGeneralizedSmoothConvex.lean: spec.successful, spec.valid."
+      },
+      {
+        "label": "almost_sure",
+        "details": "The objective-gap guarantee must hold almost surely under the joint algorithm and oracle seed law at the prescribed fixed oracle budget.",
+        "evidence": "LongTails/Setups/SegmentGeneralizedSmoothConvex.lean: spec.successful. LongTails/Template.lean: Convergence, execute."
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The segment-based generalized smoothness condition permits curvature to grow with gradient magnitude. The setup additionally requires a single algorithm to operate without knowing either the minimizer-radius bound or the requested accuracy, in an arbitrary real Hilbert space."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.RadiusAdaptiveGeneralizedAcceleration.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "related",
+      "results": [
+        {
+          "module": "LongTails.Theorems.RadiusAdaptiveGeneralizedAcceleration",
+          "theorem": "LongTails.Theorems.RadiusAdaptiveGeneralizedAcceleration.result",
+          "match_status": "related"
+        }
+      ]
+    }
+  }
+}

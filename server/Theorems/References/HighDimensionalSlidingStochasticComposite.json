@@ -1,0 +1,115 @@
+{
+  "setup": "LongTails.Setups.HighDimensionalSlidingStochasticComposite",
+  "searched_at": "2026-12-12T13:56:25.508810+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": null,
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\begin{cases} \\left\\lfloor \\frac{X}{2^{60}} \\right\\rfloor_{+} & 0 = c \\\\ K & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad X = \\frac{ℓ \\cdot \\Delta}{\\varepsilon^{2}}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.HighDimensionalSlidingStochasticComposite.spec.Params → ℕ",
+          "value": "fun q =>\n  have X := q.ℓ * q.Δ / q.ε ^ 2;\n  if 0 = q.c then ⌊X / 2 ^ 60⌋₊ else q.K"
+        },
+        {
+          "latex": "\\begin{aligned} &\\begin{cases} \\left\\lfloor \\frac{H}{2^{60}} \\right\\rfloor_{+} & 1 = c \\\\ K & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad X = \\frac{ℓ \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} H = X \\cdot \\left(1 + \\frac{\\sigma^{2}}{\\varepsilon^{2}} + \\sqrt{\\frac{L}{ℓ}}\\right)\\end{aligned}",
+          "oracle": 1,
+          "type": "LongTails.Setups.HighDimensionalSlidingStochasticComposite.spec.Params → ℕ",
+          "value": "fun q =>\n  have X := q.ℓ * q.Δ / q.ε ^ 2;\n  have H := X * (1 + q.σ ^ 2 / q.ε ^ 2 + √(q.L / q.ℓ));\n  if 1 = q.c then ⌊H / 2 ^ 60⌋₊ else q.K"
+        }
+      ],
+      "kind": "lower",
+      "module": "LongTails.Theorems.SlidingStochasticCompositeLowerBound",
+      "namespace": "LongTails.Setups.HighDimensionalSlidingStochasticComposite",
+      "setup": "LongTails.Setups.HighDimensionalSlidingStochasticComposite",
+      "statement": "OracleTemplate.NonConvergence LongTails.Setups.HighDimensionalSlidingStochasticComposite.spec\n  LongTails.Theorems.SlidingStochasticCompositeLowerBound.budget",
+      "theorem": "LongTails.Theorems.SlidingStochasticCompositeLowerBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.SlidingStochasticCompositeLowerBound",
+      "theorem": "LongTails.Theorems.SlidingStochasticCompositeLowerBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "nonconvex",
+        "details": "Minimize F(x)=f(x)+h(x) over ℝᵈ. The differentiable function f may be nonconvex and has an ℓ-Lipschitz gradient. F is ℓ-weakly convex and bounded below, with F(x₀)−inf F≤Δ.",
+        "evidence": "LongTails/Setups/SlidingStochasticComposite.lean: Instance, objective, spec.admissible"
+      },
+      {
+        "label": "composite",
+        "details": "The objective is an additive composite of an ℓ-smooth function f and a differentiable convex L-smooth function h, with 0<ℓ≤L. The two components have separate oracles.",
+        "evidence": "LongTails/Setups/SlidingStochasticComposite.lean: objective, spec.admissible. LongTails/Setups/HighDimensionalSlidingStochasticComposite.lean: spec.valid"
+      }
+    ],
+    "oracle": [
+      {
+        "label": "exact_gradient",
+        "details": "Oracle 0 returns ∇f(x) exactly at an adaptively selected x∈ℝᵈ.",
+        "evidence": "LongTails/Setups/SlidingStochasticComposite.lean: spec.admissible, O.answer"
+      },
+      {
+        "label": "stochastic_gradient",
+        "details": "Oracle 1 returns g(x,ξ) with E[g(x,ξ)]=∇h(x). The seeds are independent and identically distributed on Bool under a fixed hidden probability law. Each call returns one gradient vector. Neither function values nor a proximal oracle are supplied.",
+        "evidence": "LongTails/Setups/HighDimensionalSlidingStochasticComposite.lean: toGeneral. LongTails/Setups/SlidingStochasticComposite.lean: spec.admissible. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean: IID"
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "bounded_variance",
+        "details": "For every x, E‖g(x,ξ)−∇h(x)‖²≤σ², with σ≥0. The oracle is jointly measurable and the stated first and second moments are integrable. No samplewise smoothness or light-tail condition is imposed.",
+        "evidence": "LongTails/Setups/SlidingStochasticComposite.lean: spec.admissible. LongTails/Setups/HighDimensionalSlidingStochasticComposite.lean: spec.valid"
+      },
+      {
+        "label": "finite_dimensional",
+        "details": "Euclidean space ℝᵈ with X=ℓΔ/ε², H=X(1+σ²/ε²+√(L/ℓ)), X≥2⁶² and d≥2²⁰⁰(1+K+H)(1+X)³(1+√(L/ℓ))⁹. The accuracy parameter satisfies ε>0.",
+        "evidence": "LongTails/Setups/HighDimensionalSlidingStochasticComposite.lean: Params, toGeneral, spec.valid"
+      },
+      {
+        "label": "other",
+        "details": "All parameters d, ℓ, L, σ, Δ, ε, x₀, c∈{0,1} and K∈ℕ are public. The functions, stochastic gradient map and sampling law are hidden. The lower-bound formulation selects oracle c for the tested budget and permits K calls to the other oracle. Algorithms can use private randomness and adaptive queries without a linear-span restriction.",
+        "evidence": "LongTails/Setups/HighDimensionalSlidingStochasticComposite.lean: Params, spec.Public, spec.publicInput, spec.admissible. LongTails/Template.lean: Algorithm, Setup.allowedAlgorithm, executeWithTrace. Supplied result budgets for LongTails.Theorems.SlidingStochasticCompositeLowerBound.result"
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "expected",
+        "details": "E[G(x̂)]≤ε²/(8ℓ), with expectation over the product of the algorithm's private randomness and the oracle seed law.",
+        "evidence": "LongTails/Setups/SlidingStochasticComposite.lean: spec.successful. LongTails/Template.lean: Convergence"
+      },
+      {
+        "label": "other",
+        "details": "The output is any measurable point x̂∈ℝᵈ. Its Moreau gap G(x̂)=F(x̂)−inf_y{F(y)+ℓ‖y−x̂‖²} must be integrable. The Moreau parameter is 1/(2ℓ). There is no requirement that the output be a previously queried point.",
+        "evidence": "LongTails/Setups/SlidingStochasticComposite.lean: moreauGap, spec.successful. LongTails/Setups/HighDimensionalSlidingStochasticComposite.lean: spec.Output, spec.successful. LongTails/Template.lean: Algorithm.output"
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The setup combines separately budgeted exact nonconvex and stochastic convex gradient oracles, binary independent sampling, an expected Moreau-gap criterion and an explicit dimension threshold depending on both oracle budgets. These features define a specialized lower-bound formulation."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.SlidingStochasticCompositeLowerBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.SlidingStochasticCompositeLowerBound",
+          "theorem": "LongTails.Theorems.SlidingStochasticCompositeLowerBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

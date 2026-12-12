@@ -1,0 +1,42 @@
+\begin{table}[tp]
+\centering
+\caption{Sufficient oracle budgets for \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/StochasticNonconvexPL.lean}{stochastic nonconvex--PL minimax optimization}}\label{tab:StochasticNonconvexPL}
+\parbox{\linewidth}{\footnotesize
+Let $x$ range over a finite-dimensional real inner product space and $y$ over a separable real Hilbert space. Each partial gradient of $f$ is $L$-Lipschitz in the sum norm. The maximum $\Phi(x)=\max_y f(x,y)$ is attained, $\Phi_*=\inf_x\Phi(x)>-\infty$, and $\|\nabla_y f(x,y)\|^2\ge 2\mu(\Phi(x)-f(x,y))$, with $0<\mu\le L$.
+Each call returns a jointly measurable unbiased gradient pair from a fresh IID sample with total variance at most $\sigma^2$, $\sigma\ge0$.
+Given $\Delta\ge 2\Phi(x_0)-\Phi_*-f(x_0,y_0)+\|\nabla_x f(x_0,y_0)\|^2/L$, seek measurable $Z$ with integrable Moreau residual
+$R(Z)=2L\,\mathrm{dist}(Z,\arg\min_u\{\Phi(u)+L\|u-Z\|^2\})$ and $\mathbb E R(Z)\le\varepsilon$, $\varepsilon>0$.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}>{\raggedright\arraybackslash}p{0.32\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/StochasticNonconvexPLUpperBound.lean}{Stochastic\allowbreak Nonconvex\allowbreak PL\allowbreak Upper\allowbreak Bound} \textbf{(Ours)} \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/StochasticNonconvexPLUpperBound.md}{(review)}
+& $\mathcal{O}\!\left(1+\frac{L\kappa\Delta}{\varepsilon^2}\left(1+\frac{\kappa\sigma^2}{\varepsilon^2}\right)\right)$\newline
+Two calls per step. Output $z_J$ for uniform $J$. & & \\
+\midrule[1.2pt]
+\textbf{(2)} Smoothed-AGDA \citep[Thm.~4.1]{snplYangV1}\newline Derived bound
+& $\mathcal{O}\!\left(1+\frac{L\kappa D}{\varepsilon^2}\left(1+\frac{\kappa\sigma^2}{\varepsilon^2}\right)\right)$\newline
+Euclidean $y$, $D>0$, $b_0=\mathcal{O}(D)$. At uniform $J$, $R(x_J)^2\le 4(\|\nabla_x f\|^2+\kappa\|\nabla_y f\|^2)$ at $(x_J,y_J)$.
+& \textbf{(1)} formalizes the Moreau rate with explicit constants for $\Delta\asymp D$, without post-processing. Steps use $L,\mu,\sigma,\varepsilon$. Only the horizon needs $\Delta$. The match requires the stated $D$-based tuning in \textbf{(2)}.
+& \\
+\midrule
+\textbf{(3)} Smoothed-AGDA with AGDA refinement \citep[Cor.~4.1]{snplYangV1}
+& $\widetilde{\mathcal{O}}\!\left(\frac{L\kappa D}{\varepsilon^2}\left(1+\frac{\kappa\sigma^2}{\varepsilon^2}\right)+\frac{\kappa^5\sigma^2}{\varepsilon^2}\right)$\newline
+Euclidean $y$, $b_0=\mathcal{O}(D)$, $0<\varepsilon^2\le LD$, $\sigma>0$.
+& \textbf{(1)} avoids the $\kappa^5\sigma^2/\varepsilon^2$ refinement term and logarithmic overhead for the weaker Moreau target, already attainable by \textbf{(2)}.
+& \textbf{(1)} lacks \textbf{(3)}'s stronger $\mathbb E\|\nabla\Phi(\hat x)\|\le\varepsilon$ guarantee. \\
+\midrule
+\textbf{(4)} MSGDA \citep[Thm.~1, Rem.~1]{snplHuangV4}
+& $\mathcal{O}\!\left(\varepsilon^{-3}(1+\log(1/\varepsilon))^{3/2}\right)$ as $\varepsilon\downarrow0$ for expected proximal gradient mapping norm, other parameters fixed ($\kappa$ dependence unspecified). One initial pair plus two evaluations per fresh sample.
+& \textbf{(1)} needs only smooth mean gradients. \textbf{(4)} requires Euclidean $y$, smooth sample functions and reuse of each sample at two points.
+& \textbf{(1)} has $\varepsilon^{-4}$ dependence for fixed $\sigma,\Delta>0$. No direct comparison across criteria. \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $\kappa=L/\mu$, $D=\Phi(x_0)-\Phi_*$, $b_0=2[\Phi(x_0)-\min_u\{f(u,y_0)+L\|u-x_0\|^2\}]$ for $z_0=x_0$. $\widetilde{\mathcal{O}}$ suppresses polylogarithmic factors.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

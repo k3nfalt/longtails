@@ -1,0 +1,68 @@
+\begin{table}[tp]
+\centering
+\caption{First strict separation by \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/TunedSeparatorGD.lean}{constant-step logistic GD}}\label{tab:TunedSeparatorGD}
+\parbox{\linewidth}{\footnotesize For $n\ge128$ signed rows $z_i\in\mathbb R^d$, $d\ge3$, let $R=\max_i\|z_i\|$ and $\gamma=\max_{\|u\|=1}\min_i\langle u,z_i\rangle$, with $R\ge8\gamma>0$. All four parameters are public. Each call returns the exact gradient of the mean logistic loss and a bit indicating $\min_i\langle w,z_i\rangle>0$. GD starts at zero, uses one fixed $\eta>0$ and freezes at the first such $w$. The output must strictly separate all rows almost surely.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.21\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/TunedSeparatorGDLowerBound.lean}{Tuned\allowbreak Separator\allowbreak GD\allowbreak Lower\allowbreak Bound} \textbf{(Ours)} $(\star\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/TunedSeparatorGDLowerBound.md}{(review)}
+& \textbf{Lower bound} $\Omega(n\kappa^2)$ calls. One dataset works for every $\eta>0$. & & \\
+\midrule
+\textbf{(2)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/TunedSeparatorGD.lean}{Tuned\allowbreak Separator\allowbreak GD} \textbf{(Ours)} \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/TunedSeparatorGD.md}{(review)}
+& \textbf{Upper bound} $\mathcal{O}(n\kappa^2)$ calls at $h=8\log(2en)$. & & \\
+\midrule[1.2pt]
+\textbf{(3)} \citep[Lemma~3.1]{tsgdCL}
+& \textbf{Lower bound} $\Omega(n\kappa)$ calls for $h\ge\max\{n,32\kappa^2\log(3\kappa)\}$.
+& \textbf{(1)} raises the necessary count by a factor $\kappa$ in this range and covers every smaller positive step. With \textbf{(2)}, tuned GD costs $\Theta(n\kappa^2)$.
+& \textbf{(1)} requires $d\ge3$, $n\ge128$, $\kappa\ge8$. \textbf{(3)} allows $d\ge2$, $n\ge6$, $\kappa\ge6$. \\
+\midrule
+\textbf{(4)} Batch perceptron \citep[Thm.~5.1]{tsgdT}
+& \textbf{Lower bound} $\Omega(n)$ batch updates for $n\ge10$, $\kappa=\Theta(1)$, in the infinite-step limit.
+& \textbf{(1)} covers every finite positive step and quantifies the $\kappa^2$ dependence. At fixed $\kappa$, the dependence on $n$ matches.
+& \textbf{(1)} excludes the planar case in \textbf{(4)} and does not cover the limiting algorithm. \\
+\midrule
+\textbf{(5)} Batch first-order methods \citep[Thm.~3.2]{tsgdZ}
+& \textbf{Lower bound} $\Omega(\min\{\kappa^2,\log n\})$ batch steps for $n>16$, $\kappa>6$, with dimension chosen by the construction.
+& \textbf{(1)} and \textbf{(5)} cover different algorithm classes. Rates are incomparable.
+& \textbf{(1)} covers only constant-step GD. \textbf{(5)} covers updates in the span of past batch gradients from arbitrary initialization. \\
+\midrule
+\textbf{(6)} Derived bound \citep[Thm.~1]{tsgdWu}
+& \textbf{Upper bound} $\mathcal{O}(n\kappa^2)$ calls at $h=3n/2$. Mean loss $\le 2/(3n)$ implies separation.
+& \textbf{(2)} formalizes the rate with coefficient $3$ instead of $90$, still tuning with $n,R$ alone.
+& \textbf{(2)} requires exact $R,\gamma$ and the stated parameter range. \textbf{(6)} allows radius $\le R$, margin $\ge\gamma$, any $d$ and $n\ge2$. \\
+\midrule
+\textbf{(7)} Small-step GD, Derived bound \citep[Thm.~1]{tsgdWu}
+& \textbf{Upper bound} $\mathcal{O}(n\kappa^2\log^2 n)$ calls at $h=4$ for any $d$, $n\ge2$, radius $\le R$ and margin $\ge\gamma$.
+& \textbf{(2)} removes $\log^2 n$ for $n\ge128$ on the shared domain. \textbf{(6)} already achieves this order.
+& \textbf{(2)} requires exact $R,\gamma$, $d\ge3$, $n\ge128$ and $\kappa\ge8$. \\
+\midrule
+\textbf{(8)} Planar GD \citep[Thm.~2.1]{tsgdCL}
+& \textbf{Upper bound} $\mathcal{O}(n\kappa+\kappa^2\log\kappa)$ calls for $d=2$ and $h\ge\max\{n,32\kappa^2\log(256\kappa^2)\}$.
+& \textbf{(2)} covers $d\ge3$. Disjoint dimensions preclude rate comparison.
+& \\
+\midrule
+\textbf{(9)} Normalized logistic GD \citep[Thm.~6.1]{tsgdT}
+& \textbf{Upper bound} $\mathcal{O}(\kappa^2(1+\log(n)/h))$ full batches with base step $\eta$.
+& \textbf{(2)} needs no mean sigmoid weight to rescale the gradient.
+& For $h\ge\log n$, \textbf{(2)} uses a factor $n$ more batches under different oracle access. \\
+\midrule
+\textbf{(10)} Adaptive GD \citep[Thm.~2.1]{tsgdZ}
+& \textbf{Upper bound} $\mathcal{O}(\kappa^2)$ gradient and loss evaluations for an averaged separator at base $h\ge4\kappa^2\log(2n)$.
+& \textbf{(2)} needs no loss values.
+& \textbf{(2)} uses $n$ times as many full batches as \textbf{(10)}. \\
+\midrule
+\textbf{(11)} Normalized batch perceptron \citep[Thm.~5.3]{tsgdT}
+& \textbf{Upper bound} $\mathcal{O}(\kappa^2)$ full scans, averaging rows with nonpositive margins.
+& \textbf{(2)} uses the logistic gradient and bit instead of a conditional row average.
+& \textbf{(2)} uses a factor $n$ more full batches with a different update oracle. \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $\kappa=R/\gamma$, $h=\eta R^2$, $\log=\ln$. GD denotes gradient descent.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

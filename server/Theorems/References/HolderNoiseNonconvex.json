@@ -1,8 +1,30 @@
 {
   "setup": "LongTails.Setups.HolderNoiseNonconvex",
-  "searched_at": "2026-11-18T15:50:48.592680+00:00",
+  "searched_at": "2026-12-12T13:58:19.777596+00:00",
   "none_means": "No qualifying prior reference verified; not a proof of novelty.",
   "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\left\\lceil \\min\\left\\{ \\min\\left\\{ 600 \\cdot \\left(1 + D + A + S\\right), U \\right\\}, W \\right\\} \\right\\rceil_{+} \\\\ &\\text{where}\\quad D = \\frac{L \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} A = \\frac{\\sigma^{2}}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} S = D \\cdot A \\\\ &\\phantom{\\text{where}\\quad} X = \\frac{\\Delta \\cdot M \\cdot \\left(\\frac{L}{\\varepsilon}\\right)^{1 - 2 \\cdot \\nu}}{\\varepsilon^{3}} \\\\ &\\phantom{\\text{where}\\quad} Y = \\frac{\\Delta \\cdot M^{\\frac{1}{\\nu} \\cdot \\frac{1}{2}} \\cdot \\sigma^{2 - \\frac{1}{\\nu}}}{\\varepsilon^{3}} \\\\ &\\phantom{\\text{where}\\quad} H = 1 + \\log_{2}\\left(2 + 16 \\cdot D\\right) \\\\ &\\phantom{\\text{where}\\quad} G = \\frac{1}{1 - 2^{\\frac{1}{2} - \\nu}} + \\frac{1}{1 - 2^{-\\frac{1}{2}}} \\\\ &\\phantom{\\text{where}\\quad} U = 3200 \\cdot H^{2} \\cdot \\left(1 + D + A + \\max\\left\\{ X, Y \\right\\}\\right) \\\\ &\\phantom{\\text{where}\\quad} V = \\begin{cases} 512 \\cdot \\frac{1}{\\left(1 - 2^{\\nu - \\frac{1}{2}}\\right)^{2}} \\cdot X & \\nu < \\frac{1}{2} \\\\ 256 \\cdot G^{2} \\cdot Y & \\mathrm{otherwise} \\end{cases} \\\\ &\\phantom{\\text{where}\\quad} W = \\begin{cases} U & \\nu = \\frac{1}{2} \\\\ 1 + 32 \\cdot \\left(D + A\\right) + V & \\mathrm{otherwise} \\end{cases}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.HolderNoiseNonconvex.spec.Params → ℕ",
+        "value": "fun p =>\n  have D := p.L * p.Δ / p.ε ^ 2;\n  have A := p.σ ^ 2 / p.ε ^ 2;\n  have S := D * A;\n  have X := p.Δ * p.M * (p.L / p.ε) ^ (1 - 2 * p.ν) / p.ε ^ 3;\n  have Y := p.Δ * p.M ^ (p.ν⁻¹ * 2⁻¹) * p.σ ^ (2 - p.ν⁻¹) / p.ε ^ 3;\n  have H := 1 + Real.logb 2 (2 + 16 * D);\n  have G := (1 - 2 ^ (2⁻¹ - p.ν))⁻¹ + (1 - 2 ^ (-2⁻¹))⁻¹;\n  have U := 3200 * H ^ 2 * (1 + D + A + max X Y);\n  have V := if p.ν < 2⁻¹ then 512 * ((1 - 2 ^ (p.ν - 2⁻¹)) ^ 2)⁻¹ * X else 256 * G ^ 2 * Y;\n  have W := if p.ν = 2⁻¹ then U else 1 + 32 * (D + A) + V;\n  ⌈min (min (600 * (1 + D + A + S)) U) W⌉₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\left\\lceil \\min\\left\\{ \\min\\left\\{ 600 \\cdot \\left(1 + D + A + S\\right), U \\right\\}, W \\right\\} \\right\\rceil_{+} \\\\ &\\text{where}\\quad D = \\frac{L \\cdot \\Delta}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} A = \\frac{\\sigma^{2}}{\\varepsilon^{2}} \\\\ &\\phantom{\\text{where}\\quad} S = D \\cdot A \\\\ &\\phantom{\\text{where}\\quad} X = \\frac{\\Delta \\cdot M \\cdot \\left(\\frac{L}{\\varepsilon}\\right)^{1 - 2 \\cdot \\nu}}{\\varepsilon^{3}} \\\\ &\\phantom{\\text{where}\\quad} Y = \\frac{\\Delta \\cdot M^{\\frac{1}{\\nu} \\cdot \\frac{1}{2}} \\cdot \\sigma^{2 - \\frac{1}{\\nu}}}{\\varepsilon^{3}} \\\\ &\\phantom{\\text{where}\\quad} H = 1 + \\log_{2}\\left(2 + 16 \\cdot D\\right) \\\\ &\\phantom{\\text{where}\\quad} G = \\frac{1}{1 - 2^{\\frac{1}{2} - \\nu}} + \\frac{1}{1 - 2^{-\\frac{1}{2}}} \\\\ &\\phantom{\\text{where}\\quad} U = 3200 \\cdot H^{2} \\cdot \\left(1 + D + A + \\max\\left\\{ X, Y \\right\\}\\right) \\\\ &\\phantom{\\text{where}\\quad} V = \\begin{cases} 512 \\cdot \\frac{1}{\\left(1 - 2^{\\nu - \\frac{1}{2}}\\right)^{2}} \\cdot X & \\nu < \\frac{1}{2} \\\\ 256 \\cdot G^{2} \\cdot Y & \\mathrm{otherwise} \\end{cases} \\\\ &\\phantom{\\text{where}\\quad} W = \\begin{cases} U & \\nu = \\frac{1}{2} \\\\ 1 + 32 \\cdot \\left(D + A\\right) + V & \\mathrm{otherwise} \\end{cases}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.HolderNoiseNonconvex.spec.Params → ℕ",
+          "value": "fun p =>\n  have D := p.L * p.Δ / p.ε ^ 2;\n  have A := p.σ ^ 2 / p.ε ^ 2;\n  have S := D * A;\n  have X := p.Δ * p.M * (p.L / p.ε) ^ (1 - 2 * p.ν) / p.ε ^ 3;\n  have Y := p.Δ * p.M ^ (p.ν⁻¹ * 2⁻¹) * p.σ ^ (2 - p.ν⁻¹) / p.ε ^ 3;\n  have H := 1 + Real.logb 2 (2 + 16 * D);\n  have G := (1 - 2 ^ (2⁻¹ - p.ν))⁻¹ + (1 - 2 ^ (-2⁻¹))⁻¹;\n  have U := 3200 * H ^ 2 * (1 + D + A + max X Y);\n  have V := if p.ν < 2⁻¹ then 512 * ((1 - 2 ^ (p.ν - 2⁻¹)) ^ 2)⁻¹ * X else 256 * G ^ 2 * Y;\n  have W := if p.ν = 2⁻¹ then U else 1 + 32 * (D + A) + V;\n  ⌈min (min (600 * (1 + D + A + S)) U) W⌉₊"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.HolderNoiseLevelAllocation",
+      "namespace": "LongTails.Setups.HolderNoiseNonconvex",
+      "setup": "LongTails.Setups.HolderNoiseNonconvex",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.HolderNoiseNonconvex.spec OracleTemplate.HolderNoiseLevelAllocation.budget",
+      "theorem": "OracleTemplate.HolderNoiseLevelAllocation.result"
+    },
     {
       "budget": {
         "latex": "\\left\\lceil \\min\\left\\{ 600 \\cdot \\left(1 + \\frac{L \\cdot \\Delta + \\sigma^{2}}{\\varepsilon^{2}} + \\frac{L \\cdot \\Delta \\cdot \\sigma^{2}}{\\varepsilon^{4}}\\right), 3200 \\cdot \\left(1 + \\log_{2}\\left(2 + \\frac{16 \\cdot L \\cdot \\Delta}{\\varepsilon^{2}}\\right)\\right)^{2} \\cdot \\left(1 + \\frac{L \\cdot \\Delta + \\sigma^{2}}{\\varepsilon^{2}} + \\frac{\\Delta}{\\varepsilon^{3}} \\cdot \\max\\left\\{ M \\cdot \\left(\\frac{L}{\\varepsilon}\\right)^{1 - 2 \\cdot \\nu}, M^{\\frac{1}{\\nu} \\cdot \\frac{1}{2}} \\cdot \\sigma^{2 - \\frac{1}{\\nu}} \\right\\}\\right) \\right\\} \\right\\rceil_{+}",
@@ -28,6 +50,12 @@
   ],
   "results": [
     {
+      "module": "LongTails.Theorems.HolderNoiseLevelAllocation",
+      "theorem": "OracleTemplate.HolderNoiseLevelAllocation.result",
+      "references": "None",
+      "match_status": "none"
+    },
+    {
       "module": "LongTails.Theorems.HolderNoiseMinimaxUpper",
       "theorem": "OracleTemplate.HolderNoiseMinimaxUpper.result",
       "references": "None",
@@ -38,54 +66,50 @@
     "problem_class": [
       {
         "label": "nonconvex",
-        "details": "Unconstrained differentiable objectives on a real separable Hilbert space, permitting nonconvexity, with L-Lipschitz gradients and f(x0)−inf f≤Δ. Parameters satisfy L>0 and Δ≥0; attainment of the infimum is unnecessary.",
-        "evidence": "LongTails/Setups/HolderNoiseNonconvex.lean: Params; spec.valid; spec.admissible gradient and initial-gap conditions."
+        "details": "Unconstrained differentiable minimization over a second-countable real Hilbert space E. The objective may be nonconvex, has globally L-Lipschitz gradient, and satisfies f(x₀) − inf f ≤ Δ, with L > 0 and Δ ≥ 0. Attainment of the infimum is unnecessary.",
+        "evidence": "LongTails/Setups/HolderNoiseNonconvex.lean, Params, spec.Instance, spec.valid and spec.admissible"
       }
     ],
     "oracle": [
       {
         "label": "stochastic_gradient",
-        "details": "One call at a chosen pair (x,y) returns (g(x,ω),g(y,ω)) using the same sample. Samples are IID across calls, and E[g(x,ω)]=∇f(x). Each paired reply counts as one oracle call. All Params, including L,M,ν,σ,Δ,ε,x0, are public; f,g and the sampling laws are hidden.",
-        "evidence": "LongTails/Setups/HolderNoiseNonconvex.lean: spec.Public, publicInput, Query, Reply and admissible; LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean: IID; LongTails/Template.lean: executeWithTrace and Convergence."
+        "details": "One call at (x,y) returns (g(x,ω),g(y,ω)) using the same fresh sample ω for both evaluations. Samples are independent and identically distributed across calls. The jointly measurable estimator is unbiased at every point. E, Ω, L, M, ν, σ, Δ, ε and x₀ are public. The objective, estimator and sampling laws are hidden.",
+        "evidence": "LongTails/Setups/HolderNoiseNonconvex.lean, Params, spec.Public, spec.publicInput, spec.Query, spec.Reply and spec.admissible. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean, IID"
       }
     ],
     "distinctive_assumptions": [
       {
-        "label": "gradient_similarity",
-        "details": "Centered noise differences satisfy E‖(g(x,ω)−g(y,ω))−(∇f(x)−∇f(y))‖²≤M‖x−y‖^(2ν), where M≥0 and 0<ν≤1. This controls shared-sample noise increments separately from objective smoothness.",
-        "evidence": "LongTails/Setups/HolderNoiseNonconvex.lean: spec.valid and final two conditions of spec.admissible."
-      },
-      {
         "label": "bounded_variance",
-        "details": "Uniform finite variance E‖g(x,ω)−∇f(x)‖²≤σ², with σ≥0. No higher-moment or exponential-tail bound is imposed.",
-        "evidence": "LongTails/Setups/HolderNoiseNonconvex.lean: spec.valid and spec.admissible variance integrability and bound."
+        "details": "For every x, the centered noise η(x,ω) = g(x,ω) − ∇f(x) satisfies E‖η(x,ω)‖² ≤ σ², with σ ≥ 0.",
+        "evidence": "LongTails/Setups/HolderNoiseNonconvex.lean, spec.valid and spec.admissible variance integrability and bound"
       },
       {
         "label": "other",
-        "details": "The ambient space is a complete real inner-product space with its Borel measurable structure and second-countable topology; finite dimension is not required.",
-        "evidence": "LongTails/Setups/HolderNoiseNonconvex.lean: Params.normedE, innerE, completeE, measurableE, borelE and countableE."
+        "details": "Mean-square Hölder continuity of the centered noise under shared sampling. For every x,y, E‖η(x,ω) − η(y,ω)‖² ≤ M‖x − y‖^(2ν), with M ≥ 0 and 0 < ν ≤ 1. The moment order remains two throughout the exponent range. The noise regularity constant is independent of the objective smoothness constant L.",
+        "evidence": "LongTails/Setups/HolderNoiseNonconvex.lean, spec.valid and the final two conditions of spec.admissible"
       }
     ],
     "accuracy": [
       {
         "label": "gradient_norm",
-        "details": "Return an E-valued measurable output X with integrable gradient norm and E‖∇f(X)‖≤ε, where ε>0. The criterion uses the unsquared norm.",
-        "evidence": "LongTails/Setups/HolderNoiseNonconvex.lean: spec.Output, valid and successful."
+        "details": "Return a measurable E-valued output X with integrable gradient norm and E‖∇f(X)‖ ≤ ε for ε > 0. The criterion uses the first power of the norm and permits any output point.",
+        "evidence": "LongTails/Setups/HolderNoiseNonconvex.lean, spec.Output, spec.valid and spec.successful"
       },
       {
         "label": "expected",
-        "details": "Expectation is over the algorithm's randomness and the IID oracle stream, under a fixed oracle-call budget.",
-        "evidence": "LongTails/Setups/HolderNoiseNonconvex.lean: spec.successful; LongTails/Template.lean: Convergence and execute."
+        "details": "The expectation covers the algorithm's random seed and the oracle sample sequence under their product law. The oracle-call budget is fixed by the public parameters.",
+        "evidence": "LongTails/Setups/HolderNoiseNonconvex.lean, spec.successful. LongTails/Template.lean, OracleTemplate.Convergence and executeWithTrace"
       }
     ],
     "setup_category": {
       "label": "non_standard",
-      "reason": "The standard smooth nonconvex stationarity problem is augmented with shared-sample paired queries and a separate mean-square Hölder condition on centered noise increments throughout 0<ν≤1."
+      "reason": "The setup combines smooth nonconvex stationarity with paired shared-sample queries and a separate mean-square Hölder condition on centered gradient noise. Allowing the spatial exponent to vary independently of the second moment and objective smoothness makes this a meaningful variant of standard stochastic nonconvex optimization."
     },
     "schema_version": 2,
     "proof_status": {
       "status": "exported_theorem",
       "theorems": [
+        "OracleTemplate.HolderNoiseLevelAllocation.result",
         "OracleTemplate.HolderNoiseMinimaxUpper.result"
       ],
       "verification": "not_checked_by_catalog"
@@ -93,6 +117,11 @@
     "literature_status": {
       "status": "unresolved_comparison",
       "results": [
+        {
+          "module": "LongTails.Theorems.HolderNoiseLevelAllocation",
+          "theorem": "OracleTemplate.HolderNoiseLevelAllocation.result",
+          "match_status": "none"
+        },
         {
           "module": "LongTails.Theorems.HolderNoiseMinimaxUpper",
           "theorem": "OracleTemplate.HolderNoiseMinimaxUpper.result",

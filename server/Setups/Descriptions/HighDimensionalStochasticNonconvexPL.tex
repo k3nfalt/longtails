@@ -1,0 +1,98 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{High-Dimensional Stochastic Nonconvex--PL Minimax Optimization}
+We consider minimizing the lower-bounded value function $\Phi(x)=\max_{y\in\mathbb{R}^d}f(x,y)$ over $x\in\mathbb{R}^d$ in high dimension $d$. The payoff $f$ may be nonconvex in $x$, has $L$-Lipschitz partial gradients under the sum norm for $L>0$, and satisfies the Polyak--{\L}ojasiewicz inequality in $y$. Each oracle call returns unbiased estimates of both partial gradients from one fresh independent sample, with bounded joint variance. For $\varepsilon>0$, the goal is an output $\bar{x}\in\mathbb{R}^d$ whose expected Euclidean distance to $\arg\min_{u\in\mathbb{R}^d}\{\Phi(u)+L\|u-\bar{x}\|^2\}$ is at most $\varepsilon/(2L)$, averaging over algorithm and oracle randomness.
+
+The minimax problem is
+\[
+\inf_{x\in\mathbb{R}^d}\max_{y\in\mathbb{R}^d} f(x,y),
+\qquad f:\mathbb{R}^d\times\mathbb{R}^d\to\mathbb{R}.
+\]
+Write $\Phi_\star=\inf_{x\in\mathbb{R}^d}\Phi(x)$. We use the Euclidean norm $\|\cdot\|$ on each factor and the sum norm $\|(x,y)\|_{\mathrm{sum}}=\|x\|+\|y\|$ on the product. The algorithm receives $d\in\mathbb{N}$, $L$, $\mu$, $\sigma$, $\Delta$, $\varepsilon$, and the starting points $x^0,y^0\in\mathbb{R}^d$.
+
+The parameters satisfy $0<\mu\leq L$, $\sigma\geq 0$, $\Delta\geq 0$, and $\varepsilon>0$. To specify the high-dimensional regime, set
+\[
+\kappa=\frac{L}{\mu},\qquad
+A=\frac{L\Delta}{\varepsilon^2},\qquad
+B=\frac{\sigma^2}{\varepsilon^2}.
+\]
+We require
+\[
+\begin{aligned}
+\kappa&\geq 2^{47},\qquad A\geq 2^{47},\\
+d&\geq 2^{99}\bigl(\kappa A(1+\kappa B)+1\bigr)A^2\kappa^3.
+\end{aligned}
+\]
+
+Our assumptions:
+\begin{assumption}[Joint smoothness]
+Both partial gradients of $f$ exist everywhere. For all $z,z'\in\mathbb{R}^d\times\mathbb{R}^d$,
+\[
+\begin{aligned}
+\|\nabla_x f(z)-\nabla_x f(z')\|&\leq L\|z-z'\|_{\mathrm{sum}},\\
+\|\nabla_y f(z)-\nabla_y f(z')\|&\leq L\|z-z'\|_{\mathrm{sum}}.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Inner maximization and value function]
+For every $x\in\mathbb{R}^d$, the maximum defining $\Phi(x)$ is attained. The value function satisfies $\Phi_\star> -\infty$. For every $x,y\in\mathbb{R}^d$, the inner problem satisfies the Polyak--{\L}ojasiewicz inequality
+\[
+2\mu\bigl(\Phi(x)-f(x,y)\bigr)
+\leq \|\nabla_y f(x,y)\|^2.
+\]
+\end{assumption}
+
+\begin{assumption}[Initial gap and gradient]
+The starting points satisfy
+\[
+\begin{aligned}
+&\Phi(x^0)-\Phi_\star+\Phi(x^0)-f(x^0,y^0)\\
+&\quad+\frac{\|\nabla_x f(x^0,y^0)\|^2}{L}\leq\Delta.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Joint stochastic gradient oracle]
+At any query $z=(x,y)\in\mathbb{R}^d\times\mathbb{R}^d$, the oracle returns
+\[
+\bigl(G_x(z,\xi),G_y(z,\xi)\bigr).
+\]
+The samples are independent and identically distributed according to a Borel probability measure $\nu$ on $\mathbb{R}$, independently of the algorithm's randomness. Both components use the same sample $\xi$ within a call.
+
+The maps $G_x,G_y:(\mathbb{R}^d\times\mathbb{R}^d)\times\mathbb{R}\to\mathbb{R}^d$ are jointly measurable in the query and sample. For each fixed $z$, both estimates are Bochner integrable and satisfy
+\[
+\begin{aligned}
+\mathbb{E}_{\xi\sim\nu}[G_x(z,\xi)]&=\nabla_x f(z),\\
+\mathbb{E}_{\xi\sim\nu}[G_y(z,\xi)]&=\nabla_y f(z).
+\end{aligned}
+\]
+The total squared error
+\[
+\begin{aligned}
+V(z,\xi)={}&\|G_x(z,\xi)-\nabla_x f(z)\|^2\\
+&+\|G_y(z,\xi)-\nabla_y f(z)\|^2
+\end{aligned}
+\]
+is integrable and satisfies $\mathbb{E}_{\xi\sim\nu}[V(z,\xi)]\leq\sigma^2$ for every $z$.
+\end{assumption}
+
+We measure stationarity of the value function by the Moreau residual. For $z\in\mathbb{R}^d$, define
+\[
+\begin{aligned}
+S_L(z)&=\arg\min_{u\in\mathbb{R}^d}
+\bigl\{\Phi(u)+L\|u-z\|^2\bigr\},\\
+R_L(z)&=2L\operatorname{dist}(z,S_L(z)),
+\end{aligned}
+\]
+where $\operatorname{dist}(z,S)=\inf_{u\in S}\|z-u\|$. After the allotted oracle calls, the algorithm must return a measurable output $\bar{x}\in\mathbb{R}^d$ such that $R_L(\bar{x})$ is integrable and
+\[
+\mathbb{E}_{P}\bigl[R_L(\bar{x})\bigr]\leq\varepsilon,
+\]
+where $P$ is the joint law of the algorithm's randomness and the oracle samples.
+\end{document}

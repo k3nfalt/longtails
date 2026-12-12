@@ -1,0 +1,148 @@
+{
+  "setup": "LongTails.Setups.TunedSeparatorGD",
+  "searched_at": "2026-12-12T14:00:19.350122+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\left\\lfloor 3 \\cdot n \\cdot \\left(\\frac{R}{\\gamma}\\right)^{2} \\right\\rfloor_{+}",
+        "oracle": 0,
+        "type": "LongTails.Setups.TunedSeparatorGD.spec.Params → ℕ",
+        "value": "fun p => ⌊3 * ↑↑p.n * (p.R / p.γ) ^ 2⌋₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\left\\lfloor 3 \\cdot n \\cdot \\left(\\frac{R}{\\gamma}\\right)^{2} \\right\\rfloor_{+}",
+          "oracle": 0,
+          "type": "LongTails.Setups.TunedSeparatorGD.spec.Params → ℕ",
+          "value": "fun p => ⌊3 * ↑↑p.n * (p.R / p.γ) ^ 2⌋₊"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.TunedSeparatorGD",
+      "namespace": "LongTails.Setups.TunedSeparatorGD",
+      "setup": "LongTails.Setups.TunedSeparatorGD",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.TunedSeparatorGD.spec OracleTemplate.TunedSeparatorGD.budget",
+      "theorem": "OracleTemplate.TunedSeparatorGD.result"
+    },
+    {
+      "budget": {
+        "latex": "\\left\\lfloor \\frac{n \\cdot \\left(\\frac{R}{\\gamma}\\right)^{2}}{2^{21}} \\right\\rfloor_{+}",
+        "oracle": 0,
+        "type": "LongTails.Setups.TunedSeparatorGD.spec.Params → ℕ",
+        "value": "fun p => ⌊↑↑p.n * (p.R / p.γ) ^ 2 / 2 ^ 21⌋₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\left\\lfloor \\frac{n \\cdot \\left(\\frac{R}{\\gamma}\\right)^{2}}{2^{21}} \\right\\rfloor_{+}",
+          "oracle": 0,
+          "type": "LongTails.Setups.TunedSeparatorGD.spec.Params → ℕ",
+          "value": "fun p => ⌊↑↑p.n * (p.R / p.γ) ^ 2 / 2 ^ 21⌋₊"
+        }
+      ],
+      "kind": "lower",
+      "module": "LongTails.Theorems.TunedSeparatorGDLowerBound",
+      "namespace": "LongTails.Setups.TunedSeparatorGD",
+      "setup": "LongTails.Setups.TunedSeparatorGD",
+      "statement": "OracleTemplate.NonConvergence LongTails.Setups.TunedSeparatorGD.spec OracleTemplate.TunedSeparatorGDLowerBound.budget",
+      "theorem": "OracleTemplate.TunedSeparatorGDLowerBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.TunedSeparatorGD",
+      "theorem": "OracleTemplate.TunedSeparatorGD.result",
+      "references": "- Jingfeng Wu, Peter L. Bartlett, Matus Telgarsky, Bin Yu. [Large Stepsize Gradient Descent for Logistic Loss: Non-Monotonicity of the Loss Improves Optimization Efficiency](https://proceedings.mlr.press/v247/wu24b/wu24b.pdf). 2024. Complexity: $O(n(R/\\gamma)^2)$ full-gradient oracle calls for strict separation by constant-step GD initialized at zero, with $\\eta=2n/R^2$.\n- Andreea-Alexandra Musat, Nicolas Boumal. [Gradient descent reaches arbitrary accuracy in a fixed number of large steps on multiclass logistic regression](https://arxiv.org/pdf/2610.26748v1). 2026 (preprint v1). Complexity: $O((R/\\gamma)^2(n+\\log n))$ full-gradient oracle calls for strict separation by zero-initialized constant-step GD, specializing to two classes with normalized-data step size $n$.",
+      "match_status": "match"
+    },
+    {
+      "module": "LongTails.Theorems.TunedSeparatorGDLowerBound",
+      "theorem": "OracleTemplate.TunedSeparatorGDLowerBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "convex",
+        "details": "Homogeneous linear classification of separable data using the convex logistic objective f(w) = (1/n)∑ᵢ log(1 + exp(−⟨w,zᵢ⟩)). The objective has infimum zero, unattained at finite w.",
+        "evidence": "LongTails/Setups/TunedSeparatorGD.lean: gradient, margin, Instance, spec.valid."
+      },
+      {
+        "label": "finite_sum",
+        "details": "The empirical logistic objective is the equally weighted average of n individual logistic losses on signed data vectors zᵢ.",
+        "evidence": "LongTails/Setups/TunedSeparatorGD.lean: Data, gradient."
+      }
+    ],
+    "oracle": [
+      {
+        "label": "exact_gradient",
+        "details": "Each query w returns the exact full gradient −(1/n)∑ᵢ sigmoid(−⟨w,zᵢ⟩)zᵢ. The reply is independent of history and randomness. One full gradient counts as one oracle call.",
+        "evidence": "LongTails/Setups/TunedSeparatorGD.lean: gradient, answer, spec.admissible."
+      },
+      {
+        "label": "other",
+        "details": "The same oracle call returns a Boolean indicating whether every signed inner product is strictly positive. Individual examples and objective values are unavailable.",
+        "evidence": "LongTails/Setups/TunedSeparatorGD.lean: Separates, answer, spec.Reply, spec.admissible."
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "finite_dimensional",
+        "details": "The ambient space is Euclidean ℝᵈ with d ≥ 3 and n ≥ 128 signed examples.",
+        "evidence": "LongTails/Setups/TunedSeparatorGD.lean: Point, Data, spec.valid."
+      },
+      {
+        "label": "other",
+        "details": "The public parameters are n, d, γ and R, with γ > 0 and R ≥ 8γ. The hidden dataset has exact radius maxᵢ‖zᵢ‖₂ = R and exact maximum homogeneous margin max_{‖u‖₂=1} minᵢ⟨u,zᵢ⟩ = γ.\nOnly zero-initialized full-gradient descent with one fixed positive step size chosen from public parameters is allowed. Each update retains the current iterate if it separates the data and otherwise performs w ← w − η∇f(w).",
+        "evidence": "LongTails/Setups/TunedSeparatorGD.lean: Params, radius, margin, Instance, spec.publicInput, spec.valid.\nLongTails/Setups/TunedSeparatorGD.lean: gd, spec.allowedAlgorithm. LongTails/Template.lean: Setup.publicInput, Convergence."
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "feasibility",
+        "details": "The final state must strictly separate every example, meaning minᵢ⟨w,zᵢ⟩ > 0. There is no ε tolerance, prescribed positive output margin, or objective-gap requirement. The first separating iterate is retained through the remaining budget.",
+        "evidence": "LongTails/Setups/TunedSeparatorGD.lean: Separates, gd.update, gd.output, spec.successful."
+      },
+      {
+        "label": "deterministic",
+        "details": "The permitted algorithm starts at zero and uses deterministic queries, updates and output. Every admissible oracle gives the same reply for every seed, so the almost-sure guarantee reduces to deterministic success.",
+        "evidence": "LongTails/Setups/TunedSeparatorGD.lean: gd, spec.admissible, spec.allowedAlgorithm. LongTails/Template.lean: Algorithm.Seed, Algorithm.law."
+      },
+      {
+        "label": "almost_sure",
+        "details": "Strict separation must hold with probability one under the joint algorithm and oracle seed law.",
+        "evidence": "LongTails/Setups/TunedSeparatorGD.lean: spec.successful. LongTails/Template.lean: Convergence."
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The underlying separable logistic regression problem is classical. The setup specifically measures strict separation using a combined gradient and feasibility oracle, exact public geometric parameters, and a restricted family of fixed-step gradient descent algorithms that retain the first separator."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "OracleTemplate.TunedSeparatorGD.result",
+        "OracleTemplate.TunedSeparatorGDLowerBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "related",
+      "results": [
+        {
+          "module": "LongTails.Theorems.TunedSeparatorGD",
+          "theorem": "OracleTemplate.TunedSeparatorGD.result",
+          "match_status": "match"
+        },
+        {
+          "module": "LongTails.Theorems.TunedSeparatorGDLowerBound",
+          "theorem": "OracleTemplate.TunedSeparatorGDLowerBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

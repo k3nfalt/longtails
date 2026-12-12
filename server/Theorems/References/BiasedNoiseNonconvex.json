@@ -1,0 +1,104 @@
+{
+  "setup": "LongTails.Setups.BiasedNoiseNonconvex",
+  "searched_at": "2026-12-12T13:56:38.602264+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\left\\lceil \\frac{16 \\cdot L \\cdot \\Delta \\cdot \\left(1 + M + \\frac{\\sigma^{2}}{r}\\right)}{r} \\right\\rceil_{+} + 1 \\\\ &\\text{where}\\quad r = \\left(1 - m\\right) \\cdot \\varepsilon^{2}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.BiasedNoiseNonconvex.spec.Params → ℕ",
+        "value": "fun q =>\n  have r := (1 - q.m) * q.ε ^ 2;\n  ⌈16 * q.L * q.Δ * (1 + q.M + q.σ ^ 2 / r) / r⌉₊ + 1"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\left\\lceil \\frac{16 \\cdot L \\cdot \\Delta \\cdot \\left(1 + M + \\frac{\\sigma^{2}}{r}\\right)}{r} \\right\\rceil_{+} + 1 \\\\ &\\text{where}\\quad r = \\left(1 - m\\right) \\cdot \\varepsilon^{2}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.BiasedNoiseNonconvex.spec.Params → ℕ",
+          "value": "fun q =>\n  have r := (1 - q.m) * q.ε ^ 2;\n  ⌈16 * q.L * q.Δ * (1 + q.M + q.σ ^ 2 / r) / r⌉₊ + 1"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.BiasedNoiseSgdUpperBound",
+      "namespace": "LongTails.Setups.BiasedNoiseNonconvex",
+      "setup": "LongTails.Setups.BiasedNoiseNonconvex",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.BiasedNoiseNonconvex.spec LongTails.Theorems.BiasedNoiseSgdUpperBound.budget",
+      "theorem": "LongTails.Theorems.BiasedNoiseSgdUpperBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.BiasedNoiseSgdUpperBound",
+      "theorem": "LongTails.Theorems.BiasedNoiseSgdUpperBound.result",
+      "references": "- Ahmad Ajalloeian and Sebastian U. Stich. [On the Convergence of SGD with Biased Gradients](https://arxiv.org/pdf/2008.00051v2). 2021 (revised preprint, originally 2020). Complexity: $O(1+L\\Delta((1+M)/r+\\sigma^2/r^2))$ biased stochastic gradient calls by constant-step SGD with uniformly randomized iterate output, where $r=(1-m)\\varepsilon^2$ and $16\\zeta^2\\le r$.",
+      "match_status": "related"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "nonconvex",
+        "details": "Unconstrained differentiable objectives on a second-countable real Hilbert space, with globally L-Lipschitz gradient, L>0, finite infimum f*, and f(x₀)−f*≤Δ for Δ≥0. Convexity and attainment of the infimum are unrestricted.",
+        "evidence": "LongTails/Setups/BiasedNoiseNonconvex.lean: Params, spec.Instance, spec.valid, spec.admissible."
+      }
+    ],
+    "oracle": [
+      {
+        "label": "stochastic_gradient",
+        "details": "Each query x returns one vector g(x,ξ) using a fresh IID seed. The jointly measurable estimator has an integrable, potentially biased mean μ(x)=E[g(x,ξ)]. All Params fields are public, including x₀,L,m,M,σ,ζ,Δ,ε. The objective, estimator, probability laws and infimum are hidden.",
+        "evidence": "LongTails/Setups/BiasedNoiseNonconvex.lean: spec.Public, spec.publicInput, spec.Query, spec.Reply, spec.admissible. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean: IID."
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "bounded_variance",
+        "details": "The centered second moment is finite and satisfies E‖g(x,ξ)−μ(x)‖²≤M‖μ(x)‖²+σ², with M,σ≥0. This permits variance growth with the squared norm of the biased mean.",
+        "evidence": "LongTails/Setups/BiasedNoiseNonconvex.lean: spec.valid, spec.admissible, variance integrability and final inequality."
+      },
+      {
+        "label": "biased_oracle",
+        "details": "The squared bias satisfies ‖μ(x)−∇f(x)‖²≤m‖∇f(x)‖²+ζ² at every x, with 0≤m<1, ζ≥0 and 16ζ²≤(1−m)ε².",
+        "evidence": "LongTails/Setups/BiasedNoiseNonconvex.lean: spec.valid, spec.admissible."
+      },
+      {
+        "label": "relative_error",
+        "details": "The relative error restriction applies to the oracle mean, with squared relative coefficient m and additive allowance ζ². Individual samples need not satisfy a pointwise relative error bound.",
+        "evidence": "LongTails/Setups/BiasedNoiseNonconvex.lean: spec.admissible, squared mean-bias inequality."
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "gradient_norm",
+        "details": "Return a measurable point X in E with integrable gradient norm and E‖∇f(X)‖≤ε, ε>0. No particular iterate or output-selection rule is prescribed.",
+        "evidence": "LongTails/Setups/BiasedNoiseNonconvex.lean: spec.Output, spec.valid, spec.successful."
+      },
+      {
+        "label": "expected",
+        "details": "The first moment of the gradient norm is bounded under the joint product law of algorithm randomness and oracle seeds, with a fixed oracle-call budget.",
+        "evidence": "LongTails/Setups/BiasedNoiseNonconvex.lean: spec.successful. LongTails/Template.lean: OracleTemplate.Convergence, executeWithTrace."
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The setup combines relative and additive mean bias with variance growth measured against the biased oracle mean. It also couples the admissible additive bias to the target stationarity tolerance and permits infinite-dimensional Hilbert spaces."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.BiasedNoiseSgdUpperBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "related",
+      "results": [
+        {
+          "module": "LongTails.Theorems.BiasedNoiseSgdUpperBound",
+          "theorem": "LongTails.Theorems.BiasedNoiseSgdUpperBound.result",
+          "match_status": "related"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+\begin{table}[tp]
+\centering
+\caption{Necessary query budgets for \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/LocalGeneralizedSmoothConvex.lean}{convex minimization with local germ queries}}\label{tab:LocalGeneralizedSmoothConvex}
+\parbox{\linewidth}{\footnotesize
+Let $f:\mathbb R^d\to\mathbb R$ be convex and continuously differentiable, with a minimizer $x_\star$ satisfying $\|x_0-x_\star\|\le R$ and
+$\|\nabla f(x)-\nabla f(y)\|\le (L_0+L_1\sup_{z\in[x,y]}\|\nabla f(z)\|)\|x-y\|$ for all $x,y$.
+The public parameters satisfy $L_0,R>0$, $L_1\ge0$, $0<\varepsilon\le L_0R^2/16$ and $d\ge16\lceil 2^{44}(1+L_1R+\sqrt{L_0R^2/\varepsilon})^5\rceil$.
+Any randomized algorithm knows $x_0$ and these parameters and receives the germ of $f$ at each query (local values up to agreement on a neighborhood).
+The gap must be integrable with $\mathbb E[f(\hat x)-f(x_\star)]\le\varepsilon$ over the algorithm's randomness.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/LocalGeneralizedSmoothLowerBound.lean}{Local\allowbreak Generalized\allowbreak Smooth\allowbreak Lower\allowbreak Bound} \textbf{(Ours)} $(\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/LocalGeneralizedSmoothLowerBound.md}{(review)}
+& Lower bound on germ calls\newline $N=\Omega(1+\sqrt{L_0R^2/\varepsilon}+L_1R)$ & & \\
+\midrule[1.2pt]
+\textbf{(2)} Randomized gradients \citep{lgscLogFree2026}
+& Lower bound on exact gradient calls\newline $N=\Omega(1+\sqrt{L_0R^2/\varepsilon}+L_1R)$
+& \textbf{(1)} preserves the failure threshold $\lfloor(S+L_1R)/2^{26}\rfloor$ even with values and all existing higher derivatives.
+& \textbf{(1)} needs $16$ times the dimension threshold and does not establish germ hardness on the narrower class $\|\nabla^2 f\|\le L_0+L_1\|\nabla f\|$ of \textbf{(2)}. \\
+\midrule
+\textbf{(3)} Deterministic \citep[Thm.~4.10]{gapEverestI2026v2Verified}
+& Lower bound on value-gradient calls across dimensions, $\varepsilon\le L_0R^2$\newline $1+N=\Omega\!\left(1+S+\frac{L_1R}{\sqrt{\log(2+L_1R)}}\right)$
+& \textbf{(1)} covers randomized germ queries. For deterministic value-gradient queries, \textbf{(1)} retains the log removal from \textbf{(2)}, a full $\sqrt{\log(2+L_1R)}$ order gain when $S\le L_1R/\sqrt{\log(2+L_1R)}$.
+& \textbf{(1)} requires $\varepsilon\le L_0R^2/16$ and a fifth-power dimension threshold. The $L_1R$ construction in \textbf{(3)} uses dimension $2n$ for $n$ necessary calls. \\
+\midrule
+\textbf{(4)} Smooth minimization on a Euclidean ball \citep[Thm.~12]{lgscDG2019}
+& Lower bound for $L_1=0$, fixed confidence over random instances, one local query per round\newline $N=\Omega(S)$ for $d\gtrsim S^4\log(2+S)$
+& \textbf{(1)} covers $L_1>0$. Its $L_1R$ term dominates for $L_1R\ge S$. Rates are not directly comparable across the different domains and accuracy criteria.
+& \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $S=\sqrt{L_0R^2/\varepsilon}$, $N$ is the worst-case number of queries, and $\gtrsim$ suppresses a universal factor at fixed confidence.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

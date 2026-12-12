@@ -1,0 +1,54 @@
+\begin{table}[tp]
+\centering
+\caption{Sufficient sample budgets for \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Setups/BatchedOrderConvex.lean}{convex optimization from capped minibatch comparisons}}\label{tab:BatchedOrderConvex}
+\parbox{\linewidth}{\footnotesize
+On the closed Euclidean ball of radius $R>0$ about $0$ in $\mathbb R^d$, $d\ge1$, $f$ is convex and $L$-Lipschitz, $L>0$. Jointly measurable losses $F$ are integrable with mean $f$ and
+$\|F(x,\xi)-F(y,\xi)-f(x)+f(y)\|_{L^q}\le G\|x-y\|_2$, $G\ge0$, $1<q\le\infty$.
+Each bit reports whether the loss sum at $x$ is at most that at $y$ on $b\le B$ fresh shared IID samples, costing $b$ calls, $B\ge1$.
+For $\varepsilon>0$, $0<\delta<1$, require $\varepsilon\ge LR$ or $B^{1-1/q}\ge 2^{28}GR/\varepsilon$.
+The measurable feasible output satisfies $\Pr[f(\hat x)-\min f\le\varepsilon]\ge1-\delta$.}\par\smallskip
+\begin{threeparttable}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.32\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Result} & \textbf{Oracle complexity} & \textbf{Novelty} & \textbf{Limitations} \\
+\midrule
+\textbf{(1)} \href{https://github.com/k3nfalt/longtails/blob/main/LongTails/Theorems/BatchedOrderConvex.lean}{Batched\allowbreak Order\allowbreak Convex} \textbf{(Ours)} $(\star\star\star)$ \href{https://github.com/k3nfalt/longtails/blob/main/scripts/reviews/BatchedOrderConvex.md}{(review)}
+& $0$ if $\varepsilon\ge LR$. Otherwise,\newline
+$\mathcal{O}(M C)$ paired samples.\newline
+If $B^a\ge 2^{27}\sqrt d\,T$,
+$M=d^4\ell^2$, $u=2^{27}\sqrt d\,T$.\newline
+Otherwise (exponential net search),
+$M=d^2 5^d\ell(5^d+\ell)$, $u=2^{28}T$.
+& & \\
+\midrule[1.2pt]
+\textbf{(2)} Derived bound with Chebyshev batching
+& $\mathcal{O}(M C)$ paired samples for the coordinate search with $q\ge2$ and $B\gtrsim\max\{1,dT^2\}$.
+& \textbf{(1)}: For $q>2$, weakly informative bits reduce the coordinate cap from order $dT^2$ to $(2^{27}\sqrt d\,T)^{1/a}$ for large $T$, matching total sample order.
+& \\
+\midrule
+\textbf{(3)} \citep[Thm.~2(a)]{sruKovalev2026v1} Exact probit, $B=1$
+& $\mathcal{O}(1+C_{\rm p}(L/\sigma)^2 d^2T^2)$ bits for expected gap $\le\varepsilon$ under Gaussian linear noise ($q=2$, $G=\sigma>0$).
+& \textbf{(1)}: Allows skew and ties without calibration. For Gaussian noise, confidence costs $1+\log(1/\delta)$ versus $\delta^{-2}$ in the stochastic term by Markov conversion of \textbf{(3)}.
+& \textbf{(1)}: Needs $B\ge(2^{28}T)^2$ for $\varepsilon<LR$. For $T\ge1$, coordinate cost scales as $d^5\ell^2$ times a logarithm versus $d^2$ at fixed $L/\sigma$ and confidence. \\
+\midrule
+\textbf{(4)} \citep[Thm.~1]{sruKovalev2026v1} Lower bound, $B=1$
+& Minimax expected gap $\ge3LR/32$ at every budget for uncalibrated shared-sample comparisons with fair tie breaking.
+& \textbf{(1)}: Obtains high-probability gap accuracy from grouped sums under increment control. \textbf{(4)} concerns a different oracle and criterion. Rates are incomparable.
+& \textbf{(1)}: Requires grouped comparisons when $\varepsilon<\min\{LR,2^{28}GR\}$. \\
+\midrule
+\textbf{(5)} Minibatch-CompSGD \citep[Remark~2, Thm.~6]{bocKornilov2025v1}
+& $\mathcal{O}(1+\Delta H[1+(\nu H)^{\kappa/(\kappa-1)}])$ function calls for average gradient norm $\le\eta$ with probability $1-\delta$ (spherical directions).
+& \textbf{(1)}: Targets nonsmooth convex objective gaps with shared samples and any $q>1$. \textbf{(5)} treats smooth lower-bounded objectives, possibly nonconvex. Rates are incomparable.
+& \textbf{(1)}: Needs paired increments. \textbf{(5)} permits independent sides with unbiased values and centered $L^\kappa$ noise bounded by $\nu$, $1<\kappa\le2$. \\
+\bottomrule
+\end{tabularx}
+\begin{tablenotes}[flushleft]\footnotesize
+\item[] \textbf{Abbr:} $a=1-1/q$ ($1/\infty=0$), $T=GR/\varepsilon$, $\ell=1+\log(LR/\varepsilon)$ for $\varepsilon<LR$.
+$C=1$ for $G=0$, otherwise $C=\max\{1,u\}^{\max\{2,1/a\}}(1+\log(M/\delta))$.
+$C_{\rm p}$ is the probit prefactor depending on $L/\sigma$.
+$H=dL_s(1+\log(1/\delta))/\eta^2$, $L_s$ is the gradient Lipschitz constant, $\Delta=f(x_1)-f^*$, and $\eta$ is the Euclidean stationarity tolerance.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

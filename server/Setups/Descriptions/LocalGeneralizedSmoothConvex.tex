@@ -1,0 +1,64 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{Convex Minimization with a Local Oracle}
+We consider minimizing a continuously differentiable convex function $f:\mathbb{R}^d\to\mathbb{R}$ in dimension $d$. The function $f$ is $(L_0,L_1)$-smooth in the segment sense, with $L_0>0$ and $L_1\geq 0$. A given starting point $x^0$ lies within distance $R>0$ of a global minimizer $x^\star$. At each query $x$, the oracle returns the germ of $f$ at $x$, which records its behavior in an arbitrarily small neighborhood of $x$. For a tolerance $\varepsilon>0$, the goal is an output $\bar{x}\in\mathbb{R}^d$ with integrable objective gap satisfying $\mathbb{E}[f(\bar{x})-f(x^\star)]\leq\varepsilon$ over the algorithm's randomness.
+
+The optimization problem is
+\[
+\min_{x\in\mathbb{R}^d} f(x).
+\]
+We use the Euclidean norm $\|\cdot\|$. The algorithm receives $d$, $L_0$, $L_1$, $x^0\in\mathbb{R}^d$, $R$, and $\varepsilon$. We restrict the tolerance and dimension $d\in\mathbb{N}$ to the regime
+\[
+\begin{aligned}
+0<\varepsilon &\leq \frac{L_0R^2}{16},\\
+d &\geq 16\left\lceil 2^{44}\left(1+L_1R+\sqrt{\frac{L_0R^2}{\varepsilon}}\right)^5\right\rceil.
+\end{aligned}
+\]
+
+Our assumptions:
+\begin{assumption}[Convexity]
+For every $x,y\in\mathbb{R}^d$ and $t\in[0,1]$,
+\[
+f((1-t)x+ty)\leq (1-t)f(x)+tf(y).
+\]
+\end{assumption}
+
+\begin{assumption}[Generalized smoothness along segments]
+The function $f$ is continuously differentiable on $\mathbb{R}^d$. For every $x,y\in\mathbb{R}^d$, its gradient satisfies
+\[
+\|\nabla f(x)-\nabla f(y)\|
+\leq \left(L_0+L_1\sup_{z\in[x,y]}\|\nabla f(z)\|\right)\|x-y\|,
+\]
+where $[x,y]=\{(1-t)x+ty:t\in[0,1]\}$.
+\end{assumption}
+
+\begin{assumption}[Initial distance]
+There exists $x^\star\in\mathbb{R}^d$ such that
+\[
+\begin{aligned}
+f(x^\star)&\leq f(x) &&\text{for every }x\in\mathbb{R}^d,\\
+\|x^0-x^\star\|&\leq R.
+\end{aligned}
+\]
+\end{assumption}
+
+At any query $x\in\mathbb{R}^d$, the local oracle returns the equivalence class
+\[
+\mathcal{O}_f(x)=[v\mapsto f(x+v)]_0,
+\]
+where two functions represent the same germ at the origin if they agree on some open neighborhood of $0\in\mathbb{R}^d$.
+
+After the allotted oracle calls, the output $\bar{x}\in\mathbb{R}^d$ must satisfy
+\[
+\begin{aligned}
+f(\bar{x})-f(x^\star)&\in L^1(P),\\
+\mathbb{E}_P[f(\bar{x})-f(x^\star)]&\leq\varepsilon,
+\end{aligned}
+\]
+where $P$ is the law of the algorithm's randomness.
+\end{document}

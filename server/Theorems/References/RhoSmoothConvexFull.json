@@ -1,0 +1,104 @@
+{
+  "setup": "LongTails.Setups.RhoSmoothConvexFull",
+  "searched_at": "2026-12-12T13:58:06.845894+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\left\\lfloor \\frac{\\sqrt{\\frac{L0 \\cdot R^{2}}{\\varepsilon}} + \\left(\\rho - 1\\right)^{2} \\cdot \\left(\\frac{L0 \\cdot R}{G}\\right)^{2}}{1073741824} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad G = \\left(\\frac{L0}{L1}\\right)^{\\frac{1}{\\rho}}\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.RhoSmoothConvexFull.spec.Params → ℕ",
+        "value": "fun p =>\n  have G := (p.L0 / p.L1) ^ p.ρ⁻¹;\n  ⌊(√(p.L0 * p.R ^ 2 / p.ε) + (p.ρ - 1) ^ 2 * (p.L0 * p.R / G) ^ 2) / 1073741824⌋₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\left\\lfloor \\frac{\\sqrt{\\frac{L0 \\cdot R^{2}}{\\varepsilon}} + \\left(\\rho - 1\\right)^{2} \\cdot \\left(\\frac{L0 \\cdot R}{G}\\right)^{2}}{1073741824} \\right\\rfloor_{+} \\\\ &\\text{where}\\quad G = \\left(\\frac{L0}{L1}\\right)^{\\frac{1}{\\rho}}\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.RhoSmoothConvexFull.spec.Params → ℕ",
+          "value": "fun p =>\n  have G := (p.L0 / p.L1) ^ p.ρ⁻¹;\n  ⌊(√(p.L0 * p.R ^ 2 / p.ε) + (p.ρ - 1) ^ 2 * (p.L0 * p.R / G) ^ 2) / 1073741824⌋₊"
+        }
+      ],
+      "kind": "lower",
+      "module": "LongTails.Theorems.RhoSmoothConvexLowerBound",
+      "namespace": "LongTails.Setups.RhoSmoothConvexFull",
+      "setup": "LongTails.Setups.RhoSmoothConvexFull",
+      "statement": "OracleTemplate.NonConvergence LongTails.Setups.RhoSmoothConvexFull.spec\n  LongTails.Theorems.RhoSmoothConvexLowerBound.budget",
+      "theorem": "LongTails.Theorems.RhoSmoothConvexLowerBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.RhoSmoothConvexLowerBound",
+      "theorem": "LongTails.Theorems.RhoSmoothConvexLowerBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "convex",
+        "details": "Unconstrained minimization of a differentiable convex function f : ℝᵈ → ℝ with a global minimizer x★ satisfying ‖x₀ − x★‖ ≤ R.",
+        "evidence": "LongTails/Setups/RhoSmoothConvexFull.lean: spec.Instance, spec.admissible, Params.toRadius. LongTails/Setups/RhoSmoothRadiusConvex.lean: spec.admissible."
+      }
+    ],
+    "oracle": [
+      {
+        "label": "exact_gradient",
+        "details": "Each query x ∈ ℝᵈ returns exactly ∇f(x), independently of the history and oracle seed. No function values or Hessians are supplied. All parameters d, L₀, L₁, ρ, x₀, R and ε are public. The objective and minimizer are hidden. Randomized adaptive algorithms are permitted without a linear-span restriction.",
+        "evidence": "LongTails/Setups/RhoSmoothConvexFull.lean: spec.Public, spec.publicInput, spec.Query, spec.Reply, spec.admissible. LongTails/Setups/RhoSmoothRadiusConvex.lean: spec.admissible (HasGradientAt). LongTails/Template.lean: Algorithm, Setup.allowedAlgorithm."
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "generalized_smoothness",
+        "details": "The gradient is everywhere Fréchet differentiable and ‖D∇f(x)‖ₒₚ ≤ L₀ + L₁‖∇f(x)‖^ρ for every x, with L₀,L₁ > 0 and 1 < ρ ≤ 2.",
+        "evidence": "LongTails/Setups/RhoSmoothConvexFull.lean: spec.valid, spec.admissible. LongTails/Setups/RhoSmoothRadiusConvex.lean: spec.admissible (Differentiable and fderiv bound)."
+      },
+      {
+        "label": "finite_dimensional",
+        "details": "Euclidean space ℝᵈ with d ≥ ⌈2⁴⁴(1 + (L₀R/G)² + √(L₀R²/ε))⁶⌉, where G = (L₀/L₁)^(1/ρ).",
+        "evidence": "LongTails/Setups/RhoSmoothConvexFull.lean: Params.d, Params.toRadius, spec.valid."
+      },
+      {
+        "label": "other",
+        "details": "A known positive radius R bounds the initial distance to some global minimizer. No separate initial objective-gap or gradient-norm bound is required.",
+        "evidence": "LongTails/Setups/RhoSmoothConvexFull.lean: Params.toRadius, spec.valid, spec.publicInput, spec.admissible. LongTails/Setups/RhoSmoothRadiusConvex.lean: spec.admissible (existential minimizer condition)."
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "objective_gap",
+        "details": "The algorithm returns a single point X ∈ ℝᵈ. The required objective gap is E[f(X) − f(x★)] ≤ ε for a global minimizer x★, with 0 < ε ≤ L₀R²/16.",
+        "evidence": "LongTails/Setups/RhoSmoothConvexFull.lean: spec.Output, spec.valid, spec.successful."
+      },
+      {
+        "label": "expected",
+        "details": "The objective gap must be integrable and its expectation under the joint algorithm and oracle seed law must be at most ε. The exact gradient oracle leaves algorithmic randomization as the source of output randomness.",
+        "evidence": "LongTails/Setups/RhoSmoothConvexFull.lean: spec.successful (Integrable and integral inequality). LongTails/Template.lean: Convergence (product probability measure)."
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The setup combines superlinear gradient-dependent Hessian growth with a radius-only initialization condition and an explicit parameter-dependent high-dimensional regime. These distinguish it from classical globally smooth convex minimization."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.RhoSmoothConvexLowerBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.RhoSmoothConvexLowerBound",
+          "theorem": "LongTails.Theorems.RhoSmoothConvexLowerBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}

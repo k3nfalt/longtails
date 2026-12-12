@@ -1,0 +1,63 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+\section*{Convex Minimization under Strong Growth}
+We consider minimizing a continuously differentiable convex function $f:\mathbb{R}^d\to\mathbb{R}$ in dimension $d\geq 0$. The function $f$ is $(L_0,L_1)$-smooth, with $L_0>0$ and $L_1\geq 0$. A given starting point $x^0$ lies within distance $R>0$ of a global minimizer $x^\star$. The oracle uses independent, identically distributed samples to return unbiased stochastic gradients at each query $x$, with variance at most $(\rho-1)\|\nabla f(x)\|^2$ for $\rho\geq 1$. For $\varepsilon>0$ and $\delta\in(0,1)$, the goal is a measurable output $\bar{x}\in\mathbb{R}^d$ satisfying $f(\bar{x})-f(x^\star)\leq\varepsilon$ with probability at least $1-\delta$.
+
+The optimization problem is
+\[
+\min_{x\in\mathbb{R}^d} f(x).
+\]
+We use the Euclidean norm $\|\cdot\|$ and write $[x,y]$ for the closed line segment joining $x$ and $y$. The algorithm receives the dimension $d\in\{0,1,\ldots\}$, the measurable sample space $(\Omega,\mathcal{F})$, the starting point $x^0\in\mathbb{R}^d$, and the parameters $L_0,L_1,R,\rho,\varepsilon,\delta$.
+
+Our assumptions:
+\begin{assumption}[Convexity]
+For every $x,y\in\mathbb{R}^d$ and $t\in[0,1]$,
+\[
+f((1-t)x+ty)\leq (1-t)f(x)+t f(y).
+\]
+\end{assumption}
+
+\begin{assumption}[Generalized smoothness]
+The function $f$ is continuously differentiable on $\mathbb{R}^d$. For every $x,y\in\mathbb{R}^d$,
+\[
+\begin{aligned}
+&\|\nabla f(x)-\nabla f(y)\|\\
+&\quad\leq \left(L_0+L_1\sup_{z\in[x,y]}\|\nabla f(z)\|\right)\|x-y\|.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Initial distance]
+There exists $x^\star\in\mathbb{R}^d$ such that
+\[
+\begin{aligned}
+f(x^\star)&\leq f(x) &&\text{for every }x\in\mathbb{R}^d,\\
+\|x^0-x^\star\|&\leq R.
+\end{aligned}
+\]
+\end{assumption}
+
+\begin{assumption}[Stochastic gradients under strong growth]
+On call $k\geq 0$, the oracle returns $g(x,\xi_k)$ at any query $x\in\mathbb{R}^d$, where $g:\mathbb{R}^d\times\Omega\to\mathbb{R}^d$ is jointly measurable. The random variables $(\xi_k)_{k\geq 0}$ are independent with common probability law $\mu$ on $(\Omega,\mathcal{F})$ and are independent of the algorithm's randomness.
+
+For every $x\in\mathbb{R}^d$ and $\xi\sim\mu$, the vector $g(x,\xi)$ is Bochner integrable, the squared error $\|g(x,\xi)-\nabla f(x)\|^2$ is integrable, and
+\[
+\begin{aligned}
+\mathbb{E}_{\xi\sim\mu}[g(x,\xi)]&=\nabla f(x),\\
+\mathbb{E}_{\xi\sim\mu}\bigl[\|g(x,\xi)-\nabla f(x)\|^2\bigr]
+&\leq (\rho-1)\|\nabla f(x)\|^2.
+\end{aligned}
+\]
+\end{assumption}
+
+After the allotted oracle calls, the algorithm must return a measurable output $\bar{x}\in\mathbb{R}^d$ satisfying
+\[
+P\bigl(f(\bar{x})-f(x^\star)>\varepsilon\bigr)\leq\delta,
+\]
+where $P$ is the joint law of the algorithm's randomness and the oracle samples.
+\end{document}

@@ -1,0 +1,99 @@
+{
+  "setup": "LongTails.Setups.FlatPreferenceConvex",
+  "searched_at": "2026-12-12T13:56:18.450546+00:00",
+  "none_means": "No qualifying prior reference verified; not a proof of novelty.",
+  "proved_results": [
+    {
+      "budget": {
+        "latex": "\\begin{aligned} &\\begin{cases} 0 & G \\leq \\varepsilon \\\\ \\left\\lceil 2^{26} \\cdot R \\cdot \\left(\\frac{q \\cdot \\kappa^{3}}{c} \\cdot \\left(\\frac{2 \\cdot R}{\\varepsilon}\\right)^{q}\\right)^{2} \\cdot \\left(\\left(2^{60} \\cdot d\\right)^{q} \\cdot U \\cdot \\left(L + \\log\\left(U\\right)\\right) + \\left(2^{13 \\cdot q + 22} \\cdot F^{2 \\cdot \\left(q - 1\\right)} \\cdot d\\right)^{2} \\cdot L\\right) \\right\\rceil_{+} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad q = k + 1 \\\\ &\\phantom{\\text{where}\\quad} R = \\max\\left\\{ 1, \\frac{2 \\cdot G}{r} \\right\\} \\\\ &\\phantom{\\text{where}\\quad} \\kappa = 1 + \\frac{C}{c} \\\\ &\\phantom{\\text{where}\\quad} F = 65536^{q} \\cdot q \\cdot \\kappa^{2} \\\\ &\\phantom{\\text{where}\\quad} U = \\begin{cases} 10 + \\log\\left(d\\right) & q = 2 \\\\ 1 & \\mathrm{otherwise} \\end{cases} \\\\ &\\phantom{\\text{where}\\quad} L = \\log\\left(\\frac{1024 \\cdot R}{\\delta}\\right)\\end{aligned}",
+        "oracle": 0,
+        "type": "LongTails.Setups.FlatPreferenceConvex.spec.Params → ℕ",
+        "value": "fun p =>\n  have q := p.k + 1;\n  have R := max 1 (2 * ↑p.G / p.r);\n  have κ := 1 + p.C / p.c;\n  have F := 65536 ^ q * ↑q * κ ^ 2;\n  have U := if q = 2 then 10 + Real.log ↑p.d else 1;\n  have L := Real.log (1024 * R / p.δ);\n  if ↑p.G ≤ p.ε then 0\n  else\n    ⌈2 ^ 26 * R * (↑q * κ ^ 3 / p.c * (2 * R / p.ε) ^ q) ^ 2 *\n        ((2 ^ 60 * ↑p.d) ^ q * U * (L + Real.log U) + (2 ^ (13 * q + 22) * F ^ (2 * (q - 1)) * ↑p.d) ^ 2 * L)⌉₊"
+      },
+      "budgets": [
+        {
+          "latex": "\\begin{aligned} &\\begin{cases} 0 & G \\leq \\varepsilon \\\\ \\left\\lceil 2^{26} \\cdot R \\cdot \\left(\\frac{q \\cdot \\kappa^{3}}{c} \\cdot \\left(\\frac{2 \\cdot R}{\\varepsilon}\\right)^{q}\\right)^{2} \\cdot \\left(\\left(2^{60} \\cdot d\\right)^{q} \\cdot U \\cdot \\left(L + \\log\\left(U\\right)\\right) + \\left(2^{13 \\cdot q + 22} \\cdot F^{2 \\cdot \\left(q - 1\\right)} \\cdot d\\right)^{2} \\cdot L\\right) \\right\\rceil_{+} & \\mathrm{otherwise} \\end{cases} \\\\ &\\text{where}\\quad q = k + 1 \\\\ &\\phantom{\\text{where}\\quad} R = \\max\\left\\{ 1, \\frac{2 \\cdot G}{r} \\right\\} \\\\ &\\phantom{\\text{where}\\quad} \\kappa = 1 + \\frac{C}{c} \\\\ &\\phantom{\\text{where}\\quad} F = 65536^{q} \\cdot q \\cdot \\kappa^{2} \\\\ &\\phantom{\\text{where}\\quad} U = \\begin{cases} 10 + \\log\\left(d\\right) & q = 2 \\\\ 1 & \\mathrm{otherwise} \\end{cases} \\\\ &\\phantom{\\text{where}\\quad} L = \\log\\left(\\frac{1024 \\cdot R}{\\delta}\\right)\\end{aligned}",
+          "oracle": 0,
+          "type": "LongTails.Setups.FlatPreferenceConvex.spec.Params → ℕ",
+          "value": "fun p =>\n  have q := p.k + 1;\n  have R := max 1 (2 * ↑p.G / p.r);\n  have κ := 1 + p.C / p.c;\n  have F := 65536 ^ q * ↑q * κ ^ 2;\n  have U := if q = 2 then 10 + Real.log ↑p.d else 1;\n  have L := Real.log (1024 * R / p.δ);\n  if ↑p.G ≤ p.ε then 0\n  else\n    ⌈2 ^ 26 * R * (↑q * κ ^ 3 / p.c * (2 * R / p.ε) ^ q) ^ 2 *\n        ((2 ^ 60 * ↑p.d) ^ q * U * (L + Real.log U) + (2 ^ (13 * q + 22) * F ^ (2 * (q - 1)) * ↑p.d) ^ 2 * L)⌉₊"
+        }
+      ],
+      "kind": "upper",
+      "module": "LongTails.Theorems.FlatPreferenceConvexUpperBound",
+      "namespace": "LongTails.Setups.FlatPreferenceConvex",
+      "setup": "LongTails.Setups.FlatPreferenceConvex",
+      "statement": "OracleTemplate.Convergence LongTails.Setups.FlatPreferenceConvex.spec\n  LongTails.Theorems.FlatPreferenceConvexUpperBound.budget",
+      "theorem": "LongTails.Theorems.FlatPreferenceConvexUpperBound.result"
+    }
+  ],
+  "results": [
+    {
+      "module": "LongTails.Theorems.FlatPreferenceConvexUpperBound",
+      "theorem": "LongTails.Theorems.FlatPreferenceConvexUpperBound.result",
+      "references": "None",
+      "match_status": "none"
+    }
+  ],
+  "catalog": {
+    "problem_class": [
+      {
+        "label": "convex",
+        "details": "Minimize a convex, G-Lipschitz real-valued function on the closed Euclidean unit ball in dimension d ≥ 1, with G > 0. Differentiability, smoothness and strong convexity are not required.",
+        "evidence": "LongTails/Setups/FlatPreferenceConvex.lean: spec.Instance, spec.valid, spec.admissible. LongTails/Setups/StronglyConvexDueling.lean: Point, Ball."
+      }
+    ],
+    "oracle": [
+      {
+        "label": "other",
+        "details": "Stochastic binary pairwise preference oracle. Each query selects x,y in the unit ball and returns a Boolean with score S ∈ {−1,1} satisfying E[S | x,y] = ψ(f(x)−f(y)). Each call uses a fresh independent seed with a common distribution. The objective, transfer function and sampling mechanism are hidden. All parameters d,k,G,c,C,r,ε,δ are public.",
+        "evidence": "LongTails/Setups/FlatPreferenceConvex.lean: Params, spec.Public, spec.publicInput, spec.Query, spec.Reply, spec.admissible. LongTails/Setups/StronglyConvexDueling.lean: score. LongTails/Setups/StochasticGeneralizedSmoothAndConvex.lean: IID."
+      }
+    ],
+    "distinctive_assumptions": [
+      {
+        "label": "finite_dimensional",
+        "details": "The feasible region, query points and output belong to the closed Euclidean unit ball in ℝᵈ, with positive integer d.",
+        "evidence": "LongTails/Setups/FlatPreferenceConvex.lean: Params.nonzero, spec.Query, spec.Output. LongTails/Setups/StronglyConvexDueling.lean: Point, Ball."
+      },
+      {
+        "label": "other",
+        "details": "The unknown transfer function has ψ(0)=0 and |ψ(t)|≤1 globally. For h(t)=t|t|ᵏ and −r≤s≤t≤r, its increments satisfy c(h(t)−h(s))≤ψ(t)−ψ(s)≤C(h(t)−h(s)). Here k is a positive integer, 0<c≤C, r>0 and cr^(k+1)≤1. The response is flat at zero with power q=k+1≥2. Global monotonicity, oddness and continuous differentiability are not required.",
+        "evidence": "LongTails/Setups/FlatPreferenceConvex.lean: signedPower, Transfer.tied, Transfer.bounded, Transfer.increments, spec.valid, spec.admissible."
+      }
+    ],
+    "accuracy": [
+      {
+        "label": "objective_gap",
+        "details": "Return a measurable feasible point X satisfying f(X)−f(x⋆)≤ε on the success event, where ε>0 and x⋆ minimizes f over the closed unit ball.",
+        "evidence": "LongTails/Setups/FlatPreferenceConvex.lean: spec.Output, spec.valid, spec.successful."
+      },
+      {
+        "label": "high_probability",
+        "details": "For every admissible objective and oracle, Pr[f(X)−f(x⋆)>ε]≤δ, with 0<δ<1, over the joint algorithm and oracle randomness under a fixed comparison budget.",
+        "evidence": "LongTails/Setups/FlatPreferenceConvex.lean: spec.valid, spec.successful. LongTails/Template.lean: executeWithTrace, Convergence."
+      }
+    ],
+    "setup_category": {
+      "label": "non_standard",
+      "reason": "The setup combines nonsmooth Lipschitz convex minimization with binary preferences governed by an unknown, locally controlled signed-power transfer function whose slope vanishes at ties. The two-sided increment condition and absence of global ordering guarantees distinguish this oracle from standard stochastic convex optimization and conventional comparison models."
+    },
+    "schema_version": 2,
+    "proof_status": {
+      "status": "exported_theorem",
+      "theorems": [
+        "LongTails.Theorems.FlatPreferenceConvexUpperBound.result"
+      ],
+      "verification": "not_checked_by_catalog"
+    },
+    "literature_status": {
+      "status": "unresolved_comparison",
+      "results": [
+        {
+          "module": "LongTails.Theorems.FlatPreferenceConvexUpperBound",
+          "theorem": "LongTails.Theorems.FlatPreferenceConvexUpperBound.result",
+          "match_status": "none"
+        }
+      ]
+    }
+  }
+}
