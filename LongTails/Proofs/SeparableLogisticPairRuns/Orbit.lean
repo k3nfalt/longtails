@@ -89,8 +89,6 @@ noncomputable def model {θ : ℝ} (h : θ ∈ Range) : Model where
 
 variable {P}
 
-lemma model_next {θ : ℝ} (h : θ ∈ Range) (w : Scores) : (P.model h).next w = P.raw θ w := rfl
-
 lemma orb_next {θ : ℝ} (h : θ ∈ Range) (t : ℕ) :
     P.orb (t + 1) θ = (P.model h).next (P.orb t θ) := P.orb_succ t θ
 

@@ -76,7 +76,6 @@ lemma advance {a h j l e f : ℝ} {x : Point} (ha : 0 ≤ a) (ha' : a ≤ 1 / 16
   · nlinarith only [hT',mul_le_mul_of_nonneg_left fh' hl,mul_nonneg hl hv.le]
   · nlinarith only [hju,hsum',hjq,hjp]
 
-
 def amplitude (x : Point) : ℝ := max x.u x.v
 
 lemma amplitude_bounds {a : ℝ} {x : Point} (hx : Cone a x) :

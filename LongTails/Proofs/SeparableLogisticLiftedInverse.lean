@@ -67,17 +67,6 @@ lemma local_slope {x y o r : ℝ} (hx : |x-o| ≤ r) (hy : |y-o| ≤ r) :
   · have upper : max x y ≤ o+r := max_le (by linarith only [(abs_le.mp hx).2]) (by linarith only [(abs_le.mp hy).2])
     linarith only [upper,hhi]
 
-open scoped RealInnerProductSpace in
-lemma quiet_score_change {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (w v a b : E) {A : ℝ} (ha : ‖a‖ ≤ 1) (hx : A ≤ ⟪w,a⟫) (hy : A ≤ ⟪v,b⟫) :
-    |Real.sigmoid (-⟪w,a⟫)-Real.sigmoid (-⟪v,b⟫)| ≤ Real.exp (-A)*(‖w-v‖+‖v‖*‖a-b‖) := by
-  have h := SeparableLogisticBoxInverse.sigmoid_tail_lip (neg_le_neg hx) (neg_le_neg hy)
-  rw [neg_sub_neg,abs_sub_comm ⟪v,b⟫] at h
-  apply h.trans (mul_le_mul_of_nonneg_left _ (Real.exp_pos _).le)
-  rw [show ⟪w,a⟫-⟪v,b⟫=⟪w-v,a⟫+⟪v,a-b⟫ by rw [inner_sub_left,inner_sub_right]; ring]
-  exact (abs_add_le ..).trans (add_le_add ((abs_real_inner_le_norm ..).trans
-    (mul_le_of_le_one_right (norm_nonneg _) ha)) (abs_real_inner_le_norm ..))
-
 lemma multiplicative {x y r : ℝ} (h : |x-y| ≤ r) :
     Real.exp (-r)*slope y ≤ slope x ∧ slope x ≤ Real.exp r*slope y :=
   relative (positive x) (positive y) ((log_change x y).1.trans h)

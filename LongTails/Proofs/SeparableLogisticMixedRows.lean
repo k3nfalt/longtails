@@ -32,24 +32,6 @@ lemma row_gram (f : Frame) (hm : 0≤f.m) (hs : 0≤f.s) (i j : Fin 3) :
     <;> nlinarith only [M,S,A,congrArg (fun t : ℝ => f.k*t) M,
       congrArg (fun t : ℝ => f.k^2*t) M]
 
-noncomputable def coords (f : Frame) (u : Space) : State :=
-  ⟨u 0,Real.sqrt f.m*u 1,Real.sqrt f.s*u 2⟩
-
-lemma row_scores (f : Frame) (u : Space) :
-    ⟪u,row f 0⟫=(coords f u).x ∧ ⟪u,row f 1⟫=f.score₂ (coords f u) ∧
-    ⟪u,row f 2⟫=f.score₃ (coords f u) := by
-  simp [row,vec,coords,Frame.score₂,Frame.score₃,PiLp.inner_apply,Fin.sum_univ_three]
-  constructor <;> ring
-
-lemma shift (f : Frame) (hm : 0≤f.m) (hs : 0≤f.s) (p : Space) (x y z : ℝ) :
-    coords f (p + (x • row f 0 + y • row f 1 + z • row f 2)) =
-      f.advance (coords f p) x y z := by
-  have M := Real.sq_sqrt hm
-  have S := Real.sq_sqrt hs
-  ext <;> simp [coords,row,vec,Frame.advance,PiLp.add_apply,PiLp.smul_apply]
-    <;> nlinarith only [congrArg (fun t : ℝ => y*t) M,
-      congrArg (fun t : ℝ => z*f.k*t) M,congrArg (fun t : ℝ => z*t) S]
-
 noncomputable def bary (f : Frame) : Fin 3 → ℝ :=
   let t := (1+f.b+f.k*(1+f.a))/f.s
   let u := 1/(1-f.a)+f.k*t

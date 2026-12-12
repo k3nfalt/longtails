@@ -1,6 +1,17 @@
 import LongTails.Proofs.SeparableLogisticHighMargin.HighBoxLevel
 import LongTails.Proofs.SeparableLogisticHighMargin.HighBoxAngle
-import LongTails.Proofs.SeparableLogisticHighMargin.HighWarmPrior
+import LongTails.Proofs.SeparableLogisticHighMargin.HighWarmClimb
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableLanding
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableReplay
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableSplice
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableBurn
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableCosts
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableWord
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableTune
+import LongTails.Proofs.SeparableLogisticRelay.CollisionSaturated
+import LongTails.Proofs.SeparableLogisticPlanarShooting
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableStart
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableGuard
 namespace LogisticUniformCollision.HighBox
 open Real Set Replay Adjustable HighWarm Param LongTails.Proofs.SeparableLogisticMixedRows
 noncomputable def burnEnd (f:Frame) (B:ℝ) (J:ℕ):State:=orbit B f (State.start f) (11*J+6)

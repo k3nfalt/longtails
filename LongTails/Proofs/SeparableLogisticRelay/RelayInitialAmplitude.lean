@@ -1,20 +1,5 @@
 import Mathlib.Tactic
 namespace LogisticUniformRelay
-lemma accumulated_growth (u w:ℕ→ℝ) (ρ:ℝ) (T:ℕ) (rp:0≤ρ) (_up:0≤u 0)
-    (wp:∀k<T,0≤w k) (next:∀k<T,u (k+1)≤Real.exp (w k)*u k+ρ):
-    u T≤(u 0+(T:ℝ)*ρ)*Real.exp (∑ k∈Finset.range T,w k):=by
-  have go (k:ℕ) (h:k≤T):u k≤(u 0+(k:ℝ)*ρ)*Real.exp (∑ i∈Finset.range k,w i):=by
-    induction k with
-    | zero=>simp
-    | succ k ih=>
-      have kt:k<T:=by omega
-      have p:0≤∑ i∈Finset.range (k+1),w i:=Finset.sum_nonneg (fun j hj=>wp j (by have e:=Finset.mem_range.mp hj;omega))
-      have f:=Real.one_le_exp_iff.mpr p
-      have h0:=mul_le_mul_of_nonneg_left (ih kt.le) (Real.exp_pos (w k)).le
-      have h1:=mul_le_mul_of_nonneg_left f rp
-      rw [Finset.sum_range_succ,Real.exp_add] at h1 ⊢
-      rw [Nat.cast_succ];nlinarith only [next k kt,h0,h1]
-  exact go T le_rfl
 lemma total_charge {B l r h:ℝ} (bp:10^50≤B) (_lw:0≤l) (lg:l≤Real.log B+12)
     (_reg:0≤r) (middle:r≤300*10^(-12:ℤ)*(9*B)+2) (far:h≤30*B):
     h*(1/10^20)+11*r*23+1100*l*(Real.log B+3)≤B/10^6:=by

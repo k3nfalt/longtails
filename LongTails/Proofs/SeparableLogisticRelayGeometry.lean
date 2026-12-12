@@ -58,16 +58,6 @@ lemma discounted (E : ℕ → ℝ) (N : ℕ) {q d r H C v z : ℝ} (hq : 0 ≤ q
         mul_le_mul_of_nonneg_right hsmall (show 0 ≤ z*d^(t+1) by positivity),
         show 0 ≤ z*d^(t+1) by positivity]
 
-lemma propagate (E : ℕ → ℝ) {C b z : ℝ} (hC : 0 ≤ C) (hz : 0 ≤ z)
-    (hsmall : 12*C*b^2 ≤ 1/2) (h₀ : E 0 ≤ z)
-    (hrec : ∀ t,E (t+1) ≤ C*∑ j ∈ Finset.range (t+1),
-      (((j+1:ℕ):ℝ)+1)^2*(1/4:ℝ)^(j+1)*(1+b^2*E (t-j))) :
-    ∀ t,E t ≤ 24*C+z*(1/2:ℝ)^t := by
-  intro t
-  simpa only [show (2:ℝ)*12=24 by norm_num] using
-    discounted E t (q := 1/2) (d := 1/2) (by norm_num) (by constructor <;> norm_num)
-      (by norm_num : (1/2:ℝ)*(1/2)=1/4) (by norm_num) hC (sq_nonneg b) hz kernel hsmall h₀ (fun i _ => hrec i)
-
 end LongTails.Proofs.SeparableLogisticLevelMoments
 
 namespace LongTails.Proofs.SeparableLogisticLevelWeights
@@ -204,43 +194,6 @@ lemma pairing (A : ι → ι → ℝ) (hA : ∀ i j,A i j=A j i) (u v : ι → �
   simp_rw [pair,row,Finset.sum_add_distrib]
   linarith only [show (∑ i,∑ j,f i j)=∑ i,∑ j,f j i from Finset.sum_comm]
 
-lemma symmetry (A : ι → ι → ℝ) (hA : ∀ i j,A i j=A j i) (v : ι → ℝ) (a : ℝ) :
-    energy A v=2*∑ i,(v i-a)*current A v i := by
-  simpa only [energy,sub_sub_sub_cancel_right,sq,mul_assoc] using
-    pairing A hA v (fun i => v i-a)
-
-lemma oscillation (A : ι → ι → ℝ) (hA : ∀ i j,A i j=A j i) (v : ι → ℝ) {R m M B : ℝ}
-    (hm : ∀ i,m ≤ v i) (hM : ∀ i,v i ≤ M) (hmM : m ≤ M) (hR : 0 ≤ R)
-    (hpath : (M-m)^2 ≤ R*energy A v)
-    (hload : (∑ i,|current A v i|) ≤ B) : M-m ≤ 2*R*B := by
-  have h₁ (i : ι) : (v i-m)*current A v i ≤ (M-m)*|current A v i| := by
-    apply (mul_le_mul_of_nonneg_left (le_abs_self _) (sub_nonneg.mpr (hm i))).trans
-    exact mul_le_mul_of_nonneg_right (by linarith [hM i]) (abs_nonneg _)
-  have hh := Finset.sum_le_sum (s := Finset.univ) fun i _ => h₁ i
-  rw [← Finset.mul_sum] at hh
-  have h₂ := mul_le_mul_of_nonneg_left (hh.trans (mul_le_mul_of_nonneg_left hload (sub_nonneg.mpr hmM))) (show 0 ≤ 2*R by positivity)
-  rw [symmetry A hA v m] at hpath
-  by_cases hz : m=M
-  · have hb := (Finset.sum_nonneg (s := Finset.univ) (fun (i : ι) _ => abs_nonneg (current A v i))).trans hload
-    rw [hz,sub_self]; positivity
-  · apply le_of_mul_le_mul_left (a := M-m) _ (sub_pos.mpr (lt_of_le_of_ne hmM hz))
-    nlinarith only [h₂,hpath]
-
-lemma throughput (π Q : ι → ℝ) (hπ : ∀ i,0 < π i) (hπsum : ∑ i,π i=1) {N D : ℝ}
-    (hN : ∑ i,Q i=N) (hD : ∀ i j,Q i/π i-Q j/π j ≤ D) (i : ι) :
-    π i*(N-D) ≤ Q i ∧ Q i ≤ π i*(N+D) := by
-  have hsum (x : ℝ) : (∑ j,π j*x)=x := by rw [← Finset.sum_mul,hπsum,one_mul]
-  have h (j : ι) : π j*(Q i/π i-D) ≤ Q j ∧ Q j ≤ π j*(Q i/π i+D) := by
-    have hn := (le_div_iff₀ (hπ j)).mp (show Q i/π i-D ≤ Q j/π j by linarith [hD i j])
-    have hx := (div_le_iff₀ (hπ j)).mp (show Q j/π j ≤ Q i/π i+D by linarith [hD j i])
-    constructor <;> linarith
-  have hl := Finset.sum_le_sum (s := Finset.univ) (fun j _ => (h j).1)
-  have hu := Finset.sum_le_sum (s := Finset.univ) (fun j _ => (h j).2)
-  rw [hsum,hN] at hl hu
-  have hm := (le_div_iff₀ (hπ i)).mp (show N-D ≤ Q i/π i by linarith)
-  have hp := (div_le_iff₀ (hπ i)).mp (show Q i/π i ≤ N+D by linarith)
-  constructor <;> linarith
-
 end LongTails.Proofs.SeparableLogisticGraphFlux
 
 namespace LongTails.Proofs.SeparableLogisticIncidence
@@ -353,26 +306,5 @@ lemma gram (K : ι → ι → ℝ) (π : ι → ℝ) {s : ℝ} (hs : 0 ≤ s) (h
   · subst j; simp [v,A,conductance,hdiag]; field_simp [(hπ i).ne']; ring
   · simp only [v,ite_eq_right (Ne.symm hi),ite_eq_right hi,mul_zero,zero_sub]
     dsimp only [A,conductance]; rw [hsym j i]; field_simp [(hπ i).ne',(hπ j).ne']; simp
-
-lemma axial (A : ι → ι → ℝ) (π : ι → ℝ) {s : ℝ} (hs : 0 < s) (hπ : ∀ i,0 < π i)
-    (hsum : ∑ i,π i=1) (hA : ∀ i j,0 ≤ A i j) (hsym : ∀ i j,A i j=A j i) :
-    let u := physical A π s (fun _ => (Real.sqrt s)⁻¹)
-    ‖u‖=1 ∧ ∀ i,⟪u,row A π s i⟫=Real.sqrt s := by
-  let t := Real.sqrt s
-  have ht : 0 < t := Real.sqrt_pos.mpr hs
-  have ht' : t^2=s := Real.sq_sqrt hs.le
-  dsimp only
-  constructor
-  · have h := inner_physical A π s hA (fun i => (hπ i).le) hs.le (fun _ => t⁻¹) (fun _ => t⁻¹)
-    simp only [sub_self,mul_zero,Finset.sum_const_zero,add_zero] at h
-    have he (i : ι) : s*π i*t⁻¹*t⁻¹=π i := by rw [← ht']; field_simp
-    simp only [he,hsum,real_inner_self_eq_norm_sq] at h
-    change ‖physical A π s (fun _ => t⁻¹)‖=1
-    nlinarith [norm_nonneg (physical A π s (fun _ => t⁻¹))]
-  · intro i
-    rw [evaluation A π hs.le hπ hA hsym]
-    simp only [current,sub_self,mul_zero,Finset.sum_const_zero,zero_div,add_zero]
-    change s*t⁻¹=t
-    rw [← ht']; field_simp
 
 end LongTails.Proofs.SeparableLogisticChainRows

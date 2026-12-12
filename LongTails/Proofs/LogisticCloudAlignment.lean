@@ -106,7 +106,6 @@ lemma cubic_tracking {E : Type*} [NormedAddCommGroup E] {g C r K : ℝ}
     nlinarith [mul_le_mul_of_nonneg_left he hg₀,mul_le_mul_of_nonneg_left hc hC,
       mul_le_mul_of_nonneg_right hs (pow_nonneg hp 3)]
 
-
 noncomputable def linear (a b : Features d) (δ : ℝ) (w : Weights d) : Weights d :=
   w + δ • action a b w
 

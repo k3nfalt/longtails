@@ -35,27 +35,4 @@ lemma increment {U q r β:ℝ} (u:1≤U) (b:β∈Icc (0:ℝ) (1/100)) (qr:q∈Ic
   exact ⟨by nlinarith only [exp_lower (x:=β*(q-4*r)) up.le,mul_le_mul_of_nonneg_left gain b.1],
      by nlinarith only [mul_le_mul_of_nonneg_left step up.le,mul_le_mul_of_nonneg_left high b.1,
        mul_nonneg (mul_nonneg b.1 up.le) rp]⟩
-lemma return_band {U T β G h d:ℝ} (t:0≤T) (b:β∈Icc (0:ℝ) (1/100)) (s:U∈Icc (T/100) (4*T))
-    (gain:G∈Icc (h*β*T/10) (8*h*β*T)) (h0:h∈Icc (9/10:ℝ) 1)
-    (drop:d∈Icc (26/10:ℝ) (29/10)) :
-    (U+G)*Real.exp (-(d*β))∈Icc (T/100) (4*T) :=by
-  have βg:=mul_nonneg b.1 t
-  have G0:0≤G:=by nlinarith only [gain.1,mul_nonneg (show 0≤h by linarith only [h0.1]) βg]
-  have base:0≤U+G:=by linarith only [s.1,t,G0]
-  have dlo:=Real.add_one_le_exp (-(d*β))
-  have dpu:=mul_le_mul_of_nonneg_right drop.2 b.1
-  have dlb:=mul_le_mul_of_nonneg_right drop.1 b.1
-  have E0:0≤1-3*β:=by linarith only [b.2]
-  have elo:1-3*β≤Real.exp (-(d*β)):=by linarith only [dlo,dpu,b.1]
-  have hlo:=mul_le_mul_of_nonneg_right h0.1 βg
-  have hw:=mul_le_mul_of_nonneg_right h0.2 βg
-  have g0:9/100*β*T≤G:=by nlinarith only [gain.1,hlo]
-  have hi:G≤8*β*T:=by nlinarith only [gain.2,hw]
-  have lower:=mul_le_mul (show T/100+9/100*β*T≤U+G by linarith only [s.1,g0]) elo E0 base
-  refine ⟨?_,?_⟩
-  · nlinarith only [lower,mul_nonneg βg (show 0≤6-27*β by linarith only [b.2])]
-  · rw [Real.exp_neg,←div_eq_mul_inv,div_le_iff₀ (Real.exp_pos _)]
-    have upper:=mul_le_mul_of_nonneg_left (Real.add_one_le_exp (d*β)) (by linarith only [t]:0≤4*T)
-    have ds:=mul_le_mul_of_nonneg_right dlb t
-    nlinarith only [upper,ds,hi,s.2,βg]
 end LogisticUniformRelay

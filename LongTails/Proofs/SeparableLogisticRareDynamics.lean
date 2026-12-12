@@ -218,7 +218,6 @@ lemma prelude {g c m α η : ℝ} (hm : 0 ≤ m) (hm' : m ≤ 1/2)
       mul_le_mul_of_nonneg_left hfinal (mul_nonneg hη (sq_nonneg g))
     _ = _ := by ring
 
-
 noncomputable def softplus (s : ℝ) : ℝ := Real.log (1 + Real.exp (-s))
 
 noncomputable def risk (g c m α η : ℝ) (s : State) : ℝ :=

@@ -112,7 +112,6 @@ lemma small_at {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g)
     have ht₀ : t=0 := Nat.eq_zero_of_le_zero (ht.trans_eq (Nat.floor_eq_zero.mpr hz))
     exact ⟨P,by simpa only [ht₀,Function.iterate_zero_apply,loss_zero] using he⟩
 
-
 lemma at_scale {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g)
     (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hη : 0 < η) (hε : 0 < p.ε) (he : p.ε < Real.log 2)
     (hscale : p.ε*H^2=1) (hnH : (p.n:ℝ) ≤ H) (hn : 128*(1+Real.log H) ≤ (p.n:ℝ))

@@ -14,9 +14,4 @@ lemma diff_sub {a b p q A B:ℝ} (h:|a-b|≤A) (k:|p-q|≤B):
   rw [show (a-p)-(b-q)=(a-b)-(p-q) by ring]
   exact (abs_sub _ _).trans (add_le_add h k)
 lemma diff_div {B:ℝ} (b:0<B) (x y:ℝ):|x/B-y/B|=|x-y|/B:=by rw [←sub_div,abs_div,abs_of_pos b]
-lemma diff_rearrange {x y p q a b c d D V W:ℝ}
-    (eq1:x=a+b+p+c) (eq2:y=d+q) (res:|(a+b+c)-d|≤D) (out:|x-y|≤V) (slack:0≤W):
-    |p-q|≤D+V+W:=by
-  have e: p-q=(x-y)-((a+b+c)-d):=by rw [eq1,eq2];ring
-  rw [e];apply (abs_sub _ _).trans;linarith only [out,res,slack]
 end LogisticUniformRelay

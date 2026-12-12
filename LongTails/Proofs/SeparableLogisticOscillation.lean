@@ -64,7 +64,6 @@ lemma drift_small {k H y : ℝ} (hk : 8192 ≤ k) (hH : |H| ≤ 1 / 32) (hy : 3 
   change 192 * tail k (y - 1 / 32) ≤ 1 at htail
   constructor <;> linarith
 
-
 private lemma drift_separated {k H J x y : ℝ} (hk : 8192 ≤ k)
     (hH : |H| ≤ 1/32) (hJ : |J| ≤ 1/32) (hx : 3/16 ≤ x) (hxy : x+1/8 ≤ y) :
     2*drift k J y ≤ drift k H x := by

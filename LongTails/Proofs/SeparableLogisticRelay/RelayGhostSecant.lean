@@ -23,15 +23,6 @@ lemma hot_gate {a b ν:ℝ} (A:1-Real.sigmoid a≤ν) (B:1-Real.sigmoid b≤ν):
   rw [Real.sigmoid_neg,Real.sigmoid_neg,show 1-Real.sigmoid a-(1-Real.sigmoid b)= -(Real.sigmoid a-Real.sigmoid b) by ring,
     show -a- -b= -(a-b) by ring,abs_neg,abs_neg] at s
   exact s
-lemma inverse_gate {a b l u:ℝ} (_lo:0≤l) (hi:u≤1)
-    (A:Real.sigmoid a∈Set.Icc l u) (B:Real.sigmoid b∈Set.Icc l u):
-    l*(1-u)*|a-b|≤|Real.sigmoid a-Real.sigmoid b|:=by
-  obtain ⟨z,hz,hy,eq⟩:=secant a b
-  obtain ⟨zl,zu⟩:=between_gate hz hy A B
-  have S:=positive z
-  rw [eq,abs_mul,abs_of_nonneg S.le]
-  apply mul_le_mul_of_nonneg_right _ (abs_nonneg _)
-  exact mul_le_mul zl (sub_le_sub_left zu 1) (sub_nonneg.mpr hi) (Real.sigmoid_pos z).le
 lemma inverse_inner {a b:ℝ} (A:Real.sigmoid a∈Set.Icc (1/8:ℝ) (7/8))
     (B:Real.sigmoid b∈Set.Icc (1/8:ℝ) (7/8)):
     |a-b|≤10*|Real.sigmoid a-Real.sigmoid b|:=by

@@ -3,7 +3,6 @@ import LongTails.Algorithms.SeparableLogisticBinomialRate
 import LongTails.Proofs.SeparableLogisticNormalization
 
 open LongTails.Setups.SeparableLogisticLossGD
-open LongTails.Algorithms.SeparableLogisticBinomialRate
 open LongTails.Proofs.SeparableLogisticCriticalGeometry
 open LongTails.Proofs.SeparableLogisticTrajectory
 open LongTails.Proofs.SeparableLogisticNormalization
@@ -11,6 +10,8 @@ open LongTails.Proofs.SeparableLogisticExecution
 open scoped RealInnerProductSpace
 
 namespace LongTails.Proofs.SeparableLogisticBinomialHitting
+
+open LongTails.Algorithms.SeparableLogisticBinomialRate
 
 lemma grow {u m δ : ℝ} (hu : 0<u) (hm : 0<m) (hδ : 0<δ) :
     u < (1+δ)^(⌊Real.log (u/m)/Real.log (1+δ)⌋₊+1)*m := by

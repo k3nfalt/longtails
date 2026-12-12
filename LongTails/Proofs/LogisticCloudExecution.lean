@@ -110,7 +110,6 @@ private lemma frozen {s : Scan p} (hs : s.stopped = true) (t : ℕ) : (step D η
   | zero => rfl
   | succ t ih => rw [Function.iterate_succ_apply', ih]; simp [step, advance, hs]
 
-
 private lemma clock (g : Weights p.d) (k : ℕ) :
     let n := 2*(p.n : ℕ)
     let s := (step D η)^[k*n] (start p g)

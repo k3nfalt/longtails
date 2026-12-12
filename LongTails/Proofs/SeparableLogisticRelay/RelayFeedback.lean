@@ -31,6 +31,4 @@ lemma low_dose {p v d a x e:ℝ}
   have dq:=mul_le_mul d0.2 third.2 (by linarith only [third.1]:0≤v) (by norm_num : (0:ℝ)≤75001/100000)
   obtain ⟨o1,o2⟩:=abs_le.mp output;obtain ⟨e1,e2⟩:=abs_le.mp error
   constructor <;> nlinarith only [dp,dq,third.1,third.2,a0.1,a0.2,o1,o2,dose,e1,e2]
-lemma ten {p n:ℝ} (P:p∈Icc (398/1000:ℝ) (435/1000)) (N:n∈Icc (-(2752/1000):ℝ) (-(2748/1000))):
-    (8/10:ℝ)≤9*p+n ∧ 8*p+2*n≤ -(19/10:ℝ) :=by constructor <;> linarith only [P.1,P.2,N.1,N.2]
 end LogisticUniformRelay

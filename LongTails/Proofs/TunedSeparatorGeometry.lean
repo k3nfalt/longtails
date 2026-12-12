@@ -34,7 +34,6 @@ lemma margin_of_barycenter {p : Params} (D : Data p) (u : Point p) {ι : Type*} 
   have : Nonempty {w : Point p // ‖w‖ = 1} := ⟨⟨u,hu⟩⟩
   exact le_antisymm (ciSup_le bound) ((le_ciInf hsep).trans (le_ciSup hbd ⟨u, hu⟩))
 
-
 noncomputable def embed {p : Params} (e : Fin 3 ↪ Fin p.d) (x y z : ℝ) : Point p :=
   EuclideanSpace.single (e 0) x + EuclideanSpace.single (e 1) y + EuclideanSpace.single (e 2) z
 
@@ -92,7 +91,6 @@ lemma slope_sq {g : ℝ} (hg : 0 ≤ g) (hg' : g ≤ 1/8) : 4 * slope g ^ 2 = 1 
   have hh : 0 ≤ 1-4*g^2 := by nlinarith [mul_nonneg (sub_nonneg.mpr hg') (show 0 ≤ 1/8+g by linarith)]
   dsimp [slope]
   nlinarith [Real.sq_sqrt hh]
-
 
 lemma rare_radius {p : Params} {m r : ℕ} (index : Groups m r ≃ Fin p.n)
     (hm : 0 < m) (e : Fin 3 ↪ Fin p.d) {R g : ℝ} (hR : 0 < R) (hg : 0 ≤ g) (hg' : g ≤ 1/8) :

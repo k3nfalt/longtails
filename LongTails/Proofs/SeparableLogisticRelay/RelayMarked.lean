@@ -1,4 +1,5 @@
-import LongTails.Proofs.SeparableLogisticRelay.RelayPrepare
+import LongTails.Proofs.SeparableLogisticRelay.RelaySplit
+import LongTails.Proofs.SeparableLogisticRelay.RelayChoose
 namespace LogisticUniformRelay
 open Set LongTails.Proofs.SeparableLogisticPlanarShooting
 lemma halve_mark (f:ℝ→ℝ) (ok H L:ℝ→Prop) {a b:ℝ} (no:∀z,H z→L z→False)

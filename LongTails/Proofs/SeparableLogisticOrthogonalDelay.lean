@@ -4,7 +4,6 @@ open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticTwoTypes
 open LongTails.Proofs.SeparableLogisticTwoTypeHorizon
 open LongTails.Proofs.SeparableLogisticModerate
-open LongTails.Proofs.SeparableLogisticRareScalar
 open LongTails.Proofs.SeparableLogisticActiveData
 
 namespace LongTails.Proofs.SeparableLogisticOrthogonalDelay

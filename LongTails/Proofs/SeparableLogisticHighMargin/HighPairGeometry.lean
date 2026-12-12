@@ -26,35 +26,4 @@ lemma companion_scores (f : Frame) (w : State) {Z s low high a₀ : ℝ}
   · exact bounds zero_le_one le_rfl ha.1 ha.2 close (by simpa only [one_mul] using weights)
   · exact bounds (pos.le.trans ha.1) ha.2 (ha.1.trans ha.2) le_rfl close (by simpa only [one_mul,add_comm] using weights)
 
-lemma active_read {B δ z:ℝ} (bp:0<B) (_dp:0<δ) (small:δ≤1/1000)
-    (cold:exp (-(B*(δ/1000)))<δ/500)
-    (act:sigmoid (-(B*z))∈Icc (δ/500) (δ/2)):z∈Icc 0 (δ/1000):=by
-  constructor
-  · by_contra! n
-    have e:=Real.sigmoid_monotone (show 0≤ -(B*z) by nlinarith only [mul_nonpos_of_nonneg_of_nonpos bp.le n.le])
-    rw [sigmoid_zero] at e;linarith only [e,act.2,small]
-  · by_contra! n
-    have e:=Replay.binary (y:=(0:ℝ)) bp.le (Or.inl ⟨rfl,n.le⟩)
-    linarith only [(abs_le.mp e).2,act.1,cold]
-lemma straddle {f:Frame} {w:State} (k:f.k=129/100) (θ:f.θ=3/4) (d:f.δ∈Ioc (0:ℝ) (1/10^6))
-    (Z:tilt f w∈Icc (2*f.δ/100) (16*f.δ/100)) (h:10*f.δ≤w.h)
-    (mark:(w.first∈Icc 0 (f.δ/1000)) ∨ (w.second f∈Icc 0 (f.δ/1000))):
-    ((w.first∈Icc 0 (f.δ/1000) → w.second f∈Icc (f.δ/50) (4*f.δ/10)) ∧
-     (w.second f∈Icc 0 (f.δ/1000) → w.first∈Icc (f.δ/50) (4*f.δ/10))) ∧ f.δ≤w.third f:=by
-  have a : f.a ∈ Icc (99/100:ℝ) 1 := by dsimp [Frame.a]; constructor <;> linarith only [d.1,d.2]
-  have ranges := companion_scores f w (s:=f.δ/1000) (low:=f.δ/50) (high:=4*f.δ/10)
-    rfl (by linarith only [Z.1,d.1]) (by norm_num) a (by linarith only [d.1])
-    (by linarith only [d.1]) (by linarith only [d.1,Z.1]) (by linarith only [d.1,Z.2])
-  have half (close : w.first∈Icc 0 (f.δ/1000)) :=
-    ranges.1 ((abs_of_nonneg close.1).trans_le close.2)
-  have other (close : w.second f∈Icc 0 (f.δ/1000)) :=
-    ranges.2 ((abs_of_nonneg close.1).trans_le close.2)
-  have caps : w.first ≤ 4*f.δ/10 ∧ w.second f ≤ 4*f.δ/10 := by
-    rcases mark with close | close
-    · exact ⟨by linarith only [close.2,d.1],(half close).2⟩
-    · exact ⟨(other close).2,by linarith only [close.2,d.1]⟩
-  have lower := third_from_caps f w (by rw [θ,k]; norm_num) (by rw [k]; norm_num) caps.1 caps.2
-  rw [θ,k] at lower
-  exact ⟨⟨half,other⟩,by linarith only [h,lower,d.1]⟩
-
 end LogisticUniformCollision.HighPulse

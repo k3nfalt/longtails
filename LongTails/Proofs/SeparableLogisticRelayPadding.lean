@@ -56,12 +56,4 @@ lemma cold_of_room {p : Params} (rp : 0<p.R) (gp : 0<p.γ) (ep : 0<p.ε) (hn : 4
   have le := mul_le_mul ca low hh.le (by linarith only [c1] : 0≤2*C)
   nlinarith only [le,cost,mul_nonneg (zero_le_one.trans c1) (div_nonneg hh.le sr.le)]
 
-set_option exponentiation.threshold 1024 in
-lemma cold {p : Params} (rp : 0<p.R) (gp : 0<p.γ) (ep : 0<p.ε) (hn : 4≤(p.n:ℕ))
-    {c H η : ℝ} (norm : c=(p.R/p.γ)^2) (scale : p.ε*H^2=1) (fine : 2^514≤H)
-    (large : 10^27*H≤c) (hp : 0<η) (temp : η*p.R^2≤c/10^26)
-    (T : ℕ) (cost : (T:ℝ)≤c*H/10^15) :
-    ∃ I : Instance p,p.ε<loss I.val ((stoppedStep I.val η)^[T] 0) :=
-  cold_of_room rp gp ep hn norm.le scale fine large hp temp T cost
-
 end LongTails.Proofs.SeparableLogisticRelayPadding

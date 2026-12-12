@@ -88,7 +88,6 @@ lemma inflow (S : Finset ι) (K : ι → ι → ℝ) (π w q : ι → ℝ) {b δ
     q j/w j ≤ (δ*M^2/w j)/w j := div_le_div_of_nonneg_right (hq j (Finset.mem_compl.mp hj)) (hw j).le
     _ = _ := by ring
 
-
 lemma outside (S : Finset ι) (K : ι → ι → ℝ) (π w q v : ι → ℝ) {s b : ℝ}
     (a : ι) (ha : a ∉ S) (hK : ∀ i j,0 ≤ K i j) (hπ : ∀ i,0 ≤ π i) (hw : ∀ i,0 < w i)
     (hq : ∀ j,0 ≤ q j) (hs : 0 ≤ s) (hb : 0 ≤ b)
@@ -493,7 +492,6 @@ lemma export_inside (F : Frame k) (q v : Site k → ℝ) (a : Site k) (l : Fin (
     have hn' : 0 ≤ boundary F.K (fun i => F.π i.1) (tail l)ᶜ a := Finset.sum_nonneg fun j _ =>
       mul_nonneg (F.hp _).le (F.nonneg _ _)
     linarith only [hdec,mul_nonneg hn' (hn a)]
-
 
 lemma zero_tail : tail (0 : Fin (k+1))=Finset.univ :=
   Finset.eq_univ_of_forall (fun _i => (mem _ _).mpr (Fin.zero_le _))

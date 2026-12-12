@@ -62,7 +62,6 @@ lemma logistic_work (s : ℝ) : s * Real.sigmoid (-s) ≤ 1 := by
   rw [Real.sigmoid_def, neg_neg, ← div_eq_mul_inv, div_le_one (by positivity)]
   linarith [Real.add_one_le_exp s]
 
-
 lemma update_energy_factor (x : ι → E) (w : E) {B m₀ c : ℝ}
     (hx : ∀ i, ‖x i‖ ≤ 1) (hm : 0 < m₀) (hBp : 0 < B) (hc : 0 ≤ c) (hB : 2 ≤ c*(B*m₀))
     (hmass : m₀ ≤ ∑ i, Real.sigmoid (-(B * ⟪w, x i⟫))) :
@@ -99,15 +98,5 @@ lemma update_energy_factor (x : ι → E) (w : E) {B m₀ c : ℝ}
   rw [norm_add_sq_real]
   nlinarith [mul_le_mul_of_nonneg_right hcard hmp,
     pow_le_pow_left₀ (norm_nonneg d) hnd 2]
-
-lemma update_energy (x : ι → E) (w : E) {B m₀ : ℝ}
-    (hx : ∀ i, ‖x i‖ ≤ 1) (hm : 0 < m₀) (hB : 2 ≤ B * m₀)
-    (hmass : m₀ ≤ ∑ i, Real.sigmoid (-(B * ⟪w, x i⟫))) :
-    let q := fun i => Real.sigmoid (-(B * ⟪w, x i⟫))
-    ‖w + ∑ i, q i • x i‖ ^ 2 ≤
-      ‖w‖ ^ 2 + 2 * (Fintype.card ι : ℝ) * ∑ i, q i := by
-  have hBp : 0 < B := by by_contra! h; nlinarith [mul_nonpos_of_nonpos_of_nonneg h hm.le]
-  simpa only [one_add_one_eq_two] using update_energy_factor (c := 1) x w hx hm hBp
-    zero_le_one (by simpa only [one_mul] using hB) hmass
 
 end LongTails.Proofs.SeparableLogisticMass

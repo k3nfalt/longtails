@@ -13,42 +13,6 @@ lemma exp_chord {q Δ C : ℝ} (hq : 0 ≤ q) (hu : q ≤ 1) (hΔ : Δ ≤ C*q) 
   apply (Real.exp_le_exp.mpr hΔ).trans
   simpa only [smul_eq_mul, mul_zero, zero_add, Real.exp_zero, mul_one, mul_comm q C] using chord
 
-lemma exp_increment {x b X : ℝ} (hX : 0 ≤ X)
-    (hb : b ≤ X*Real.sigmoid (-x)) :
-    Real.exp (x+b) ≤ Real.exp x+(Real.exp X-1) := by
-  let q := Real.sigmoid (-x)
-  have hq : 0 ≤ q := Real.sigmoid_nonneg _
-  have hq' : q ≤ 1 := Real.sigmoid_le_one _
-  have chord := exp_chord hq hq' hb
-  have hprod : Real.exp x*q ≤ 1 := by
-    have hh := mul_le_mul_of_nonneg_left (sigmoid_neg_le_exp x) (Real.exp_pos x).le
-    simpa [q,Real.exp_neg] using hh
-  rw [Real.exp_add]
-  have hpos := Real.one_le_exp_iff.mpr hX
-  nlinarith only [mul_le_mul_of_nonneg_left chord (Real.exp_pos x).le,
-    mul_le_mul_of_nonneg_right hprod (sub_nonneg.mpr hpos)]
-
-lemma small_step {X : ℝ} (hx : 0 ≤ X) (z : ℕ → ℝ) (hz : z 0=0)
-    (hstep : ∀ j,z (j+1) ≤ z j+X*Real.sigmoid (-(z j))) (t : ℕ) :
-    Real.exp (z t) ≤ 1+t*(Real.exp X-1) := by
-  induction t with
-  | zero => simp [hz]
-  | succ j ih =>
-    have hh := exp_increment (x := z j) (b := z (j+1)-z j) (X := X) hx (by linarith [hstep j])
-    rw [add_sub_cancel] at hh
-    rw [Nat.cast_succ]; linarith
-
-lemma mass_increment {v Δ C : ℝ} (hv : 0 ≤ v) (hΔ : Δ ≤ C*Real.exp (-v)) :
-    Real.exp (v+Δ) ≤ Real.exp v+(Real.exp C-1) := by
-  let q := Real.exp (-v)
-  have hq : 0 ≤ q := (Real.exp_pos _).le
-  have hq' : q ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
-  have chord := exp_chord hq hq' hΔ
-  have he : Real.exp v*q=1 := by simp [q,Real.exp_neg]
-  rw [Real.exp_add]
-  nlinarith only [mul_le_mul_of_nonneg_left chord (Real.exp_pos v).le,
-    he,congrArg (fun z : ℝ => z*Real.exp C) he]
-
 lemma choose_angle {g b : ℝ} (k : ℕ) (hk : 0 < k) (hg : 0 < g) (hg' : g ≤ 1/8)
     (hb : 1/2 ≤ b) (B : ℝ) (hB : 0 < B) (target : ℝ → ℝ) (cont : Continuous target)
     (range : ∀ s, 0 ≤ target s ∧ target s ≤ B*(g^2+s^2)/2) :

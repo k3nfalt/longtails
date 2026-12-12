@@ -5,10 +5,11 @@ import LongTails.Proofs.SeparableLogisticFiniteHorizon
 import LongTails.Proofs.SeparableLogisticUpperExecution
 
 open LongTails.Setups.SeparableLogisticLossGD
-open LongTails.Algorithms.SeparableLogisticLossGD
 open LongTails.Proofs.SeparableLogisticExecution
 
 namespace LongTails.Proofs.LogisticTargetLoss
+
+open LongTails.Algorithms.SeparableLogisticLossGD
 
 lemma later {p : Params} (D : Data p) (η : ℝ) {k K : ℕ} (hk : k ≤ K)
     (h : loss D ((stoppedStep D η)^[k] 0) ≤ p.ε) :

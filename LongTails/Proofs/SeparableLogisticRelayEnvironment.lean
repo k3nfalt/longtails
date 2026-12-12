@@ -270,7 +270,6 @@ lemma heat {b w : ℝ} (hb : 0 < b) (hw : 8 ≤ w) (hsize : 2^20 ≤ b^2*w) :
   have h := mul_le_mul_of_nonneg_right hbt ht.le
   nlinarith only [hl,h,Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<16),ht1,congrArg (fun x : ℝ => b*x) ht']
 
-
 noncomputable def environment (π : Fin (k+1) → ℝ) (m : Site k → ℝ) {M s b : ℝ}
     (hb : 0 < b) (hb' : b ≤ 1/512) (hM : 8 ≤ M) (hfl : 2^20 ≤ b^2*M)
     (hscale : 1024 ≤ (b^2/4096)^2*M) (hs : 0 ≤ s) (hm : ∀ i,0 < m i)

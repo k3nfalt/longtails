@@ -1,6 +1,16 @@
 import LongTails.Proofs.SeparableLogisticHighMargin.HighBoxSeed
-import LongTails.Proofs.SeparableLogisticHighMargin.HighWarmPhysical
-import LongTails.Proofs.SeparableLogisticHighMargin.HighWarmJunction
+import LongTails.Proofs.SeparableLogisticHighMargin.HighWarmClimb
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableLanding
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableReplay
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableSplice
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableBurn
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableCosts
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableWord
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableTune
+import LongTails.Proofs.SeparableLogisticRelay.CollisionSaturated
+import LongTails.Proofs.SeparableLogisticPlanarShooting
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableStart
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableGuard
 namespace LogisticUniformCollision.HighBox
 open Param Adjustable Replay Real Set LongTails.Proofs.SeparableLogisticMixedRows
 lemma seed_prior {f:Frame} {J m:ℕ} {t B e H:ℝ} (hp:100≤H) (bp:1000≤B) (Bmax:B≤H^3)

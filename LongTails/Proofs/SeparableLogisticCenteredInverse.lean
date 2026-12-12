@@ -1,64 +1,6 @@
 import LongTails.Proofs.SeparableLogisticBoxInverse
 import LongTails.Proofs.SeparableLogisticGramInverse
 
-namespace LongTails.Proofs.SeparableLogisticWeightedBox
-
-open LongTails.Proofs.SeparableLogisticBoxInverse
-open LongTails.Proofs.SeparableLogisticGramInverse
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-omit [DecidableEq ι] in
-lemma fixed (l u d : ι → ℝ) (hlu : l ≤ u) (hd : ∀ i,0 < d i) (f : (ι → ℝ) → ι → ℝ)
-    (hmap : Set.MapsTo f (Set.Icc l u) (Set.Icc l u)) {ρ : ℝ} (hρ : 0 ≤ ρ) (hρ' : ρ < 1)
-    (hcon : ∀ q ∈ Set.Icc l u,∀ r ∈ Set.Icc l u,∀ D : ℝ,0 ≤ D →
-      (∀ i,|q i-r i| ≤ d i*D) → ∀ i,|f q i-f r i| ≤ d i*(ρ*D)) :
-    ∃ q ∈ Set.Icc l u,f q=q := by
-  let L := fun i => l i/d i
-  let U := fun i => u i/d i
-  let x := fun (q : ι → ℝ) i => d i*q i
-  let F := fun q i => f (x q) i/d i
-  have hb {q : ι → ℝ} (hq : q ∈ Set.Icc L U) : x q ∈ Set.Icc l u := by
-    constructor
-    · intro i; simpa only [x,mul_comm (d i) _] using (div_le_iff₀ (hd i)).mp (hq.1 i)
-    · intro i; simpa only [x,mul_comm (d i) _] using (le_div_iff₀ (hd i)).mp (hq.2 i)
-  have hf : Set.MapsTo F (Set.Icc L U) (Set.Icc L U) := fun q hq =>
-    ⟨fun i => div_le_div_of_nonneg_right ((hmap (hb hq)).1 i) (hd i).le,
-     fun i => div_le_div_of_nonneg_right ((hmap (hb hq)).2 i) (hd i).le⟩
-  have hU : L ≤ U := fun i => div_le_div_of_nonneg_right (hlu i) (hd i).le
-  obtain ⟨q,hq,he⟩ := box_fixed L U hU F hf hρ hρ' (by
-    intro q hq r hr i
-    have h (j : ι) : |x q j-x r j| ≤ d j*‖q-r‖ := by
-      dsimp only [x]; rw [← mul_sub,abs_mul,abs_of_pos (hd j)]
-      exact mul_le_mul_of_nonneg_left (norm_le_pi_norm (q-r) j) (hd j).le
-    have hh := hcon (x q) (hb hq) (x r) (hb hr) _ (norm_nonneg _) h i
-    dsimp only [F]; rw [← sub_div,abs_div,abs_of_pos (hd i),div_le_iff₀ (hd i)]
-    linarith only [hh])
-  refine ⟨x q,hb hq,?_⟩
-  funext i
-  exact ((div_eq_iff (hd i).ne').mp (congrFun he i)).trans (mul_comm _ _)
-
-lemma odds_mass {m a x y : ℝ} (hm : 0 < m) (ha : 0 < a)
-    (hx : a ≤ x) (hx' : x ≤ m/2) (hy : a ≤ y) (hy' : y ≤ m/2) :
-    |odds (x/m)-odds (y/m)| ≤ (2/a)*|x-y| := by
-  have h := odds_lip (div_pos ha hm) (x := x/m) (y := y/m)
-    ⟨div_le_div_of_nonneg_right hx hm.le,(div_le_iff₀ hm).mpr (by linarith)⟩
-    ⟨div_le_div_of_nonneg_right hy hm.le,(div_le_iff₀ hm).mpr (by linarith)⟩
-  rw [← sub_div,abs_div,abs_of_pos hm] at h
-  convert h using 1
-  field_simp
-
-lemma off_scaled {K : ι → ι → ℝ} (hK : ∀ i j,0 ≤ K i j) (x y d : ι → ℝ)
-    {D : ℝ} (hx : ∀ j,|x j-y j| ≤ d j*D) (i : ι) :
-    |off K x i-off K y i| ≤ off K d i*D := by
-  unfold off
-  rw [← Finset.sum_sub_distrib,Finset.sum_mul]
-  apply (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum (fun j _ => ?_))
-  rw [← mul_sub,abs_mul,abs_of_nonneg (hK i j),mul_assoc]
-  exact mul_le_mul_of_nonneg_left (hx j) (hK i j)
-
-end LongTails.Proofs.SeparableLogisticWeightedBox
-
 namespace LongTails.Proofs.SeparableLogisticWeightedInverse
 
 open LongTails.Proofs.SeparableLogisticBoxInverse

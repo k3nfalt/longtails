@@ -4,16 +4,6 @@ open LongTails.Proofs.SeparableLogisticRareDynamics
 
 namespace LongTails.Proofs.SeparableLogisticRareHorizon
 
-lemma cumulative_rare {g c m α η : ℝ} (hm : 0 ≤ m) (hα : 0 ≤ α) (hη : 0 ≤ η)
-    (a b : ℕ) (hab : a ≤ b) :
-    rareScore g η (path g c m α η b) ≤ rareScore g η (path g c m α η a) +
-      4*η*g^2*α*(b-a : ℕ) := by
-  induction b, hab using Nat.le_induction with
-  | base => simp
-  | succ b hab ih =>
-    rw [path_succ, Nat.succ_sub hab, Nat.cast_succ]
-    linarith [rare_increment (g := g) (c := c) hm hα hη (path g c m α η b)]
-
 lemma risk_ge_rare {g c m α η : ℝ} (hm : 0 ≤ m) (hα : 0 ≤ α) (s : State) :
     α*(-rareScore g η s) ≤ risk g c m α η s := by
   unfold risk

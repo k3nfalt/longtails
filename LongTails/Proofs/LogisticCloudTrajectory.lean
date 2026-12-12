@@ -104,7 +104,6 @@ lemma err_bound (s : ℝ) (hs : s^2 = 1) (w : Weights p.d) (μ : ℝ) (hμ : 0 <
   rw [div_le_div_iff₀ (mul_pos hμ hw) hμ]
   nlinarith [mul_le_mul_of_nonneg_right (texture_read G w f hf ho) hμ.le]
 
-
 lemma transverse_nonexpansive (η : ℝ) (hη : 0 ≤ η) (w : Weights p.d)
     (hc : ∀ i, η/2*‖localFeature G w i‖^2 ≤ 8) :
     ‖transverse G (gradientStep G η w)‖ ≤ ‖transverse G w‖ := by

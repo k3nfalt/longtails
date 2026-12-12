@@ -2,13 +2,6 @@ import LongTails.Proofs.SeparableLogisticHighMargin.HighPositiveVector
 namespace LogisticUniformCollision.HighBox.Scene
 open Real Set Replay HighWarm HighPulse LongTails.Proofs.SeparableLogisticBlockShooting LongTails.Proofs.SeparableLogisticBoxInverse
 noncomputable def good (S:Scene) (x:S.Domain) (w:State):=∃i,(S.f x).δ/100≤weights S.B (S.f x) w i
-lemma entry_coordinates (S:Scene) (i:ℕ) (x:S.Domain):
-    let f:=S.f x;let w:=S.w₀ i x
-    w.first=S.x₀ i x ∧ tilt f w=S.Z i x ∧ w.h=S.H i x:=by
-  intro f w
-  have az:f.a≠0:=by change 1-f.δ≠0;linarith only [(S.env x).delta.2]
-  exact chart_coords az false _ _ _
-lemma entry_height (S:Scene) (x:S.Domain):S.H 0 x=(S.pre x).h:=rfl
 lemma local_physical (S:Scene) (i:Fin S.N) (x:S.Domain)
     (z:tilt (S.f x) (S.out i x)=S.Z (i.val+1) x)
     (a:(S.p i x).second (S.f x)=S.x₁ i x) (b:(S.out i x).first=S.x₀ (i.val+1) x)

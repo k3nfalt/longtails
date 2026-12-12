@@ -28,32 +28,4 @@ lemma fixed_point_in_ball (f : X → X) {r : ℝ} (hr : 0 ≤ r) (hz : ‖f 0‖
     zero (edist_ne_top _ _)
   exact ⟨x,(mem _).mp hx,fix⟩
 
-lemma solve (L : Y→ₗ[ℝ]X) (F : X→Y) (e : Y) {K D r : ℝ} (hK : 0≤K) (hr : 0≤r)
-    (hKD : K*D≤1/2) (hl : ∀ y,‖L y‖≤K*‖y‖) (hz : F 0=0) (he : K*‖e‖≤r/2)
-    (hF : ∀ u v,‖u‖≤r → ‖v‖≤r → ‖F u-F v‖≤D*‖u-v‖) :
-    ∃ x,‖x‖≤r ∧ x=L (e-F x) := by
-  let f (u : X) := L (e-F u)
-  have atZero : ‖f 0‖ ≤ r/2 := by simpa [f,hz] using (hl e).trans he
-  obtain ⟨x,hx,fix⟩ := fixed_point_in_ball f hr atZero (by
-    intro u v hu hv
-    have h := hF u v hu hv
-    dsimp only [f]
-    rw [← map_sub,show e-F u-(e-F v) = -(F u-F v) by abel]
-    have ll := hl (-(F u-F v))
-    rw [norm_neg] at ll
-    nlinarith only [ll,mul_le_mul_of_nonneg_left h hK,mul_le_mul_of_nonneg_right hKD (norm_nonneg (u-v))])
-  exact ⟨x,hx,fix.symm⟩
-
-omit [CompleteSpace X] in
-lemma response (L : Y→ₗ[ℝ]X) (F : X→Y) (e e' : Y) {K D r : ℝ} (hK : 0≤K)
-    (hKD : K*D≤1/2) (hl : ∀ y,‖L y‖≤K*‖y‖)
-    (hF : ∀ u v,‖u‖≤r → ‖v‖≤r → ‖F u-F v‖≤D*‖u-v‖)
-    (x x' : X) (hx : ‖x‖≤r) (hx' : ‖x'‖≤r)
-    (hf : x=L (e-F x)) (hf' : x'=L (e'-F x')) : ‖x-x'‖≤2*K*‖e-e'‖ := by
-  have h := hl ((e-e')-(F x-F x'))
-  have hz : (e-e')-(F x-F x')=(e-F x)-(e'-F x') := by abel
-  rw [show L ((e-e')-(F x-F x'))=x-x' by rw [hz,map_sub,←hf,←hf']] at h
-  have hh := (norm_sub_le (e-e') (F x-F x')).trans (add_le_add le_rfl (hF x x' hx hx'))
-  nlinarith only [h,mul_le_mul_of_nonneg_left hh hK,mul_le_mul_of_nonneg_right hKD (norm_nonneg (x-x'))]
-
 end LongTails.Proofs.SeparableLogisticExtremeMargin.FixedMain

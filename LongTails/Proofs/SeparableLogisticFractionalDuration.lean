@@ -13,17 +13,6 @@ lemma kernel (t : ℕ) : (∑ j ∈ Finset.range t,((j:ℝ)+1)^2*(9/10:ℝ)^j) �
   have hzero : f 0=1900 := by norm_num [f]
   linarith
 
-lemma propagate (E : ℕ → ℝ) {C v z : ℝ} (hv : 0 ≤ v) (hC : 0 ≤ C) (hz : 0 ≤ z)
-    (hsmall : 2048*C*v ≤ 1/2) (h₀ : E 0 ≤ z)
-    (hrec : ∀ t,E (t+1) ≤ C*∑ j ∈ Finset.range (t+1),
-      (((j+1:ℕ):ℝ)+1)^2*(9/70:ℝ)^(j+1)*(1+v*E (t-j))) :
-    ∀ t,E t ≤ 4096*C+z*(1/7:ℝ)^t := by
-  intro t
-  simpa only [show (2:ℝ)*2048=4096 by norm_num] using
-    SeparableLogisticLevelMoments.discounted E t (q := 9/10) (d := 1/7)
-      (by norm_num) (by constructor <;> norm_num) (by norm_num : (9/10:ℝ)*(1/7)=9/70)
-      (by norm_num) hC hv hz kernel hsmall h₀ (fun i _ => hrec i)
-
 end LongTails.Proofs.SeparableLogisticFractionalKernel
 
 namespace LongTails.Proofs.SeparableLogisticFractionalCharge
@@ -124,10 +113,6 @@ open LongTails.Proofs.SeparableLogisticDistanceKernel
 variable {k : ℕ}
 
 def clip (k j : ℕ) : Fin (k+1) := ⟨min j k,by omega⟩
-
-lemma ratio (F : Model k) {N : ℝ} (hN : 0 ≤ N) (i j : Fin (k+1)) (hj : j < i) :
-    F.π j*N/F.w j ≤ (F.π i*N/F.w i)*(2*((i.val-j.val:ℕ)+1:ℝ)^2*(1/8:ℝ)^(i.val-j.val)) :=
-  SeparableLogisticLeafMoment.ratio F hN i j hj
 
 lemma bound_with_capacity (F : Model k) (x : ℕ → Node F) (T : ℕ) (C : SeparableLogisticLeafMoment.Capacity F x T)
     (hb : F.b ≤ 1/2^40) (hrad : rad F.b ≤ 1/2^45)

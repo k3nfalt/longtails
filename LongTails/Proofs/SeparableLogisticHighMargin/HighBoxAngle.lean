@@ -1,5 +1,12 @@
 import LongTails.Proofs.SeparableLogisticHighMargin.HighBoxPitch
-import LongTails.Proofs.SeparableLogisticHighMargin.HighWarmSeedChart
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableBurn
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableCosts
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableWord
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableTune
+import LongTails.Proofs.SeparableLogisticRelay.CollisionSaturated
+import LongTails.Proofs.SeparableLogisticPlanarShooting
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableParameters
+import LongTails.Proofs.SeparableLogisticHighMargin.HighWarmAngles
 namespace LogisticUniformCollision.HighBox
 open Real Set Replay Adjustable
 lemma narrow {M c t w k:ℝ} (mp:100≤M) (tp:0<t) (room:200≤c*t) (x:w∈Icc (-(1/4):ℝ) (1/4))

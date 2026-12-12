@@ -153,49 +153,6 @@ lemma sum_norm {p : Site k → ℝ} {e : ℕ → Bool → ℝ} (cube : Cube B T 
   have h := Finset.sum_le_sum (s := Finset.range T) (fun t ht => force_norm cube t (Finset.mem_range.mp ht))
   simpa only [Finset.sum_const,Finset.card_range,nsmul_eq_mul,mul_left_comm (T:ℝ),mul_assoc] using h
 
-lemma aux_diff (N : Nominal B T) (p q : Site k → ℝ) {D : ℝ} (hD : 0 ≤ D)
-    (hp : ∀ i,|p i-q i| ≤ D) (j : Bool) : ‖aux B p j-aux B q j‖ ≤ D := by
-  cases j
-  · simpa [aux] using hD
-  · apply (lipschitz B p q hD hp).trans
-    rw [div_le_iff₀ (mul_pos B.hh B.hg)]
-    nlinarith only [mul_le_mul_of_nonneg_left N.initial hD,hD]
-
-lemma force_diff (N : Nominal B T) (hsmall : E B*K T*L N ≤ 1/2) {p q : Site k → ℝ}
-    {e f : ℕ → Bool → ℝ} (c : Cube B T p e) (c' : Cube B T q f)
-    {D : ℝ} (hD : 0 ≤ D) (hp : ∀ i,|p i-q i| ≤ D) (he : ∀ t < T,∀ j,|e t j-f t j| ≤ D/K T)
-    (t : ℕ) (ht : t < T) : ‖force B p e t-force B q f t‖ ≤ 4*D/K T := by
-  have h (j : Bool) : ‖e t j • aux B p j-f t j • aux B q j‖ ≤ 2*D/K T := by
-    have heq : e t j • aux B p j-f t j • aux B q j=
-        (e t j-f t j) • aux B p j+f t j • (aux B p j-aux B q j) := by rw [sub_smul,smul_sub]; abel
-    rw [heq]; apply (norm_add_le ..).trans
-    rw [norm_smul,norm_smul,Real.norm_eq_abs,Real.norm_eq_abs,abs_of_nonneg (c'.2 t ht j).1]
-    have h₁ := mul_le_mul (he t ht j) ((geometry B p c.1).1 j) (norm_nonneg _) (div_nonneg hD (Kpos _).le)
-    have h₂ := mul_le_mul ((c'.2 t ht j).2.trans (room N hsmall).1) (aux_diff N p q hD hp j) (norm_nonneg _) (one_div_pos.mpr (Kpos _)).le
-    linarith only [h₁,h₂,show 1/K T*D=D/K T by ring,show 2*D/K T=2*(D/K T) by ring]
-  rw [force,force,neg_sub_neg,norm_sub_rev,← Finset.sum_sub_distrib]
-  apply (norm_sum_le ..).trans
-  apply (Finset.sum_le_sum (s := Finset.univ) (fun j _ => h j)).trans_eq
-  simp; ring
-
-lemma path_diff (N : Nominal B T) (hsmall : E B*K T*L N ≤ 1/2) {p q : Site k → ℝ}
-    {e f : ℕ → Bool → ℝ} (c : Cube B T p e) (c' : Cube B T q f)
-    {D : ℝ} (hD : 0 ≤ D) (hp : ∀ i,|p i-q i| ≤ D) (he : ∀ t < T,∀ j,|e t j-f t j| ≤ D/K T)
-    (y z : ℕ → Space (Site k)) (hy0 : y 0=z 0) (hy : ∀ t ≤ T,‖y t-N.o t‖ ≤ 1/8)
-    (hz : ∀ t ≤ T,‖z t-N.o t‖ ≤ 1/8)
-    (hf : ∀ t < T,forward (rowVec F) F.m (y (t+1))=y t+force B p e t)
-    (hf' : ∀ t < T,forward (rowVec F) F.m (z (t+1))=z t+force B q f t) :
-    ∀ t ≤ T,‖y t-z t‖ ≤ D/8 := by
-  have hh := stable F N.x T N.o y z (fun t => force B p e t-force B q f t) N.move N.score hy hz (by
-    intro t ht; rw [hf t ht,hf' t ht]; abel)
-  have hs := Finset.sum_le_sum (s := Finset.range T) (fun t ht => force_diff N hsmall c c' hD hp he t (Finset.mem_range.mp ht))
-  simp only [Finset.sum_const,Finset.card_range,nsmul_eq_mul] at hs
-  intro t ht; have h := hh t ht
-  rw [hy0,sub_self,norm_zero,zero_add] at h
-  have h' := mul_le_mul_of_nonneg_right (room N hsmall).2.2 hD
-  rw [show (T:ℝ)*(4*D/K T)=((T:ℝ)*(4/K T))*D by ring] at hs
-  linarith only [hs,h,h']
-
 end LongTails.Proofs.SeparableLogisticForcingWeights
 
 namespace LongTails.Proofs.SeparableLogisticWeakReply
@@ -215,16 +172,6 @@ variable {k T : ℕ} {F : Model k} {B : Batch F}
 noncomputable def reply (B : Batch F) (p : Site k → ℝ) (y : ℕ → Space (Site k)) (T t : ℕ) (j : Bool) :=
   B.h*fraction B j*Real.sigmoid (-⟪replay B p y T (t+1),aux B p j⟫)
 
-lemma norm (N : Nominal B T) (p : Site k → ℝ) (hp : ∀ i,|p i| ≤ 1/8)
-    (y : ℕ → Space (Site k)) (hy : ∀ t ≤ T,‖y t-N.o t‖ ≤ 1/8) (t : ℕ) (ht : t ≤ T) :
-    ‖replay B p y T t‖ ≤ B.h+N.M+1 := by
-  have ht' := nominal_bounds N p hp t ht
-  have hdiff := norm_sub_le (y t-N.o t) (y T-N.o T)
-  rw [show (y t-N.o t)-(y T-N.o T)=(y t-y T)-(N.o t-N.o T) by abel] at hdiff
-  have h := norm_sub_norm_le (y t-y T) (N.o t-N.o T)
-  rw [replay]; apply (norm_add_le ..).trans
-  linarith only [hdiff,h,hy t ht,hy T le_rfl,ht'.1,first_norm B p hp]
-
 lemma map (N : Nominal B T) (p : Site k → ℝ) (hp : ∀ i,|p i| ≤ 1/8)
     (y : ℕ → Space (Site k)) (hy : ∀ t ≤ T,‖y t-N.o t‖ ≤ 1/8) (t : ℕ) (ht : t < T) (j : Bool) :
     0 ≤ reply B p y T t j ∧ reply B p y T t j ≤ E B := by
@@ -235,31 +182,6 @@ lemma map (N : Nominal B T) (p : Site k → ℝ) (hp : ∀ i,|p i| ≤ 1/8)
   have hh : B.h*fraction B j ≤ B.h := by simpa using mul_le_mul_of_nonneg_left hf.2 B.hh.le
   exact ⟨mul_nonneg (mul_nonneg B.hh.le hf.1) (Real.sigmoid_nonneg _),
     mul_le_mul hh h (Real.sigmoid_nonneg _) B.hh.le⟩
-
-lemma difference (N : Nominal B T) (p q : Site k → ℝ) (hp : ∀ i,|p i| ≤ 1/8) (hq : ∀ i,|q i| ≤ 1/8)
-    (y z : ℕ → Space (Site k)) (hy : ∀ t ≤ T,‖y t-N.o t‖ ≤ 1/8) (hz : ∀ t ≤ T,‖z t-N.o t‖ ≤ 1/8)
-    {D : ℝ} (hD : 0 ≤ D) (hpq : ∀ i,|p i-q i| ≤ D) (hyz : ∀ t ≤ T,‖y t-z t‖ ≤ D/8)
-    (t : ℕ) (ht : t < T) (j : Bool) :
-    |reply B p y T t j-reply B q z T t j| ≤ E B*L N*D := by
-  let v := replay B p y T (t+1)
-  let u := replay B q z T (t+1)
-  let a := aux B p j
-  let b := aux B q j
-  have hn : ‖v-u‖ ≤ 2*D/B.g+D/4 := by
-    have heq : v-u=(first B p-first B q)+((y (t+1)-z (t+1))-(y T-z T)) := by dsimp only [v,u,replay]; abel
-    rw [heq]; apply (norm_add_le ..).trans
-    linarith only [first_difference B p q hD hpq,norm_sub_le (y (t+1)-z (t+1)) (y T-z T),hyz (t+1) ht,hyz T le_rfl]
-  have hsc : ‖v-u‖+‖u‖*‖a-b‖ ≤ L N*D := by
-    have rows := mul_le_mul (norm N q hq z hz (t+1) ht) (aux_diff N p q hD hpq j)
-      (norm_nonneg _) (by linarith [Mpos N,B.hh] : 0 ≤ B.h+N.M+1)
-    dsimp only [L]; linarith only [hn,rows,hD,show 2*D/B.g=(2/B.g)*D by ring]
-  have hs := SeparableLogisticSecants.quiet_score_change v u a b ((geometry B p hp).1 j)
-    (lower N p hp y hy (t+1) ht j) (lower N q hq z hz (t+1) ht j)
-  dsimp only [reply]; rw [← mul_sub,abs_mul,abs_of_nonneg (mul_nonneg B.hh.le (mass_bounds B j).1)]
-  have hh : B.h*fraction B j ≤ B.h := by simpa using mul_le_mul_of_nonneg_left (mass_bounds B j).2 B.hh.le
-  have hsig := hs.trans (mul_le_mul_of_nonneg_left hsc (Real.exp_pos _).le)
-  apply (mul_le_mul hh hsig (abs_nonneg _) B.hh.le).trans_eq
-  dsimp only [E]; ring
 
 end LongTails.Proofs.SeparableLogisticWeakReply
 

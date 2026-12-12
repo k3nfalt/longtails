@@ -96,7 +96,6 @@ lemma score_bounds (Y Z : ℕ → ℝ) {h u v β : ℝ} (hh : 0 ≤ h) (hu : 0 �
         norm_num; nlinarith only [mul_nonneg hh hv]
       · linarith only [inc j,ih.2 hj]
 
-
 lemma two_type {p : Params} {k r : ℕ} (e : Groups k r ≃ Fin p.n) (i : Fin 2 ↪ Fin p.n)
     {g η α u β L : ℝ} (hk : 0 < k) (hr : 0 < r) (hg : 0 < g) (hR : 0 < p.R) (hγ : p.R*g=p.γ)
     (hη : 0 < η) (hε : 0 < p.ε) (he : p.ε < Real.log 2) (hL : 0 ≤ L)

@@ -2,7 +2,6 @@ import LongTails.Algorithms.SeparableLogisticLossGD
 import LongTails.Proofs.SeparableLogisticStableTail
 
 open LongTails.Setups.SeparableLogisticLossGD
-open LongTails.Algorithms.SeparableLogisticLossGD
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticComparator
 open LongTails.Proofs.SeparableLogisticNormalization
@@ -10,13 +9,7 @@ open LongTails.Proofs.SeparableLogisticStableTail
 
 namespace LongTails.Proofs.SeparableLogisticUpperExecution
 
-lemma m_scale {n ε : ℝ} (hn : 0 < n) (hε : 0 < ε) :
-    n / min (1/2) (n*ε/2) = 2*max n (1/ε) := by
-  by_cases h : 1 ≤ n*ε
-  · rw [min_eq_left (by linarith), max_eq_left ((div_le_iff₀ hε).mpr h)]
-    ring
-  · rw [min_eq_right (by linarith), max_eq_right ((le_div_iff₀ hε).mpr (le_of_not_ge h))]
-    field_simp
+open LongTails.Algorithms.SeparableLogisticLossGD
 
 lemma rate_pos {p : Params} (D : Instance p) (hε : 0 < p.ε) (hγ : 0 < p.γ) :
     0 < standardRate p := by

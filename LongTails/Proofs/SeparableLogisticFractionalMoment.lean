@@ -66,17 +66,6 @@ private noncomputable def fractional : Moment where
   mono := SeparableLogisticFractionalPower.mono
   spend := SeparableLogisticFractionalPower.inside
 
-lemma account (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (j m i : ℕ) {C d b : ℝ}
-    (hC : 1 ≤ C) (hd : 0 ≤ d) (hb : 0 ≤ b)
-    (hr : ∀ t,0 ≤ r t) (hp : ∀ t,0 ≤ P i t)
-    (hroot : ∀ i, j < i → P i 0 ≤ C)
-    (hup : ∀ t < m,∀ i, j+t < i → P i (t+1) ≤ P i t+d*(1+r t))
-    (hcap : ∀ t < m,r t ≤ 4*P (j+t) t)
-    (hdec : ∀ t < m,i ≤ j+t → P i (t+1)+(if i=j+t then b*r t else 0) ≤ P i t) :
-    mom (P i m)+(∑ t ∈ Finset.range m,if i=j+t then b*mom (r t)/4 else 0) ≤ mom (P i 0)+
-      (if j < i then mom ((C+d*(1+r 0))*(1+5*d)^(i-j)) else 0) :=
-  fractional.account P r j m i hC hd hb hr hp hroot hup hcap hdec
-
 lemma charge (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (level : ℕ → ℕ) (root : ℕ → Prop)
     [DecidablePred root] (T i : ℕ) (C d b : ℝ) (hC : 1 ≤ C) (hd : 0 ≤ d) (hb : 0 ≤ b)
     (hstart : 0 < T → root 0) (hrelay : ∀ t,t+1 < T → ¬root (t+1) → level (t+1)=level t+1)

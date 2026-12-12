@@ -4,23 +4,6 @@ namespace LongTails.Proofs.SeparableLogisticBlockShooting
 
 open Set
 
-lemma two_charts {S C D : Type*} (f : S→S) (good : S→Prop) (w v u : S)
-    (chart₁ : S→C) (chart₂ : S→D) (inj₁ : Function.Injective chart₁)
-    (inj₂ : Function.Injective chart₂) (m : ℕ) (first : chart₂ (f w)=chart₂ v)
-    (last : chart₁ (f^[m] v)=chart₁ u) (live : good w)
-    (post : ∀j<m, good (f^[j] v)) :
-    f^[1+m] w=u ∧ ∀j<1+m,good (f^[j] w) := by
-  have eq := inj₂ first
-  constructor
-  · rw [Nat.add_comm,Function.iterate_add_apply,Function.iterate_one,eq]
-    exact inj₁ last
-  · intro j bound
-    cases j with
-    | zero => exact live
-    | succ j =>
-      rw [Function.iterate_succ_apply,eq]
-      exact post j (by omega)
-
 def slot (K i : ℕ) := i%(K+1)
 def length (K i : ℕ) := if slot K i=K then 5 else 2
 

@@ -67,32 +67,4 @@ lemma mass_of_scaled_failure {p : Params} (D : Data p) (x : Fin p.n → Point p)
   simpa only [Fintype.card_fin] using
     mass_of_failure x B a t (by simpa only [Fintype.card_fin, mul_comm a] using hfail)
 
-lemma mass_horizon {p : Params} (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) :
-    let m := min (1/2) ((p.n : ℝ)*p.ε/2)
-    let g := p.γ/(2*p.R)
-    let B := 2/m
-    let K := ⌊2*(p.n : ℝ)/(g^2*m)⌋₊ + 1
-    ∃ j < K, loss D.val ((step D.val (B*(p.n : ℝ)/p.R^2))^[j] 0) ≤ p.ε := by
-  obtain ⟨hR,x,u,hu,hx,hs,hr⟩ := rows_scaled D hγ
-  let m := min (1/2) ((p.n : ℝ)*p.ε/2)
-  let g := p.γ/(2*p.R)
-  let B := 2/m
-  let K := ⌊2*(p.n : ℝ)/(g^2*m)⌋₊+1
-  have hn : (0:ℝ) < p.n := by exact_mod_cast p.n.pos
-  have hm : 0 < m := lt_min (by norm_num) (by positivity)
-  have hg : 0 < g := by dsimp [g]; positivity
-  have hB : 2 ≤ B*m := by rw [show B = 2/m from rfl, div_mul_cancel₀ _ hm.ne']
-  change ∃ j < K, _ ≤ _
-  by_contra! h
-  have hf (t : ℕ) (ht : t < K) : m ≤ ∑ i, weight x B t i :=
-    mass_of_scaled_failure D.val x hR.ne' hr (h t ht)
-  have ha := total_duration x B m K hf
-  have hb := total_bound x u B hg hu hs hx hm hB K hf
-  rw [Fintype.card_fin] at hb
-  have hK := Nat.lt_floor_add_one (2*(p.n : ℝ)/(g^2*m))
-  have hK' : 2*(p.n : ℝ)/(g^2*m) < (K : ℝ) := by simpa [K] using hK
-  rw [div_lt_iff₀ (by positivity)] at hK'
-  rw [le_div_iff₀ (sq_pos_of_pos hg)] at hb
-  nlinarith [mul_le_mul_of_nonneg_right ha (sq_nonneg g)]
-
 end LongTails.Proofs.SeparableLogisticNormalization

@@ -3,7 +3,7 @@ import LongTails.Proofs.SeparableLogisticLiftedInverse
 import LongTails.Proofs.SeparableLogisticFiringDistribution
 import LongTails.Proofs.SeparableLogisticEmpiricalEmbedding
 import LongTails.Proofs.SeparableLogisticWeightedParameters
-import LongTails.Proofs.SeparableLogisticPolynomialModerate
+import LongTails.Proofs.SeparableLogisticModerateHorizon
 
 namespace LongTails.Proofs.SeparableLogisticReservoirTrace
 
@@ -55,7 +55,6 @@ open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticTwoTypes
 open LongTails.Proofs.SeparableLogisticTwoTypeHorizon
 open LongTails.Proofs.SeparableLogisticModerate
-open LongTails.Proofs.SeparableLogisticRareScalar
 open LongTails.Proofs.SeparableLogisticActiveData
 
 open LongTails.Proofs.SeparableLogisticModerateHorizon

@@ -70,7 +70,6 @@ lemma full_block (x : ι → E) {B θ γ : ℝ} (u : E) (hx : ∀ i, ‖x i‖ �
   rw [hs] at hh
   linarith [mul_le_mul_of_nonneg_left hsum hmT]
 
-
 lemma fraction_of_mass {γ m S M τ U : ℝ} (hm : 0 < m) (hS : m ≤ S)
     (hτ : τ ≤ γ^2*m/4) (hU : U ≤ γ^2*m^2/4)
     (h : γ^2*S^2 ≤ (τ+M)*S + U) : (γ^2/2)*S ≤ M := by
@@ -123,7 +122,6 @@ lemma missing_block (x : ι → E) {B θ γ m : ℝ} (u : E) (hx : ∀ i, ‖x i
   dsimp only [P] at hsmall hf
   dsimp only [t,v] at hf
   linarith
-
 
 lemma singleton_weight (x : ι → E) (B : ℝ) {θ : ℝ} (hθ : 0 ≤ θ) (t : ℕ) (i : ι)
     (hsub : touch x B θ t ⊆ {i}) :

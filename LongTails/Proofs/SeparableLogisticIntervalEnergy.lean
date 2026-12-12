@@ -43,41 +43,4 @@ lemma update (x : ι → E) (v w : E) {B A : ℝ} (hB : 0 < B)
 
 noncomputable def mass (x : ι → E) (B : ℝ) (t : ℕ) := ∑ i,weight x B t i
 
-lemma growth (x : ι → E) (v : E) {B A : ℝ} (hB : 0 < B) (hx : ∀ i,‖x i‖ ≤ 1)
-    (hv : ∀ i,0 ≤ ⟪v,x i⟫) (s l : ℕ)
-    (hcut : ∀ j<l,(Fintype.card ι:ℝ)*Real.exp (-A) ≤ B*(mass x B (s+j))^2) :
-    ‖point x B (s+l)-v‖^2 ≤ ‖point x B s-v‖^2+
-      ∑ j ∈ Finset.range l,(3*(mass x B (s+j))^2+2*(A/B)*mass x B (s+j)) := by
-  induction l with
-  | zero => simp
-  | succ l ih =>
-    have hp := ih (fun j hj => hcut j (by omega))
-    have h := update x v (point x B (s+l)) (A:=A) hB hx hv
-    change ‖point x B ((s+l)+1)-v‖^2 ≤ ‖point x B (s+l)-v‖^2+
-      (mass x B (s+l))^2+2*(A*mass x B (s+l)+(Fintype.card ι:ℝ)*Real.exp (-A))/B at h
-    have he : 2*(A*mass x B (s+l)+(Fintype.card ι:ℝ)*Real.exp (-A))/B ≤
-        2*(A/B)*mass x B (s+l)+2*(mass x B (s+l))^2 := by
-      rw [div_le_iff₀ hB]; field_simp
-      nlinarith only [hcut l (by omega)]
-    rw [Finset.sum_range_succ]
-    change ‖point x B ((s+l)+1)-v‖^2 ≤ _
-    linarith only [h,hp,he]
-
-lemma interval (x : ι → E) (u : E) {B A g : ℝ} (hB : 0 < B) (hg : 0 ≤ g)
-    (hu : ‖u‖=1) (hx : ∀ i,‖x i‖ ≤ 1) (hs : ∀ i,g ≤ ⟪u,x i⟫)
-    (s l : ℕ) (hv : ∀ i,0 ≤ ⟪point x B s,x i⟫)
-    (hcut : ∀ j<l,(Fintype.card ι:ℝ)*Real.exp (-A) ≤ B*(mass x B (s+j))^2) :
-    (g*(total x B (s+l)-total x B s))^2 ≤
-      ∑ j ∈ Finset.range l,(3*(mass x B (s+j))^2+2*(A/B)*mass x B (s+j)) := by
-  have hen := growth x (point x B s) hB hx hv s l hcut
-  rw [sub_self,norm_zero,zero_pow (by decide : (2:ℕ)≠0),zero_add] at hen
-  have hs' : s ≤ s+l := Nat.le_add_right _ _
-  have hd := displacement_lower x (fun i => coeff x B (s+l) i-coeff x B s i) hu
-    (fun i => sub_nonneg.mpr (coeff_mono x B i hs')) hs
-  have he := point_interval x B s (s+l)
-  have hd' : (∑ i,(coeff x B (s+l) i-coeff x B s i) • x i)=point x B (s+l)-point x B s := by
-    rw [← he]; abel
-  rw [hd',Finset.sum_sub_distrib] at hd
-  exact (pow_le_pow_left₀ (mul_nonneg hg (sub_nonneg.mpr (total_mono x B hs'))) hd 2).trans hen
-
 end LongTails.Proofs.SeparableLogisticIntervalEnergy

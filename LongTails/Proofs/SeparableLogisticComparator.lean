@@ -45,7 +45,6 @@ lemma norm_signed_le {p : Params} (D : Data p) (i : Fin p.n) :
   unfold signed
   split <;> simpa using h
 
-
 lemma exists_separator {p : Params} (D : Instance p) (hγ : 0 < p.γ) :
     ∃ u : Point p, ‖u‖ = 1 ∧ ∀ i, p.γ / 2 ≤ ⟪u, signed D.val i⟫ := by
   let e : Point p := EuclideanSpace.single (0 : Fin p.n) (1 : ℝ)
@@ -93,7 +92,6 @@ lemma gradient_sq_le {p : Params} (D : Data p) (w : Point p) :
       rw [mul_pow, mul_comm (radius D ^ 2)]
       exact mul_le_mul_of_nonneg_right (by nlinarith [mul_nonneg hm (sub_nonneg.mpr hm')]) (sq_nonneg _)
 
-
 lemma comparison_step {p : Params} (D : Data p) (w z : Point p) {η L : ℝ}
     (hη : 0 < η) (hz : ∀ i, L + η * radius D ^ 2 / 2 ≤ ⟪z, signed D i⟫) :
     ‖SeparableLogisticExecution.step D η w - z‖ ^ 2 +
@@ -125,7 +123,6 @@ lemma comparison_step {p : Params} (D : Data p) (w z : Point p) {η L : ℝ}
     abs_of_pos hη, mul_pow]
   nlinarith [mul_le_mul_of_nonneg_left hg (by positivity : 0 ≤ 2 * η),
     mul_le_mul_of_nonneg_left hsq (sq_nonneg η)]
-
 
 lemma reaches_of_comparison {p : Params} (D : Data p) (z : Point p) {η L : ℝ}
     (hη : 0 < η) (hz : ∀ i, L + η * radius D ^ 2 / 2 ≤ ⟪z, signed D i⟫)

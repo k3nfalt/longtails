@@ -36,11 +36,4 @@ lemma branch {X Y:ℝ→ℝ} {ok:ℝ→Prop} {a b:ℝ} (f:Continuous X) (g:Conti
     rcases edges with E|E
     · left;intro x hx;obtain ⟨p,q⟩:=E x hx.1 hx.2;exact ⟨fun z=>by linarith only [p (zero x z)],fun z=>by linarith only [q (one x z)]⟩
     · right;intro x hx;obtain ⟨p,q⟩:=E x hx.1 hx.2;exact ⟨fun z=>by linarith only [p (zero x z)],fun z=>by linarith only [q (one x z)]⟩
-lemma choose_shorter {a b p q r s:ℝ} {P:ℝ→ℝ→Prop} (a1:a≤p) (pb:p≤q) (b1:q≤b)
-    (a2:a≤r) (r2:r≤s) (b2:s≤b) (disjoint:q≤r ∨ s≤p) (l:P p q) (m:P r s):
-    ∃u v,a≤u ∧ u≤v ∧ v≤b ∧ v-u≤(b-a)/2 ∧ P u v :=by
-  by_cases len:q-p≤(b-a)/2
-  · exact ⟨p,q,a1,pb,b1,len,l⟩
-  · refine ⟨r,s,a2,r2,b2,?_,m⟩
-    rcases disjoint with h|h <;> linarith only [h,a1,b1,a2,b2,lt_of_not_ge len]
 end LogisticUniformRelay

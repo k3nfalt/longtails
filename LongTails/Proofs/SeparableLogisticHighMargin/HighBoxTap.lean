@@ -1,4 +1,7 @@
-import LongTails.Proofs.SeparableLogisticHighMargin.HighWarmLanding
+import LongTails.Proofs.SeparableLogisticHighMargin.HighWarmClimb
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableLanding
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableReplay
+import LongTails.Proofs.SeparableLogisticRelay.AdjustableSplice
 namespace LogisticUniformCollision.HighBox
 open Real Set Replay Adjustable LongTails.Proofs.SeparableLogisticMixedRows
 noncomputable def tapped (B t:ℝ) (f:Frame) (p:State):=p.add f (weights B f p 0) (weights B f p 1) t

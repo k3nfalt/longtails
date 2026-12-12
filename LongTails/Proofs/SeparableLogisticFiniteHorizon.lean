@@ -3,13 +3,14 @@ import LongTails.Proofs.SeparableLogisticNormalization
 import LongTails.Proofs.SeparableLogisticWindowHorizon
 
 open LongTails.Setups.SeparableLogisticLossGD
-open LongTails.Algorithms.SeparableLogisticLossGD
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticTrajectory
 open LongTails.Proofs.SeparableLogisticNormalization
 open scoped RealInnerProductSpace
 
 namespace LongTails.Proofs.SeparableLogisticFiniteHorizon
+
+open LongTails.Algorithms.SeparableLogisticLossGD
 
 lemma reaches {p : Params} (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) :
     let m := min (1/2) ((p.n : ℝ)*p.ε/2)

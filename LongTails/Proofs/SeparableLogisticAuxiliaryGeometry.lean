@@ -18,13 +18,6 @@ noncomputable def mean (F : Model k) := ∑ i : Site k,F.π i.1 • rowVec F i
 lemma evaluation (F : Model k) (c : Site k → ℝ) (a : ℝ) (i : Site k) : ⟪cal F c a,rowVec F i⟫=c i :=
   prescribed _ _ F.hs (fun _i => F.hp _) _ _ i
 
-lemma cal_sub (F : Model k) (c d : Site k → ℝ) (a b : ℝ) :
-    cal F c a-cal F d b=cal F (fun i => c i-d i) (a-b) := by
-  ext j
-  rcases j with i|j
-  · change Real.sqrt (F.π i.1/F.s)*c i-Real.sqrt (F.π i.1/F.s)*d i=Real.sqrt (F.π i.1/F.s)*(c i-d i); ring
-  · rcases j with j|u <;> simp [cal,calibrator]
-
 lemma last (F : Model k) (c : Site k → ℝ) (a : ℝ) : ⟪perp F,cal F c a⟫=a := by
   change (∑ j,cal F c a j*perp F j)=_
   rw [Fintype.sum_sum_type,Fintype.sum_sum_type]
@@ -179,31 +172,6 @@ lemma ranges {F : Model k} (B : Batch F) (p : Site k → ℝ) (hp : ∀ i,|p i| 
     nlinarith only [h₁,mul_le_mul_of_nonneg_left B.small B.hg.le,mul_le_mul_of_nonneg_left B.hν B.hg.le,
       mul_nonneg B.hμ (sq_nonneg B.g),mul_nonneg B.hα (sq_nonneg B.g)]
 
-lemma weighted_helper_change {F : Model k} (B : Batch F) (p q : Site k → ℝ) :
-    (B.h/2*B.ν) • (helper B p-helper B q)=cal F (fun i => p i-q i) 0 := by
-  have hν : 0 < B.ν := by linarith only [B.hν]
-  rw [helper,helper,cal_sub,sub_self]
-  ext j
-  rcases j with i|j
-  · change B.h/2*B.ν*(Real.sqrt (F.π i.1/F.s)*(coord B p i-coord B q i)) = _
-    change _ = Real.sqrt (F.π i.1/F.s)*(p i-q i)
-    dsimp only [coord]; field_simp [B.hh.ne',hν.ne']; ring
-  · rcases j with j|u <;> simp [cal,calibrator]
-
-lemma first_change {F : Model k} (B : Batch F) (p q : Site k → ℝ) :
-    first B p-first B q=cal F (fun i => p i-q i) 0 := by
-  rw [← weighted_helper_change B p q]
-  simp only [first,mul_smul,smul_add,smul_sub]; abel
-
-lemma lipschitz {F : Model k} (B : Batch F) (p q : Site k → ℝ) {D : ℝ} (hD : 0 ≤ D)
-    (hd : ∀ i,|p i-q i| ≤ D) : ‖helper B p-helper B q‖ ≤ 4*D/(B.h*B.g) := by
-  have estimate := diameter F B.norm hD (fun i => p i-q i) hd
-  have weight : 0 ≤ B.h/2*B.ν := by positivity [B.hh,B.hν]
-  rw [← weighted_helper_change B p q,norm_smul,Real.norm_eq_abs,abs_of_nonneg weight,root B] at estimate
-  rw [le_div_iff₀ (by positivity [B.hg] : 0 < 2*B.g)] at estimate
-  rw [le_div_iff₀ (mul_pos B.hh B.hg)]
-  nlinarith only [estimate,mul_le_mul_of_nonneg_right B.hν (mul_nonneg (mul_pos B.hh B.hg).le (norm_nonneg (helper B p-helper B q)))]
-
 lemma geometry {F : Model k} (B : Batch F) (p : Site k → ℝ) (hp : ∀ i,|p i| ≤ 1/8) :
     (∀ j,‖aux B p j‖ ≤ 1) ∧ 1/4 ≤ ‖helper B p‖^2 ∧ 1/3 ≤ ⟪separator F,helper B p⟫ ∧
       ∀ i : Site k,⟪first B p,rowVec F i⟫=B.target i+p i := by
@@ -249,30 +217,6 @@ lemma inner_anchor (B : Batch F) (i : Site k) : ⟪rowVec F i,anchor B⟫=B.g^2 
 
 lemma inner_helper (B : Batch F) (p : Site k → ℝ) (i : Site k) : ⟪rowVec F i,helper B p⟫=coord B p i := by
   rw [real_inner_comm]; exact evaluation F _ _ _
-
-lemma first_norm (B : Batch F) (p : Site k → ℝ) (hp : ∀ i,|p i| ≤ 1/8) : ‖first B p‖ ≤ B.h := by
-  have hg := geometry B p hp
-  have hm := (geom F B.norm).1
-  have hμ : ‖mean F‖ ≤ 1 := by nlinarith only [hm,(bounds B).2.2.2.2,norm_nonneg (mean F)]
-  have hh : ‖helper B p‖ ≤ 1 := hg.1 true
-  have ha : ‖anchor B‖ ≤ 1 := hg.1 false
-  rw [first,norm_smul,Real.norm_eq_abs,abs_of_nonneg (by linarith [B.hh] : 0 ≤ B.h/2)]
-  have hz := norm_add_le (B.μ • mean F+B.ν • helper B p) (B.α • anchor B)
-  have hz' := norm_add_le (B.μ • mean F) (B.ν • helper B p)
-  simp only [norm_smul,Real.norm_eq_abs,abs_of_nonneg B.hμ,abs_of_nonneg (bounds B).2.2.2.1,abs_of_nonneg B.hα] at hz hz'
-  have hnorm : ‖B.μ • mean F+B.ν • helper B p+B.α • anchor B‖ ≤ 1 := by
-    linarith only [hz,hz',B.sum,mul_le_mul_of_nonneg_left hμ B.hμ,
-      mul_le_mul_of_nonneg_left hh (bounds B).2.2.2.1,mul_le_mul_of_nonneg_left ha B.hα]
-  linarith only [mul_le_mul_of_nonneg_left hnorm (by linarith [B.hh] : 0 ≤ B.h/2),B.hh]
-
-lemma first_difference (B : Batch F) (p q : Site k → ℝ) {D : ℝ} (hD : 0 ≤ D)
-    (hd : ∀ i,|p i-q i| ≤ D) : ‖first B p-first B q‖ ≤ 2*D/B.g := by
-  rw [first_change]
-  have estimate := diameter F B.norm hD (fun i => p i-q i) hd
-  rw [root B] at estimate
-  apply estimate.trans
-  rw [div_le_div_iff₀ (by positivity [B.hg]) B.hg]
-  nlinarith only [mul_nonneg hD B.hg.le]
 
 lemma initial_scores (B : Batch F) (p : Site k → ℝ) (hp : ∀ i,|p i| ≤ 1/8) :
     B.h/64 ≤ ⟪first B p,helper B p⟫ ∧ B.h*B.g/24 ≤ ⟪first B p,anchor B⟫ := by

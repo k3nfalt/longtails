@@ -54,9 +54,6 @@ noncomputable def second {p : Params} (e : Fin 3 ↪ Fin p.n) (R g : ℝ) : Poin
 noncomputable def rare {p : Params} (e : Fin 3 ↪ Fin p.n) (R g : ℝ) : Point p :=
   embed e (-(R*g)) 0 (Real.sqrt 3*R*g)
 
-noncomputable def normal {p : Params} (e : Fin 3 ↪ Fin p.n) : Point p :=
-  embed e (1/2) 0 (Real.sqrt 3/2)
-
 lemma slope_sq {g : ℝ} (hg : 0 ≤ g) (hg' : g ≤ 1/8) : 4 * slope g ^ 2 = 1 - 4*g^2 :=
   TunedSeparatorGeometry.slope_sq hg hg'
 

@@ -5,7 +5,6 @@ open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticTwoTypes
 open LongTails.Proofs.SeparableLogisticTwoTypeHorizon
 open LongTails.Proofs.SeparableLogisticModerate
-open LongTails.Proofs.SeparableLogisticRareScalar
 open LongTails.Proofs.SeparableLogisticActiveData
 
 namespace LongTails.Proofs.SeparableLogisticModerateHorizon
@@ -15,51 +14,6 @@ lemma risk_of_exp {x K w : ℝ} (hx : Real.exp x ≤ K) (hw : 0 ≤ w) (hk : w*(
   apply lt_of_lt_of_le _ (sigmoid_le_loss x)
   rw [Real.sigmoid,neg_neg,← one_div,lt_div_iff₀ (by positivity)]
   nlinarith [mul_le_mul_of_nonneg_left hx hw]
-
-
-lemma small {p : Params} {k : ℕ} (hk : 0 < k) (hn : k+1=(p.n : ℕ)) {g b B : ℝ}
-    (hg : 0 < g) (hb : 0 < b) (hgb : g ≤ b) (hunit : g^2+b^2=1)
-    (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hB : 0 < B) (hε : 0 < p.ε) (he : p.ε < Real.log 2)
-    (T : ℕ) (hT : ((p.n : ℝ)*p.ε)*(2+T*Real.exp (2*B*g^2)) < 1) :
-    ∃ I : Instance p, ∀ j ≤ T, p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
-  let s := g^2/b
-  have hs : 0 < s := by dsimp [s]; positivity
-  have hsg : s ≤ g := by
-    dsimp only [s]; rw [div_le_iff₀ hb]; nlinarith [mul_le_mul_of_nonneg_left hgb hg.le]
-  have hc : g^2-b*s=0 := by dsimp only [s]; field_simp; ring
-  let d := g^2+s^2
-  have hd : 0 < d := by dsimp [d]; positivity
-  have hd' : d ≤ 2*g^2 := by dsimp only [d]; nlinarith [pow_le_pow_left₀ hs.le hsg 2]
-  apply of_term hk hn hg hb hs (hsg.trans hgb) hunit hR hγ he T
-  dsimp only
-  rw [hc]; simp only [mul_zero,zero_add,add_zero,zero_mul]
-  let A := B*k/2
-  let Z := B*d/2
-  let q := coeff B A Z 0 d k
-  let f := fun t => Z+d*(q t).2
-  have hcost (t : ℕ) : Real.exp (f t) ≤ (t+1 : ℝ)*Real.exp (2*B*g^2) := by
-    have hBd := mul_le_mul_of_nonneg_left hd' hB.le
-    induction t with
-    | zero =>
-      change Real.exp (Z+d*0) ≤ _
-      simp only [mul_zero,add_zero,Nat.cast_zero,zero_add,one_mul]
-      apply Real.exp_le_exp.mpr
-      dsimp only [Z]; nlinarith [mul_pos hB hd]
-    | succ t ih =>
-      have hs' : f (t+1)=f t+B*d*Real.sigmoid (-(f t)) := by
-        dsimp only [f,q,coeff]; simp only [zero_mul,add_zero]; ring
-      rw [hs',Nat.cast_succ]
-      have hinc := exp_increment (x := f t) (b := B*d*Real.sigmoid (-(f t)))
-        (X := B*d) (mul_nonneg hB.le hd.le) le_rfl
-      linarith [Real.exp_le_exp.mpr (by linarith : B*d ≤ 2*B*g^2)]
-  intro t ht
-  change _ < Real.log (1+Real.exp (-(f t)))
-  apply risk_of_exp (hcost t) (by positivity)
-  have ht' : (t : ℝ)+1 ≤ T := by exact_mod_cast ht
-  have hw := mul_le_mul_of_nonneg_left
-    (mul_le_mul_of_nonneg_right ht' (Real.exp_pos (2*B*g^2)).le)
-    (show 0 ≤ (p.n : ℝ)*p.ε by positivity)
-  nlinarith only [hw,hT,show 0 ≤ (p.n : ℝ)*p.ε by positivity]
 
 private lemma score_step {B k c d y z : ℝ} (hB : 0 < B) (hk : 1 ≤ k)
     (hc : c ≤ 0) (hd : 0 < d) (hsmall : d ≤ 1/32) (hangle : 0 ≤ k*c+d)

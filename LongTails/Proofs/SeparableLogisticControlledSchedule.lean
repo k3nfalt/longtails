@@ -5,15 +5,6 @@ import LongTails.Proofs.SeparableLogisticRelayCuts
 
 namespace LongTails.Proofs.SeparableLogisticMacroCharge
 
-lemma inside {P Q b r : ℝ} (hQ : 0 ≤ Q) (hb : 0 ≤ b) (hr : 0 ≤ r)
-    (hdec : Q+b*r ≤ P) (hamp : r ≤ 4*P) : Q^2+b*r^2/4 ≤ P^2 := by
-  have hPQ : Q ≤ P := by linarith [mul_nonneg hb hr]
-  have hP := hQ.trans hPQ
-  have h₁ := mul_le_mul_of_nonneg_right hdec hP
-  have h₂ := mul_le_mul_of_nonneg_right hamp (mul_nonneg hb hr)
-  have h₃ := mul_le_mul_of_nonneg_right hPQ hQ
-  nlinarith only [h₁,h₂,h₃]
-
 lemma before_cut (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) {j m : ℕ} {C d : ℝ}
     (hC : 1 ≤ C) (hd : 0 ≤ d) (hr : ∀ t,0 ≤ r t) (hroot : ∀ i, j < i → P i 0 ≤ C)
     (hup : ∀ t < m,∀ i, j+t < i → P i (t+1) ≤ P i t+d*(1+r t))
@@ -49,12 +40,6 @@ structure Moment where
   mono : ∀ {x y}, 0 ≤ x → x ≤ y → value x ≤ value y
   spend : ∀ {P Q b r}, 0 ≤ Q → 0 ≤ b → 0 ≤ r → Q+b*r ≤ P → r ≤ 4*P →
     value Q+b*value r/4 ≤ value P
-
-noncomputable def square : Moment where
-  value x := x^2
-  nonneg _ := sq_nonneg _
-  mono hx hxy := pow_le_pow_left₀ hx hxy 2
-  spend := inside
 
 lemma Moment.account (φ : Moment) (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (j m i : ℕ) {C d b : ℝ}
     (hC : 1 ≤ C) (hd : 0 ≤ d) (hb : 0 ≤ b)
@@ -99,17 +84,6 @@ lemma Moment.account (φ : Moment) (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (
       have hx := φ.mono (hp h) (hh.trans (mul_le_mul_of_nonneg_left hpow hbase))
       linarith only [hx,φ.nonneg (hp 0)]
   next hij => simp [h,Nat.sub_eq_zero_of_le (le_of_not_gt hij)]
-
-lemma account (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (j m i : ℕ) {C d b : ℝ}
-    (hC : 1 ≤ C) (hd : 0 ≤ d) (hb : 0 ≤ b)
-    (hr : ∀ t,0 ≤ r t) (hp : ∀ t,0 ≤ P i t)
-    (hroot : ∀ i, j < i → P i 0 ≤ C)
-    (hup : ∀ t < m,∀ i, j+t < i → P i (t+1) ≤ P i t+d*(1+r t))
-    (hcap : ∀ t < m,r t ≤ 4*P (j+t) t)
-    (hdec : ∀ t < m,i ≤ j+t → P i (t+1)+(if i=j+t then b*r t else 0) ≤ P i t) :
-    (P i m)^2+(∑ t ∈ Finset.range m,if i=j+t then b*(r t)^2/4 else 0) ≤ (P i 0)^2+
-      (if j < i then ((C+d*(1+r 0))*(1+5*d)^(i-j))^2 else 0) :=
-  square.account P r j m i hC hd hb hr hp hroot hup hcap hdec
 
 end LongTails.Proofs.SeparableLogisticMacroCharge
 

@@ -57,11 +57,5 @@ lemma heat_score {f:Frame} {w:State} {B ν:ℝ} (a:f.a∈Icc (0:ℝ) 1) (d:|f.a*
   apply (abs_add_le ..).trans
   rw [abs_mul,abs_mul,abs_of_nonneg a.1,abs_of_nonneg (pos 2).1]
   nlinarith only [mul_le_mul a.2 lo (abs_nonneg _) zero_le_one,mul_le_mul d zero (pos 2).1 zero_le_one]
-lemma gates {B ν:ℝ} {f:Frame} {w:State} (θ:f.θ=3/4) (k:f.k=129/100) (d:f.δ∈Icc (0:ℝ) (1/10^6))
-    (b:0≤B) (small:exp (-(B*(f.δ/4)))≤ν)
-    (neg:tilt f w∈Icc (-(21/10)*f.δ) (-(8/10)*f.δ))
-    (rd:|w.second f|≤f.δ/100) (h:0≤w.h):
-    1-ν≤weights B f w 0 ∧ weights B f w 2≤ν ∧ |w.lam|≤3*f.δ ∧ |w.E|≤3*f.δ :=
-  gates_of_band θ (by rw [k]; norm_num) d b small neg rd h
 
 end LogisticUniformCollision.HighWarm

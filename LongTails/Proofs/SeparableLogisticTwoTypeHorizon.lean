@@ -6,7 +6,6 @@ open LongTails.Proofs.SeparableLogisticTwoTypes
 open LongTails.Proofs.SeparableLogisticNormalization
 open LongTails.Proofs.SeparableLogisticActiveData
 open LongTails.Proofs.SeparableLogisticModerate
-open LongTails.Proofs.SeparableLogisticRareScalar
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticFiring
 open scoped RealInnerProductSpace
@@ -60,7 +59,6 @@ lemma rawFailure {p : Params} {k : ℕ} (index : (Fin k ⊕ Unit) ≃ Fin p.n)
       apply lt_of_lt_of_le _ hh
       rw [lt_div_iff₀ (by exact_mod_cast p.n.pos : (0:ℝ)<p.n),mul_comm p.ε]
       exact hscore t (by omega)
-
 
 lemma of_term {p : Params} {k : ℕ} (hk : 0 < k) (hn : k+1=(p.n : ℕ))
     {g b s B : ℝ} (hg : 0 < g) (hb : 0 < b) (hs : 0 < s) (hs' : s ≤ b)

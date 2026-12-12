@@ -1,5 +1,8 @@
 import LongTails.Proofs.SeparableLogisticRelay.CollisionGeometry
-import LongTails.Proofs.SeparableLogisticThreeSamplePhysical
+import LongTails.Proofs.SeparableLogisticMixedWalk
+import LongTails.Proofs.SeparableLogisticMixedData
+import LongTails.Proofs.SeparableLogisticActiveData
+import LongTails.Proofs.SeparableLogisticNormalization
 namespace LogisticUniformCollision
 namespace Physical
 open Replay Param LongTails.Proofs
@@ -41,21 +44,5 @@ lemma observed {p:Params} (hn:(p.n:ℕ)=3) (f:Frame) (B η:ℝ) (R:0<p.R) (h:3*B
     | succ j ih=>rw [stepX,ih,←rec];unfold orbit;rw [Function.iterate_succ_apply']
   rw [eq,SeparableLogisticNormalization.path_scaled D x R.ne' (signed_data hn (lift f)),SeparableLogisticNormalization.score_scaled D x R.ne' (signed_data hn (lift f)) B]
   exact congrArg (fun u:ℝ=>B*u) (congrFun (tr j) i)
-lemma misses {p:Params} (hn:(p.n:ℕ)=3) (f:Frame) (B η:ℝ) (bp:0≤B) (R:0<p.R) (h:3*B=η*p.R^2)
-    (m:0≤(lift f).m) (s:0≤f.s) (T:ℕ) (small:p.ε<1/6)
-    (live:∀ t≤T,∃ i,Replay.margin (orbit B f zero t) f i≤0):
-    let D:=observations hn (lift f)
-    ∀ j≤T,p.ε<loss D ((stoppedStep D η)^[j] 0) :=by
-  intro D
-  have rn:(p.n:ℝ)=3:=by exact_mod_cast hn
-  have fail (j:ℕ) (jt:j≤T):p.ε<loss D ((step D η)^[j] 0):=by
-    obtain ⟨i,mi⟩:=live j jt
-    have q:=SeparableLogisticActiveData.row_loss D ((step D η)^[j] 0) (ind hn i)
-    rw [rn,observed hn f B η R h m s j i] at q
-    have pos:=mul_nonpos_of_nonneg_of_nonpos bp mi
-    have sig:Real.sigmoid 0≤Real.sigmoid (-(B*Replay.margin (orbit B f zero j) f i)):=Real.sigmoid_monotone (by linarith only [pos])
-    rw [Real.sigmoid_zero] at sig
-    linarith only [sig,q,small]
-  intro j jt;rw [stopped_of_miss D η j (fun i it=>fail i (by omega))];exact fail j jt
 end Physical
 end LogisticUniformCollision

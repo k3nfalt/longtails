@@ -26,12 +26,4 @@ noncomputable def sigmoidAt (B : ℝ) (x : Fin 3→ℝ) (i : Fin 3) := Real.sigm
 noncomputable def exactStep (f : Frame) (B : ℝ) (x : Fin 3→ℝ) (i : Fin 3) :=
   x i+∑ j,sigmoidAt B x j*gram f j i
 
-lemma cold_tail {B d x : ℝ} (hB : 0≤B) (hd : d≤x) :
-    |Real.sigmoid (-(B*x))-0| ≤ Real.exp (-(B*d)) := by
-  rw [sub_zero,abs_of_nonneg (Real.sigmoid_nonneg _)]
-  apply le_trans _ (Real.exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_left hd hB)))
-  rw [Real.sigmoid_def,neg_neg,inv_eq_one_div,div_le_iff₀ (by positivity),mul_add,mul_one,←Real.exp_add]
-  simp only [neg_add_cancel,Real.exp_zero]
-  linarith only [Real.exp_pos (-(B*x))]
-
 end LongTails.Proofs.SeparableLogisticMixedWalk
