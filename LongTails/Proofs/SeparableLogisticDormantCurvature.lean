@@ -10,20 +10,14 @@ open scoped RealInnerProductSpace
 
 lemma path_energy (v : ℕ → ℝ) (t : ℕ) :
     (v t)^2 ≤ ((t : ℝ)+1)*((v 0)^2+∑ j ∈ Finset.range t,(v (j+1)-v j)^2) := by
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    let S := (v 0)^2+∑ j ∈ Finset.range t,(v (j+1)-v j)^2
-    let d := v (t+1)-v t
-    have hp : 0 < (t : ℝ)+1 := by positivity
-    change (v t)^2 ≤ ((t : ℝ)+1)*S at ih
-    have hs := sq_nonneg (v t-((t : ℝ)+1)*d)
-    have h := add_nonneg (sub_nonneg.mpr ih) hs
-    have hq : ((t : ℝ)+1)*(2*v t*d) ≤ ((t : ℝ)+1)*(S+((t : ℝ)+1)*d^2) := by nlinarith only [h]
-    have hd : v (t+1)=v t+d := by dsimp only [d]; ring
-    rw [Finset.sum_range_succ,Nat.cast_succ,← add_assoc,show (v (t+1)-v t)^2=d^2 from rfl,hd]
-    change (v t+d)^2 ≤ ((t : ℝ)+1+1)*(S+d^2)
-    nlinarith only [ih,(le_of_mul_le_mul_left hq hp)]
+  -- The initial value and the next t increments telescope to v t.
+  let increment : ℕ → ℝ
+    | 0 => v 0
+    | j+1 => v (j+1)-v j
+  have h := Finset.sum_mul_sq_le_sq_mul_sq (Finset.range (t+1)) (fun _ => (1:ℝ)) increment
+  simp only [one_mul,one_pow,Finset.sum_const,Finset.card_range,nsmul_eq_mul,mul_one,
+    Nat.cast_succ,Finset.sum_range_succ',increment,Finset.sum_range_sub] at h
+  linarith only [h]
 
 lemma dormant (v weights : ℕ → ℝ) (T : ℕ) {δ : ℝ} (hw : ∀ j,0 ≤ weights j)
     (hδ : ∑ j ∈ Finset.range T,((j : ℝ)+1)*weights j ≤ δ) :

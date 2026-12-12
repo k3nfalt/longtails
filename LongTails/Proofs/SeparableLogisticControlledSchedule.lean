@@ -80,16 +80,15 @@ lemma Moment.account (φ : Moment) (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (
     have hlt := Finset.mem_range.mp ht
     have hhi : h ≤ i-j := Nat.min_le_right _ _
     exact ite_eq_right (by omega))
-  have hseg : φ.value (P i m)+(∑ t ∈ Finset.range m,q t) ≤ φ.value (P i h) := by
-    rw [← Finset.sum_range_add_sum_Ico q hhm,zeroes,zero_add]
-    apply (le_sub_iff_add_le').mp
-    calc
-      ∑ t ∈ Finset.Ico h m,q t ≤ ∑ t ∈ Finset.Ico h m, (-(φ.value (P i (t+1))) - (-(φ.value (P i t)))) :=
-        Finset.sum_le_sum fun t ht => by
-          linarith only [he t (Finset.mem_Ico.mp ht).1 (Finset.mem_Ico.mp ht).2]
-      _ = _ := by rw [Finset.sum_Ico_sub (fun t => -(φ.value (P i t))) hhm]; ring
+  have segment (n : ℕ) (hn : h ≤ n) (hm : n ≤ m) :
+      φ.value (P i n)+(∑ t ∈ Finset.range n,q t) ≤ φ.value (P i h) := by
+    induction n, hn using Nat.le_induction with
+    | base => simp [zeroes]
+    | succ t ht ih =>
+      rw [Finset.sum_range_succ]
+      linarith only [ih (by omega),he t ht (by omega)]
   change _+(∑ t ∈ Finset.range m,q t) ≤ _
-  apply hseg.trans
+  apply (segment m hhm le_rfl).trans
   split
   next hij =>
     by_cases H : h=0

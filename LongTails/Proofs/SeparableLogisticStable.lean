@@ -56,16 +56,7 @@ lemma loss_le_mass {p : Params} (D : Data p) (w : Point p)
     let s := ⟪w,signed D i⟫
     have ht : term s ≤ 1/8 :=
       (Finset.single_le_sum (fun j _ => (term_pos ⟪w,signed D j⟫).le) (Finset.mem_univ i)).trans hsum
-    have he : Real.exp (-s) ≤ 1 := by
-      by_contra! h
-      have hh := Real.log_lt_log (by norm_num : (0:ℝ)<2) (show 2 < 1+Real.exp (-s) by linarith)
-      unfold term at ht; linarith [Real.log_two_gt_d9]
-    change term s ≤ 2*Real.sigmoid (-s)
-    rw [sigmoid_eq,← mul_div_assoc,le_div_iff₀ (by positivity)]
-    have hlog := Real.log_le_sub_one_of_pos (show 0 < 1+Real.exp (-s) by positivity)
-    unfold term
-    nlinarith [mul_le_mul_of_nonneg_right hlog (Real.exp_pos (-s)).le,
-      mul_le_mul_of_nonneg_left he (Real.exp_pos (-s)).le]
+    exact loss_le_twice_weight ((weight_le_term s).trans_lt (by linarith only [ht]))
   have hh := Finset.sum_le_sum (s := Finset.univ) fun i _ => it i
   rw [← Finset.mul_sum] at hh
   change (∑ i,term ⟪w,signed D i⟫)/_ ≤ 2*(_/_)
