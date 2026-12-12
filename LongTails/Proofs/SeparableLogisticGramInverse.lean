@@ -12,29 +12,38 @@ noncomputable def off (K : ι → ι → ℝ) (q : ι → ℝ) (i : ι) : ℝ :=
   ∑ j ∈ Finset.univ.erase i, K i j*q j
 
 omit [DecidableEq ι] in
+lemma box_fixed_subtype (l u : ι → ℝ) (hlu : l ≤ u)
+    (f : C(Set.Icc l u, Set.Icc l u)) : ∃ q, f q = q := by
+  let box := Set.Icc (0 : ι → ℝ) 1
+  let q (x : box) (i : ι) := l i+x.val i*(u i-l i)
+  have inside (x : box) : q x ∈ Set.Icc l u := by
+    refine ⟨fun i => le_add_of_nonneg_right (mul_nonneg (x.property.1 i) (sub_nonneg.mpr (hlu i))),?_⟩
+    intro i
+    dsimp only [q]
+    linarith only [mul_le_mul_of_nonneg_right (show x.val i ≤ 1 from x.property.2 i) (sub_nonneg.mpr (hlu i))]
+  let Q (x : box) : Set.Icc l u := ⟨q x,inside x⟩
+  have qc : Continuous q := continuous_pi fun i =>
+    continuous_const.add (((continuous_apply i).comp continuous_subtype_val).mul continuous_const)
+  have Qc : Continuous Q := qc.subtype_mk _
+  let G (x : box) (i : ι) := (f (Q x)).val i-q x i
+  have gc : Continuous G := (continuous_subtype_val.comp (f.continuous.comp Qc)).sub qc
+  obtain ⟨x,hx⟩ := SeparableLogisticBoxShooting.zero G gc
+    (by intro x i hi; apply sub_nonneg.mpr
+        exact (show q x i=l i by simp [q,hi]).le.trans ((f (Q x)).property.1 i))
+    (by intro x i hi; apply sub_nonpos.mpr
+        exact ((f (Q x)).property.2 i).trans_eq (by dsimp only [q]; rw [hi]; ring))
+  exact ⟨Q x,Subtype.ext (funext fun i => sub_eq_zero.mp (hx i))⟩
+
+omit [DecidableEq ι] in
 lemma box_fixed_continuous (l u : ι → ℝ) (hlu : l ≤ u) (F : (ι → ℝ) → (ι → ℝ))
     (hmap : Set.MapsTo F (Set.Icc l u) (Set.Icc l u))
     (hcont : ∀ q ∈ Set.Icc l u, ∀ i, ContinuousAt (fun r => F r i) q) :
     ∃ q ∈ Set.Icc l u, F q = q := by
-  let box := Set.Icc (0 : ι → ℝ) 1
-  let q (x : box) (i : ι) := l i + x.val i*(u i-l i)
-  have inside (x : box) : q x ∈ Set.Icc l u := by
-    refine ⟨fun i => le_add_of_nonneg_right (mul_nonneg (x.property.1 i) (sub_nonneg.mpr (hlu i))), ?_⟩
-    intro i
-    dsimp only [q]
-    linarith only [mul_le_mul_of_nonneg_right (show x.val i ≤ 1 from x.property.2 i) (sub_nonneg.mpr (hlu i))]
-  have qc : Continuous q := continuous_pi fun i =>
-    continuous_const.add (((continuous_apply i).comp continuous_subtype_val).mul continuous_const)
-  let G (x : box) (i : ι) := F (q x) i - q x i
-  have gc : Continuous G := continuous_iff_continuousAt.mpr fun x =>
-    continuousAt_pi.mpr fun i => ((hcont (q x) (inside x) i).comp (f := q) qc.continuousAt).sub
-      (((continuous_apply i).comp qc).continuousAt)
-  obtain ⟨x, hx⟩ := SeparableLogisticBoxShooting.zero G gc
-    (by intro x i hi; apply sub_nonneg.mpr
-        exact (show q x i = l i by simp [q, hi]).le.trans ((hmap (inside x)).1 i))
-    (by intro x i hi; apply sub_nonpos.mpr
-        exact ((hmap (inside x)).2 i).trans_eq (by dsimp only [q]; rw [hi]; ring))
-  exact ⟨q x, inside x, funext fun i => sub_eq_zero.mp (hx i)⟩
+  let f (q : Set.Icc l u) : Set.Icc l u := ⟨F q.val,hmap q.property⟩
+  have fc : Continuous f := Continuous.subtype_mk (continuous_iff_continuousAt.mpr fun x =>
+    continuousAt_pi.mpr fun i => (hcont x.val x.property i).comp continuous_subtype_val.continuousAt) _
+  obtain ⟨q,fix⟩ := box_fixed_subtype l u hlu ⟨f,fc⟩
+  exact ⟨q.val,q.property,congrArg Subtype.val fix⟩
 
 lemma continuousAt_odds {x : ℝ} (hx : 0 < x) (hu : x < 1) : ContinuousAt odds x := by
   unfold odds
