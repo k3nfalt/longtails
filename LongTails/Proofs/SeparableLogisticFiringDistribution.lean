@@ -261,12 +261,12 @@ structure Capacity (F : Model k) (x : ℕ → Node F) (T : ℕ) where
     scale j ≤ scale i*(2*((i.val-j.val:ℕ)+1:ℝ)^2*(1/8:ℝ)^(i.val-j.val))
   load_bound : ∀ j, (∑ t ∈ hits x T j,load F x t) ≤ 4*scale j
 
-noncomputable def weighted_capacity (F : Model k) (x : ℕ → Node F) (T : ℕ) (N : ℝ)
+noncomputable def weightedCapacity (F : Model k) (x : ℕ → Node F) (T : ℕ) (N : ℝ)
     (hN : 0 ≤ N) (hu : ∀ j : Fin (k+1),1 ≤ F.π j*N/F.w j)
     (hmass : ∀ i : Site k,total F x T i ≤ 2*F.π i.1*N) : Capacity F x T :=
   ⟨fun j => F.π j*N/F.w j, hu, ratio F hN, fun j => upper F x T j N hmass⟩
 
-noncomputable def total_capacity (F : Model k) (x : ℕ → Node F) (T : ℕ) (N P : ℝ)
+noncomputable def totalCapacity (F : Model k) (x : ℕ → Node F) (T : ℕ) (N P : ℝ)
     (total_eq : (∑ i,total F x T i)=N) (hP : 0 ≤ P) (hlo : P/2 ≤ F.s*N)
     (hnorm : (∑ i : Site k,F.π i.1)=1) (hunits : ∀ j : Fin (k+1),2*F.s*F.w j ≤ F.π j*P) :
     Capacity F x T := by
@@ -408,7 +408,7 @@ lemma bound (F : Model k) (x : ℕ → Node F) (T : ℕ) (N : ℝ) (hN : 0 < N)
     (hmass : ∀ i : Site k,total F x T i ≤ 2*F.π i.1*N) :
     (∑ t ∈ hits x T (Fin.last k),(load F x t)^2) ≤
       (24*(2^31/F.b)+16*F.B*(1/2:ℝ)^k)*(F.π (Fin.last k)*N/F.w (Fin.last k)) :=
-  bound_with_capacity F x T (weighted_capacity F x T N hN.le hu hmass) hb hm hstart hinit
+  bound_with_capacity F x T (weightedCapacity F x T N hN.le hu hmass) hb hm hstart hinit
 
 end LongTails.Proofs.SeparableLogisticLeafMoment
 
@@ -507,7 +507,7 @@ lemma duration (F : Model k) (D z : ℝ) (hD : 0 ≤ D) (hB : 96+D/F.w 0 ≤ F.B
     exact SeparableLogisticInitialCharge.first_regular F D _ h
   obtain ⟨hlo,_,hocc⟩ := distribution F x T D z hD hY wh hm halt hz hπ hnorm hroom
   change F.π 0*D/2 ≤ F.s*N at hlo
-  let C := SeparableLogisticLeafMoment.total_capacity F x T N (F.π 0*D) rfl
+  let C := SeparableLogisticLeafMoment.totalCapacity F x T N (F.π 0*D) rfl
     (mul_nonneg (F.hp 0).le hD) hlo hnorm hunits
   let leaf : Fin (k+1) := Fin.last k
   have hmoment := SeparableLogisticLeafMoment.bound_with_capacity F x T C hb hm hstart

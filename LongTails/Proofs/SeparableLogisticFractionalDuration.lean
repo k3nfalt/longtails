@@ -201,7 +201,7 @@ lemma bound (F : Model k) (x : ℕ → Node F) (T : ℕ) (N : ℝ) (hN : 0 < N)
     (hmass : ∀ i : Site k,total F x T i ≤ 2*F.π i.1*N) :
     (∑ t ∈ hits x T (Fin.last k),mom (load F x t)) ≤
       (4096*(2^31/F.b)+16*rad F.B*(1/7:ℝ)^k)*(F.π (Fin.last k)*N/F.w (Fin.last k)) :=
-  bound_with_capacity F x T (SeparableLogisticLeafMoment.weighted_capacity F x T N hN.le hu hmass) hb hrad hm hstart hinit
+  bound_with_capacity F x T (SeparableLogisticLeafMoment.weightedCapacity F x T N hN.le hu hmass) hb hrad hm hstart hinit
 
 end LongTails.Proofs.SeparableLogisticFractionalLeaf
 
@@ -272,7 +272,7 @@ lemma duration (F : Model k) (D z : ℝ) (hD : 0 ≤ D) (hB : 96+D/F.w 0 ≤ F.B
     exact SeparableLogisticInitialCharge.first_regular F D _ h
   obtain ⟨hlo,_,hocc⟩ := distribution F x T D z hD hY wh hm halt hz hπ hnorm hroom
   change F.π 0*D/2 ≤ F.s*N at hlo
-  let C := SeparableLogisticLeafMoment.total_capacity F x T N (F.π 0*D) rfl
+  let C := SeparableLogisticLeafMoment.totalCapacity F x T N (F.π 0*D) rfl
     (mul_nonneg (F.hp 0).le hD) hlo hnorm hunits
   let leaf : Fin (k+1) := Fin.last k
   have hmoment := SeparableLogisticFractionalLeaf.bound_with_capacity F x T C hb hrad hm hstart

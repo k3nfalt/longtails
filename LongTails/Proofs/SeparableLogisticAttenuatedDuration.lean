@@ -118,7 +118,7 @@ lemma duration (F : Model k) (D z X : ℝ) (hD : 0 ≤ D) (hB : 96+D/F.w 0 ≤ F
     exact first_regular F D _ h
   obtain ⟨hlo,hocc⟩ := distribution F x T D z X hD hY wh hm halt hz hπ hnorm hX hR hshift
   change F.π 0*D/2 ≤ F.s*N at hlo
-  let C := SeparableLogisticLeafMoment.total_capacity F x T N (F.π 0*D) rfl
+  let C := SeparableLogisticLeafMoment.totalCapacity F x T N (F.π 0*D) rfl
     (mul_nonneg (F.hp 0).le hD) hlo hnorm hunits
   let leaf : Fin (k+1) := Fin.last k
   let W := F.w leaf
