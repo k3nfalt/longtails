@@ -46,29 +46,27 @@ noncomputable def extend (x : ι → E) {B m loss e : ℝ} {s t T q : ℕ}
     calc P.H*(M*⟪W,x i⟫) = M*(P.H*⟪W,x i⟫) := mul_left_comm _ _ _
       _ ≤ M*⟪point x B s,x i⟫ := mul_le_mul_of_nonneg_left (P.order i) hM.le
       _ ≤ P.H*⟪point x B s,x i⟫ := mul_le_mul_of_nonneg_right hslow (hs i)
+  let y := point x B s - M • W
+  have feasible (i : ι) : 0 ≤ ⟪y,x i⟫ := by
+    simpa only [y,inner_sub_left,real_inner_smul_left,sub_nonneg] using before i
+  have start_eq : point x B s-y = M • W := by dsimp only [y]; abel
+  have end_eq : point x B t-y = M • (W+v) := by
+    rw [smul_add,hvec']; dsimp only [d,y]; abel
   refine ⟨M,hpre,fun i => P.coef i+z i/M,fun i => add_nonneg (P.nonneg i) (div_nonneg (hz i) hM.le),?_,?_,?_⟩
   · rw [Finset.sum_add_distrib,P.mass,← Finset.sum_div,hsum,div_self hM.ne',Nat.cast_succ]
-  · rw [hsum',norm_add_sq_real,Nat.cast_succ]
-    have hcross : M*⟪W,d⟫≤⟪point x B s,d⟫ := by
-      rw [hd,inner_sum,inner_sum,Finset.mul_sum]
-      simp only [real_inner_smul_right]
-      apply Finset.sum_le_sum; intro i _
-      linarith only [mul_le_mul_of_nonneg_left (before i) (hz i)]
-    have hE := SeparableLogisticReferenceWork.interval x hB hx hst htT
-    change 2*⟪point x B s,d⟫+‖d‖^2≤M^2+_ at hE
-    rw [← hvec',real_inner_smul_right,hvec'] at hcross
-    have hnorm : ‖d‖^2=M^2*‖v‖^2 := by rw [← hvec',norm_smul,Real.norm_eq_abs,abs_of_pos hM,mul_pow]
-    rw [hnorm] at hE
-    have hv : 2*⟪W,v⟫+‖v‖^2 ≤ 1+e := by
+  · have work := SeparableLogisticReferenceWork.interval_from x y hB hx feasible hst htT
+    rw [end_eq,start_eq,norm_smul,norm_smul,Real.norm_eq_abs,
+      abs_of_pos hM,mul_pow,mul_pow] at work
+    have overhead := hwork.trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hm.le hpre 2) he)
+    change M^2*‖W+v‖^2 ≤ M^2*‖W‖^2+M^2+_ at work
+    have step : ‖W+v‖^2 ≤ ‖W‖^2+1+e := by
       apply (mul_le_mul_iff_right₀ (sq_pos_of_pos hM)).mp
-      nlinarith only [hcross,hE,hwork,
-        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hm.le (show m ≤ M from hpre) 2) he]
-    have hW : ‖W‖^2≤(q:ℝ)-loss+q*e := P.energy
-    linarith only [hW,hv]
+      nlinarith only [work,overhead]
+    have previous : ‖W‖^2≤(q:ℝ)-loss+q*e := P.energy
+    rw [hsum',Nat.cast_succ]; linarith only [step,previous]
   · intro i
-    rw [hsum',inner_add_left,mul_add]
-    have hdiff : M*⟪v,x i⟫=⟪point x B t,x i⟫-⟪point x B s,x i⟫ := by
-      rw [← real_inner_smul_left,hvec',show d=point x B t-point x B s from rfl,inner_sub_left]
-    linarith only [before i,hdiff]
+    have update := congrArg (fun w : E => ⟪w,x i⟫) end_eq
+    simp only [inner_sub_left,real_inner_smul_left] at update
+    rw [hsum']; linarith only [feasible i,update]
 
 end LongTails.Proofs.SeparableLogisticReferenceChain
