@@ -20,7 +20,7 @@ noncomputable def budget :
   let rank := ⌊Real.exp (κ/2^99)/2⌋₊
   let middle := ⌊Real.exp (κ^(1/3:ℝ)/2)⌋₊
   let cubic := ⌊κ*H/Real.exp (2^44)⌋₊
-  let large := ⌊κ*H/Real.exp (10^34)⌋₊
+  let large := ⌊κ*H/2^720⌋₊
   let samples := ⌊Real.exp ((p.n : ℝ)/2^99)/2⌋₊
   if H ≤ (p.n : ℝ) then low
   else if G ≤ (p.n : ℝ) then

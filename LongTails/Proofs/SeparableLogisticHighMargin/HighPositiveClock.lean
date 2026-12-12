@@ -37,22 +37,22 @@ lemma align {d z:ℝ} (dp:0<d) (small:d≤1/10^7) (band:z∈Icc (99*d/100) (101*
     have id:(1/(4*d)+1)*(4*d)=1+4*d:=by field_simp [dp.ne']
     rw [id] at ν;nlinarith only [ν]
   constructor <;> nlinarith only [low,up,mul_le_mul_of_nonneg_left band.1 (Nat.cast_nonneg K (α:=ℝ)),mul_le_mul_of_nonneg_left band.2 (Nat.cast_nonneg K (α:=ℝ)),small,dp]
-lemma duration {B c H:ℝ} (C:Calibrated B c H) (large:(10:ℝ)^200≤H) (price:H^2≤10^45*c) (heat:c≤10^28*B):
-    c*H/10^19≤(blocks c C.d:ℝ) ∧
+lemma duration {B c H:ℝ} (C:Calibrated B c H) (large:(10:ℝ)^100≤H) (lo:H≤c) (heat:c*log H≤10^36*B):
+    c*H/10^61≤(blocks c C.d:ℝ) ∧
     ∀i≤blocks c C.d,∀{s:ℝ},s∈Icc (0:ℝ) (50/c) → rent (pairCount C.d) i s (1/B^4)≤1/100:=by
-  obtain ⟨hp,bb,hc,hB,_⟩:=power_room large price heat
+  obtain ⟨hp,bb,_,hB,_⟩:=power_room large lo heat
   let K:=pairCount C.d;let R:=cycleCount c;let N:=blocks c C.d
-  have cp:0<c:=by nlinarith only [hc,hp]
+  have cp:0<c:=hp.trans_le lo
   have bp:0<B:=by linarith only [bb]
   have dp:=C.schedule.positive
-  have big:(10:ℝ)^100≤c:=by nlinarith only [hc,large]
-  have r0:c/10^10≤(R:ℝ):=by have lo:=Nat.lt_floor_add_one (c/10^9);change c/10^9<(R:ℝ)+1 at lo;linarith only [lo,big]
+  have big:(10:ℝ)^100≤c:=large.trans lo
+  have r0:c/10^10≤(R:ℝ):=by have near:=Nat.lt_floor_add_one (c/10^9);change c/10^9<(R:ℝ)+1 at near;linarith only [near,big]
   have ru:(R:ℝ)≤c/10^9:=Nat.floor_le (by positivity)
   have k0:1/(4*C.d)≤(K:ℝ):=Nat.le_ceil _
   have ku:(K:ℝ)<1/(4*C.d)+1:=Nat.ceil_lt_add_one (by positivity)
-  have km:H/10^8≤(K:ℝ):=by
-    have h0:H*C.d≤10^7:=by nlinarith only [(le_div_iff₀ hp).mp C.scale]
-    have dd: H/10^8≤1/(4*C.d):=(le_div_iff₀ (by positivity)).mpr (by nlinarith only [h0])
+  have km:H/10^50≤(K:ℝ):=by
+    have h0:H*C.d≤10^49:=by nlinarith only [(le_div_iff₀ hp).mp C.scale]
+    have dd: H/10^50≤1/(4*C.d):=(le_div_iff₀ (by positivity)).mpr (by nlinarith only [h0])
     exact dd.trans k0
   have kH:(K:ℝ)+1≤H:=by
     have h0:1≤C.d*H:=(div_le_iff₀ hp).mp C.useful
@@ -66,7 +66,7 @@ lemma duration {B c H:ℝ} (C:Calibrated B c H) (large:(10:ℝ)^200≤H) (price:
     have i0:(i:ℝ)≤(N:ℝ):=by exact_mod_cast ti
     have ir:i/(K+1)≤R:=by have z:=Nat.div_le_div_right (c:=K+1) ti;change i/(K+1)≤(R*(K+1))/(K+1) at z;simpa [Nat.mul_div_cancel _ (show 0<K+1 by omega)] using z
     have m1:0<B^4:=by positivity
-    have power:B^4≥B*10^10:=by nlinarith only [mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by norm_num:(0:ℝ)≤10^200) bb 3) bp.le,bb]
+    have power:B^4≥B*10^50:=by nlinarith only [mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by norm_num:(0:ℝ)≤10^60) bb 3) bp.le,bb]
     have spend:H*(1/B^4)≤1/10^6:=by rw [mul_one_div,div_le_div_iff₀ m1 (by norm_num)];nlinarith only [power,hB,large]
     have qty:(i:ℝ)*(1/B^4)≤c/10^6:=by nlinarith only [mul_le_mul_of_nonneg_right (i0.trans nu) (by positivity:0≤1/B^4),mul_le_mul_of_nonneg_left spend cp.le]
     have ri:((i/(K+1):ℕ):ℝ)≤(R:ℝ):=by exact_mod_cast ir
