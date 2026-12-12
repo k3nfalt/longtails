@@ -55,7 +55,7 @@ lemma scale_exists {H : ℝ} (hH : 10^200 ≤ H) : ∃ u S, Scale H (log H) u S 
       _ ≤ u^20 := pow_le_pow_right₀ one (by norm_num)
       _ = (u^10)^2 := by ring
 
-lemma plan_exists {B c H : ℝ} (hH : 10^200 ≤ H) (hc : H ≤ c) (low : c ≤ 10^28 * B)
+lemma plan_exists {B c H : ℝ} (hH : 10^200 ≤ H) (hc : H ≤ c) (low : H ≤ 10^28 * B)
     (high : 10^36 * B ≤ c * log H) :
     ∃ P : Plan, P.B = B ∧ c * P.δ = 2 + P.ε ∧ c * H / 10^74 ≤ P.L * P.N ∧
       10 * (1 + 2 * P.top) ≤ H^2 := by
@@ -68,10 +68,10 @@ lemma plan_exists {B c H : ℝ} (hH : 10^200 ≤ H) (hc : H ≤ c) (low : c ≤ 
   have up : 0 < u := lt_of_lt_of_le (by positivity) u0
   have H0 : 0 < H := lt_of_lt_of_le (by positivity) hH
   have c0 : 0 < c := H0.trans_le hc
-  have b : 0 < B := pos_of_mul_pos_right (c0.trans_le low) (by positivity)
+  have b : 0 < B := pos_of_mul_pos_right (H0.trans_le low) (by positivity)
   have uH : 10^160 * u ≤ H := by
     rw [Z.split]; exact mul_le_mul_of_nonneg_right Z.S_ge up.le
-  have BH : H ≤ 10^28 * B := hc.trans low
+  have BH := low
   have Bu : 10^132 * u ≤ B := by linarith
   set ε : ℝ := 1/10^28 with hε
   have ε0 : 0 < ε := by positivity
@@ -82,11 +82,6 @@ lemma plan_exists {B c H : ℝ} (hH : 10^200 ≤ H) (hc : H ≤ c) (low : c ≤ 
   obtain ⟨β, hβ⟩ : ∃ β, β = B * δ := ⟨_, rfl⟩
   have β0 : 0 < β := by rw [hβ]; positivity
   have cβ : β * c = B * (2 + ε) := by rw [hβ, mul_assoc, mul_comm δ, cδ]
-  have β1 : 2 / 10^28 ≤ β := by
-    rw [div_le_iff₀ (by positivity), ← mul_le_mul_iff_of_pos_right c0]
-    have : β * 10^28 * c = 10^28 * (B * (2 + ε)) := by rw [← cβ]; ring
-    rw [this]
-    linarith [mul_pos b ε0]
   have β3 : β * c ≤ 3 * B := by rw [cβ]; linarith [mul_le_mul_of_nonneg_left ε1 b.le]
   have β2 : β ≤ 3 * l / 10^36 := by
     rw [le_div_iff₀ (by positivity), ← mul_le_mul_iff_of_pos_right c0]
@@ -145,17 +140,12 @@ lemma plan_exists {B c H : ℝ} (hH : 10^200 ≤ H) (hc : H ≤ c) (low : c ≤ 
     congr 1
     push_cast
     ring
-  have βN : H / 10^70 ≤ β * N := by
-    calc
-      H / 10^70 ≤ 2 / 10^28 * (H / 10^41) := by linarith
-      _ ≤ _ := mul_le_mul β1 N2 (by positivity) β0.le
   subst hβ
   let P : Plan := {
     B := B, δ := δ, ε := ε, N := N, J := n + 1, L := L
     B_pos := b, δ_pos := δ0, ε_pos := ε0
     δ_le := δs.trans (by norm_num)
     ε_le := by norm_num [hε]
-    heat := hε.le.trans ((by norm_num : (1:ℝ)/10^28 ≤ 2/10^28).trans β1)
     tail := by
       rw [exp_neg, inv_le_comm₀ (exp_pos _) (by positivity)]
       have := add_one_le_exp (B / 10)
@@ -174,17 +164,16 @@ lemma plan_exists {B c H : ℝ} (hH : 10^200 ≤ H) (hc : H ≤ c) (low : c ≤ 
         _ = 10^5 * (H + B * δ * H) / 10^40 := by ring
         _ ≤ 10^5 * (10^28 * B + 3 * B) / 10^40 := by gcongr
         _ ≤ B := by linarith
-    long := le_trans (by rw [le_div_iff₀ (by positivity)]; linarith) βN
+    long := le_trans (by rw [le_div_iff₀ (by positivity)]; linarith) N2
     mild := by
-      calc
-        exp (3 * (B * δ)) ≤ exp (l / 10) := exp_le_exp.mpr (by linarith)
-        _ = u := tenth
-        _ ≤ H / 10^41 := by rw [le_div_iff₀ (by positivity)]; linarith
-        _ ≤ N := N2
+      have e : exp (3 * (B * δ)) ≤ u := (exp_le_exp.mpr (by linarith)).trans_eq tenth
+      refine le_trans ?_ N2
+      rw [le_div_iff₀ (by positivity)]
+      linarith
     wide := by linarith
     flat := by linarith
     drift := by
-      have a1 : 100 / (B * δ * N) ≤ 10^72 / H := by
+      have a1 : 100 / (N:ℝ) ≤ 10^72 / H := by
         rw [div_le_div_iff₀ (by positivity) H0]
         linarith
       have a2 : 4 * 2^(n+1) / B ≤ 10^31 * u / H := by
@@ -192,14 +181,14 @@ lemma plan_exists {B c H : ℝ} (hH : 10^200 ≤ H) (hc : H ≤ c) (low : c ≤ 
         calc
           4 * 2^(n+1) * H ≤ 4 * (160 * u) * (10^28 * B) := by gcongr
           _ ≤ 10^31 * u * B := by linarith [mul_pos up b]
-      have a3 : 100 / (B * δ * N) + 4 * 2^(n+1) / B ≤ 10^73 * u / H := by
+      have a3 : 100 / (N:ℝ) + 4 * 2^(n+1) / B ≤ 10^73 * u / H := by
         have : 10^72 / H + 10^31 * u / H ≤ 10^73 * u / H := by
           rw [← add_div]
           gcongr
           linarith
         linarith
       calc
-        ((n+1 : ℕ):ℝ) * (100 / (B * δ * N) + 4 * 2^(n+1) / B) * (1 + B * δ)
+        ((n+1 : ℕ):ℝ) * (100 / (N:ℝ) + 4 * 2^(n+1) / B) * (1 + B * δ)
             ≤ 160 * u * (10^73 * u / H) * (2 * u) := by gcongr
         _ = 320 * 10^73 * u^3 / H := by ring
         _ ≤ 1/10^5 := by
@@ -231,7 +220,7 @@ lemma plan_exists {B c H : ℝ} (hH : 10^200 ≤ H) (hc : H ≤ c) (low : c ≤ 
 
 lemma middle {p : Params} (hn : (p.n : ℕ) = 3) (rp : 0 < p.R) (gp : 0 < p.γ) (ep : 0 < p.ε)
     {B c H η : ℝ} (cg : c = (p.R / p.γ)^2) (scale : p.ε * H^2 ≤ 1) (hH : 10^200 ≤ H)
-    (hc : H ≤ c) (low : c ≤ 10^28 * B) (high : 10^36 * B ≤ c * log H)
+    (hc : H ≤ c) (low : H ≤ 10^28 * B) (high : 10^36 * B ≤ c * log H)
     (rate : 3 * B = η * p.R^2) :
     ∃ D : Instance p, ∀ t : ℕ, (t:ℝ) < c * H / 10^74 →
       p.ε < loss D.val ((stoppedStep D.val η)^[t] 0) := by

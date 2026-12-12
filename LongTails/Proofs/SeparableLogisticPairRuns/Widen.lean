@@ -7,10 +7,10 @@ open Real Set
 variable {P : Plan}
 
 variable (P) in
-noncomputable def τ : ℝ := 100 / (P.β * P.N) + 4 * 2^P.J / P.B
+noncomputable def τ : ℝ := 100 / (P.N:ℝ) + 4 * 2^P.J / P.B
 
 lemma τ_pos : 0 < P.τ := by
-  have := mul_pos P.β_pos P.N_pos
+  have := P.N_pos
   have := P.B_pos
   unfold τ
   positivity
@@ -18,18 +18,12 @@ lemma τ_pos : 0 < P.τ := by
 lemma drift_le : P.J * P.τ * (1 + P.β) ≤ 1/10^5 := P.drift
 
 lemma Good.odds_end {θ : ℝ} {h : θ ∈ Range} {n : ℕ} {w : Scores} (G : P.Good h n P.N w) :
-    exp (-w.y) ≤ 20 / (P.β * P.N) := by
-  have b := P.β_pos
-  have bN := mul_pos b P.N_pos
+    exp (-w.y) ≤ 20 / (P.N:ℝ) := by
+  have n := P.N_pos
   have g := G.grow
+  have f := P.floor_spec.2.2
   have l := add_one_le_exp w.y
-  have N30 : (30:ℝ) ≤ P.N := by
-    have m : exp (3 * P.β) ≤ P.N := P.mild
-    have e := add_one_le_exp (3 * P.β)
-    by_contra! bad
-    have : P.β * P.N ≤ 30 * 30 := by nlinarith [P.N_pos]
-    linarith [P.N_large]
-  have big : P.β * P.N / 20 ≤ exp w.y := by nlinarith
+  have big : (P.N:ℝ) / 20 ≤ exp w.y := by linarith
   rw [exp_neg, inv_le_comm₀ (exp_pos _) (by positivity), inv_div]
   exact big
 
@@ -69,7 +63,7 @@ lemma Near.D_ge (G : P.Good h n P.N v) (H : P.Near h i v w) (hi : i ≤ P.J) :
   nlinarith [A.1, A.2]
 
 lemma Near.odds (G : P.Good h n P.N v) (H : P.Near h i v w) (hi : i ≤ P.J) :
-    exp (-w.y) ≤ 21 / (P.β * P.N) := by
+    exp (-w.y) ≤ 21 / (P.N:ℝ) := by
   have e := G.odds_end
   have s := abs_le.mp (H.small hi).2.1
   have f : exp (-(w.y - v.y)) ≤ 105/100 := by
@@ -79,10 +73,10 @@ lemma Near.odds (G : P.Good h n P.N v) (H : P.Near h i v w) (hi : i ≤ P.J) :
     norm_num at u
     linarith
   have split : exp (-w.y) = exp (-v.y) * exp (-(w.y - v.y)) := by rw [← exp_add]; ring_nf
-  have bN := mul_pos P.β_pos P.N_pos
+  have bN := P.N_pos
   rw [split]
   calc
-    _ ≤ 20 / (P.β * P.N) * (105/100) :=
+    _ ≤ 20 / (P.N:ℝ) * (105/100) :=
       mul_le_mul e f (exp_pos _).le (by positivity)
     _ = _ := by ring
 
@@ -99,7 +93,7 @@ lemma Near.top_le (G : P.Good h n P.N v) (H : P.Near h i v w) (hi : i ≤ P.J) :
       _ ≤ exp z * exp (1/10^4) := by rw [← exp_add]; exact exp_le_exp.mpr c
       _ ≤ P.top * 2 := mul_le_mul g e (exp_pos _).le ((exp_pos _).le.trans g)
       _ = _ := mul_comm _ _
-  refine ⟨key (G.top_le le_rfl) (by linarith), key (G.abs_le le_rfl) ?_⟩
+  refine ⟨key (G.top_le (run_top le_rfl)).1 (by linarith), key (G.top_le (run_top le_rfl)).2 ?_⟩
   have := abs_sub_abs_le_abs_sub w.y v.y
   linarith [(H.small hi).2.1]
 
@@ -110,15 +104,15 @@ lemma Near.next (G : P.Good h n P.N v) (H : P.Near h i v w) (hi : i < P.J)
   have β0 := P.β_pos
   have D4 := H.D_ge G hi.le
   have o := H.odds G hi.le
-  have bN := mul_pos β0 P.N_pos
+  have bN := P.N_pos
   set F := P.model h
   have q0 := (F.q_mem (w := w)).1
   have r0 := (F.r_mem (w := w)).1
   have R0 : (0:ℝ) < 2^P.J := by positivity
   have RB : 0 < (2:ℝ)^P.J / P.B := by positivity
-  have inv : 0 < 1 / (P.β * P.N) := by positivity
-  have o' : exp (-w.y) ≤ 21 * (1 / (P.β * P.N)) := by rw [mul_one_div]; exact o
-  have tau : P.τ = 100 * (1 / (P.β * P.N)) + 4 * (2^P.J / P.B) := by unfold τ; ring
+  have inv : 0 < 1 / (P.N:ℝ) := by positivity
+  have o' : exp (-w.y) ≤ 21 * (1 / (P.N:ℝ)) := by rw [mul_one_div]; exact o
+  have tau : P.τ = 100 * (1 / (P.N:ℝ)) + 4 * (2^P.J / P.B) := by unfold τ; ring
   have small : F.q w ≤ P.τ ∧ F.r w ≤ P.τ := by
     by_cases s : 0 ≤ w.u
     · have p1 : Model.p w ≤ exp (-w.y) := (wt_le_exp _).trans (exp_le_exp.mpr (by linarith))

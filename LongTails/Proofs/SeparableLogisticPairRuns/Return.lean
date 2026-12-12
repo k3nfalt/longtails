@@ -25,7 +25,7 @@ lemma weights_at_return {θ : ℝ} {h : θ ∈ Range} {n : ℕ} {v w : Scores}
   set F := P.model h
   have o := H.odds G le_rfl
   have D4 : 4 ≤ F.D w := H.D_ge G le_rfl
-  have bN := mul_pos P.β_pos P.N_pos
+  have bN := P.N_pos
   have tiny : exp (-w.y) ≤ 1/10^28 := by
     refine o.trans ?_
     rw [div_le_div_iff₀ bN (by norm_num)]
@@ -62,7 +62,7 @@ lemma weights_at_return {θ : ℝ} {h : θ ∈ Range} {n : ℕ} {v w : Scores}
 lemma height {θ : ℝ} {h : θ ∈ Range} {n : ℕ} {v : Scores} (G : P.Good h n P.N v)
     (hn : n ≤ P.L) : v.W + 2 * (P.M θ * P.β) ≤ P.B / 5 := by
   have ylog : v.y ≤ log P.top := (le_log_iff_exp_le (by linarith [P.top_large])).mpr
-    (G.top_le le_rfl)
+    (G.top_le (run_top le_rfl)).1
   have M0 := P.M_mem h
   have M1 : 0 < P.M θ := (div_pos (by norm_num) P.ε_pos).trans_le M0.1
   have c : (n:ℝ) ≤ P.L := Nat.cast_le.mpr hn
@@ -70,9 +70,9 @@ lemma height {θ : ℝ} {h : θ ∈ Range} {n : ℕ} {v : Scores} (G : P.Good h 
   change v.W - 4/100 * P.M θ * v.y ≤ _ at pot
   have b := P.β_pos
   have l0 : 0 ≤ log P.top := log_nonneg (by linarith [P.top_large])
-  have r : 41 / P.ε * (2 * P.β * (P.L + 3) + 4/100 * log P.top) ≤ P.B / 5 := P.runs
-  have cost : P.M θ * (2 * P.β * (P.L + 3) + 4/100 * log P.top) ≤ P.B / 5 :=
-    (mul_le_mul_of_nonneg_right M0.2 (by positivity)).trans r
+  have r : 41 / P.ε * (2 * P.β * (P.L + 3) + 4/100 * log P.top) + 10^5 ≤ P.B / 5 := P.runs
+  have cost : P.M θ * (2 * P.β * (P.L + 3) + 4/100 * log P.top) ≤ P.B / 5 - 10^5 :=
+    (mul_le_mul_of_nonneg_right M0.2 (by positivity)).trans (by linarith)
   have m := mul_pos M1 b
   nlinarith [mul_le_mul_of_nonneg_left ylog M1.le, mul_le_mul_of_nonneg_left c m.le]
 
@@ -97,7 +97,7 @@ lemma first_update {θ : ℝ} {h : θ ∈ Range} {n : ℕ} {v w : Scores}
   obtain ⟨n1, n2⟩ := abs_le.mp near.1
   have flat := P.flat
   have ylog : |v.y| ≤ log P.top := (le_log_iff_exp_le (by linarith [P.top_large])).mpr
-    (G.abs_le le_rfl)
+    (G.top_le (run_top le_rfl)).2
   obtain ⟨v0, v1⟩ := abs_le.mp ylog
   have wide := P.log_top_le
   have m : 0 < P.M θ * P.β := mul_pos F.M_pos β0
@@ -200,14 +200,21 @@ lemma return_moves {θ : ℝ} {h : θ ∈ Range} {n : ℕ} {v w : Scores}
   · exact Or.inr (show P.level ≤ F.q _ by linarith)
   · exact Or.inl (show P.level ≤ Model.p _ by linarith)
 
-lemma Good.y_nonneg {θ : ℝ} {h : θ ∈ Range} {n : ℕ} {v : Scores} (G : P.Good h n P.N v) :
-    0 ≤ v.y := by
-  have bN := mul_pos P.β_pos P.N_pos
-  have t : exp (-v.y) ≤ 1 := G.odds_end.trans
-    ((div_le_one bN).mpr (by linarith [P.N_large]))
-  linarith [exp_le_one_iff.mp t]
+lemma Good.y_large {θ : ℝ} {h : θ ∈ Range} {n : ℕ} {v : Scores} (G : P.Good h n P.N v) :
+    1 + 11/10 * P.β ≤ v.y := by
+  have m := P.mild_β
+  have n := P.N_pos
+  have t := G.odds_end
+  rw [exp_neg, inv_le_comm₀ (exp_pos _) (by positivity), inv_div] at t
+  rw [← exp_le_exp]
+  refine le_trans ?_ t
+  have s : exp (1 + 11/10 * P.β) ≤ 3 * exp (3 * P.β) := by
+    rw [exp_add]
+    exact mul_le_mul exp_one_lt_three.le (exp_le_exp.mpr (by linarith [P.β_pos]))
+      (exp_pos _).le (by norm_num)
+  linarith [exp_pos (3 * P.β)]
 
-lemma Good.renew {θ : ℝ} {h : θ ∈ Range} {n : ℕ} {v w : Scores} (G : P.Good h n P.N v)
+lemma Rise.renew {θ : ℝ} {h : θ ∈ Range} {n : ℕ} {v w : Scores} (G : P.Good h n P.N v)
     (lift : (P.model h).Lift w)
     (y0 : v.y - 11/10 * P.β ≤ w.y) (y1 : w.y ≤ v.y - 9/10 * P.β)
     (W0 : v.W + 9/10 * (P.M θ * P.β) ≤ w.W) (W1 : w.W ≤ v.W + 12/10 * (P.M θ * P.β)) :
@@ -215,7 +222,8 @@ lemma Good.renew {θ : ℝ} {h : θ ∈ Range} {n : ℕ} {v w : Scores} (G : P.G
   have β0 := P.β_pos
   have M0 : 0 < P.M θ := (P.model h).M_pos
   have m : 0 < P.M θ * P.β := mul_pos M0 β0
-  have v0 := G.y_nonneg
+  have v1 := G.y_large
+  have v0 : 0 ≤ v.y := by linarith
   refine ⟨⟨lift, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · have g := G.calm.D_ge
     change 5 ≤ w.W - (7 - θ) * w.y
@@ -225,8 +233,19 @@ lemma Good.renew {θ : ℝ} {h : θ ∈ Range} {n : ℕ} {v w : Scores} (G : P.G
     linarith
   · exact G.calm.W_ge.trans (by linarith)
   · linarith
-  · push_cast
-    linarith [exp_pos w.y]
+  · have g := G.grow
+    rw [P.floor_spec.1] at g
+    have E := exp_pos (11/10 * P.β)
+    have e2 := add_one_le_exp (11/10 * P.β)
+    have u : exp v.y ≤ exp w.y * exp (11/10 * P.β) := by
+      rw [← exp_add]; exact exp_le_exp.mpr (by linarith)
+    have y : v.y ≤ (v.y - 11/10 * P.β) * exp (11/10 * P.β) := by
+      nlinarith [mul_le_mul_of_nonneg_left e2 (by linarith : 0 ≤ v.y - 11/10 * P.β),
+        mul_nonneg β0.le (by linarith : 0 ≤ v.y - 11/10 * P.β - 1)]
+    have z := mul_le_mul_of_nonneg_right y0 E.le
+    have := le_of_mul_le_mul_right (by linarith :
+      P.floor * exp (11/10 * P.β) ≤ (exp w.y + w.y) * exp (11/10 * P.β)) E
+    simpa using this
   · have g := G.cap
     have N0 := P.N_pos
     have s : exp w.y * (1 + 9/10 * P.β) ≤ exp v.y := by

@@ -1,4 +1,4 @@
-import LongTails.Proofs.SeparableLogisticPairRuns.Return
+import LongTails.Proofs.SeparableLogisticPairRuns.Warm
 
 namespace LongTails.Proofs.SeparableLogisticPairRuns.Plan
 
@@ -67,7 +67,7 @@ lemma orb_four {θ : ℝ} (h : θ ∈ Range) (t : ℕ) :
       ((P.model h).next (P.orb t θ)))) := by
   rw [show t + 4 = t + 1 + 1 + 1 + 1 by ring, orb_next h, orb_next h, orb_next h, orb_next h]
 
-lemma Stage.return {t n : ℕ} {l r : ℝ} (S : Stage P t n P.N l r) (hn : n ≤ P.L) :
+lemma Climb.return {t n : ℕ} {l r : ℝ} (S : Stage P t n P.N l r) (hn : n ≤ P.L) :
     ∃ l' r', Stage P (t + P.J + 4) (n + 1) 0 l' r' := by
   obtain ⟨l₁, r₁, s₁, C, H⟩ := choose_weight S
   have big := P.B_large
@@ -114,14 +114,14 @@ lemma Stage.return {t n : ℕ} {l r : ℝ} (S : Stage P t n P.N l r) (hn : n ≤
     · rw [orb_next h, orb_next h, orb_next h]; exact a3
 
 lemma start_point {θ : ℝ} (h : θ ∈ Range) :
-    P.Good h 0 0 (P.orb 4 θ) ∧ |(P.orb 4 θ).u - P.B * (1 - 3/2 * θ)| ≤ P.B / 1000 ∧
+    (P.Warm h 0 (P.orb 4 θ) ∧ P.M θ * P.β ≤ (P.model h).D (P.orb 4 θ) ∧
+      (P.orb 4 θ).y ≤ 0 ∧ (P.model h).Ψ (P.orb 4 θ) ≤ 2 * (P.M θ * P.β)) ∧ |(P.orb 4 θ).u - P.B * (1 - 3/2 * θ)| ≤ P.B / 1000 ∧
       ∀ i < 4, P.Alive (P.orb i θ) := by
   have b := P.B_pos
   have β0 := P.β_pos
   have S := sharp (P := P) h
   set F := P.model h with hF
   have m : 0 < P.M θ * P.β := mul_pos F.M_pos β0
-  have m39 := lift_heat (P := P) h
   have half : wt 0 = 1/2 := by unfold wt; norm_num
   have zero : P.orb 0 θ = ⟨0, 0, 0⟩ := rfl
   have one : P.orb 1 θ = ⟨-(θ/2) * P.B, P.β * (θ - 2) / 2, P.M θ * P.β / 2⟩ := by
@@ -174,26 +174,22 @@ lemma start_point {θ : ℝ} (h : θ ∈ Range) :
   have ylow : -(21/10) * P.β ≤ (P.orb 4 θ).y := by linarith
   have yhigh : (P.orb 4 θ).y ≤ 0 := by linarith
   have lev := P.level_le
-  refine ⟨⟨⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+  have D1 : P.M θ * P.β ≤ F.D (P.orb 4 θ) := by
+    change _ ≤ (P.orb 4 θ).W - (7 - θ) * (P.orb 4 θ).y
+    have := mul_nonpos_of_nonneg_of_nonpos (by linarith [h.2] : 0 ≤ 7 - θ) yhigh
+    linarith
+  refine ⟨⟨⟨?_, ?_, ?_, ?_, ?_⟩, D1, yhigh, ?_⟩, ?_, ?_⟩
   · have base : F.Lift (P.orb 0 θ) := ⟨le_rfl, by rw [zero]; simp⟩
     have := base.next.next.next.next
     rwa [← orb_four h] at this
-  · change 5 ≤ (P.orb 4 θ).W - (7 - θ) * (P.orb 4 θ).y
-    have := mul_nonpos_of_nonneg_of_nonpos (by linarith [h.2] : 0 ≤ 7 - θ) yhigh
-    linarith
-  · change P.M θ * P.β ≤ _
-    linarith
   · linarith
-  · push_cast
-    linarith [exp_pos (P.orb 4 θ).y]
-  · have N1 := P.N_one
-    have := exp_le_one_iff.mpr yhigh
-    push_cast
-    nlinarith [mul_pos β0 P.N_pos]
+  · push_cast; linarith
+  · push_cast; rw [abs_le]; constructor <;> linarith
+  · refine (min_le_right _ _).trans (le_trans ?_ D1)
+    push_cast; linarith
   · have y := mul_le_mul_of_nonneg_left ylow (by have := F.M_pos; change 0 < P.M θ at this; positivity :
       0 ≤ 4/100 * P.M θ)
     change (P.orb 4 θ).W - 4/100 * P.M θ * (P.orb 4 θ).y ≤ _
-    push_cast
     linarith
   · rw [abs_le]; constructor <;> linarith
   · intro i hi
@@ -206,24 +202,80 @@ lemma start_point {θ : ℝ} (h : θ ∈ Range) :
     · exact Or.inr (show P.level ≤ F.q (P.orb 2 θ) by linarith)
     · exact Or.inl (show P.level ≤ Model.p (P.orb 3 θ) by linarith)
 
-lemma start : ∃ l r, Stage P 4 0 0 l r := by
+lemma Warm.pot {θ : ℝ} {h : θ ∈ Range} {i : ℕ} {w : Scores} (H : P.Warm h i w) :
+    (P.model h).Ψ w ≤ P.M θ * P.β * (212/100 + 112/100 * i) := by
+  have m := (P.model h).M_pos
+  change 0 < P.M θ at m
+  have y := mul_le_mul_of_nonneg_left (abs_le.mp H.y_le).1 (by positivity : 0 ≤ 4/100 * P.M θ)
+  change w.W - 4/100 * P.M θ * w.y ≤ _
+  linarith [H.W_le]
+
+lemma start : ∃ t l r, Stage P t 0 0 l r := by
   have big := P.B_large
+  have β0 := P.β_pos
+  have ε0 := P.ε_pos
+  have ε1 := P.ε_le
   have lo : (65/100 : ℝ) ∈ Range := ⟨le_rfl, by norm_num⟩
   have hi : (68/100 : ℝ) ∈ Range := ⟨by norm_num, le_rfl⟩
   have a := (abs_le.mp (start_point (P := P) lo).2.1).1
   have c := (abs_le.mp (start_point (P := P) hi).2.1).2
   obtain ⟨l, r, s, C⟩ := trim (α := -1) (β := 1) (by norm_num : (65/100 : ℝ) ≤ 68/100)
     (P.orb_continuous 4).1.continuousOn (by norm_num) (Or.inr ⟨by linarith, by linarith⟩)
-  exact ⟨l, r, s, C, fun θ h _ => (start_point h).1, fun θ m => (start_point (s m)).2.2⟩
+  have S : WarmStage P 4 0 l r := ⟨s, C, fun θ h _ => (start_point h).1.1,
+    fun θ m => (start_point (s m)).2.2⟩
+  by_cases hot : P.ε ≤ P.β
+  · refine (S.climb (fun θ h _ => ?_) (fun θ m => ?_)
+      (fun θ h m => ?_)).ready
+    · refine le_trans ?_ (start_point h).1.2.1
+      have t : 39 ≤ P.M θ * P.ε := by
+        have := (P.M_mem h).1
+        rwa [div_le_iff₀ ε0] at this
+      have : P.M θ * P.ε ≤ P.M θ * P.β := mul_le_mul_of_nonneg_left hot (P.model h).M_pos.le
+      linarith
+    · have y := (S.good θ (s m) m).y_le
+      push_cast at y
+      exact ⟨by linarith, (exp_le_one_iff.mpr (start_point (s m)).1.2.2.1).trans (by norm_num)⟩
+    · linarith [(start_point (P := P) h).1.2.2.2]
+  · push Not at hot
+    obtain ⟨i, hi⟩ : ∃ i : ℕ, i = ⌈1100 * P.ε / P.β⌉₊ := ⟨_, rfl⟩
+    have i1 : 1100 * P.ε ≤ P.β * i := by
+      have := Nat.le_ceil (1100 * P.ε / P.β)
+      rw [← hi, div_le_iff₀ β0] at this
+      linarith
+    have i2 : P.β * i ≤ 1101 * P.ε := by
+      have := (Nat.ceil_lt_add_one (by positivity : 0 ≤ 1100 * P.ε / P.β)).le
+      rw [← hi] at this
+      have t := mul_le_mul_of_nonneg_left this β0.le
+      rw [mul_add, mul_one, mul_div_cancel₀ _ β0.ne'] at t
+      linarith
+    have small : 3 * P.β * (1 + i) ≤ 1/100 := by linarith
+    obtain ⟨l', r', T⟩ := S.run small
+    refine (T.climb (fun θ h m => ?_) (fun θ m => ?_) (fun θ h m => ?_)).ready
+    · refine (le_min le_rfl ?_).trans (T.good θ h m).D_ge
+      have M0 := (P.M_mem h).1
+      rw [div_le_iff₀ ε0] at M0
+      have k := mul_le_mul_of_nonneg_left i1 (P.model h).M_pos.le
+      change P.M θ * _ ≤ P.M θ * _ at k
+      linarith
+    · have G := T.good θ (T.sub m) m
+      exact ⟨by linarith [G.y_le], (exp_le_exp.mpr (le_abs_self _)).trans (G.exp_le small)⟩
+    · have p := (T.good θ h m).pot
+      have M1 := (P.M_mem h).2
+      have m0 : 0 < P.M θ := (P.model h).M_pos
+      have e : P.M θ * P.ε ≤ 41 := by rwa [le_div_iff₀ ε0] at M1
+      have k := mul_le_mul_of_nonneg_left i2 m0.le
+      have z := mul_le_mul_of_nonneg_left hot.le m0.le
+      have := mul_pos m0 β0
+      linarith
 
 lemma cycles {n : ℕ} (hn : n ≤ P.L) : ∃ t l r, n * P.N ≤ t ∧ Stage P t n 0 l r := by
   induction n with
   | zero =>
-    obtain ⟨l, r, S⟩ := start (P := P)
-    exact ⟨4, l, r, by simp, S⟩
+    obtain ⟨t, l, r, S⟩ := start (P := P)
+    exact ⟨t, l, r, by simp, S⟩
   | succ n ih =>
     obtain ⟨t, l, r, ht, S⟩ := ih (by omega)
-    obtain ⟨l₁, r₁, _, S₁⟩ := S.run le_rfl
+    obtain ⟨l₁, r₁, _, S₁⟩ := S.run P.base_cap (run_top le_rfl)
     obtain ⟨l₂, r₂, S₂⟩ := S₁.return (by omega)
     exact ⟨_, l₂, r₂, by rw [add_mul, one_mul]; omega, S₂⟩
 

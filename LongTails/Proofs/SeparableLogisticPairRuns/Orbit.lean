@@ -16,16 +16,15 @@ structure Plan where
   δ_le : δ ≤ 1/10^4
   ε_pos : 0 < ε
   ε_le : ε ≤ 1/10^6
-  heat : ε ≤ B * δ
   tail : exp (-(B / 10)) ≤ 1/10^6
   tall : 41 / ε * (B * δ) ≤ B / 1000
   size : 10^5 * (1 + B * δ) * N ≤ B
-  long : 10^30 ≤ B * δ * N
-  mild : exp (3 * (B * δ)) ≤ N
+  long : 10^30 ≤ (N:ℝ)
+  mild : 10^6 * exp (3 * (B * δ)) ≤ N
   wide : 2 * (log (105 * (1 + B * δ) * N) + 2) ≤ 2^J
   flat : (2:ℝ)^J ≤ B / 10^4
-  drift : J * (100 / (B * δ * N) + 4 * 2^J / B) * (1 + B * δ) ≤ 1/10^5
-  runs : 41 / ε * (2 * (B * δ) * (L + 3) + 4/100 * log (105 * (1 + B * δ) * N)) ≤ B / 5
+  drift : J * (100 / N + 4 * 2^J / B) * (1 + B * δ) ≤ 1/10^5
+  runs : 41 / ε * (2 * (B * δ) * (L + 3) + 4/100 * log (105 * (1 + B * δ) * N)) + 10^5 ≤ B / 5
 
 namespace Plan
 
@@ -98,25 +97,12 @@ lemma sharp {θ : ℝ} (h : θ ∈ Range) : (P.model h).Sharp := by
     nlinarith [P.B_pos, P.δ_le]
   · exact (mul_le_mul_of_nonneg_right (P.M_mem h).2 P.β_pos.le).trans P.tall
 
-lemma lift_heat {θ : ℝ} (h : θ ∈ Range) : 39 ≤ P.M θ * P.β := by
-  have t := mul_le_mul_of_nonneg_right (P.M_mem h).1 P.β_pos.le
-  have e : 39 ≤ 39 / P.ε * P.β := by
-    rw [div_mul_eq_mul_div, le_div_iff₀ P.ε_pos]
-    have := P.heat
-    unfold β
-    linarith
-  exact e.trans t
-
 variable (P) in
 noncomputable def top : ℝ := 105 * (1 + P.β) * P.N
 
-lemma N_large : 10^30 ≤ P.β * P.N := P.long
+lemma N_large : (10:ℝ)^30 ≤ P.N := P.long
 
-lemma N_pos : (0:ℝ) < P.N := by
-  have := P.N_large
-  have b := P.β_pos
-  by_contra! bad
-  nlinarith
+lemma N_pos : (0:ℝ) < P.N := lt_of_lt_of_le (by positivity) P.N_large
 
 lemma N_one : (1:ℝ) ≤ P.N := by
   have := P.N_pos
@@ -124,7 +110,7 @@ lemma N_one : (1:ℝ) ≤ P.N := by
 
 lemma top_large : 10^30 ≤ P.top := by
   unfold top
-  nlinarith [P.N_large, P.N_pos]
+  nlinarith [P.N_large, mul_pos P.β_pos P.N_pos]
 
 lemma top_room : 900 * P.top ≤ P.B := by
   have s := P.size
@@ -133,13 +119,49 @@ lemma top_room : 900 * P.top ≤ P.B := by
   unfold top
   nlinarith
 
-lemma exp_beta : exp P.β ≤ P.N :=
-  (exp_le_exp.mpr (by unfold β; linarith [P.β_pos, show P.β = P.B * P.δ from rfl])).trans P.mild
+lemma mild_β : 10^6 * exp (3 * P.β) ≤ P.N := P.mild
 
-lemma beta_top : exp (3 * P.β) ≤ P.top := by
-  have m : exp (3 * P.β) ≤ P.N := P.mild
+lemma exp_beta : 100 * exp P.β ≤ P.N := by
+  have m := P.mild_β
+  have e : exp P.β ≤ exp (3 * P.β) := exp_le_exp.mpr (by linarith [P.β_pos])
+  linarith [exp_pos P.β]
+
+lemma beta_top : exp (3 * P.β + 1) ≤ P.top := by
+  have m := P.mild_β
+  have e := exp_pos (3 * P.β)
+  have s : exp (3 * P.β + 1) ≤ 3 * exp (3 * P.β) := by
+    rw [exp_add, mul_comm]
+    exact mul_le_mul_of_nonneg_right exp_one_lt_three.le e.le
   unfold top
-  nlinarith [P.β_pos, P.N_pos]
+  nlinarith [mul_pos P.β_pos P.N_pos]
+
+variable (P) in
+noncomputable def floor : ℝ := 2/10 * P.β * P.N / (exp (11/10 * P.β) - 1)
+
+lemma floor_spec : P.floor + 2/10 * P.β * P.N = P.floor * exp (11/10 * P.β) ∧
+    P.floor ≤ 19/100 * P.N ∧ 18/100 * P.N ≤ P.floor + 2/10 * P.β * P.N := by
+  have b := P.β_pos
+  have n := P.N_pos
+  have e1 := add_one_le_exp (11/10 * P.β)
+  have e2 := add_one_le_exp (-(11/10 * P.β))
+  have inv : exp (11/10 * P.β) * exp (-(11/10 * P.β)) = 1 := by rw [← exp_add]; simp
+  have E := exp_pos (11/10 * P.β)
+  have x : exp (11/10 * P.β) - 1 ≤ 11/10 * P.β * exp (11/10 * P.β) := by nlinarith
+  have d : 0 < exp (11/10 * P.β) - 1 := by linarith
+  have key : P.floor * (exp (11/10 * P.β) - 1) = 2/10 * P.β * P.N := by
+    unfold floor; exact div_mul_cancel₀ _ d.ne'
+  have bn := mul_pos b n
+  refine ⟨by linarith, ?_, ?_⟩
+  · unfold floor
+    rw [div_le_iff₀ d]
+    nlinarith
+  · rw [show P.floor + 2/10 * P.β * P.N = P.floor * exp (11/10 * P.β) by linarith]
+    have : 18/100 * P.N * (exp (11/10 * P.β) - 1) ≤
+        P.floor * exp (11/10 * P.β) * (exp (11/10 * P.β) - 1) := by
+      rw [show P.floor * exp (11/10 * P.β) * (exp (11/10 * P.β) - 1) =
+        P.floor * (exp (11/10 * P.β) - 1) * exp (11/10 * P.β) by ring, key]
+      nlinarith [mul_le_mul_of_nonneg_left x n.le, mul_pos bn E]
+    exact le_of_mul_le_mul_right this d
 
 end Plan
 end LongTails.Proofs.SeparableLogisticPairRuns
