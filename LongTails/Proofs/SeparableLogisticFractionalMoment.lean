@@ -6,7 +6,7 @@ import LongTails.Proofs.SeparableLogisticChainDistribution
 
 namespace LongTails.Proofs.SeparableLogisticFractionalPower
 
-noncomputable def rad (x : ℝ) := x^(1/16:ℝ)
+noncomputable def rad (x : ℝ) := x^(3/4:ℝ)
 noncomputable def mom (x : ℝ) := x*rad x
 
 lemma rad_pos {x : ℝ} (hx : 0 ≤ x) : 0 ≤ rad x := Real.rpow_nonneg hx _
@@ -15,11 +15,11 @@ lemma rad_mul {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) : rad (x*y)=rad x*rad y 
 lemma rad_inv {x : ℝ} (hx : 0 ≤ x) : rad (1/x)=1/rad x := by simp only [one_div,rad,Real.inv_rpow hx]
 lemma rad_pow {x : ℝ} (hx : 0 ≤ x) (k : ℕ) : rad (x^k)=(rad x)^k := by
   simp only [rad,← Real.rpow_natCast,← Real.rpow_mul hx,mul_comm (k:ℝ)]
-lemma rad_spec {x : ℝ} (hx : 0 ≤ x) : (rad x)^16=x := by
-  rw [rad,← Real.rpow_natCast,← Real.rpow_mul hx]; norm_num
+lemma rad_spec {x : ℝ} (hx : 0 ≤ x) : (rad x)^4=x^3 := by
+  rw [rad,← Real.rpow_natCast,← Real.rpow_mul hx,← Real.rpow_natCast]; norm_num
 lemma rad_one : rad 1=1 := by simp [rad]
 lemma rad_linear {x : ℝ} (hx : 1 ≤ x) : rad x ≤ x := by
-  change x^_ ≤ x; simpa only [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_le hx (show (1/16:ℝ)≤1 by norm_num)
+  change x^_ ≤ x; simpa only [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_le hx (show (3/4:ℝ)≤1 by norm_num)
 
 lemma nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ mom x := mul_nonneg hx (rad_pos hx)
 lemma mono {x y : ℝ} (hx : 0 ≤ x) (h : x ≤ y) : mom x ≤ mom y := mul_le_mul h (rad_le hx h) (rad_pos hx) (hx.trans h)
@@ -30,7 +30,7 @@ lemma add_one {x : ℝ} (hx : 0 ≤ x) : mom (1+x) ≤ 2*(1+mom x) := by
   have hr : rad (1+x) ≤ 1+rad x := by
     dsimp only [rad]
     simpa only [Real.one_rpow] using Real.rpow_add_le_add_rpow (by norm_num : (0:ℝ)≤1) hx
-      (show (0:ℝ) ≤ 1/16 by norm_num) (show (1/16:ℝ)≤1 by norm_num)
+      (show (0:ℝ) ≤ 3/4 by norm_num) (show (3/4:ℝ)≤1 by norm_num)
   have hu := mul_le_mul_of_nonneg_left hr (by linarith : 0 ≤ 1+x)
   by_cases hh : x ≤ 1
   · have hr₁ := (rad_le hx hh).trans_eq rad_one

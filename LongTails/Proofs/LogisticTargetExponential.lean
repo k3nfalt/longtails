@@ -31,7 +31,6 @@ lemma exponential_hard {p : Params} (hp : spec.valid p)
     have gg : 0 < g := div_pos gp rp
     have inv : c*g^2 = 1 := by dsimp [c,g]; field_simp
     have eqc : 1/g^2 = c := (div_eq_iff (sq_pos_of_pos gg).ne').mpr inv.symm
-    have g1 : g ≤ 1 := (div_le_one rp).mpr margin_le_radius
     have hs : 1+s ≤ 2*s := by linarith
     have hsq := mul_le_mul_of_nonneg_right sc (sq_nonneg g)
     have root : 2^40*g*sqrt (1+s) ≤ 1/16 := by
@@ -44,7 +43,7 @@ lemma exponential_hard {p : Params} (hp : spec.valid p)
       dsimp only [X]; rw [mul_max_of_nonneg _ _ (by norm_num)]
       apply max_le <;> nlinarith only [h,s1]
     have hY : Y ≤ 1/sqrt p.ε := (exp_le_exp.mpr sH).trans_eq (exp_log (by positivity))
-    apply SeparableLogisticFineProfile.at_smaller_scale I gg g1 rp
+    apply SeparableLogisticFineProfile.at_smaller_scale I gg rp
       (show p.R*g = p.γ by dsimp [g]; field_simp) hη (by positivity)
       (show p.ε*(1/sqrt p.ε)^2 = 1 by rw [div_pow,one_pow,sq_sqrt ep.le]; field_simp)
       hY room.1 (by rw [ly]; linarith only [hs,sn]) (by rw [ly,eqc]; linarith only [hs,sc])

@@ -1,6 +1,6 @@
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Tactic
-import LongTails.Proofs.SeparableLogisticFiringDistribution
+import LongTails.Proofs.SeparableLogisticAttenuatedDuration
 import LongTails.Proofs.SeparableLogisticFractionalMoment
 
 namespace LongTails.Proofs.SeparableLogisticFractionalKernel
@@ -85,7 +85,7 @@ namespace LongTails.Proofs.SeparableLogisticFractionalFinite
 
 open LongTails.Proofs.SeparableLogisticFractionalPower
 
-lemma bound (E U : ℕ → ℝ) (b A z : ℝ) (N : ℕ) (hb : 0 < b) (hsmall : rad b ≤ 1/2^48)
+lemma bound (E U : ℕ → ℝ) (b A z : ℝ) (N : ℕ) (hb : 0 < b) (hsmall : rad b ≤ 1/2^45)
     (hz : 0 ≤ z) (hinit : E 0 ≤ z) (hE : ∀ j,0 ≤ E j)
     (hU : ∀ i ≤ N,1 ≤ U i) (hA : A^2 ≤ 36/35)
     (hr : ∀ j i,j < i → i ≤ N → U j ≤ U i*(2*((i-j:ℕ)+1:ℝ)^2*(1/8:ℝ)^(i-j)))
@@ -130,7 +130,7 @@ lemma ratio (F : Model k) {N : ℝ} (hN : 0 ≤ N) (i j : Fin (k+1)) (hj : j < i
   SeparableLogisticLeafMoment.ratio F hN i j hj
 
 lemma bound_with_capacity (F : Model k) (x : ℕ → Node F) (T : ℕ) (C : SeparableLogisticLeafMoment.Capacity F x T)
-    (hb : F.b ≤ 1/2^40) (hrad : rad F.b ≤ 1/2^48)
+    (hb : F.b ≤ 1/2^40) (hrad : rad F.b ≤ 1/2^45)
     (hm : ∀ t < T,Move F (x t) (x (t+1))) (hstart : 0 < T → root F x 0)
     (hinit : ∀ j : Fin (k+1),0 < j.val → potential F.π F.w (x 0).Y j ≤ 96) :
     (∑ t ∈ hits x T (Fin.last k),mom (load F x t)) ≤
@@ -194,119 +194,118 @@ lemma bound_with_capacity (F : Model k) (x : ℕ → Node F) (T : ℕ) (C : Sepa
   rw [hsq,hs k le_rfl,he] at hf
   simpa only [U,he,r] using hf
 
-lemma bound (F : Model k) (x : ℕ → Node F) (T : ℕ) (N : ℝ) (hN : 0 < N)
-    (hu : ∀ j : Fin (k+1),1 ≤ F.π j*N/F.w j) (hb : F.b ≤ 1/2^40) (hrad : rad F.b ≤ 1/2^48)
-    (hm : ∀ t < T,Move F (x t) (x (t+1))) (hstart : 0 < T → root F x 0)
-    (hinit : ∀ j : Fin (k+1),0 < j.val → potential F.π F.w (x 0).Y j ≤ 96)
-    (hmass : ∀ i : Site k,total F x T i ≤ 2*F.π i.1*N) :
-    (∑ t ∈ hits x T (Fin.last k),mom (load F x t)) ≤
-      (4096*(2^31/F.b)+16*rad F.B*(1/7:ℝ)^k)*(F.π (Fin.last k)*N/F.w (Fin.last k)) :=
-  bound_with_capacity F x T (SeparableLogisticLeafMoment.weightedCapacity F x T N hN.le hu hmass) hb hrad hm hstart hinit
-
 end LongTails.Proofs.SeparableLogisticFractionalLeaf
-
-namespace LongTails.Proofs.SeparableLogisticFractionalCount
-
-open LongTails.Proofs.SeparableLogisticFractionalPower
-
-lemma truncate {ι : Type*} (S : Finset ι) (r : ι → ℝ) {U V : ℝ} (hV : 0 < V)
-    (hr : ∀ i ∈ S,0 ≤ r i) (hl : U/80 ≤ ∑ i ∈ S,r i) (hu : (∑ i ∈ S,mom (r i)) ≤ V*U) :
-    U ≤ 160*(S.card:ℝ)*(160*V)^16 := by
-  let K := 160*V
-  have hK : 0 < K := by dsimp only [K]; positivity
-  have hh (i) (hi : i ∈ S) : r i ≤ K^16+mom (r i)/K := by
-    by_cases hv : r i ≤ K^16
-    · linarith only [hv,div_nonneg (nonneg (hr i hi)) hK.le]
-    · have hv' : K ≤ rad (r i) := by
-        by_contra! hc
-        have := pow_lt_pow_left₀ hc (rad_pos (hr i hi)) (by decide : 16 ≠ 0)
-        rw [rad_spec (hr i hi)] at this
-        exact hv this.le
-      have hri : r i ≤ mom (r i)/K := (le_div_iff₀ hK).mpr (mul_le_mul_of_nonneg_left hv' (hr i hi))
-      linarith only [hri,pow_nonneg hK.le 16]
-  have H := hl.trans (Finset.sum_le_sum hh)
-  rw [Finset.sum_add_distrib,Finset.sum_const,nsmul_eq_mul,← Finset.sum_div] at H
-  have h := div_le_div_of_nonneg_right hu hK.le
-  have heq : V*U/K=U/160 := by dsimp only [K]; field_simp
-  rw [heq] at h
-  dsimp only [K] at H; nlinarith only [H,h]
-
-end LongTails.Proofs.SeparableLogisticFractionalCount
 
 namespace LongTails.Proofs.SeparableLogisticFractionalDuration
 
-open LongTails.Proofs.SeparableLogisticPriority
-open LongTails.Proofs.SeparableLogisticControlledTrace
-open LongTails.Proofs.SeparableLogisticCutEvolution
-open LongTails.Proofs.SeparableLogisticTraceMoments
-open LongTails.Proofs.SeparableLogisticLevelOccupancy
-open LongTails.Proofs.SeparableLogisticChainMass
-open LongTails.Proofs.SeparableLogisticGeometricSites
-open LongTails.Proofs.SeparableLogisticLevelCut
-
-open LongTails.Proofs.SeparableLogisticFractionalPower
-open LongTails.Proofs.SeparableLogisticNominalHorizon (initial_tail)
+open SeparableLogisticPriority SeparableLogisticControlledTrace SeparableLogisticCutEvolution
+open SeparableLogisticTraceMoments SeparableLogisticLevelOccupancy SeparableLogisticChainMass
+open SeparableLogisticGeometricSites SeparableLogisticInitialCharge SeparableLogisticFractionalPower
 
 variable {k : ℕ}
 
-lemma duration (F : Model k) (D z : ℝ) (hD : 0 ≤ D) (hB : 96+D/F.w 0 ≤ F.B)
+lemma truncate {r θ K : ℝ} (hr : 0 ≤ r) (hθ : 0 < θ) (hK : 0 < K) (big : K ≤ rad θ) :
+    r ≤ θ+mom r/K := by
+  by_cases h : r ≤ θ
+  · linarith only [h,div_nonneg (nonneg hr) hK.le]
+  · have z := mul_le_mul_of_nonneg_left (big.trans (rad_le hθ.le (le_of_not_ge h))) hr
+    have : r ≤ mom r/K := (le_div_iff₀ hK).mpr z
+    linarith only [this,hθ]
+
+lemma threshold {E : ℝ} (hE : 1 ≤ E) : 2^111*E ≤ rad (2^148*E^2) := by
+  have hp : 0 ≤ E := zero_le_one.trans hE
+  have two : rad ((2:ℝ)^148)=2^111 := by
+    rw [rad,← Real.rpow_natCast,← Real.rpow_mul (by norm_num : (0:ℝ) ≤ 2),← Real.rpow_natCast]
+    norm_num
+  rw [rad_mul (by positivity) (by positivity),two,rad_pow hp]
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
+  apply le_of_pow_le_pow_left₀ (n := 2) (by decide) (by positivity)
+  rw [← pow_mul,show 2*2=4 by rfl,rad_spec hp]
+  exact pow_le_pow_right₀ hE (by decide)
+
+lemma count {ι : Type*} (S : Finset ι) (f : ι → ℝ) {N T W E : ℝ}
+    (hT : 0 ≤ T) (hW : 1 ≤ W) (hE : 1 ≤ E) (hf : ∀ i ∈ S,0 ≤ f i)
+    (hc : (S.card:ℝ) ≤ T) (hload : N/(40*E) ≤ (∑ i ∈ S,f i)*W+T)
+    (hmom : (∑ i ∈ S,mom (f i)) ≤ 2^104*(N/W)) :
+    N ≤ 2^155*E^3*W*T := by
+  have hpW : 0 < W := zero_lt_one.trans_le hW
+  have hpE : 0 < E := zero_lt_one.trans_le hE
+  have point := Finset.sum_le_sum fun i hi => truncate (θ := 2^148*E^2) (K := 2^111*E)
+    (hf i hi) (by positivity) (by positivity) (threshold hE)
+  rw [Finset.sum_add_distrib,Finset.sum_const,nsmul_eq_mul,← Finset.sum_div] at point
+  have mass : (∑ i ∈ S,f i)*W ≤ T*(2^148*E^2)*W+N/(128*E) := by
+    calc
+      _ ≤ (T*(2^148*E^2)+2^104*(N/W)/(2^111*E))*W := by
+        apply mul_le_mul_of_nonneg_right _ hpW.le
+        exact point.trans (add_le_add (mul_le_mul_of_nonneg_right hc (by positivity))
+          (div_le_div_of_nonneg_right hmom (by positivity)))
+      _ = _ := by field_simp; ring
+  have one : 1 ≤ E^2*W := one_le_mul_of_one_le_of_one_le (one_le_pow₀ hE) hW
+  have total : N/(40*E) ≤ T*(2^148*E^2)*W+N/(128*E)+T := by linarith only [hload,mass]
+  have scaled := mul_le_mul_of_nonneg_right total hpE.le
+  have e₁ : N/(40*E)*E=N/40 := by field_simp
+  have e₂ : (T*(2^148*E^2)*W+N/(128*E)+T)*E=2^148*(E^3*W*T)+N/128+T*E := by field_simp
+  rw [e₁,e₂] at scaled
+  have tail : T*E ≤ E^3*W*T := by
+    have h := mul_le_mul_of_nonneg_right one (mul_nonneg hT hpE.le)
+    linarith only [h,show E^2*W*(T*E)=E^3*W*T by ring]
+  have pos : 0 ≤ E^3*W*T := by positivity
+  linarith only [scaled,tail,pos]
+
+lemma duration (F : Model k) (D z X : ℝ) (hD : 0 ≤ D) (hB : 96+D/F.w 0 ≤ F.B)
     (wh : 384*F.w 0 ≤ D) (hz : 0 < z) (hπ : ∀ l,z ≤ F.π l) (hnorm : (∑ i : Site k,F.π i.1)=1)
-    (hroom : 40*(4*((2*k+1:ℕ):ℝ)/(z^2*F.b/8))*F.s ≤ 1)
-    (hb : F.b ≤ 1/2^40) (hrad : rad F.b ≤ 1/2^48) (hdecay : rad F.B*(1/7:ℝ)^k ≤ 2^31/F.b)
+    (hX : 0 ≤ X) (hR : 2*F.s*(4*((2*k+1:ℕ):ℝ)/(z^2*F.b/8)) ≤ X^2)
+    (hshift : 4*Real.exp X*F.w 0 ≤ F.π 0*D)
+    (hb : F.b=1/2^60) (hdecay : rad F.B*(1/7:ℝ)^k ≤ 2^31/F.b)
     (hunits : ∀ l : Fin (k+1),2*F.s*F.w l ≤ F.π l*(F.π 0*D))
     (hleaf : 1/20 ≤ F.π (Fin.last k)) :
     ∃ T : ℕ,∃ x : ℕ → Node F,
-      x 0=SeparableLogisticInitialCharge.initial F D hD hB ∧
-      (¬∃ i,eligible F.w (x T).Y i) ∧ (∀ t < T,Move F (x t) (x (t+1))) ∧
+      x 0=initial F D hD hB ∧ (¬∃ i,eligible F.w (x T).Y i) ∧ (∀ t < T,Move F (x t) (x (t+1))) ∧
       (T:ℝ)*(F.s*(F.b*F.M/8)) ≤ energy F (x 0) ∧
-      (F.π 0*D)/(512*(2^52/F.b)^16*F.s*F.w (Fin.last k)) ≤ T := by
-  let v := SeparableLogisticInitialCharge.initial F D hD hB
-  obtain ⟨T,x,hx,halt,ht,hup⟩ := run F v
+      F.π 0*D ≤ 2^156*F.s*F.w (Fin.last k)*(Real.exp X)^3*T := by
+  obtain ⟨T,x,hx,halt,ht,hup⟩ := run F (initial F D hD hB)
   have hm (t : ℕ) (h : t < T) := (ht t h).2
-  have hY : (x 0).Y=SeparableLogisticInitialCharge.start F D := by rw [hx]; rfl
+  have hY : (x 0).Y=start F D := by rw [hx]; rfl
+  let E := Real.exp X
+  have hp : 0 < E := Real.exp_pos _
+  have he : 1 ≤ E := Real.one_le_exp hX
   let N := ∑ i,total F x T i
+  have hN : 0 ≤ N := Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun t _ => (mass_pos F _ i).le
   have hstart (hh : 0 < T) : root F x 0 := by
     have h := (hm 0 hh).chosen
     rw [hx] at h
     change regular F.w (x 0).Y (active x 0); rw [hY]
-    exact SeparableLogisticInitialCharge.first_regular F D _ h
-  obtain ⟨hlo,_,hocc⟩ := distribution F x T D z hD hY wh hm halt hz hπ hnorm hroom
+    exact first_regular F D _ h
+  obtain ⟨hlo,hocc⟩ := SeparableLogisticAttenuatedDuration.distribution F x T D z X hD hY wh hm halt
+    hz hπ hnorm hX hR hshift
   change F.π 0*D/2 ≤ F.s*N at hlo
   let C := SeparableLogisticLeafMoment.totalCapacity F x T N (F.π 0*D) rfl
     (mul_nonneg (F.hp 0).le hD) hlo hnorm hunits
   let leaf : Fin (k+1) := Fin.last k
-  have hmoment := SeparableLogisticFractionalLeaf.bound_with_capacity F x T C hb hrad hm hstart
-    (fun j hj => hY ▸ initial_tail F D j hj)
-  have hload := clearing F x T leaf N rfl hm hleaf (hocc (leaf,true)).1
   let W := F.w leaf
-  have hscale : 0 < N/W := zero_lt_one.trans_le (C.unit leaf)
-  have hW : 0 < W := F.wp leaf
-  let V := (2:ℝ)^44/F.b
-  have hV : 0 < V := div_pos (by norm_num) F.hb
-  have hleafSize : (1/80)*(N/W) ≤ ∑ t ∈ hits x T leaf,load F x t := by
-    rw [show (1/80)*(N/W)=(N/80)/W by ring,div_le_iff₀ hW]; exact hload
-  have hbound : 4096*(2^31/F.b)+16*rad F.B*(1/7:ℝ)^k ≤ V := by
-    dsimp only [V]; rw [show (2:ℝ)^44/F.b=8192*(2^31/F.b) by ring]
-    linarith only [hdecay,show (0:ℝ) ≤ 2^31/F.b by positivity [F.hb]]
-  have hload' : N/W/80 ≤ ∑ t ∈ hits x T leaf,load F x t := by linarith only [hleafSize]
-  have hsum : (∑ t ∈ hits x T leaf,mom (load F x t)) ≤ V*(N/W) :=
-    hmoment.trans (mul_le_mul_of_nonneg_right hbound hscale.le)
-  have hcnt := SeparableLogisticFractionalCount.truncate (hits x T leaf) (load F x) hV
-    (fun t _ => div_nonneg (mass_pos F _ _).le (F.wp _).le) hload' hsum
-  have hcard : (hits x T leaf).card ≤ T := (Finset.card_le_card (show hits x T leaf ⊆ Finset.range T from Finset.filter_subset _ _)).trans_eq (Finset.card_range T)
+  have hW : 1 ≤ W := by have hh := SeparableLogisticWarmState.weight F.env leaf; change 8 ≤ W at hh; linarith
+  have hrad : rad F.b ≤ 1/2^45 := by
+    rw [hb,rad_inv (by positivity),rad,← Real.rpow_natCast,← Real.rpow_mul (by norm_num : (0:ℝ) ≤ 2),
+      ← Real.rpow_natCast]
+    norm_num
+  have hmoment := SeparableLogisticFractionalLeaf.bound_with_capacity F x T C
+    (by rw [hb]; norm_num) hrad hm hstart
+    (fun j hj => hY ▸ SeparableLogisticNominalHorizon.initial_tail F D j hj)
+  have hcoef : 4096*(2^31/F.b)+16*rad F.B*(1/7:ℝ)^k ≤ 2^104 := by
+    rw [hb] at hdecay ⊢; norm_num at hdecay ⊢; linarith only [hdecay]
+  have hmom : (∑ t ∈ hits x T leaf,mom (load F x t)) ≤ 2^104*(N/W) :=
+    hmoment.trans (mul_le_mul_of_nonneg_right hcoef (zero_le_one.trans (C.unit leaf)))
+  have hc : ((hits x T leaf).card:ℝ) ≤ T := by
+    exact_mod_cast (Finset.card_le_card (show hits x T leaf ⊆ Finset.range T from Finset.filter_subset _ _)).trans_eq (Finset.card_range T)
+  have hl : N/(40*E) ≤ (∑ i ∈ hits x T leaf,load F x i)*W+T := by
+    apply le_trans _ ((hocc (leaf,true)).1.trans (gross F x T leaf hm))
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith only [mul_le_mul_of_nonneg_right hleaf (mul_nonneg hp.le hN)]
+  have hcount := count (hits x T leaf) (load F x) (Nat.cast_nonneg T) hW he
+    (fun t _ => div_nonneg (mass_pos F _ _).le (F.wp _).le) hc hl hmom
   refine ⟨T,x,hx,halt,hm,by rwa [hx],?_⟩
-  have hV' : 160*V ≤ 2^52/F.b := by dsimp only [V]; rw [mul_div_assoc',div_le_div_iff_of_pos_right F.hb]; norm_num
-  let R := (2^52/F.b)^16
-  have hR : 0 ≤ R := by dsimp only [R]; positivity
-  have hr : (160*V)^16 ≤ R := pow_le_pow_left₀ (by positivity) hV' 16
-  have hc : (hits x T leaf).card*160 ≤ (T:ℝ)*160 := by
-    have hle : ((hits x T leaf).card:ℝ) ≤ T := by exact_mod_cast hcard
-    linarith only [hle]
-  have hh : N/W ≤ 160*(T:ℝ)*R := hcnt.trans (mul_le_mul (by linarith only [hc]) hr (by positivity) (by positivity))
-  have hh' := (div_le_iff₀ hW).mp hh
-  change F.π 0*D/(512*R*F.s*W) ≤ (T:ℝ)
-  rw [div_le_iff₀ (by dsimp only [R]; positivity [F.hs,F.hb])]
-  nlinarith only [mul_le_mul_of_nonneg_left hh' F.hs.le,hlo,
-     mul_nonneg (Nat.cast_nonneg T) (mul_nonneg hR (mul_nonneg F.hs.le hW.le))]
+  have h := mul_le_mul_of_nonneg_left hcount F.hs.le
+  change F.π 0*D ≤ 2^156*F.s*W*E^3*T
+  linarith only [h,hlo,show F.s*(2^155*E^3*W*T)=2^155*F.s*W*E^3*T by ring]
 
 end LongTails.Proofs.SeparableLogisticFractionalDuration

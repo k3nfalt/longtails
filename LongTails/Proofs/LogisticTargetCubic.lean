@@ -28,7 +28,6 @@ lemma cubic_hard {p : Params} (hp : spec.valid p)
   have gg : 0 < g := div_pos gp rp
   have inv : c*g^2 = 1 := by dsimp [c,g]; field_simp
   have eqc : 1/g^2 = c := (div_eq_iff (sq_pos_of_pos gg).ne').mpr inv.symm
-  have g1 : g ≤ 1 := (div_le_one rp).mpr margin_le_radius
   have hq : (1+L)^3 ≤ (2*L)^3 := pow_le_pow_left₀ (by linarith) (by linarith) 3
   have hx : g*(1+L)*sqrt (1+L) ≤ 4 := by
     apply (sq_le_sq₀ (by positivity) (by norm_num)).mp
@@ -38,7 +37,7 @@ lemma cubic_hard {p : Params} (hp : spec.valid p)
   have discount : 3*max 0 (2^40*g*(1+L)*sqrt (1+L)-4) ≤ 3*2^42 := by
     apply mul_le_mul_of_nonneg_left (max_le (by norm_num) _) (by norm_num)
     linarith only [hx]
-  apply SeparableLogisticFineProfile.at_smaller_scale I gg g1 rp
+  apply SeparableLogisticFineProfile.at_smaller_scale I gg rp
     (show p.R*g = p.γ by dsimp [g]; field_simp) hη (show 0 < H by dsimp [H]; positivity)
     (show p.ε*H^2 = 1 by dsimp [H]; rw [div_pow,one_pow,sq_sqrt ep.le]; field_simp)
     (le_refl H) fine.le (by change 128*(1+L) ≤ _; linarith only [l1,hn])
