@@ -117,7 +117,7 @@ lemma linear_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sq
       max (2^91*log (1/sqrt p.ε)) ((log (1/sqrt p.ε))^3) ≤ (p.R/p.γ)^2) :
     let c := (p.R/p.γ)^2
     let H := 1/sqrt p.ε
-    let A := if H ≤ c then exp (10^34) else exp (2^44)
+    let A := if H ≤ c then 2^720 else exp (2^44)
     c*H/A ≤ (optimal p:ℝ) ∧ (optimal p:ℝ) ≤ 2145*c*H := by
   intro c H A
   let G := 2^91*log H
