@@ -79,7 +79,7 @@ lemma height {θ : ℝ} {h : θ ∈ Range} {n : ℕ} {v : Scores} (G : P.Good h 
 lemma log_top_le : 2 * (log P.top + 2) ≤ 2^P.J := P.wide
 
 lemma first_update {θ : ℝ} {h : θ ∈ Range} {n : ℕ} {v w : Scores}
-    (G : P.Good h n P.N v) (H : P.Near h P.J v w) (hn : n ≤ P.L) (hu : |w.u| ≤ 2^P.J)
+    (G : P.Good h n P.N v) (H : P.Near h P.J v w) (hu : |w.u| ≤ 2^P.J)
     (hq : (P.model h).q w ∈ Icc (27/100 : ℝ) (40/100)) :
     let F := P.model h
     let z := F.next w
@@ -155,7 +155,7 @@ lemma return_moves {θ : ℝ} {h : θ ∈ Range} {n : ℕ} {v w : Scores}
   have β0 := P.β_pos
   have b := P.B_pos
   have S := sharp (P := P) h
-  obtain ⟨zu, zy, zv, z0, z1⟩ := first_update G H hn hu hq
+  obtain ⟨zu, zy, zv, z0, z1⟩ := first_update G H hu hq
   have tall := height G hn
   have m : 0 < P.M θ * P.β := mul_pos F.M_pos β0
   have hzu : |(F.next w).u + F.q w * F.B| ≤ F.B / 1000 :=
