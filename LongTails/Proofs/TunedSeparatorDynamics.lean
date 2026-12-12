@@ -59,6 +59,15 @@ noncomputable def firstScore (g c η : ℝ) (s : State) : ℝ :=
 noncomputable def secondScore (g c η : ℝ) (s : State) : ℝ :=
   η*c * (axial g c s - s.y)
 
+lemma common_failure_of_rare {g c m α η : ℝ} (hg : 0 < g) (hm : 0 ≤ m) (hm' : m ≤ 1/2)
+    (hα : 0 ≤ α) (hα' : α ≤ 1) (hc : 0 < c) (hη : 0 < η) (hk : 8192 ≤ η*c)
+    (t : ℕ) (ht : (t : ℝ)*α*g^2 ≤ c/512)
+    (hr : -(η*c/128) ≤ rareScore g η (path g c m α η t)) :
+    firstScore g c η (path g c m α η t) ≤ 0 ∨ secondScore g c η (path g c m α η t) ≤ 0 := by
+  have h := SeparableLogisticRareDynamics.common_failure_of_rare hg hm hm' hα hα' hc hη hk t ht (by
+    rw [← path_coordinates]; exact hr)
+  rwa [← path_coordinates] at h
+
 lemma prelude {g c m α η : ℝ} (hm : 0 ≤ m) (hm' : m ≤ 1/2)
     (hα : 0 ≤ α) (hα' : α ≤ 1) (hc : 0 < c) (hη : 0 ≤ η) (hk : 8192 ≤ η*c)
     (K : ℕ) (hK : 128 * g^2 * (3*K : ℕ) ≤ c) :

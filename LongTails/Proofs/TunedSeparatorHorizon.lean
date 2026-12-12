@@ -80,40 +80,10 @@ lemma large_delay {g c m α η : ℝ} (hg : 0 < g) (hc : 1/16 ≤ c)
     (hη : 0 < η) (hlarge : 8192 ≤ η*c) (t : ℕ) (ht : (t : ℝ)*α*g^2 ≤ 1/1048576) :
     (firstScore g c η (path g c m α η t) ≤ 0 ∨ secondScore g c η (path g c m α η t) ≤ 0) ∨
       rareScore g η (path g c m α η t) ≤ 0 := by
-  have hc' : 0 < c := by linarith
-  have hm₀ : 0 ≤ m := by linarith
-  have hα₁ : α ≤ 1 := by linarith
-  let K := ⌊c/(384*g^2)⌋₊
-  let T := 3*K+1
-  have hden : 0 < 384*g^2 := by positivity
-  have hk := Nat.floor_le (show 0 ≤ c/(384*g^2) by positivity)
-  have hk' := Nat.lt_floor_add_one (c/(384*g^2))
-  change (K : ℝ) ≤ _ at hk
-  change _ < (K : ℝ)+1 at hk'
-  rw [le_div_iff₀ hden] at hk
-  rw [div_lt_iff₀ hden] at hk'
-  have hrec : 128*g^2*(3*K : ℕ) ≤ c := by push_cast; linarith
-  have hburn : 1/6144 ≤ g^2*(T : ℝ) := by
-    dsimp only [T]
-    push_cast
-    nlinarith [mul_nonneg (Nat.cast_nonneg K : (0:ℝ) ≤ K) (sq_nonneg g)]
-  obtain ⟨hbad, hrare⟩ := prelude hm₀ hm' hα.le hα₁ hc' hη.le hlarge K hrec
-  by_cases hearly : t < T
-  · exact Or.inl (hbad t hearly)
-  · right
-    have htt : T ≤ t := by omega
-    have hh := cumulative_rare (g := g) (c := c) hm₀ hα.le hη.le T t htt
-    have hmα : 3/16 ≤ m-4*α := by linarith
-    have hcst : 1/32768 ≤ g^2*(T : ℝ)*(m-4*α) := by
-      nlinarith [mul_le_mul hburn hmα (by norm_num : (0:ℝ) ≤ 3/16)
-        (show 0 ≤ g^2*(T : ℝ) by positivity)]
-    change rareScore g η (path g c m α η T) ≤ -(η*g^2*(T:ℝ)*(m-4*α)) at hrare
-    have htime : ((t-T : ℕ) : ℝ) ≤ (t : ℝ) := by exact_mod_cast Nat.sub_le t T
-    have hafter : η/65536 ≤ -rareScore g η (path g c m α η t) := by
-      nlinarith only [hh, hrare, mul_le_mul_of_nonneg_left hcst hη.le,
-        mul_le_mul_of_nonneg_left ht hη.le,
-        mul_le_mul_of_nonneg_left htime (show 0 ≤ η*g^2*α by positivity), hη]
-    linarith
+  by_cases hr : rareScore g η (path g c m α η t) ≤ 0
+  · exact Or.inr hr
+  · exact Or.inl (common_failure_of_rare hg (by linarith) hm' hα.le (by linarith) (by linarith)
+      hη hlarge t (by linarith) (by linarith [mul_pos hη (by linarith : 0 < c)]))
 
 lemma fails {g c m α η : ℝ} (hg : 0 < g) (hc : 1/16 ≤ c)
     (hm : 1/4 ≤ m) (hm' : m ≤ 1/2) (hα : 0 < α) (hα' : α ≤ 1/64)
