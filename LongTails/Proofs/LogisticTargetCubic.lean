@@ -1,5 +1,4 @@
-import LongTails.Proofs.LogisticTargetLower
-import LongTails.Proofs.SeparableLogisticFineProfile
+import LongTails.Proofs.LogisticTargetExponential
 
 open Real
 open LongTails.Setups.SeparableLogisticLossGD
@@ -12,7 +11,7 @@ lemma cubic_hard {p : Params} (hp : spec.valid p)
     (fine : (p.n : ℝ) < 1/sqrt p.ε) (hn : 2^91*log (1/sqrt p.ε) ≤ (p.n : ℝ))
     (gate : max (2^91*log (1/sqrt p.ε)) ((log (1/sqrt p.ε))^3) ≤ (p.R/p.γ)^2)
     (ch : (p.R/p.γ)^2 < 1/sqrt p.ε) {η : ℝ} (hη : 0 < η) (t : ℕ)
-    (ht : t ≤ ⌊(p.R/p.γ)^2*(1/sqrt p.ε)/(2^18000*exp (3*2^42))⌋₊) :
+    (ht : t ≤ ⌊(p.R/p.γ)^2*(1/sqrt p.ε)/exp (2^44)⌋₊) :
     ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   obtain ⟨I⟩ := instance_exists hp
   obtain ⟨n5, hc, ep, _, gp, margin_le_radius⟩ := hp
@@ -50,6 +49,12 @@ lemma cubic_hard {p : Params} (hp : spec.valid p)
   apply ht.trans (Nat.floor_mono _)
   simp only [eqc, max_eq_left hlog, mul_one, SeparableLogisticAttenuatedHorizon.distance]
   apply div_le_div_of_nonneg_left (by positivity) (by positivity)
-  exact mul_le_mul_of_nonneg_left (exp_le_exp.mpr discount) (by positivity)
+  have two := drop_prefactor (show (2^44-12480:ℝ)+12480 ≤ 2^44 by norm_num)
+  rw [le_div_iff₀ (by positivity)] at two
+  calc
+    _ ≤ 2^18000*exp (2^44-12480) := mul_le_mul_of_nonneg_left
+      (exp_le_exp.mpr (discount.trans (by norm_num))) (by positivity)
+    _ = exp (2^44-12480)*2^18000 := mul_comm ..
+    _ ≤ _ := two
 
 end LongTails.Proofs.LogisticTargetLoss

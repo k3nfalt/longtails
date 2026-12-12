@@ -17,11 +17,11 @@ noncomputable def budget :
   let Δ := Real.log 2 - p.ε
   let M := min (p.n : ℝ) (Real.log (2/p.ε)/p.ε)
   let low := ⌊κ*Δ*M/2^42⌋₊
-  let rank := ⌊Real.exp (κ/2^94)/2^18000⌋₊
-  let middle := ⌊Real.exp (κ^(1/3:ℝ)/2)/2^18000⌋₊
-  let cubic := ⌊κ*H/(2^18000*Real.exp (3*2^42))⌋₊
+  let rank := ⌊Real.exp (κ/2^99)/2⌋₊
+  let middle := ⌊Real.exp (κ^(1/3:ℝ)/2)⌋₊
+  let cubic := ⌊κ*H/Real.exp (2^44)⌋₊
   let large := ⌊κ*H/Real.exp (10^34)⌋₊
-  let samples := ⌊Real.exp ((p.n : ℝ)/2^94)/2^18000⌋₊
+  let samples := ⌊Real.exp ((p.n : ℝ)/2^99)/2⌋₊
   if H ≤ (p.n : ℝ) then low
   else if G ≤ (p.n : ℝ) then
     if κ < G then rank
@@ -40,7 +40,7 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
   have fine := lt_of_not_ge coarse
   by_cases hn : 2^91*Real.log (1/Real.sqrt p.ε) ≤ (p.n : ℝ)
   · by_cases hk : (p.R/p.γ)^2 < 2^91*Real.log (1/Real.sqrt p.ε)
-    · apply proportional_hard hp fine (sq_nonneg _) (hk.le.trans hn) le_rfl hk.le hη t
+    · apply proportional_hard hp fine (hk.le.trans hn) le_rfl hk.le hη t
       simpa only [budget, ite_eq_right coarse, ite_eq_left hn, ite_eq_left hk] using ht
     by_cases band : (p.R/p.γ)^2 < min ((Real.log (1/Real.sqrt p.ε))^3) (1/Real.sqrt p.ε)
     · apply middle_hard hp fine hn (le_of_not_gt hk) (lt_min_iff.mp band).1 hη t
@@ -52,10 +52,10 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
     · apply large_hard hp fine (le_of_not_gt room) hη t
       simpa only [budget, ite_eq_right coarse, ite_eq_left hn, ite_eq_right hk, ite_eq_right band, ite_eq_right room] using ht
   · by_cases hk : (p.R/p.γ)^2 ≤ (p.n : ℝ)
-    · apply proportional_hard hp fine (sq_nonneg _) hk le_rfl (hk.trans (le_of_not_ge hn)) hη t
+    · apply proportional_hard hp fine hk le_rfl (hk.trans (le_of_not_ge hn)) hη t
       simpa only [budget, ite_eq_right coarse, ite_eq_right hn, ite_eq_left hk] using ht
     by_cases room : (p.R/p.γ)^2 < 1/Real.sqrt p.ε
-    · apply proportional_hard hp fine (by positivity : 0 ≤ (p.n : ℝ)) le_rfl
+    · apply proportional_hard hp fine le_rfl
         (le_of_not_ge hk) (le_of_not_ge hn) hη t
       simpa only [budget, ite_eq_right coarse, ite_eq_right hn, ite_eq_right hk, ite_eq_left room] using ht
     · apply large_hard hp fine (le_of_not_gt room) hη t

@@ -55,7 +55,7 @@ lemma middle_constants {p : Params} (hp : spec.valid p)
     (gate : (2:ℝ)^91*log (1/sqrt p.ε) ≤ (p.R/p.γ)^2)
     (band : (p.R/p.γ)^2 < min ((log (1/sqrt p.ε))^3) (1/sqrt p.ε)) :
     let c := (p.R/p.γ)^2
-    exp (c^(1/3:ℝ)/2)/2^18000 ≤ (optimal p : ℝ) ∧ (optimal p : ℝ) ≤ exp (2*c+10) := by
+    exp (c^(1/3:ℝ)/2) ≤ (optimal p : ℝ) ∧ (optimal p : ℝ) ≤ exp (2*c+10) := by
   intro c
   obtain ⟨lo,hi⟩ := table hp
   simp only [OracleTemplate.LogisticTargetLossLowerBound.budget, OracleTemplate.LogisticTargetLoss.budget,
@@ -77,13 +77,13 @@ lemma rank_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt
     let c := (p.R/p.γ)^2
     let n : ℝ := p.n
     let L := log (1/sqrt p.ε)
-    exp (c/2^94)/2^18000 ≤ (optimal p:ℝ) ∧
+    exp (c/2^99)/2 ≤ (optimal p:ℝ) ∧
       (optimal p:ℝ) ≤ exp ((c+4)*(9*log 2+log n+log c+log (1+L))) := by
   intro c n L
   have l1 : 1 ≤ L := (precision hp.2.2.1 hp.1 fine).1
   have nc : 0 < n := by dsimp only [n]; exact_mod_cast p.n.pos
   have cp : 0 < c := by have h : 64 ≤ c := hp.2.1; linarith
-  have bounds : ⌊exp (c/2^94)/2^18000⌋₊ + 1 ≤ optimal p ∧
+  have bounds : ⌊exp (c/2^99)/2⌋₊ + 1 ≤ optimal p ∧
       optimal p ≤ ⌊exp ((c+4)*log (512*n*c*(1+L)))⌋₊ := by
     have h := table hp
     by_cases hn : (2:ℝ)^91*log (1/sqrt p.ε) ≤ (p.n:ℝ)
@@ -99,7 +99,7 @@ lemma sample_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sq
     let c := (p.R/p.γ)^2
     let n : ℝ := p.n
     let L := log (1/sqrt p.ε)
-    exp (n/2^94)/2^18000 ≤ (optimal p:ℝ) ∧
+    exp (n/2^99)/2 ≤ (optimal p:ℝ) ∧
       (optimal p:ℝ) ≤ exp ((2*n+4)*(9*log 2+log n+log c+log (1+L))) := by
   intro c n L
   obtain ⟨lo,hi⟩ := table hp
@@ -117,7 +117,7 @@ lemma linear_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sq
       max (2^91*log (1/sqrt p.ε)) ((log (1/sqrt p.ε))^3) ≤ (p.R/p.γ)^2) :
     let c := (p.R/p.γ)^2
     let H := 1/sqrt p.ε
-    let A := if H ≤ c then exp (10^34) else 2^18000*exp (3*2^42)
+    let A := if H ≤ c then exp (10^34) else exp (2^44)
     c*H/A ≤ (optimal p:ℝ) ∧ (optimal p:ℝ) ≤ 2145*c*H := by
   intro c H A
   let G := 2^91*log H
