@@ -73,7 +73,9 @@ Create a separate Git worktree and unique working branch for each agent. Use uni
 
 All research edits and reviewer validation must happen in these worktrees. Never modify or push the `main` branch.
 
-Reuse existing Lean build artifacts when initializing each worktree to avoid rebuilding unchanged dependencies and modules. Use ordinary copies or copy-on-write reflinks (on Linux, `cp -a --reflink=auto`), never hard links (`cp -al`) or symlinks to another checkout's caches. Keep all writable build artifacts, including dependency caches, independent between worktrees and the main checkout. Run the required verification on the final integrated result.
+On the remote Linux host, place new worktrees on the same filesystem as the source `.lake` when possible. Initialize each fresh worktree’s `.lake` with an independent writable copy-on-write snapshot or reflink. With GNU cp, use `cp -a --reflink=always -- "$source/.lake" "$worktree/.lake"` with an absent destination. Avoid `--reflink=auto`, which can silently copy the entire cache.
+
+If cloning is unsupported, use `flock "$source/.lake-copy.lock" nocache cp -a -- "$source/.lake" "$worktree/.lake"` when available. Use the same source checkout and lock path across concurrent tasks so only one full cache copy runs at a time. If cache-aware copying is unavailable, let Lake populate the fresh worktree’s own cache during setup. After a failed clone, clear only the partial destination created by that attempt before retrying. Keep writable artifacts independent, including dependency caches. Never hard-link artifacts or point symlinks at another checkout’s cache. Run the required verification on the final integrated result.
 
 Transfer proposed changes between worktrees using patches or explicit file copies that include new files. Record the base revision and identify the exact candidate contents being reviewed. Keep the recorded starting base throughout the task.
 

@@ -12,7 +12,7 @@ Create a separate Git worktree and unique working branch for each agent. Use uni
 
 All research edits and reviewer validation must happen in these worktrees. Never modify or push the `main` branch.
 
-Reuse existing Lean build artifacts when initializing each worktree to avoid rebuilding unchanged dependencies and modules. Run the required verification on the final integrated result.
+Initialize both worktree caches according to the remote Linux copy-on-write and fallback instructions in section 3 of `scripts/prompts/research_prompt.md`. Run the required verification on the final integrated result.
 
 Do not create intermediate commits. Transfer proposed changes between worktrees using patches or explicit file copies that include new files. Record the base revision and identify the exact candidate contents being reviewed.
 
