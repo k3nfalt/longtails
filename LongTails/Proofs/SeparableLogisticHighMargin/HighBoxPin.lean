@@ -45,24 +45,7 @@ lemma dark {B ν Z h z:ℝ} {f:Frame} (k:f.k∈Icc (5/4:ℝ) (13/10)) (θ:f.θ=3
     let p:=clampSecond f Z h z
     1-ν≤weights B f p 0 ∧ weights B f p 2≤ν ∧ |p.lam|≤3*f.δ ∧ |p.E|≤3*f.δ:=by
   intro p
-  obtain ⟨a,b,K,_⟩:=factors k θ d; have zp:=abs_le.mp raw
-  have np:Z≤0:=neg.2.trans (by nlinarith only [d.1])
-  have ll:p.lam∈Icc (-(3:ℝ)*f.δ) (-(7/10)*f.δ):=by
-    change _≤Z-z ∧ Z-z≤_;constructor <;> linarith only [neg.1,neg.2,zp.1,zp.2,d.1]
-  have ee:p.E∈Icc (-(3:ℝ)*f.δ) (-(7/10)*f.δ):=by
-    change _≤f.a*Z+f.δ*z ∧ f.a*Z+f.δ*z≤_
-    constructor <;> nlinarith only [mul_le_mul_of_nonneg_right a.2 (neg_nonneg.mpr np),mul_le_mul_of_nonneg_right a.1 (neg_nonneg.mpr np),
-      mul_le_mul_of_nonneg_left zp.1 d.1,mul_le_mul_of_nonneg_left zp.2 d.1,mul_le_mul_of_nonneg_left d.2 d.1,neg.1,neg.2,d.1]
-  have hot:p.first≤ -(f.δ/4):=by change p.lam+p.E≤_;linarith only [ll.2,ee.2,d.1]
-  have quiet:f.δ/4≤p.third f:=by
-    change _≤h-f.b*p.lam-f.K*p.E
-    nlinarith only [mul_le_mul b.1 (neg_le_neg ll.2) (by nlinarith only [d.1]:0≤ -(-(7/10)*f.δ)) (by linarith only [b.1]:0≤f.b),
-      mul_le_mul K.1 (neg_le_neg ee.2) (by nlinarith only [d.1]:0≤ -(-(7/10)*f.δ)) (by linarith only [K.1]:0≤f.K),hp,d.1]
-  have A:=Replay.binary (y:=(1:ℝ)) heat (Or.inr ⟨rfl,hot⟩)
-  have C:=Replay.binary (y:=(0:ℝ)) heat (Or.inl ⟨rfl,quiet⟩)
-  refine ⟨?_,?_,?_,?_⟩
-  · change 1-ν≤sigmoid (-(B*p.first));linarith only [(abs_le.mp (A.trans cold)).1]
-  · change sigmoid (-(B*p.third f))≤ν;linarith only [(abs_le.mp (C.trans cold)).2]
-  · rw [abs_le];constructor <;> linarith only [ll.1,ll.2,d.1]
-  · rw [abs_le];constructor <;> linarith only [ee.1,ee.2,d.1]
+  obtain ⟨read,level,height⟩ := coordinates f Z h z
+  exact gates_of_band θ k d heat cold (level.symm ▸ neg) (read.symm ▸ raw) (height.symm ▸ hp)
+
 end LogisticUniformCollision.HighBox

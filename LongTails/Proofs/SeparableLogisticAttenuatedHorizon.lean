@@ -123,8 +123,7 @@ lemma hard {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g) (hg' : g �
   have hH' : 16 ≤ H := by linarith only [hbig,mul_le_mul_of_nonneg_left (pow_le_one₀ hd hsmall (n := 4)) hHp.le]
   have hn' : 2 ≤ (p.n:ℕ) := by exact_mod_cast (show (2:ℝ) ≤ p.n by nlinarith only [hn,Real.log_nonneg hH,sq_nonneg (Real.log H)])
   have hg8 : g ≤ 1/8 := by linarith only [hs]
-  have hroom := SeparableLogisticTimerParameters.short_room hH' hg hg8 hn
-  obtain ⟨I,hI⟩ := SeparableLogisticShortStep.at_scale P hg hg8 hR hγ hη hH' hn' hnH hε he hscale (le_of_not_ge hh) hroom
+  obtain ⟨I,hI⟩ := SeparableLogisticShortStep.at_scale P hg hg8 hR hγ hη hH' hn' hnH hε he hscale (le_of_not_ge hh)
   refine ⟨I,fun t ht => hI t (ht.trans (Nat.floor_mono ?_))⟩
   apply div_le_div_of_nonneg_left hHp.le (by positivity)
   have hE := one_le_pow₀ (Real.one_le_exp hX) (n := 3)

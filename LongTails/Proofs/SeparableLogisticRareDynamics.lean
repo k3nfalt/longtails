@@ -79,39 +79,99 @@ lemma rare_increment {g c m α η : ℝ} (hm : 0 ≤ m) (hα : 0 ≤ α) (hη : 
     _ ≤ η*g^2*((-s.x+3*s.z)+4*α) := mul_le_mul_of_nonneg_left hz (mul_nonneg hη (sq_nonneg g))
     _ = _ := by unfold rareScore; ring
 
+private lemma tangent_of_axial {g c m α η : ℝ} (hk : 8192 ≤ η*c) (t : ℕ) (ht : 1 ≤ t)
+    (hb : ∀ j < t, |axial g c (path g c m α η j)| ≤ 1/32) :
+    3/16 ≤ |(path g c m α η t).y| := by
+  let s := path g c m α η
+  let H := fun j => if j+1 < t then axial g c (s (j+1)) else 0
+  let y : ℕ → ℝ := fun j => Nat.rec (1/2) (fun i z => SeparableLogisticOscillation.next (η*c) (H i) z) j
+  have he (j : ℕ) (hj : j+1 ≤ t) : y j = (s (j+1)).y := by
+    induction j with
+    | zero => norm_num [y, s, path, advance, axial]
+    | succ j ih =>
+      change SeparableLogisticOscillation.next _ (H j) (y j) = (path _ _ _ _ _ (j+1+1)).y
+      rw [ih (by omega), path_succ, show H j = axial g c (s (j+1)) by simp [H, show j+1 < t by omega]]
+      rfl
+  have h := SeparableLogisticOscillation.trace hk H y t rfl (fun j _ => by
+    dsimp only [H]
+    split <;> rename_i hj
+    · exact hb _ hj
+    · norm_num) (fun _ _ => rfl) (t-1) (by omega)
+  rw [he _ (by omega), Nat.sub_add_cancel ht] at h
+  exact h
+
+private lemma axial_of_time {g c m α η : ℝ} (hm : 0 ≤ m) (hm' : m ≤ 1/2)
+    (hα : 0 ≤ α) (hα' : α ≤ 1) (hc : 0 < c) (K j : ℕ)
+    (hK : 128 * g^2 * (3*K : ℕ) ≤ c) (hj : j ≤ 3*K) :
+    |axial g c (path g c m α η j)| ≤ 1/32 := by
+  have hx := (path_bounds (g := g) (c := c) (η := η) hm hm' hα hα' j).1
+  have hj' : (j : ℝ) ≤ ((3*K : ℕ) : ℝ) := by exact_mod_cast hj
+  unfold axial
+  rw [abs_div, abs_of_pos hc, div_le_iff₀ hc, abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2*g^2)]
+  nlinarith [mul_le_mul_of_nonneg_left (hx.trans (mul_le_mul_of_nonneg_left hj' (by norm_num : (0:ℝ) ≤ 2)))
+    (sq_nonneg g)]
+
 lemma large_tangent {g c m α η : ℝ} (hm : 0 ≤ m) (hm' : m ≤ 1/2)
     (hα : 0 ≤ α) (hα' : α ≤ 1) (hc : 0 < c) (hk : 8192 ≤ η*c)
     (K : ℕ) (hK : 128 * g^2 * (3*K : ℕ) ≤ c) :
     ∀ t, 1 ≤ t → t ≤ 3*K+1 → 3/16 ≤ |(path g c m α η t).y| := by
-  let s := path g c m α η
-  have h := SeparableLogisticOscillation.trace hk
-    (fun j => axial g c (s (j+1))) (fun j => (s (j+1)).y) K
-  have hi : (s 1).y = 1/2 := by
-    simp [s, path, advance, axial]
-    norm_num
-  have hb (j : ℕ) (hj : j < 3*K) : |axial g c (s (j+1))| ≤ 1/32 := by
-    have hx := (path_bounds (g := g) (c := c) (η := η) hm hm' hα hα' (j+1)).1
-    change |(s (j+1)).x| ≤ _ at hx
-    have hj' : ((j+1 : ℕ) : ℝ) ≤ ((3*K : ℕ) : ℝ) := by exact_mod_cast hj
-    unfold axial
-    rw [abs_div, abs_of_pos hc, div_le_iff₀ hc, abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2*g^2)]
-    nlinarith [mul_le_mul_of_nonneg_left (hx.trans (mul_le_mul_of_nonneg_left hj' (by norm_num : (0:ℝ) ≤ 2)))
-      (sq_nonneg g)]
-  have hs (j : ℕ) (_ : j < 3*K) : (s (j+1+1)).y =
-      SeparableLogisticOscillation.next (η*c) (axial g c (s (j+1))) (s (j+1)).y := by
-    change (path _ _ _ _ _ (j+1+1)).y = _
-    rw [path_succ]; rfl
-  specialize h hi hb hs
-  intro t h₁ h₂
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : t ≠ 0)
-  exact h j (by omega)
-
+  intro t ht ht'
+  apply tangent_of_axial hk t ht
+  exact fun j hj => axial_of_time hm hm' hα hα' hc K j hK (by omega)
 
 noncomputable def firstScore (g c η : ℝ) (s : State) : ℝ :=
   η*c * (axial g c s + 2*s.y)
 
 noncomputable def secondScore (g c η : ℝ) (s : State) : ℝ :=
   η*c * (axial g c s - s.y)
+
+private lemma common_failure_of_axial {g c m α η : ℝ} (hk : 8192 ≤ η*c) (t : ℕ)
+    (hb : ∀ j ≤ t, |axial g c (path g c m α η j)| ≤ 1/32) :
+    firstScore g c η (path g c m α η t) ≤ 0 ∨ secondScore g c η (path g c m α η t) ≤ 0 := by
+  let s := path g c m α η
+  by_cases h0 : t = 0
+  · subst t; left; simp [firstScore, path, axial]
+  have hy := tangent_of_axial hk t (by omega) (fun j hj => hb j hj.le)
+  change 3/16 ≤ |(s t).y| at hy
+  have hx := (abs_le.mp (hb t le_rfl)).2
+  rcases le_or_gt 0 (s t).y with h | h
+  · rw [abs_of_nonneg h] at hy
+    exact Or.inr (mul_nonpos_of_nonneg_of_nonpos (by linarith : 0 ≤ η*c) (by linarith))
+  · rw [abs_of_neg h] at hy
+    exact Or.inl (mul_nonpos_of_nonneg_of_nonpos (by linarith : 0 ≤ η*c) (by linarith))
+
+lemma common_failure_of_rare {g c m α η : ℝ} (hg : 0 < g) (hm : 0 ≤ m) (hm' : m ≤ 1/2)
+    (hα : 0 ≤ α) (hα' : α ≤ 1) (hc : 0 < c) (hη : 0 < η) (hk : 8192 ≤ η*c)
+    (t : ℕ) (ht : (t : ℝ)*α*g^2 ≤ c/512)
+    (hr : -(η*c/128) ≤ rareScore g η (path g c m α η t)) :
+    firstScore g c η (path g c m α η t) ≤ 0 ∨ secondScore g c η (path g c m α η t) ≤ 0 := by
+  let s := path g c m α η
+  have mono : Monotone fun j => (s j).x + α*j := by
+    apply monotone_nat_of_le_succ
+    intro j
+    rw [show s (j+1) = advance g c m α η (s j) from path_succ .., Nat.cast_succ]
+    change _ ≤ (s j).x + (2*m*(Real.sigmoid (-firstScore g c η (s j)) +
+      Real.sigmoid (-secondScore g c η (s j))) - α*Real.sigmoid (-rareScore g η (s j))) + _
+    have hp := Real.sigmoid_nonneg (-firstScore g c η (s j))
+    have hq := Real.sigmoid_nonneg (-secondScore g c η (s j))
+    linarith only [mul_nonneg hm (add_nonneg hp hq),
+      mul_le_mul_of_nonneg_left (Real.sigmoid_le_one (-rareScore g η (s j))) hα]
+  have hz : (s t).z ≤ α*t := (path_bounds hm hm' hα hα' t).2
+  have hrare : -(c/128) ≤ g^2*(-(s t).x+3*(s t).z) := by
+    apply (le_of_mul_le_mul_left ?_ hη)
+    simpa only [rareScore, s, mul_assoc, mul_div_assoc, mul_neg] using hr
+  have hb (j : ℕ) (hj : j ≤ t) : |axial g c (s j)| ≤ 1/32 := by
+    have low : (0 : ℝ) ≤ (s j).x + α*j := by simpa [s, path] using mono (Nat.zero_le j)
+    have high : (s j).x + α*j ≤ (s t).x + α*t := mono hj
+    have hj' : (j : ℝ) ≤ t := by exact_mod_cast hj
+    rw [axial, abs_div, abs_of_pos hc, div_le_iff₀ hc, abs_le]
+    constructor
+    · have hlow : -(α*t) ≤ (s j).x := by linarith [mul_le_mul_of_nonneg_left hj' hα]
+      nlinarith only [ht, mul_le_mul_of_nonneg_left hlow (sq_pos_of_pos hg).le, hc]
+    · have hhigh : (s j).x ≤ (s t).x + α*t := by linarith [mul_nonneg hα (Nat.cast_nonneg j : (0:ℝ) ≤ j)]
+      nlinarith only [ht, hrare, mul_le_mul_of_nonneg_left hhigh (sq_pos_of_pos hg).le,
+        mul_le_mul_of_nonneg_left hz (sq_pos_of_pos hg).le]
+  exact common_failure_of_axial hk t hb
 
 lemma prelude {g c m α η : ℝ} (hm : 0 ≤ m) (hm' : m ≤ 1/2)
     (hα : 0 ≤ α) (hα' : α ≤ 1) (hc : 0 < c) (hη : 0 ≤ η) (hk : 8192 ≤ η*c)
@@ -124,23 +184,8 @@ lemma prelude {g c m α η : ℝ} (hm : 0 ≤ m) (hm' : m ≤ 1/2)
   let s := path g c m α η
   have hphase (t : ℕ) (ht : t < T) :
       firstScore g c η (s t) ≤ 0 ∨ secondScore g c η (s t) ≤ 0 := by
-    by_cases h0 : t = 0
-    · subst t; left; simp [firstScore, s, path, axial]
-    have hy := large_tangent hm hm' hα hα' hc hk K hK t (by omega) (by dsimp [T] at ht; omega)
-    have hx := (path_bounds (g := g) (c := c) (η := η) hm hm' hα hα' t).1
-    change _ ≤ |(s t).y| at hy
-    change |(s t).x| ≤ _ at hx
-    have ht' : (t : ℝ) ≤ ((3*K : ℕ) : ℝ) := by exact_mod_cast (show t ≤ 3*K by dsimp [T] at ht; omega)
-    have hH : axial g c (s t) ≤ 1/32 := by
-      unfold axial
-      rw [div_le_iff₀ hc]
-      have hh := (abs_le.mp hx).2.trans (mul_le_mul_of_nonneg_left ht' (by norm_num : (0:ℝ) ≤ 2))
-      nlinarith [mul_le_mul_of_nonneg_left hh (sq_nonneg g)]
-    rcases le_or_gt 0 (s t).y with hy' | hy'
-    · rw [abs_of_nonneg hy'] at hy
-      exact Or.inr (mul_nonpos_of_nonneg_of_nonpos (mul_nonneg hη hc.le) (by linarith))
-    · rw [abs_of_neg hy'] at hy
-      exact Or.inl (mul_nonpos_of_nonneg_of_nonpos (mul_nonneg hη hc.le) (by linarith))
+    apply common_failure_of_axial hk t
+    exact fun j hj => axial_of_time hm hm' hα hα' hc K j hK (by dsimp [T] at ht; omega)
   refine ⟨hphase, ?_⟩
   have hgrow (t : ℕ) (ht : t ≤ T) : (t : ℝ) * (m-α) ≤ (s t).x := by
     induction t with

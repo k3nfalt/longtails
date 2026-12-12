@@ -55,6 +55,18 @@ lemma path_scaled {p : Params} (D : Data p) (x : Fin p.n → Point p) {R : ℝ}
     congr 1
     field_simp
 
+lemma mass_of_scaled_failure {p : Params} (D : Data p) (x : Fin p.n → Point p) {R : ℝ}
+    (hR : R ≠ 0) (hr : ∀ i, signed D i = R • x i) {B a : ℝ} {t : ℕ}
+    (hfail : a < loss D ((step D (B*(p.n : ℝ)/R^2))^[t] 0)) :
+    min (1/2) ((p.n : ℝ)*a/2) ≤ ∑ i, weight x B t i := by
+  have hn : (0 : ℝ) < p.n := by exact_mod_cast p.n.pos
+  rw [path_scaled D x hR hr] at hfail
+  unfold loss at hfail
+  simp_rw [score_scaled D x hR hr] at hfail
+  rw [lt_div_iff₀ hn] at hfail
+  simpa only [Fintype.card_fin] using
+    mass_of_failure x B a t (by simpa only [Fintype.card_fin, mul_comm a] using hfail)
+
 lemma mass_horizon {p : Params} (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) :
     let m := min (1/2) ((p.n : ℝ)*p.ε/2)
     let g := p.γ/(2*p.R)
@@ -72,13 +84,8 @@ lemma mass_horizon {p : Params} (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.�
   have hB : 2 ≤ B*m := by rw [show B = 2/m from rfl, div_mul_cancel₀ _ hm.ne']
   change ∃ j < K, _ ≤ _
   by_contra! h
-  have hf (t : ℕ) (ht : t < K) : m ≤ ∑ i, weight x B t i := by
-    have ht' := h t ht
-    rw [path_scaled D.val x hR.ne' hr B t] at ht'
-    unfold loss at ht'
-    simp_rw [score_scaled D.val x hR.ne' hr B] at ht'
-    rw [lt_div_iff₀ hn] at ht'
-    simpa [m, Fintype.card_fin] using mass_of_failure x B p.ε t (by simpa [mul_comm] using ht')
+  have hf (t : ℕ) (ht : t < K) : m ≤ ∑ i, weight x B t i :=
+    mass_of_scaled_failure D.val x hR.ne' hr (h t ht)
   have ha := total_duration x B m K hf
   have hb := total_bound x u B hg hu hs hx hm hB K hf
   rw [Fintype.card_fin] at hb

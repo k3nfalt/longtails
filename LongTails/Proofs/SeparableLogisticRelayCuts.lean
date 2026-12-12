@@ -57,23 +57,37 @@ open LongTails.Proofs.SeparableLogisticGramInverse
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+private lemma incoming (S : Finset ι) (K : ι → ι → ℝ) (π w q : ι → ℝ) (b : ℝ)
+    (hcross : ∀ i ∈ S, ∀ j ∉ S, K i j = b*w i/w j) :
+    (∑ j ∈ Sᶜ, boundary K π S j*q j) =
+      b*(∑ i ∈ S, π i*w i)*(∑ j ∈ Sᶜ, q j/w j) := by
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro j hj
+  have col : boundary K π S j = b*(∑ i ∈ S,π i*w i)/w j := by
+    unfold boundary
+    rw [Finset.mul_sum,Finset.sum_div]
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [hcross i hi j (Finset.mem_compl.mp hj)]
+    ring
+  rw [col]; ring
+
 lemma inflow (S : Finset ι) (K : ι → ι → ℝ) (π w q : ι → ℝ) {b δ M : ℝ}
     (hb : 0 ≤ b) (hπ : ∀ i,0 ≤ π i) (hw : ∀ i,0 < w i)
     (hcross : ∀ i ∈ S,∀ j ∉ S,K i j=b*w i/w j)
     (hq : ∀ j ∉ S,q j ≤ δ*M^2/w j) :
     (∑ j ∈ Sᶜ,boundary K π S j*q j) ≤
       b*(∑ i ∈ S,π i*w i)*(δ*M^2)*(∑ j ∈ Sᶜ,1/(w j)^2) := by
-  let P := ∑ i ∈ S,π i*w i
-  have hP : 0 ≤ P := Finset.sum_nonneg (fun i _ => mul_nonneg (hπ i) (hw i).le)
-  have H (j : ι) (hj : j ∉ S) : boundary K π S j=b*P/w j := by
-    dsimp only [boundary,P]; rw [Finset.mul_sum,Finset.sum_div]
-    apply Finset.sum_congr rfl; intro i hi; rw [hcross i hi j hj]; ring
+  rw [incoming S K π w q b hcross,mul_assoc (b*_)]
+  apply mul_le_mul_of_nonneg_left _ (mul_nonneg hb (Finset.sum_nonneg fun i _ => mul_nonneg (hπ i) (hw i).le))
   rw [Finset.mul_sum]
-  apply Finset.sum_le_sum; intro j hj
-  rw [H j (Finset.mem_compl.mp hj)]
-  have hh := mul_le_mul_of_nonneg_left (hq j (Finset.mem_compl.mp hj)) (div_nonneg (mul_nonneg hb hP) (hw j).le)
-  dsimp only [P] at hh
-  convert hh using 1; ring
+  apply Finset.sum_le_sum
+  intro j hj
+  calc
+    q j/w j ≤ (δ*M^2/w j)/w j := div_le_div_of_nonneg_right (hq j (Finset.mem_compl.mp hj)) (hw j).le
+    _ = _ := by ring
+
 
 lemma outside (S : Finset ι) (K : ι → ι → ℝ) (π w q v : ι → ℝ) {s b : ℝ}
     (a : ι) (ha : a ∉ S) (hK : ∀ i j,0 ≤ K i j) (hπ : ∀ i,0 ≤ π i) (hw : ∀ i,0 < w i)
@@ -85,11 +99,8 @@ lemma outside (S : Finset ι) (K : ι → ι → ℝ) (π w q v : ι → ℝ) {s
       (∑ i ∈ S,π i*v i)+b*(∑ i ∈ S,π i*w i)*(1+q a/w a) := by
   let W := ∑ i ∈ S,π i*w i
   have hW : 0 ≤ W := Finset.sum_nonneg (fun i _ => mul_nonneg (hπ i) (hw i).le)
-  have hh (j : ι) (hj : j ∈ Sᶜ) : boundary K π S j*q j = b*W*(q j/w j) := by
-    dsimp only [boundary,W]; rw [Finset.sum_mul,Finset.mul_sum,Finset.sum_mul]
-    apply Finset.sum_congr rfl; intro i hi; rw [hcross i hi j (Finset.mem_compl.mp hj)]; ring
   have hin : (∑ j ∈ Sᶜ,boundary K π S j*q j) ≤ b*W*(1+q a/w a) := by
-    rw [Finset.sum_congr rfl hh,← Finset.mul_sum]
+    rw [incoming S K π w q b hcross]
     apply mul_le_mul_of_nonneg_left _ (mul_nonneg hb hW)
     rw [← Finset.sum_erase_add Sᶜ _ (Finset.mem_compl.mpr ha)]
     linarith only [hghost]

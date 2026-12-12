@@ -79,14 +79,8 @@ lemma reaches {p : Params} (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) :
     exact hh'
   change ∃ j < T, _ ≤ _
   by_contra! bad
-  have hf (t : ℕ) (ht : t<T) : m ≤ ∑ i,weight x B t i := by
-    have hh := bad t ht
-    change p.ε < loss D.val ((step D.val (B*(p.n : ℝ)/p.R^2))^[t] 0) at hh
-    rw [path_scaled D.val x hR.ne' hr] at hh
-    unfold loss at hh
-    simp_rw [score_scaled D.val x hR.ne' hr] at hh
-    rw [lt_div_iff₀ hn] at hh
-    simpa [m,n] using mass_of_failure x B p.ε t (by simpa [mul_comm] using hh)
+  have hf (t : ℕ) (ht : t < T) : m ≤ ∑ i, weight x B t i :=
+    mass_of_scaled_failure D.val x hR.ne' hr (bad t ht)
   have htotal : total x B T ≤ U := by
     have hb := total_bound x u B hg hu hs hx hm hBm T hf
     rw [Fintype.card_fin] at hb

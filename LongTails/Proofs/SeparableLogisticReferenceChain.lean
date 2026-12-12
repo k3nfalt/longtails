@@ -32,7 +32,6 @@ noncomputable def extend (x : ι → E) {B m loss e : ℝ} {s t T q : ℕ}
   let W := ∑ j,P.coef j • x j
   have hz (i) : 0≤z i := sub_nonneg.mpr (coeff_mono x B i hst)
   have hM : 0<M := hm.trans_le hpre
-  have hH := hm.trans_le P.lower
   have hsum : ∑ i,z i=M := Finset.sum_sub_distrib _ _
   have hd : d=∑ i,z i • x i := by
     have h := point_interval x B s t
@@ -42,38 +41,32 @@ noncomputable def extend (x : ι → E) {B m loss e : ℝ} {s t T q : ℕ}
     simp only [v,hd,Finset.smul_sum,smul_smul,div_eq_inv_mul]
   have hvec' : M • v=d := by simp [v,smul_smul,hM.ne']
   have hsum' : ∑ i,(P.coef i+z i/M) • x i=W+v := by simp only [add_smul,Finset.sum_add_distrib,hvec,W]
-  have hvn : ‖v‖≤1 := by
-    rw [show ‖v‖=‖d‖/M by simp [v,norm_smul,Real.norm_eq_abs,abs_of_pos hM,div_eq_inv_mul],div_le_one hM]
-    exact norm_diff_le x B hx hst
+  have before (i : ι) : M*⟪W,x i⟫ ≤ ⟪point x B s,x i⟫ := by
+    apply le_of_mul_le_mul_left (a := P.H) _ (hm.trans_le P.lower)
+    calc P.H*(M*⟪W,x i⟫) = M*(P.H*⟪W,x i⟫) := mul_left_comm _ _ _
+      _ ≤ M*⟪point x B s,x i⟫ := mul_le_mul_of_nonneg_left (P.order i) hM.le
+      _ ≤ P.H*⟪point x B s,x i⟫ := mul_le_mul_of_nonneg_right hslow (hs i)
+  let y := point x B s - M • W
+  have feasible (i : ι) : 0 ≤ ⟪y,x i⟫ := by
+    simpa only [y,inner_sub_left,real_inner_smul_left,sub_nonneg] using before i
+  have start_eq : point x B s-y = M • W := by dsimp only [y]; abel
+  have end_eq : point x B t-y = M • (W+v) := by
+    rw [smul_add,hvec']; dsimp only [d,y]; abel
   refine ⟨M,hpre,fun i => P.coef i+z i/M,fun i => add_nonneg (P.nonneg i) (div_nonneg (hz i) hM.le),?_,?_,?_⟩
   · rw [Finset.sum_add_distrib,P.mass,← Finset.sum_div,hsum,div_self hM.ne',Nat.cast_succ]
-  · rw [hsum',norm_add_sq_real,Nat.cast_succ]
-    have hcross : P.H*⟪W,d⟫≤⟪point x B s,d⟫ := by
-      rw [hd,inner_sum,inner_sum,Finset.mul_sum]
-      simp only [real_inner_smul_right]
-      apply Finset.sum_le_sum; intro i _
-      linarith only [mul_le_mul_of_nonneg_left (P.order i) (hz i)]
-    have hE := SeparableLogisticReferenceWork.interval x hB hx hst htT
-    change 2*⟪point x B s,d⟫+‖d‖^2≤M^2+_ at hE
-    rw [← hvec',real_inner_smul_right,hvec'] at hcross
-    have hnorm : ‖d‖^2=M^2*‖v‖^2 := by rw [← hvec',norm_smul,Real.norm_eq_abs,abs_of_pos hM,mul_pow]
-    rw [hnorm] at hE
-    have hz' : 0≤P.H*M-M^2 := by nlinarith only [mul_nonneg (sub_nonneg.mpr hslow) hM.le]
-    have hprod : m^2≤P.H*M := by simpa only [← sq] using mul_le_mul P.lower hpre hm.le hH.le
-    have hv : 2*⟪W,v⟫+‖v‖^2 ≤ 1+e := by
-      apply (mul_le_mul_iff_right₀ (mul_pos hH hM)).mp
-      nlinarith only [hcross,hE,hwork,mul_le_mul_of_nonneg_left hprod he,
-        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hvn 2) hz']
-    have hW : ‖W‖^2≤(q:ℝ)-loss+q*e := P.energy
-    linarith only [hW,hv]
+  · have work := SeparableLogisticReferenceWork.interval_from x y hB hx feasible hst htT
+    rw [end_eq,start_eq,norm_smul,norm_smul,Real.norm_eq_abs,
+      abs_of_pos hM,mul_pow,mul_pow] at work
+    have overhead := hwork.trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hm.le hpre 2) he)
+    change M^2*‖W+v‖^2 ≤ M^2*‖W‖^2+M^2+_ at work
+    have step : ‖W+v‖^2 ≤ ‖W‖^2+1+e := by
+      apply (mul_le_mul_iff_right₀ (sq_pos_of_pos hM)).mp
+      nlinarith only [work,overhead]
+    have previous : ‖W‖^2≤(q:ℝ)-loss+q*e := P.energy
+    rw [hsum',Nat.cast_succ]; linarith only [step,previous]
   · intro i
-    rw [hsum',inner_add_left,mul_add]
-    have before : M*⟪W,x i⟫ ≤ ⟪point x B s,x i⟫ := by
-      by_cases hi : 0≤⟪W,x i⟫
-      · exact (mul_le_mul_of_nonneg_right hslow hi).trans (P.order i)
-      · exact (mul_nonpos_of_nonneg_of_nonpos hM.le (le_of_not_ge hi)).trans (hs i)
-    have hdiff : M*⟪v,x i⟫=⟪point x B t,x i⟫-⟪point x B s,x i⟫ := by
-      rw [← real_inner_smul_left,hvec',show d=point x B t-point x B s from rfl,inner_sub_left]
-    linarith only [before,hdiff]
+    have update := congrArg (fun w : E => ⟪w,x i⟫) end_eq
+    simp only [inner_sub_left,real_inner_smul_left] at update
+    rw [hsum']; linarith only [feasible i,update]
 
 end LongTails.Proofs.SeparableLogisticReferenceChain

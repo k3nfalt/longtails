@@ -13,47 +13,60 @@ lemma kernel (t : ℕ) : (∑ j ∈ Finset.range t,((j:ℝ)+1)^2*(1/2:ℝ)^j) �
   have hzero : f 0=12 := by norm_num [f]
   linarith
 
+lemma discounted (E : ℕ → ℝ) (N : ℕ) {q d r H C v z : ℝ} (hq : 0 ≤ q) (hd : d ∈ Set.Icc (0:ℝ) 1)
+    (split : q*d=r) (hH : 0 ≤ H) (hC : 0 ≤ C) (hv : 0 ≤ v) (hz : 0 ≤ z)
+    (hkernel : ∀ t : ℕ,(∑ j ∈ Finset.range t,((j:ℝ)+1)^2*q^j) ≤ H)
+    (hsmall : H*C*v ≤ 1/2) (h₀ : E 0 ≤ z)
+    (hrec : ∀ t < N,E (t+1) ≤ C*∑ j ∈ Finset.range (t+1),
+      (((j+1:ℕ):ℝ)+1)^2*r^(j+1)*(1+v*E (t-j))) :
+    E N ≤ 2*H*C+z*d^N := by
+  let k (j : ℕ) := ((j:ℝ)+1)^2*q^j
+  have hk (j : ℕ) : 0 ≤ k j := by dsimp only [k]; positivity
+  have hsum (t : ℕ) : (∑ j ∈ Finset.range (t+1),k (j+1)) ≤ H := by
+    have h := hkernel (t+2)
+    change (∑ j ∈ Finset.range (t+2),k j) ≤ H at h
+    rw [Finset.sum_range_succ'] at h
+    linarith only [h,hk 0]
+  have hdp := hd.1
+  induction N using Nat.strong_induction_on with
+  | h t ih =>
+    cases t with
+    | zero => simpa using h₀.trans (le_add_of_nonneg_left (by positivity : 0 ≤ 2*H*C))
+    | succ t =>
+      let B := 1+v*(2*H*C)+v*z*d^(t+1)
+      have hB : 0 ≤ B := by dsimp only [B]; positivity
+      have term (j : ℕ) (hj : j ∈ Finset.range (t+1)) :
+          (((j+1:ℕ):ℝ)+1)^2*r^(j+1)*(1+v*E (t-j)) ≤ k (j+1)*B := by
+        have hji := Finset.mem_range_succ_iff.mp hj
+        have he := ih (t-j) (by omega) (fun j hj => hrec j (by omega))
+        have hpow : d^(j+1)*d^(t-j)=d^(t+1) := by rw [← pow_add]; congr 1; omega
+        have disc : d^(j+1)*(1+v*E (t-j)) ≤ B := by
+          calc
+            _ ≤ d^(j+1)*(1+v*(2*H*C+z*d^(t-j))) := by gcongr
+            _ = d^(j+1)*(1+v*(2*H*C))+v*z*(d^(j+1)*d^(t-j)) := by ring
+            _ ≤ B := by
+              rw [hpow]
+              exact add_le_add (mul_le_of_le_one_left (by positivity) (pow_le_one₀ hd.1 hd.2)) le_rfl
+        rw [← split,mul_pow]
+        simpa only [k,mul_assoc] using mul_le_mul_of_nonneg_left disc (hk (j+1))
+      have ht := Finset.sum_le_sum term
+      rw [← Finset.sum_mul] at ht
+      have h := (hrec t (Nat.lt_succ_self t)).trans (mul_le_mul_of_nonneg_left
+        (ht.trans (mul_le_mul_of_nonneg_right (hsum t) hB)) hC)
+      dsimp only [B] at h
+      nlinarith only [h,mul_le_mul_of_nonneg_right hsmall (show 0 ≤ 2*H*C by positivity),
+        mul_le_mul_of_nonneg_right hsmall (show 0 ≤ z*d^(t+1) by positivity),
+        show 0 ≤ z*d^(t+1) by positivity]
+
 lemma propagate (E : ℕ → ℝ) {C b z : ℝ} (hC : 0 ≤ C) (hz : 0 ≤ z)
     (hsmall : 12*C*b^2 ≤ 1/2) (h₀ : E 0 ≤ z)
     (hrec : ∀ t,E (t+1) ≤ C*∑ j ∈ Finset.range (t+1),
       (((j+1:ℕ):ℝ)+1)^2*(1/4:ℝ)^(j+1)*(1+b^2*E (t-j))) :
     ∀ t,E t ≤ 24*C+z*(1/2:ℝ)^t := by
-  let k := fun j : ℕ => ((j:ℝ)+1)^2*(1/2:ℝ)^j
-  have hk (j : ℕ) : 0 ≤ k j := by dsimp only [k]; positivity
-  have hk' (t : ℕ) : (∑ j ∈ Finset.range (t+1),k (j+1)) ≤ 12 := by
-    have hh := kernel (t+2)
-    change (∑ j ∈ Finset.range (t+2),k j) ≤ 12 at hh
-    rw [Finset.sum_range_succ'] at hh
-    linarith only [hh,hk 0]
-  intro t; induction t using Nat.strong_induction_on with
-  | h t ih =>
-    cases t with
-    | zero => simpa using h₀.trans (show z ≤ 24*C+z by linarith)
-    | succ t =>
-      let P := (1/2:ℝ)^(t+1)
-      have hP : 0 ≤ P := by dsimp [P]; positivity
-      let A := 1+24*C*b^2+z*P*b^2
-      have hA : 0 ≤ A := by dsimp [A]; positivity
-      have bound (j : ℕ) (hj : j ∈ Finset.range (t+1)) :
-          (((j+1:ℕ):ℝ)+1)^2*(1/4:ℝ)^(j+1)*(1+b^2*E (t-j)) ≤ k (j+1)*A := by
-        have hjt := Finset.mem_range_succ_iff.mp hj
-        have he := ih (t-j) (by omega)
-        have h₁ : (1/4:ℝ)^(j+1) = (1/2:ℝ)^(j+1)*(1/2:ℝ)^(j+1) := by rw [← mul_pow]; norm_num
-        have h₂ : (1/2:ℝ)^(j+1)*(1/2:ℝ)^(t-j)=P := by rw [← pow_add,show j+1+(t-j)=t+1 by omega]
-        have h₃ := pow_le_one₀ (by norm_num : 0 ≤ (1/2:ℝ)) (by norm_num) (n := j+1)
-        have h₄ := mul_le_mul_of_nonneg_left he (by positivity : 0 ≤ (1/2:ℝ)^(j+1)*b^2)
-        have h₅ := mul_le_mul_of_nonneg_right h₃ (by positivity : 0 ≤ C*b^2)
-        have h₆ := congrArg (fun x : ℝ => z*b^2*x) h₂
-        have h₇ : (1/2:ℝ)^(j+1)*(1+b^2*E (t-j)) ≤ A := by dsimp only [A]; nlinarith only [h₃,h₄,h₅,h₆]
-        rw [h₁]; dsimp only [k]; convert mul_le_mul_of_nonneg_left h₇ (hk (j+1)) using 1; dsimp only [k]; ring
-      have hsum := Finset.sum_le_sum bound
-      rw [← Finset.sum_mul] at hsum
-      have hfinal := (hrec t).trans (mul_le_mul_of_nonneg_left
-        (hsum.trans (mul_le_mul_of_nonneg_right (hk' t) hA)) hC)
-      change E (t+1) ≤ 24*C+z*P
-      dsimp only [A] at hfinal
-      nlinarith only [hfinal,mul_le_mul_of_nonneg_right hsmall hC,
-        mul_le_mul_of_nonneg_right hsmall (mul_nonneg hz hP),mul_nonneg hz hP]
+  intro t
+  simpa only [show (2:ℝ)*12=24 by norm_num] using
+    discounted E t (q := 1/2) (d := 1/2) (by norm_num) (by constructor <;> norm_num)
+      (by norm_num : (1/2:ℝ)*(1/2)=1/4) (by norm_num) hC (sq_nonneg b) hz kernel hsmall h₀ (fun i _ => hrec i)
 
 end LongTails.Proofs.SeparableLogisticLevelMoments
 
@@ -181,16 +194,20 @@ def current (A : ι → ι → ℝ) (v : ι → ℝ) (i : ι) : ℝ := ∑ j,A i
 
 def energy (A : ι → ι → ℝ) (v : ι → ℝ) : ℝ := ∑ i,∑ j,A i j*(v i-v j)^2
 
+lemma pairing (A : ι → ι → ℝ) (hA : ∀ i j,A i j=A j i) (u v : ι → ℝ) :
+    (∑ i,∑ j,A i j*(u i-u j)*(v i-v j))=2*∑ i,v i*current A u i := by
+  let f := fun i j => A i j*(u i-u j)*v i
+  have pair (i j) : A i j*(u i-u j)*(v i-v j)=f i j+f j i := by
+    dsimp only [f]; rw [← hA i j]; ring
+  have row (i) : v i*current A u i=∑ j,f i j := by
+    simp only [current,Finset.sum_mul,f,mul_comm (v i)]
+  simp_rw [pair,row,Finset.sum_add_distrib]
+  linarith only [show (∑ i,∑ j,f i j)=∑ i,∑ j,f j i from Finset.sum_comm]
+
 lemma symmetry (A : ι → ι → ℝ) (hA : ∀ i j,A i j=A j i) (v : ι → ℝ) (a : ℝ) :
     energy A v=2*∑ i,(v i-a)*current A v i := by
-  let F := fun i j => A i j*(v i-v j)*(v i-a)
-  have hh : (∑ i,∑ j,F i j)=(∑ i,∑ j,F j i) := Finset.sum_comm
-  have hpair (i j : ι) : A i j*(v i-v j)^2=F i j+F j i := by
-    dsimp only [F]; rw [← hA i j]; ring
-  have hrow (i : ι) : (v i-a)*current A v i=∑ j,F i j := by
-    rw [current,Finset.mul_sum]; apply Finset.sum_congr rfl; intro j _; dsimp only [F]; ring
-  simp_rw [energy,hpair,Finset.sum_add_distrib,hrow]
-  linarith only [hh]
+  simpa only [energy,sub_sub_sub_cancel_right,sq,mul_assoc] using
+    pairing A hA v (fun i => v i-a)
 
 lemma oscillation (A : ι → ι → ℝ) (hA : ∀ i j,A i j=A j i) (v : ι → ℝ) {R m M B : ℝ}
     (hm : ∀ i,m ≤ v i) (hM : ∀ i,v i ≤ M) (hmM : m ≤ M) (hR : 0 ≤ R)

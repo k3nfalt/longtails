@@ -34,32 +34,14 @@ lemma below {p:Params} (n:(p.n:ℕ)=3) (R:0<p.R) (gp:0<p.γ) (ep:0<p.ε) (small:
     have sq:=sq_lt_sq₀ (by norm_num:(0:ℝ)≤1/8) gu.le |>.mpr no
     nlinarith only [mul_lt_mul_of_pos_left sq cp,exact,Cbig]
   have t:(T:ℝ)≤c*H/10^12:=Nat.floor_le (by positivity)
-  have t0:1≤T:=by
-    apply (Nat.le_floor_iff (by positivity)).mpr
-    norm_num
-    nlinarith only [mul_le_mul Cbig Hbig (by positivity) cp.le]
   have eps:48*p.ε≤1:=by
     nlinarith only [mul_le_mul_of_nonneg_left (show (48:ℝ)≤H^2 by nlinarith only [Hbig,mul_self_le_mul_self (by norm_num:(0:ℝ)≤10^100) Hbig]) ep.le,scale]
-  have ht:(T:ℝ)+1≤(1+c)^2:=by
-    have hc:H≤c:=by nlinarith only [strong,Hbig]
-    nlinarith only [t,mul_le_mul_of_nonneg_left hc cp.le,cp,sq_nonneg c]
-  have rlog:Real.log ((T:ℝ)+1)≤c/100:=by
-    have a:=Real.log_le_log (by positivity:0<(T:ℝ)+1) ht
-    rw [Real.log_pow] at a
-    have l:=Real.log_le_sub_one_of_pos (div_pos (show 0<1+c by linarith only [cp]) (by norm_num:(0:ℝ)<10^5))
-    rw [Real.log_div (by linarith only [cp]) (by norm_num),Real.log_pow] at l
-    norm_num only [Nat.cast_ofNat] at a l
-    have cc:(100000:ℝ)≤c:=(by norm_num:(100000:ℝ)≤10^50).trans Cbig
-    linarith only [a,l,Real.log_le_sub_one_of_pos (by norm_num:(0:ℝ)<10),cc]
-  have room:16*(6+Real.log ((T:ℝ)+1))*g^2≤2:=by
-    apply (mul_le_mul_iff_right₀ cp).mp
-    nlinarith only [congrArg (fun z:ℝ=>z*(16*(6+Real.log ((T:ℝ)+1)))) exact,rlog,Cbig]
   have budget:((p.n:ℝ)*p.ε)*(T:ℝ)*(B*g^2)≤1/4096:=by
     rw [ν]
     have m:=mul_le_mul_of_nonneg_left t (show 0≤p.ε*(B*g^2) by positivity)
     have s:=mul_le_mul_of_nonneg_left (le_of_not_ge high) (show 0≤p.ε*H by positivity)
     nlinarith only [m,s,scale,congrArg (fun z:ℝ=>z*(p.ε*H*B)) exact]
-  obtain ⟨D,live⟩:=SeparableLogisticShortStep.hard (by decide:0<(2:ℕ)) (by omega:2+1=(p.n:ℕ)) gu g8 R γ bp ep small (by rw [ν];linarith only [eps]) T t0 room budget
+  obtain ⟨D,live⟩:=SeparableLogisticShortStep.hard (by decide:0<(2:ℕ)) (by omega:2+1=(p.n:ℕ)) gu g8 R γ bp ep small (by rw [ν];linarith only [eps]) T budget
   have eq:B*(p.n:ℝ)/p.R^2=η:=by rw [ν,div_eq_iff (by positivity:p.R^2≠0)];linarith only [rate]
   rw [eq] at live;exact ⟨D,live⟩
 end LogisticUniformCollision.Param.Route

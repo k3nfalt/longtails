@@ -102,32 +102,17 @@ lemma combined {p : Params} {r : ℕ} (hn : r+1=(p.n : ℕ)) (hr : 2 ≤ r)
       (htime.trans (le_min hvD (le_min hv₂ (le_min (by linarith) hv4))))
       (by rw [show Real.log (2/δ)/B=(2*Real.log (2/δ)/B)/2 by ring]; linarith [hvδ,hfirst])
     exact ⟨I,fun j hj => hI j (hj.trans hlo)⟩
-  · have hT : (T : ℝ) ≤ Q := by linarith
-    have hU : (T : ℝ)+1 ≤ Q := by linarith
-    have hExp6 : Real.exp 6 ≤ Q := by
-      have h : Real.exp 6 = (Real.exp 1)^6 := by convert Real.exp_nat_mul 1 6 using 1; norm_num
-      nlinarith only [h,pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_three.le 6,hQ]
-    have hExp : Real.exp 192 ≤ Q^32 := by
-      calc
-        _ = (Real.exp 6)^32 := by convert Real.exp_nat_mul 6 32 using 1; norm_num
-        _ ≤ _ := pow_le_pow_left₀ (Real.exp_pos _).le hExp6 32
-    obtain ⟨I,hI⟩ := SeparableLogisticModerateScale.uniform (by omega : 0 < r) hn hg hg' hR hγ hB
-      (le_of_not_ge hlarge) hε h0 T (weaken (by
+  · have hg₂ := pow_le_one₀ hg.le (show g ≤ 1 by linarith) (n := 2)
+    have htime : (T:ℝ) ≤ Q := by linarith
+    have hstep := (mul_le_mul_of_nonneg_left hg₂ hB.le).trans (by simpa using (le_of_not_ge hlarge))
+    obtain ⟨I,hI⟩ := SeparableLogisticModerateHorizon.linear_horizon (by omega : 0 < r) hn
+      hg hg' hR hγ hB hε h0 T (weaken (by
         calc
-          _ ≤ 2+Q*(Q^32*Q^32) := by gcongr
+          2+4*(T:ℝ)*(B*g^2) ≤ 2+4*Q*Q^8 := by gcongr
           _ ≤ Q^100 := by
-            have hpow := pow_le_pow_right₀ hq1 (show 66 ≤ 100 by decide)
-            have hbase : 2 ≤ Q^65 := (show 2 ≤ Q by linarith).trans (by simpa using pow_le_pow_right₀ hq1 (show 1 ≤ 65 by decide))
-            nlinarith only [hpow,hbase,mul_le_mul_of_nonneg_right (show 2 ≤ Q by linarith) (show 0 ≤ Q^65 by positivity)]))
-      (weaken (by
-        have hC : 0 ≤ Real.exp 6-1 := sub_nonneg.mpr (Real.one_le_exp_iff.mpr (by norm_num))
-        calc
-          _ ≤ 1+Q^8*(1+Q*Q) := by gcongr; linarith
-          _ ≤ Q^100 := by
-            have hpow := pow_le_pow_right₀ hq1 (show 11 ≤ 100 by decide)
-            have h₁ := pow_le_pow_right₀ hq1 (show 8 ≤ 10 by decide)
-            have h₂ := one_le_pow₀ (n := 10) hq1
-            nlinarith only [hpow,h₁,h₂,mul_le_mul_of_nonneg_right (show 3 ≤ Q by linarith) (show 0 ≤ Q^10 by positivity)]))
+            have hp := pow_le_pow_right₀ hq1 (show 10 ≤ 100 by decide)
+            nlinarith only [hp,one_le_pow₀ (n := 9) hq1,
+              mul_le_mul_of_nonneg_right (show 6 ≤ Q by linarith) (pow_nonneg hq.le 9)]))
     exact ⟨I,fun j hj => hI j (hj.trans hlo)⟩
 
 end LongTails.Proofs.SeparableLogisticFiniteWitness

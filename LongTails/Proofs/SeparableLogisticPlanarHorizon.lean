@@ -9,42 +9,6 @@ open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticPlanarScales
 open LongTails.Proofs.SeparableLogisticPlanarInstance
 
-lemma room {L G : ℝ} (hL : 4096 ≤ L) (hG : 0 < G) (he : G ≤ Real.exp (-L))
-    (T : ℕ) (hT : (T:ℝ) ≤ L/(65536*G)) : 16*(6+Real.log ((T:ℝ)+1))*G ≤ 1 := by
-  have hgL : Real.log G ≤ -L := (Real.log_le_log hG he).trans_eq (Real.log_exp _)
-  have hgL' : L ≤ Real.log (1/G) := by rw [one_div,Real.log_inv]; linarith
-  have hLG : L ≤ 1/G-1 := hgL'.trans (Real.log_le_sub_one_of_pos (one_div_pos.mpr hG))
-  obtain ⟨hu,hdu,hpow⟩ := scale hL
-  let u := Real.exp (-(L/8))
-  change u ≤ 1/8192 at hu
-  rw [hpow,hdu,← pow_mul] at he
-  change G ≤ u^8 at he
-  have hlim : G ≤ (1/1024)^2 := he.trans ((pow_le_pow_left₀ (Real.exp_pos _).le hu 8).trans (by norm_num))
-  have hg' : G ≤ 1/2 := by linarith
-  have hGs := Real.sq_sqrt hG.le
-  have hs : 0 < Real.sqrt G := Real.sqrt_pos.mpr hG
-  have hss : Real.sqrt G ≤ 1/1024 := by nlinarith only [hGs,hlim,hs,pow_two_nonneg (Real.sqrt G-1/1024)]
-  have hG₂ : 0 < G^2 := sq_pos_of_pos hG
-  have hlarge : (T:ℝ)+1 ≤ (1/G)^2 := by
-    rw [div_pow,one_pow,le_div_iff₀ hG₂]
-    have ht := (le_div_iff₀ (by positivity)).mp hT
-    have hLg := (mul_le_mul_of_nonneg_right hLG hG.le)
-    rw [sub_mul,one_div,inv_mul_cancel₀ hG.ne',one_mul] at hLg
-    nlinarith only [mul_le_mul_of_nonneg_right ht hG.le,hLg,pow_le_pow_left₀ hG.le hg' 2,hG]
-  have hlog := Real.log_le_log (by positivity : 0 < (T:ℝ)+1) hlarge
-  rw [Real.log_pow] at hlog
-  have heq : 1/G=(1/Real.sqrt G)^2 := by rw [div_pow,one_pow,hGs]
-  have hlog' : Real.log (1/G)*G ≤ 2*Real.sqrt G := by
-    rw [heq,Real.log_pow]
-    have hh := Real.log_le_sub_one_of_pos (one_div_pos.mpr hs)
-    have hb := mul_le_mul_of_nonneg_right hh hG.le
-    have hr : 1/Real.sqrt G*G=Real.sqrt G := by
-      field_simp; nlinarith only [hGs]
-    rw [sub_mul,hr,one_mul] at hb
-    push_cast; linarith only [hb,hG]
-  push_cast at hlog
-  nlinarith only [mul_le_mul_of_nonneg_right hlog hG.le,hlog',hss,hlim]
-
 lemma at_budget {p : Params} (P : Instance p) (hn : (p.n:ℕ)=2)
     (hR : 0 < p.R) (hγ : 0 < p.γ) (hε : 0 < p.ε) (he : p.ε < Real.log 2)
     (η : ℝ) (hη : 0 < η) (L : ℝ) (hL : 4096 ≤ L)
@@ -76,8 +40,7 @@ lemma at_budget {p : Params} (P : Instance p) (hn : (p.n:ℕ)=2)
     simpa only [this,Function.iterate_zero_apply,loss_zero] using he
   by_cases hs : B*p.ε*L ≤ 1
   · obtain ⟨I,hI⟩ := SeparableLogisticShortStep.hard (k:=1) (by decide) hn.symm hg hg' hR hγ' hB
-      hε he (by rw [hn]; push_cast; linarith only [hε',hsc]) T (by omega)
-      (by simpa only [Nat.cast_one] using room hL hG hG' T hT) (by
+      hε he (by rw [hn]; push_cast; linarith only [hε',hsc]) T (by
         change (p.n:ℝ)*p.ε*T*(B*G) ≤ 1/4096
         rw [hn]; push_cast
         have hh := (le_div_iff₀ (show 0 < 65536*G by positivity)).mp hT

@@ -26,20 +26,13 @@ lemma enters {p : Params} (D : Instance p) (hγ : 0 < p.γ) (h : ℝ) (hlarge : 
   by_contra! hf
   have hpre (t : ℕ) (ht : t < K) : m ≤ ∑ i,weight x B t i := by
     have ht' := hf t (show t ≤ ⌊2112*(p.R/p.γ)^2*h⌋₊ by change t < _+1 at ht; omega)
-    rw [← heta,path_scaled D.val x hR.ne' hr B t] at ht'
-    unfold loss at ht'
-    simp_rw [score_scaled D.val x hR.ne' hr B] at ht'
-    have hf' : (Fintype.card (Fin p.n) : ℝ)*(1/(8*h)) <
-        ∑ i,Real.log (1+Real.exp (-(B*⟪point x B t,x i⟫))) := by
-      rw [Fintype.card_fin]; rw [← mul_div_assoc] at ht'
-      rw [lt_div_iff₀ hn] at ht'
-      rw [mul_one_div,div_lt_iff₀ (by positivity)]
-      linarith
-    have hx' := mass_of_failure x B (1/(8*h)) t hf'
-    rw [Fintype.card_fin] at hx'
+    rw [← heta] at ht'
+    have hfail : 1/(8*h) < loss D.val ((step D.val (B*(p.n : ℝ)/p.R^2))^[t] 0) := by
+      rw [div_lt_iff₀ (by positivity)]
+      linarith only [ht']
     have hm₁ : m ≤ 1/2 := by dsimp [m]; rw [div_le_iff₀ (by positivity)]; linarith
     have he : (p.n : ℝ)*(1/(8*h))/2=m := by dsimp [m]; ring
-    simpa only [he,min_eq_right hm₁] using hx'
+    simpa only [he, min_eq_right hm₁] using mass_of_scaled_failure D.val x hR.ne' hr hfail
   have htotal := total_bound_factor (c := 32) x u B hg hu hs hx hm hB (by norm_num) hBm K hpre
   rw [Fintype.card_fin] at htotal
   have htimes := (total_duration x B m K hpre).trans htotal

@@ -94,34 +94,24 @@ lemma total_bound (x : ι → E) (u : E) (B : ℝ) {γ m₀ : ℝ} (hγ : 0 < γ
   simpa only [one_add_one_eq_two] using total_bound_factor (c := 1) x u B hγ hu hsep hx hm
     hBp zero_le_one (by simpa only [one_mul] using hB) T hb
 
+private lemma loss_le_twice_sigmoid {s : ℝ} (h : Real.sigmoid (-s) < 1/2) :
+    Real.log (1 + Real.exp (-s)) ≤ 2 * Real.sigmoid (-s) :=
+  SeparableLogisticComparator.loss_le_twice_weight h
+
 lemma mass_of_failure (x : ι → E) (B ε : ℝ) (t : ℕ)
     (hfail : (Fintype.card ι : ℝ) * ε <
       ∑ i, Real.log (1 + Real.exp (-(B * ⟪point x B t, x i⟫)))) :
     min (1 / 2) ((Fintype.card ι : ℝ) * ε / 2) ≤ ∑ i, weight x B t i := by
-  let s := fun i => B * ⟪point x B t, x i⟫
-  by_cases hn : ∃ i, s i ≤ 0
-  · obtain ⟨i, hi⟩ := hn
-    apply (min_le_left _ _).trans
-    have hqi : 1 / 2 ≤ weight x B t i := by
-      have h := Real.sigmoid_monotone (neg_nonneg.mpr hi)
-      simpa [weight, s] using h
-    exact hqi.trans (Finset.single_le_sum (f := weight x B t)
-      (fun j _ => Real.sigmoid_nonneg _) (Finset.mem_univ i))
-  · push Not at hn
-    have hs (i : ι) : Real.log (1 + Real.exp (-s i)) ≤ 2 * weight x B t i := by
-      have h := Real.log_le_sub_one_of_pos (show 0 < 1 + Real.exp (-s i) by positivity)
-      apply h.trans
-      change _ ≤ 2 * Real.sigmoid (-s i)
-      rw [Real.sigmoid_def, neg_neg, ← div_eq_mul_inv, le_div_iff₀ (by positivity), Real.exp_neg]
-      have he := Real.one_le_exp (hn i).le
-      field_simp
-      linarith
-    have h := Finset.sum_le_sum (s := Finset.univ) fun i _ => hs i
-    rw [← Finset.mul_sum] at h
-    apply (min_le_right _ _).trans
-    change _ < ∑ i, Real.log (1 + Real.exp (-s i)) at hfail
-    linarith
-
+  by_contra h
+  have hsmall := lt_of_not_ge h
+  have hrow (i : ι) : weight x B t i < 1/2 :=
+    (Finset.single_le_sum (f := weight x B t) (fun j _ => Real.sigmoid_nonneg _)
+      (Finset.mem_univ i)).trans_lt (hsmall.trans_le (min_le_left _ _))
+  have hsum := Finset.sum_le_sum (s := Finset.univ) fun i _ =>
+    loss_le_twice_sigmoid (s := B * ⟪point x B t, x i⟫) (hrow i)
+  change _ ≤ ∑ i, 2 * weight x B t i at hsum
+  rw [← Finset.mul_sum] at hsum
+  linarith only [hfail, hsum, hsmall.trans_le (min_le_right _ _)]
 
 lemma point_interval (x : ι → E) (B : ℝ) (s t : ℕ) :
     point x B s + ∑ i, (coeff x B t i - coeff x B s i) • x i = point x B t := by
@@ -139,12 +129,14 @@ lemma margin_move (x : ι → E) (B : ℝ) (hx : ∀ i, ‖x i‖ ≤ 1)
 
 lemma margin_touched (x : ι → E) {B θ : ℝ} (hB : 0 < B) (hθ : 0 < θ) (t : ℕ) (i : ι)
     (ht : θ ≤ weight x B t i) : ⟪point x B t, x i⟫ ≤ 1 / (B * θ) := by
+  let s := B*⟪point x B t,x i⟫
+  rw [weight,Real.sigmoid_def,neg_neg] at ht
+  have bound : θ*(1+Real.exp s) ≤ 1 := (le_div_iff₀ (show 0 < 1+Real.exp s by positivity)).mp
+    (by simpa only [s,one_div] using ht)
   rw [le_div_iff₀ (mul_pos hB hθ)]
-  by_cases h : 0 ≤ ⟪point x B t, x i⟫
-  · have hw := logistic_work (B * ⟪point x B t, x i⟫)
-    change _ * weight x B t i ≤ 1 at hw
-    nlinarith [mul_le_mul_of_nonneg_left ht (mul_nonneg hB.le h)]
-  · exact le_trans (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge h) (mul_pos hB hθ).le) zero_le_one
+  have score : s ≤ 1+Real.exp s := by linarith only [Real.add_one_le_exp s]
+  dsimp only [s] at *
+  nlinarith only [bound,mul_le_mul_of_nonneg_left score hθ.le]
 
 lemma coeff_interval_le (x : ι → E) (B θ : ℝ) (s t : ℕ) (hst : s ≤ t) (i : ι)
     (h : ∀ k, s ≤ k → k < t → weight x B k i ≤ θ) :

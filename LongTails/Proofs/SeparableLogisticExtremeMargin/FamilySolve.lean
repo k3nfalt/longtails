@@ -7,36 +7,42 @@ namespace LongTails.Proofs.SeparableLogisticExtremeMargin.FixedMain
 variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
   [NormedAddCommGroup Y] [NormedSpace ℝ Y]
 
+omit [NormedSpace ℝ X] in
+lemma fixed_point_in_ball (f : X → X) {r : ℝ} (hr : 0 ≤ r) (hz : ‖f 0‖ ≤ r/2)
+    (hlip : ∀ u v, ‖u‖ ≤ r → ‖v‖ ≤ r → ‖f u-f v‖ ≤ ‖u-v‖/2) :
+    ∃ x, ‖x‖ ≤ r ∧ f x=x := by
+  let S := Metric.closedBall (0:X) r
+  have mem (x : X) : x ∈ S ↔ ‖x‖ ≤ r := by simp [S]
+  have zero : (0:X) ∈ S := (mem 0).mpr (by simpa using hr)
+  have map : Set.MapsTo f S S := by
+    intro x hx
+    have dist := hlip x 0 ((mem x).mp hx) ((mem 0).mp zero)
+    rw [sub_zero] at dist
+    exact (mem _).mpr (by linarith only [dist,hz,(mem x).mp hx,norm_sub_norm_le (f x) (f 0)])
+  have contract : ContractingWith (1/2) (map.restrict f S S) := by
+    refine ⟨by norm_num,LipschitzWith.of_dist_le_mul fun x y => ?_⟩
+    change dist (f x.val) (f y.val) ≤ ((1/2:NNReal):ℝ)*dist x.val y.val
+    rw [dist_eq_norm,dist_eq_norm]; norm_num
+    linarith only [hlip x y ((mem _).mp x.property) ((mem _).mp y.property)]
+  obtain ⟨x,hx,fix,_⟩ := contract.exists_fixedPoint' Metric.isClosed_closedBall.isComplete map
+    zero (edist_ne_top _ _)
+  exact ⟨x,(mem _).mp hx,fix⟩
+
 lemma solve (L : Y→ₗ[ℝ]X) (F : X→Y) (e : Y) {K D r : ℝ} (hK : 0≤K) (hr : 0≤r)
     (hKD : K*D≤1/2) (hl : ∀ y,‖L y‖≤K*‖y‖) (hz : F 0=0) (he : K*‖e‖≤r/2)
     (hF : ∀ u v,‖u‖≤r → ‖v‖≤r → ‖F u-F v‖≤D*‖u-v‖) :
     ∃ x,‖x‖≤r ∧ x=L (e-F x) := by
-  let S := Metric.closedBall (0:X) r
-  have hs (u : X) : u∈S ↔ ‖u‖≤r := by simp only [S,Metric.mem_closedBall,dist_zero_right]
-  have hzero : (0:X)∈S := (hs _).mpr (by simpa only [norm_zero] using hr)
-  let : Nonempty S := ⟨⟨0,hzero⟩⟩
-  let : CompleteSpace S := Metric.isClosed_closedBall.completeSpace_coe
-  let f := fun u => L (e-F u)
-  have mono (u v : S) : ‖f u.val-f v.val‖≤(1/2)*‖u.val-v.val‖ := by
-    have h := hF u v ((hs _).mp u.property) ((hs _).mp v.property)
-    dsimp only [f];rw [←map_sub,show e-F u.val-(e-F v.val)= -(F u.val-F v.val) by abel]
-    have ll := hl (-(F u.val-F v.val));rw [norm_neg] at ll
-    nlinarith only [ll,mul_le_mul_of_nonneg_left h hK,mul_le_mul_of_nonneg_right hKD (norm_nonneg (u.val-v.val))]
-  have closed (x : S) : f x.val∈S := by
-    apply (hs _).mpr
-    have a := mono x ⟨0,hzero⟩
-    change ‖f x.val-f 0‖≤1/2*‖x.val-0‖ at a
-    have z : f 0=L e := by simp [f,hz]
-    rw [z,sub_zero] at a
-    have b := norm_add_le (f x.val-L e) (L e);rw [sub_add_cancel] at b
-    linarith only [a,b,he,hl e,(hs _).mp x.property]
-  let f' : S→S := fun x => ⟨f x.val,closed x⟩
-  have hb : ContractingWith (1/2) f' := by
-    refine ⟨by norm_num,LipschitzWith.of_dist_le_mul fun u v => ?_⟩
-    change dist (f u.val) (f v.val)≤_ *dist u.val v.val
-    simpa only [dist_eq_norm,NNReal.coe_div,NNReal.coe_one,NNReal.coe_ofNat] using mono u v
-  let x := hb.fixedPoint f'
-  exact ⟨x.val,(hs _).mp x.property,(congrArg Subtype.val hb.fixedPoint_isFixedPt).symm⟩
+  let f (u : X) := L (e-F u)
+  have atZero : ‖f 0‖ ≤ r/2 := by simpa [f,hz] using (hl e).trans he
+  obtain ⟨x,hx,fix⟩ := fixed_point_in_ball f hr atZero (by
+    intro u v hu hv
+    have h := hF u v hu hv
+    dsimp only [f]
+    rw [← map_sub,show e-F u-(e-F v) = -(F u-F v) by abel]
+    have ll := hl (-(F u-F v))
+    rw [norm_neg] at ll
+    nlinarith only [ll,mul_le_mul_of_nonneg_left h hK,mul_le_mul_of_nonneg_right hKD (norm_nonneg (u-v))])
+  exact ⟨x,hx,fix.symm⟩
 
 omit [CompleteSpace X] in
 lemma response (L : Y→ₗ[ℝ]X) (F : X→Y) (e e' : Y) {K D r : ℝ} (hK : 0≤K)

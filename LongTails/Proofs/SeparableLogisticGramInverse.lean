@@ -1,3 +1,4 @@
+import LongTails.Proofs.SeparableLogisticFourPoint.FourBox
 import LongTails.Proofs.SeparableLogisticBoxInverse
 
 open LongTails.Proofs.SeparableLogisticBoxInverse
@@ -9,6 +10,48 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 noncomputable def off (K : ι → ι → ℝ) (q : ι → ℝ) (i : ι) : ℝ :=
   ∑ j ∈ Finset.univ.erase i, K i j*q j
+
+omit [DecidableEq ι] in
+lemma box_fixed_subtype (l u : ι → ℝ) (hlu : l ≤ u)
+    (f : C(Set.Icc l u, Set.Icc l u)) : ∃ q, f q = q := by
+  let box := Set.Icc (0 : ι → ℝ) 1
+  let q (x : box) (i : ι) := l i+x.val i*(u i-l i)
+  have inside (x : box) : q x ∈ Set.Icc l u := by
+    refine ⟨fun i => le_add_of_nonneg_right (mul_nonneg (x.property.1 i) (sub_nonneg.mpr (hlu i))),?_⟩
+    intro i
+    dsimp only [q]
+    linarith only [mul_le_mul_of_nonneg_right (show x.val i ≤ 1 from x.property.2 i) (sub_nonneg.mpr (hlu i))]
+  let Q (x : box) : Set.Icc l u := ⟨q x,inside x⟩
+  have qc : Continuous q := continuous_pi fun i =>
+    continuous_const.add (((continuous_apply i).comp continuous_subtype_val).mul continuous_const)
+  have Qc : Continuous Q := qc.subtype_mk _
+  let G (x : box) (i : ι) := (f (Q x)).val i-q x i
+  have gc : Continuous G := (continuous_subtype_val.comp (f.continuous.comp Qc)).sub qc
+  obtain ⟨x,hx⟩ := SeparableLogisticBoxShooting.zero G gc
+    (by intro x i hi; apply sub_nonneg.mpr
+        exact (show q x i=l i by simp [q,hi]).le.trans ((f (Q x)).property.1 i))
+    (by intro x i hi; apply sub_nonpos.mpr
+        exact ((f (Q x)).property.2 i).trans_eq (by dsimp only [q]; rw [hi]; ring))
+  exact ⟨Q x,Subtype.ext (funext fun i => sub_eq_zero.mp (hx i))⟩
+
+omit [DecidableEq ι] in
+lemma box_fixed_continuous (l u : ι → ℝ) (hlu : l ≤ u) (F : (ι → ℝ) → (ι → ℝ))
+    (hmap : Set.MapsTo F (Set.Icc l u) (Set.Icc l u))
+    (hcont : ∀ q ∈ Set.Icc l u, ∀ i, ContinuousAt (fun r => F r i) q) :
+    ∃ q ∈ Set.Icc l u, F q = q := by
+  let f (q : Set.Icc l u) : Set.Icc l u := ⟨F q.val,hmap q.property⟩
+  have fc : Continuous f := Continuous.subtype_mk (continuous_iff_continuousAt.mpr fun x =>
+    continuousAt_pi.mpr fun i => (hcont x.val x.property i).comp continuous_subtype_val.continuousAt) _
+  obtain ⟨q,fix⟩ := box_fixed_subtype l u hlu ⟨f,fc⟩
+  exact ⟨q.val,q.property,congrArg Subtype.val fix⟩
+
+lemma continuousAt_odds {x : ℝ} (hx : 0 < x) (hu : x < 1) : ContinuousAt odds x := by
+  unfold odds
+  exact ((continuousAt_const.sub continuousAt_id).div continuousAt_id hx.ne').log
+    (div_pos (sub_pos.mpr hu) hx).ne'
+
+lemma continuous_off (K : ι → ι → ℝ) (i : ι) : Continuous (fun q => off K q i) :=
+  continuous_finsetSum _ fun j _ => continuous_const.mul (continuous_apply j)
 
 lemma off_lower (K : ι → ι → ℝ) (q : ι → ℝ) (hK : ∀ i j, 0 ≤ K i j)
     (hq : ∀ j, 0 ≤ q j) (i j : ι) (h : j ≠ i) : K i j*q j ≤ off K q i := by
@@ -42,6 +85,9 @@ lemma inverse (K : ι → ι → ℝ) (v : ι → ℝ) (j : ι)
       (∀ i, q i = Real.sigmoid (-(B*(v i-q i+off K q i)))) ∧
       v j-E ≤ q j ∧ q j ≤ v j+D ∧
       (∀ i ≠ j, q i ≤ D) ∧ (∀ i, 0 ≤ v i-q i+off K q i) := by
+  have _ := hs'
+  have _ := hLip
+  have _ := hLip'
   let l := fun i => if i=j then v j-E else 0
   let u := fun i => if i=j then v j+D else D
   let w := fun (q : ι → ℝ) i => v i-q i+off K q i
@@ -89,36 +135,16 @@ lemma inverse (K : ι → ι → ℝ) (v : ι → ℝ) (j : ι)
     · intro i; by_cases hi : i=j
       · subst i; simpa [u] using (fields hq).2
       · simpa [u,F,hi] using h i hi
-  have d₁ : 2/(d/2)/B ≤ s/2 := by
-    rw [div_le_iff₀ hB,div_le_iff₀ (by positivity)]; nlinarith
-  have hnorm (q r : ι → ℝ) (i : ι) : |q i-r i| ≤ ‖q-r‖ := norm_le_pi_norm (q-r) i
-  have lips (q : ι → ℝ) (hq : q ∈ Set.Icc l u) (r : ι → ℝ) (hr : r ∈ Set.Icc l u) (i : ι) :
-      |F q i-F r i| ≤ (1-s/2)*‖q-r‖ := by
-    have ho (k : ι) := (off_lip K q r hK k).trans (mul_le_mul_of_nonneg_right (hsum k) (norm_nonneg _))
-    by_cases hij : i=j
-    · subst i
-      have hh := (odds_lip (by positivity) (hqj hq) (hqj hr)).trans
-        (mul_le_mul_of_nonneg_left (hnorm q r j) (by positivity))
-      have hdiv := div_le_div_of_nonneg_right hh hB.le
-      have heq : F q j-F r j = (off K q j-off K r j)-(odds (q j)-odds (r j))/B := by simp [F]; ring
-      rw [heq]; apply (abs_sub _ _).trans
-      rw [abs_div,abs_of_pos hB]
-      have hmul := mul_le_mul_of_nonneg_right d₁ (norm_nonneg (q-r))
-      linarith only [ho j,hdiv,hmul,show (2/(d/2)*‖q-r‖)/B=(2/(d/2)/B)*‖q-r‖ by ring]
-    · simp only [F,ite_eq_right hij]
-      have hil (v' : ι → ℝ) (hh : v' ∈ Set.Icc l u) : -(B*w v' i) ≤ -(B*(a*d/4)) :=
-        neg_le_neg (mul_le_mul_of_nonneg_left (low hh i hij) hB.le)
-      have hw : |w q i-w r i| ≤ 2*‖q-r‖ := by
-        rw [show w q i-w r i=(off K q i-off K r i)-(q i-r i) by dsimp [w]; ring]
-        apply (abs_sub _ _).trans
-        linarith [ho i,hnorm q r i,mul_nonneg hs.le (norm_nonneg (q-r))]
-      have ht := sigmoid_tail_lip (hil q hq) (hil r hr)
-      rw [show -(B*w q i)- -(B*w r i) = -B*(w q i-w r i) by ring,abs_mul,abs_neg,abs_of_pos hB] at ht
-      have hb := mul_le_mul hghost (mul_le_mul_of_nonneg_left hw hB.le)
-        (mul_nonneg hB.le (abs_nonneg _)) hD
-      have hz := mul_le_mul_of_nonneg_right hLip' (norm_nonneg (q-r))
-      nlinarith only [ht,hb,hz,mul_le_mul_of_nonneg_right hs' (norm_nonneg (q-r))]
-  obtain ⟨q,hq,hF⟩ := box_fixed l u hlu F hmap (by linarith) (by linarith) lips
+  obtain ⟨q,hq,hF⟩ := box_fixed_continuous l u hlu F hmap (by
+    intro q hq i
+    by_cases hi : i=j
+    · simp only [F, ite_eq_left hi]
+      have ho := (continuousAt_odds (by linarith [(hqj hq).1] : 0 < q j)
+        (by linarith [(hqj hq).2])).comp (f := fun r : ι → ℝ => r j) (continuous_apply j).continuousAt
+      exact (continuousAt_const.add (continuous_off K j).continuousAt).sub (ho.div_const B)
+    · simp only [F, ite_eq_right hi]
+      exact (continuous_sigmoid.comp ((continuous_const.mul
+        ((continuous_const.sub (continuous_apply i)).add (continuous_off K i))).neg)).continuousAt)
   have hqpos : 0 < q j := by linarith [(hqj hq).1]
   have hj' := congrFun hF j
   simp only [F,ite_eq_left rfl] at hj'

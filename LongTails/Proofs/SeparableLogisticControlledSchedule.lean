@@ -20,26 +20,85 @@ lemma before_cut (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) {j m : ℕ} {C d : 
     (hcap : ∀ t < m,r t ≤ 4*P (j+t) t) :
     ∀ t ≤ m,0<t → ∀ i,j+t ≤ i →
       P i t ≤ (C+d*(1+r 0))*(1+5*d)^(t-1) := by
-  intro t; induction t with
-  | zero => omega
-  | succ t ih =>
-    intro ht _ i hi
-    have htm : t < m := by omega
-    have hh := hup t htm i (by omega)
-    by_cases ht0 : t=0
-    · subst t; simp only [Nat.add_one_sub_one,pow_zero,mul_one]
-      linarith only [hh,hroot i (by omega)]
-    · have htp : 0 < t := by omega
-      let X := (C+d*(1+r 0))*(1+5*d)^(t-1)
-      have h₁ : P i t ≤ X := ih htm.le htp i (by omega)
-      have h₂ : r t ≤ 4*X := (hcap t htm).trans (mul_le_mul_of_nonneg_left (ih htm.le htp _ le_rfl) (by norm_num))
-      have hx' : 1 ≤ C+d*(1+r 0) := by linarith [mul_nonneg hd (by linarith [hr 0] : 0 ≤ 1+r 0)]
-      have hpow : 1 ≤ (1+5*d)^(t-1) := one_le_pow₀ (by linarith)
-      have hx : 1 ≤ X := one_le_mul_of_one_le_of_one_le hx' hpow
-      rw [Nat.add_one_sub_one,show t=(t-1)+1 by omega,pow_succ,← mul_assoc]
-      change P i (t-1+1+1) ≤ X*(1+5*d)
-      rw [show t-1+1=t by omega]
-      nlinarith only [h₁,h₂,hh,mul_le_mul_of_nonneg_right h₂ hd,mul_le_mul_of_nonneg_right hx hd]
+  let bound (n : ℕ) := (C+d*(1+r 0))*(1+5*d)^n
+  have hbase : 1 ≤ C+d*(1+r 0) := by
+    linarith only [hC,mul_nonneg hd (by linarith [hr 0] : 0 ≤ 1+r 0)]
+  have reach (n : ℕ) : n+1 ≤ m → ∀ i, j+(n+1) ≤ i → P i (n+1) ≤ bound n := by
+    induction n with
+    | zero =>
+      intro hm i hi
+      simpa [bound] using (hup 0 (by omega) i (by omega)).trans
+        (add_le_add (hroot i (by omega)) le_rfl)
+    | succ n ih =>
+      intro hm i hi
+      have hfront := ih (by omega) (j+(n+1)) le_rfl
+      have hr' := (hcap (n+1) (by omega)).trans (mul_le_mul_of_nonneg_left hfront (by norm_num))
+      have hB : 1 ≤ bound n := one_le_mul_of_one_le_of_one_le hbase (one_le_pow₀ (by linarith))
+      calc
+        P i (n+1+1) ≤ P i (n+1)+d*(1+r (n+1)) := hup _ (by omega) i (by omega)
+        _ ≤ bound n+d*(bound n+4*bound n) :=
+          add_le_add (ih (by omega) i (by omega)) (mul_le_mul_of_nonneg_left (add_le_add hB hr') hd)
+        _ = bound (n+1) := by simp only [bound,pow_succ]; ring
+  rintro (_|n) hm ht i hi
+  · omega
+  · exact reach n hm i hi
+
+structure Moment where
+  value : ℝ → ℝ
+  nonneg : ∀ {x}, 0 ≤ x → 0 ≤ value x
+  mono : ∀ {x y}, 0 ≤ x → x ≤ y → value x ≤ value y
+  spend : ∀ {P Q b r}, 0 ≤ Q → 0 ≤ b → 0 ≤ r → Q+b*r ≤ P → r ≤ 4*P →
+    value Q+b*value r/4 ≤ value P
+
+noncomputable def square : Moment where
+  value x := x^2
+  nonneg _ := sq_nonneg _
+  mono hx hxy := pow_le_pow_left₀ hx hxy 2
+  spend := inside
+
+lemma Moment.account (φ : Moment) (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (j m i : ℕ) {C d b : ℝ}
+    (hC : 1 ≤ C) (hd : 0 ≤ d) (hb : 0 ≤ b)
+    (hr : ∀ t,0 ≤ r t) (hp : ∀ t,0 ≤ P i t)
+    (hroot : ∀ i, j < i → P i 0 ≤ C)
+    (hup : ∀ t < m,∀ i, j+t < i → P i (t+1) ≤ P i t+d*(1+r t))
+    (hcap : ∀ t < m,r t ≤ 4*P (j+t) t)
+    (hdec : ∀ t < m,i ≤ j+t → P i (t+1)+(if i=j+t then b*r t else 0) ≤ P i t) :
+    φ.value (P i m)+(∑ t ∈ Finset.range m,if i=j+t then b*φ.value (r t)/4 else 0) ≤ φ.value (P i 0)+
+      (if j < i then φ.value ((C+d*(1+r 0))*(1+5*d)^(i-j)) else 0) := by
+  let h := min m (i-j)
+  have hhm : h ≤ m := Nat.min_le_left _ _
+  let q := fun t : ℕ => if i=j+t then b*φ.value (r t)/4 else 0
+  have he (t : ℕ) (ht : h ≤ t) (hm : t < m) : φ.value (P i (t+1))+q t ≤ φ.value (P i t) := by
+    have hi : i ≤ j+t := by dsimp only [h] at ht; omega
+    have hh := hdec t hm hi
+    by_cases hit : i=j+t
+    · rw [ite_eq_left hit] at hh; rw [show q t=b*φ.value (r t)/4 by simp [q,hit]]
+      exact φ.spend (hp _) hb (hr t) hh (by simpa only [hit] using hcap t hm)
+    · simp only [ite_eq_right hit,add_zero] at hh
+      simpa [q,hit] using φ.mono (hp _) hh
+  have zeroes : (∑ t ∈ Finset.range h,q t)=0 := Finset.sum_eq_zero (fun t ht => by
+    have hlt := Finset.mem_range.mp ht
+    have hhi : h ≤ i-j := Nat.min_le_right _ _
+    exact ite_eq_right (by omega))
+  have segment (n : ℕ) (hn : h ≤ n) (hm : n ≤ m) :
+      φ.value (P i n)+(∑ t ∈ Finset.range n,q t) ≤ φ.value (P i h) := by
+    induction n, hn using Nat.le_induction with
+    | base => simp [zeroes]
+    | succ t ht ih =>
+      rw [Finset.sum_range_succ]
+      linarith only [ih (by omega),he t ht (by omega)]
+  change _+(∑ t ∈ Finset.range m,q t) ≤ _
+  apply (segment m hhm le_rfl).trans
+  split
+  next hij =>
+    by_cases H : h=0
+    · rw [H]; linarith only [φ.nonneg (show 0 ≤ (C+d*(1+r 0))*(1+5*d)^(i-j) by positivity [hr 0,hC])]
+    · have hh := before_cut P r hC hd hr hroot hup hcap h hhm (by omega) i (by dsimp only [h]; omega)
+      have hbase : 0 ≤ C+d*(1+r 0) := by linarith [mul_nonneg hd (by linarith [hr 0] : 0 ≤ 1+r 0)]
+      have hpow := pow_le_pow_right₀ (show 1 ≤ 1+5*d by linarith) (show h-1 ≤ i-j by dsimp only [h]; omega)
+      have hx := φ.mono (hp h) (hh.trans (mul_le_mul_of_nonneg_left hpow hbase))
+      linarith only [hx,φ.nonneg (hp 0)]
+  next hij => simp [h,Nat.sub_eq_zero_of_le (le_of_not_gt hij)]
 
 lemma account (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (j m i : ℕ) {C d b : ℝ}
     (hC : 1 ≤ C) (hd : 0 ≤ d) (hb : 0 ≤ b)
@@ -49,47 +108,8 @@ lemma account (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (j m i : ℕ) {C d b :
     (hcap : ∀ t < m,r t ≤ 4*P (j+t) t)
     (hdec : ∀ t < m,i ≤ j+t → P i (t+1)+(if i=j+t then b*r t else 0) ≤ P i t) :
     (P i m)^2+(∑ t ∈ Finset.range m,if i=j+t then b*(r t)^2/4 else 0) ≤ (P i 0)^2+
-      (if j < i then ((C+d*(1+r 0))*(1+5*d)^(i-j))^2 else 0) := by
-  let h := min m (i-j)
-  have hhm : h ≤ m := Nat.min_le_left _ _
-  let q := fun t : ℕ => if i=j+t then b*(r t)^2/4 else 0
-  have he (t : ℕ) (ht : h ≤ t) (hm : t < m) : (P i (t+1))^2+q t ≤ (P i t)^2 := by
-    have hi : i ≤ j+t := by dsimp only [h] at ht; omega
-    have hh := hdec t hm hi
-    by_cases hit : i=j+t
-    · rw [ite_eq_left hit] at hh; rw [show q t=b*(r t)^2/4 by simp [q,hit]]
-      exact inside (hp _) hb (hr t) hh (by simpa only [hit] using hcap t hm)
-    · simp only [ite_eq_right hit,add_zero] at hh
-      simpa [q,hit] using pow_le_pow_left₀ (hp _) hh 2
-  have zeroes : (∑ t ∈ Finset.range h,q t)=0 := Finset.sum_eq_zero (fun t ht => by
-    have hlt := Finset.mem_range.mp ht
-    have hhi : h ≤ i-j := Nat.min_le_right _ _
-    exact ite_eq_right (by omega))
-  have hseg : (P i m)^2+(∑ t ∈ Finset.range m,q t) ≤ (P i h)^2 := by
-    have bound (u : ℕ) (hu : h+u ≤ m) :
-        (P i (h+u))^2+(∑ t ∈ Finset.range u,q (h+t)) ≤ (P i h)^2 := by
-      induction u with
-      | zero => simp
-      | succ t ih =>
-        rw [Finset.sum_range_succ,← Nat.add_assoc]
-        linarith only [ih (by omega),he (h+t) (by omega) (by omega)]
-    have H := bound (m-h) (by omega)
-    have hm : h+(m-h)=m := by omega
-    rw [hm] at H
-    rw [← hm,Finset.sum_range_add,zeroes,zero_add,hm]
-    exact H
-  change _+(∑ t ∈ Finset.range m,q t) ≤ _
-  apply hseg.trans
-  split
-  next hij =>
-    by_cases H : h=0
-    · rw [H]; linarith only [sq_nonneg ((C+d*(1+r 0))*(1+5*d)^(i-j))]
-    · have hh := before_cut P r hC hd hr hroot hup hcap h hhm (by omega) i (by dsimp only [h]; omega)
-      have hbase : 0 ≤ C+d*(1+r 0) := by linarith [mul_nonneg hd (by linarith [hr 0] : 0 ≤ 1+r 0)]
-      have hpow := pow_le_pow_right₀ (show 1 ≤ 1+5*d by linarith) (show h-1 ≤ i-j by dsimp only [h]; omega)
-      have hx := pow_le_pow_left₀ (hp h) (hh.trans (mul_le_mul_of_nonneg_left hpow hbase)) 2
-      linarith only [hx,sq_nonneg (P i 0)]
-  next hij => simp [h,Nat.sub_eq_zero_of_le (le_of_not_gt hij)]
+      (if j < i then ((C+d*(1+r 0))*(1+5*d)^(i-j))^2 else 0) :=
+  square.account P r j m i hC hd hb hr hp hroot hup hcap hdec
 
 end LongTails.Proofs.SeparableLogisticMacroCharge
 

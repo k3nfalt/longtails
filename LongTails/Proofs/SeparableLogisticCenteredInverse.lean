@@ -63,7 +63,6 @@ namespace LongTails.Proofs.SeparableLogisticWeightedInverse
 
 open LongTails.Proofs.SeparableLogisticBoxInverse
 open LongTails.Proofs.SeparableLogisticGramInverse
-open LongTails.Proofs.SeparableLogisticWeightedBox
 open LongTails.Proofs.SeparableLogisticFiring
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -83,12 +82,10 @@ lemma exists_step (K : ι → ι → ℝ) (v m D : ι → ℝ) (a : ι) {l u : �
       ∀ i,q i=m i*Real.sigmoid (-(v i-q i+off K q i)) := by
   let L := fun i => if i=a then l else 0
   let U := fun i => if i=a then u else D i
-  let W := fun i => if i=a then (8:ℝ) else 1
   let y := fun (q : ι → ℝ) i => v i-q i+off K q i
   let F := fun q i => if i=a then v a+off K q a-odds (q a/m a) else m i*Real.sigmoid (-(y q i))
   have hlp : 0 < l := by linarith
   have hlu' : L ≤ U := fun i => by by_cases hi : i=a <;> simp [L,U,hi,hlu,hD]
-  have hW (i : ι) : 0 < W i := by dsimp only [W]; split <;> norm_num
   have primary {q : ι → ℝ} (hq : q ∈ Set.Icc L U) : l ≤ q a ∧ q a ≤ u := by
     simpa only [L,U,ite_eq_left rfl] using And.intro (hq.1 a) (hq.2 a)
   have secondary {q : ι → ℝ} (hq : q ∈ Set.Icc L U) (i : ι) (hi : i ≠ a) : 0 ≤ q i ∧ q i ≤ D i := by
@@ -127,34 +124,18 @@ lemma exists_step (K : ι → ι → ℝ) (v m D : ι → ℝ) (a : ι) {l u : �
     · by_cases hi : i=a
       · subst i; simpa only [U,ite_eq_left rfl] using (fields hq).2
       · simpa only [U,ite_eq_right hi] using (hh i hi).2
-  obtain ⟨q,hq,hf⟩ := fixed L U W hlu' hW F hmap (ρ := 1/2) (by norm_num) (by norm_num) (by
-    intro q hq r hr X hX hdiff i
-    have h (i : ι) : |off K q i-off K r i| ≤ off K W i*X := off_scaled hK q r W hdiff i
+  obtain ⟨q,hq,hf⟩ := box_fixed_continuous L U hlu' F hmap (by
+    intro q hq i
     by_cases hi : i=a
-    · subst i
-      have ho := odds_mass (hm a) hlp (primary hq).1 ((primary hq).2.trans hu) (primary hr).1 ((primary hr).2.trans hu)
-      have hoff := (off_upper K W hK a (d := 1) (fun j hj => by simp [W,hj])).trans (by simpa using hrows a)
-      have hb := (h a).trans (mul_le_mul_of_nonneg_right hoff hX)
-      have hh := hdiff a
-      simp only [W,ite_eq_left rfl] at hh ⊢
-      have hc : 2/l ≤ 1/8 := (div_le_iff₀ hlp).mpr (by linarith)
-      have hod := ho.trans (mul_le_mul hc hh (abs_nonneg _) (by norm_num))
-      rw [show F q a-F r a=(off K q a-off K r a)-(odds (q a/m a)-odds (r a/m a)) by simp [F]; ring]
-      exact (abs_sub _ _).trans (by linarith only [hb,hod])
-    · have hW' (j : ι) : W j ≤ 8 := by dsimp only [W]; split <;> norm_num
-      have h₁ := (off_upper K W hK i (fun j _ => hW' j)).trans (mul_le_mul_of_nonneg_right (hrows i) (by norm_num : (0:ℝ) ≤ 8))
-      have hq' := hdiff i
-      simp only [W,ite_eq_right hi,one_mul] at hq' ⊢
-      have h₂ : |y q i-y r i| ≤ 25*X := by
-        rw [show y q i-y r i=(off K q i-off K r i)-(q i-r i) by dsimp [y]; ring]
-        apply (abs_sub _ _).trans
-        linarith only [hq',(h i).trans (mul_le_mul_of_nonneg_right h₁ hX)]
-      have h₃ := sigmoid_tail_lip (neg_le_neg (cold hq i hi)) (neg_le_neg (cold hr i hi))
-      rw [show -(y q i)- -(y r i)= -(y q i-y r i) by ring,abs_neg] at h₃
-      simp only [F,ite_eq_right hi,← mul_sub,abs_mul,abs_of_pos (hm i)]
-      have h₄ := mul_le_mul_of_nonneg_left h₃ (hm i).le
-      have h₅ := mul_le_mul ((hcold i hi).trans (hD' i)) h₂ (abs_nonneg _) (by norm_num : (0:ℝ) ≤ 1/64)
-      linarith only [h₄,h₅,hX])
+    · simp only [F, ite_eq_left hi]
+      have quotient : Continuous (fun r : ι → ℝ => r a / m a) := (continuous_apply a).div_const _
+      have ho := (continuousAt_odds (div_pos (hlp.trans_le (primary hq).1) (hm a))
+        ((qfrac hq).2.trans_lt ufrac)).comp (f := fun r : ι → ℝ => r a / m a)
+          quotient.continuousAt
+      exact (continuousAt_const.add (continuous_off K a).continuousAt).sub ho
+    · simp only [F, ite_eq_right hi]
+      exact (continuous_const.mul (continuous_sigmoid.comp
+        ((continuous_const.sub (continuous_apply i)).add (continuous_off K i)).neg)).continuousAt)
   refine ⟨q,(primary hq).1,(primary hq).2,secondary hq,?_⟩
   intro i
   by_cases hi : i=a

@@ -178,101 +178,18 @@ open LongTails.Proofs.SeparableLogisticActiveData
 
 open LongTails.Proofs.SeparableLogisticModerateHorizon
 
-lemma orthogonal {p : Params} {k : ℕ} (hk : 0 < k) (hn : k+1=(p.n : ℕ)) {g b B : ℝ}
-    (hg : 0 < g) (hb : 0 < b) (hgb : g ≤ b) (hunit : g^2+b^2=1)
-    (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hB : 0 < B) (hε : 0 < p.ε) (he : p.ε < Real.log 2)
-    (hX : B*g^2 ≤ 1) (T : ℕ) (hT : ((p.n : ℝ)*p.ε)*(4+16*T*(B*g^2)) < 1) :
-    ∃ I : Instance p, ∀ j ≤ T, p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
-  let s := g^2/b
-  have hs : 0 < s := by dsimp [s]; positivity
-  have hsg : s ≤ g := by
-    dsimp only [s]; rw [div_le_iff₀ hb]; nlinarith [mul_le_mul_of_nonneg_left hgb hg.le]
-  have hc : g^2-b*s=0 := by dsimp only [s]; field_simp; ring
-  let d := g^2+s^2
-  have hd : 0 < d := by dsimp [d]; positivity
-  have hd' : d ≤ 2*g^2 := by dsimp only [d]; nlinarith [pow_le_pow_left₀ hs.le hsg 2]
-  apply of_term hk hn hg hb hs (hsg.trans hgb) hunit hR hγ he T
-  dsimp only
-  rw [hc]; simp only [mul_zero,zero_add,add_zero,zero_mul]
-  let A := B*k/2
-  let Z := B*d/2
-  let q := coeff B A Z 0 d k
-  let f := fun t => Z+d*(q t).2
-
-  have hh := mul_le_mul_of_nonneg_left hd' hB.le
-  have hBd : B*d ≤ 2 := by linarith
-  have he₁ : Real.exp 2 ≤ 9 := by
-    rw [show (2:ℝ)=1+1 by norm_num,Real.exp_add]
-    nlinarith [mul_self_le_mul_self (Real.exp_pos 1).le Real.exp_one_lt_three.le]
-  have hinc : Real.exp (B*d)-1 ≤ 16*(B*g^2) := by
-    let z := B*d/2
-    have hz : 0 ≤ z := by dsimp [z]; positivity
-    have hz' : z ≤ 1 := by dsimp only [z]; linarith
-    have h := convexOn_exp.2 (Set.mem_univ 0) (Set.mem_univ (2:ℝ)) (sub_nonneg.mpr hz') hz
-      (show 1-z+z=1 by ring)
-    simp only [smul_eq_mul,mul_zero,zero_add,Real.exp_zero,mul_one] at h
-    have hz2 : z*2=B*d := by dsimp only [z]; ring
-    rw [hz2] at h
-    have hm := mul_le_mul_of_nonneg_left he₁ hz
-    dsimp only [z] at h hm
-    nlinarith only [h,hm,hh,mul_nonneg hB.le (sq_nonneg g)]
-  have hcost (t : ℕ) : Real.exp (f t) ≤ 3+16*(t:ℝ)*(B*g^2) := by
-    induction t with
-    | zero =>
-      change Real.exp (Z+d*0) ≤ _
-      have hZ : Z ≤ 1 := by dsimp only [Z]; linarith
-      simpa using (Real.exp_le_exp.mpr hZ).trans Real.exp_one_lt_three.le
-    | succ t ih =>
-      have hs' : f (t+1)=f t+B*d*Real.sigmoid (-(f t)) := by
-        dsimp only [f,q,coeff]; simp only [zero_mul,add_zero]; ring
-      rw [hs',Nat.cast_succ]
-      linarith only [ih,hinc,exp_increment (x := f t) (b := B*d*Real.sigmoid (-(f t)))
-        (X := B*d) (mul_nonneg hB.le hd.le) le_rfl]
-  intro t ht
-  change _ < Real.log (1+Real.exp (-(f t)))
-  apply risk_of_exp (hcost t) (by positivity)
-  have ht' : (t : ℝ) ≤ T := by exact_mod_cast ht.le
-  have hp := mul_le_mul_of_nonneg_right ht' (by positivity : 0 ≤ B*g^2)
-  have hw := mul_le_mul_of_nonneg_left hp (show 0 ≤ (p.n : ℝ)*p.ε by positivity)
-  nlinarith only [hw,hT]
-
 lemma hard {p : Params} {k : ℕ} (hk : 0 < k) (hn : k+1=(p.n : ℕ)) {g B : ℝ}
     (hg : 0 < g) (hg' : g ≤ 1/8) (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hB : 0 < B)
-    (hε : 0 < p.ε) (he : p.ε < Real.log 2) (hnε : (p.n:ℝ)*p.ε ≤ 1/16) (T : ℕ) (hT : 1 ≤ T)
-    (hroom : 16*(6+Real.log ((T:ℝ)+1))*g^2 ≤ k)
+    (hε : 0 < p.ε) (he : p.ε < Real.log 2) (hnε : (p.n:ℝ)*p.ε ≤ 1/16) (T : ℕ)
     (hbudget : ((p.n:ℝ)*p.ε)*(T:ℝ)*(B*g^2) ≤ 1/4096) :
     ∃ I : Instance p, ∀ j ≤ T,p.ε < loss I.val ((stoppedStep I.val (B*(p.n:ℝ)/p.R^2))^[j] 0) := by
-  let b := Real.sqrt (1-g^2)
-  have hsq := pow_le_pow_left₀ hg.le hg' 2
-  have hunit : b^2=1-g^2 := Real.sq_sqrt (by nlinarith)
-  have hb : 1/2 ≤ b := by nlinarith [show 0 ≤ b from Real.sqrt_nonneg _]
-  by_cases hx : B*g^2 ≤ 1
-  · apply orthogonal hk hn hg (by linarith) (by linarith) (by linarith) hR hγ hB hε he hx T
-    nlinarith only [hbudget,hnε]
-  · have hk' : 0 < (k:ℝ) := by exact_mod_cast hk
-    have hB' := mul_le_mul_of_nonneg_left (le_of_not_ge hx) hk'.le
-    have hroom' : 16*(6+Real.log ((T:ℝ)+1)) ≤ B*k := by
-      apply le_of_mul_le_mul_right (a := g^2) _ (sq_pos_of_pos hg)
-      nlinarith only [hroom,hB']
-    have h := LongTails.Proofs.SeparableLogisticPolynomialModerate.room (B := B*k/9) (by positivity) T
-      (by linarith only [hroom'])
-    have h₀ : B*k/9*9=B*k := by ring
-    rw [h₀] at h
-    apply tuned hk hn hg hg' hb (by linarith) hR hγ hB (le_of_not_ge hx) hε he T h.1 h.2
-    have hc := pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_three.le 6
-    rw [← Real.exp_nat_mul] at hc
-    norm_num at hc
-    have ht : 1 ≤ (T:ℝ) := by exact_mod_cast hT
-    have hn₀ : 0 ≤ (p.n:ℝ)*p.ε*(B*g^2) := by positivity
-    have hh := mul_le_mul_of_nonneg_left ht hn₀
-    have hc' := mul_le_mul_of_nonneg_left hc (show 0 ≤ (p.n:ℝ)*p.ε*(T:ℝ)*(B*g^2) by positivity)
-    nlinarith only [hh,hc',hbudget,hnε,hn₀]
+  apply linear_horizon hk hn hg hg' hR hγ hB hε he T
+  nlinarith only [hnε,hbudget]
 
 lemma below {p : Params} {g H η Z : ℝ} (P : Instance p) (hg : 0 < g) (hg' : g ≤ 1/8)
     (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hη : 0 < η) (hH : 16 ≤ H) (hn : 2 ≤ (p.n : ℕ))
     (hnH : (p.n:ℝ) ≤ H) (hε : 0 < p.ε) (he : p.ε < Real.log 2) (hscale : p.ε*H^2=1)
-    (hZ : H ≤ Z) (hstep : η*p.R^2 ≤ Z)
-    (hroom : 16*(6+Real.log (1+H/(4096*g^2)))*g^2 ≤ (p.n : ℝ)-1) :
+    (hZ : H ≤ Z) (hstep : η*p.R^2 ≤ Z) :
     ∃ I : Instance p, ∀ j ≤ ⌊H^2/(4096*g^2*Z)⌋₊,p.ε < loss I.val ((stoppedStep I.val η)^[j] 0) := by
   let T := ⌊H^2/(4096*g^2*Z)⌋₊
   by_cases ht : T=0
@@ -287,9 +204,6 @@ lemma below {p : Params} {g H η Z : ℝ} (P : Instance p) (hg : 0 < g) (hg' : g
   have hZp := hHp.trans_le hZ
   have hT' : (T:ℝ) ≤ H^2/(4096*g^2*Z) := Nat.floor_le (by positivity)
   have hlo := (le_div_iff₀ (show 0 < 4096*g^2*Z by positivity)).mp hT'
-  have hT : (T:ℝ) ≤ H/(4096*g^2) := hT'.trans (by
-    rw [div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith only [mul_le_mul_of_nonneg_right hZ (mul_nonneg hHp.le (sq_nonneg g))])
   have hεH : p.ε*H=1/H := (eq_div_iff hHp.ne').mpr (by linarith only [hscale])
   have hnε := mul_le_mul_of_nonneg_right hnH hε.le
   have hs : (p.n:ℝ)*p.ε ≤ 1/16 := by
@@ -297,10 +211,7 @@ lemma below {p : Params} {g H η Z : ℝ} (P : Instance p) (hg : 0 < g) (hg' : g
     linarith only [hnε,hεH,hinv]
   have hk : 0 < (p.n:ℕ)-1 := by omega
   have hkn : ((p.n:ℕ)-1:ℕ)+1=p.n := by omega
-  have hk' : (((p.n:ℕ)-1:ℕ):ℝ)=(p.n:ℝ)-1 := by rw [Nat.cast_sub (by omega)]; norm_num
-  have hr := Real.log_le_log (by positivity : 0 < (T:ℝ)+1) (show (T:ℝ)+1 ≤ 1+H/(4096*g^2) by linarith)
-  obtain ⟨I,hI⟩ := hard hk hkn hg hg' hR hγ hB hε he hs T (by omega) (by
-    rw [hk']; linarith only [hroom,mul_le_mul_of_nonneg_right hr (sq_nonneg g)]) (by
+  obtain ⟨I,hI⟩ := hard hk hkn hg hg' hR hγ hB hε he hs T (by
     have h₁ := mul_le_mul_of_nonneg_right (hB'.le.trans hstep) (mul_nonneg hε.le (mul_nonneg (Nat.cast_nonneg T) (sq_nonneg g)))
     have h₂ := mul_le_mul_of_nonneg_right hlo hε.le
     nlinarith only [h₁,h₂,hscale])
@@ -310,12 +221,11 @@ lemma below {p : Params} {g H η Z : ℝ} (P : Instance p) (hg : 0 < g) (hg' : g
 lemma at_scale {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g) (hg' : g ≤ 1/8)
     (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hη : 0 < η) (hH : 16 ≤ H) (hn : 2 ≤ (p.n : ℕ))
     (hnH : (p.n:ℝ) ≤ H) (hε : 0 < p.ε) (he : p.ε < Real.log 2) (hscale : p.ε*H^2=1)
-    (hstep : η*p.R^2 ≤ H)
-    (hroom : 16*(6+Real.log (1+H/(4096*g^2)))*g^2 ≤ (p.n : ℝ)-1) :
+    (hstep : η*p.R^2 ≤ H) :
     ∃ I : Instance p, ∀ j ≤ ⌊H/(4096*g^2)⌋₊,p.ε < loss I.val ((stoppedStep I.val η)^[j] 0) := by
   have hHp : 0 < H := by linarith
   have hr : H^2/(4096*g^2*H)=H/(4096*g^2) := by field_simp
-  simpa only [hr] using below P hg hg' hR hγ hη hH hn hnH hε he hscale le_rfl hstep hroom
+  simpa only [hr] using below P hg hg' hR hγ hη hH hn hnH hε he hscale le_rfl hstep
 
 end LongTails.Proofs.SeparableLogisticShortStep
 
@@ -382,24 +292,10 @@ lemma hard {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g) (hg' : g �
   have hl := Real.log_nonneg hH
   obtain ⟨hs,_,_⟩ := regularity (k := 0) (by simpa using hl) hg hr
   obtain ⟨hp,hsc,_,_⟩ := SeparableLogisticUniformShooting.scales hg hg' hHp hbig
-  have hlog : Real.log (1+H/(4096*g^2)) ≤ 1+2*Real.log H := by
-    have hi : 1 ≤ H*g^2 := by linarith only [hsc]
-    have hv : H/(4096*g^2) ≤ H^2 := by
-      rw [div_le_iff₀ (by positivity)]; nlinarith only [mul_le_mul_of_nonneg_left hi hHp.le,hHp.le]
-    have ht := Real.log_le_log (show 0 < 1+H/(4096*g^2) by positivity)
-      (show 1+H/(4096*g^2) ≤ 2*H^2 by linarith only [hv,one_le_pow₀ hH (n := 2)])
-    rw [Real.log_mul (by norm_num) (pow_pos hHp 2).ne',Real.log_pow] at ht
-    norm_num at ht
-    linarith only [ht,Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)]
   have hsize : 128 ≤ (p.n:ℝ) := by nlinarith only [hn,hl,sq_nonneg (Real.log H)]
   have hn₂ : 2 ≤ (p.n:ℕ) := by exact_mod_cast (show 2 ≤ (p.n:ℝ) by linarith)
-  have hroom : 16*(6+Real.log (1+H/(4096*g^2)))*g^2 ≤ (p.n:ℝ)-1 := by
-    have hs₂ := pow_le_one₀ hg.le hg' (n := 2)
-    have hu := mul_le_mul_of_nonneg_right hlog (sq_nonneg g)
-    have hz := mul_le_mul_of_nonneg_right hs₂ hl
-    nlinarith only [hn,hu,hz,hs₂,sq_nonneg (Real.log H),hl]
   obtain ⟨I,hI⟩ := SeparableLogisticShortStep.at_scale P hg (by linarith only [hs]) hR hγ hη
-    (by linarith only [hp]) hn₂ hnH hε he hscale (le_of_not_ge hh) hroom
+    (by linarith only [hp]) hn₂ hnH hε he hscale (le_of_not_ge hh)
   refine ⟨I,fun t ht => hI t (ht.trans (Nat.floor_mono ?_))⟩
   apply div_le_div_of_nonneg_left hHp.le (by positivity)
   nlinarith only [sq_nonneg g]

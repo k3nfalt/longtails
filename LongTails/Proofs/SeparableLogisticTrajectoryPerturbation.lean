@@ -1,7 +1,6 @@
 import LongTails.Proofs.SeparableLogisticLiftedInverse
 import Mathlib.Analysis.Normed.Group.Completeness
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Topology.MetricSpace.Contracting
 import Mathlib.Tactic
 
 namespace LongTails.Proofs.SeparableLogisticReplicaResponse
@@ -44,27 +43,11 @@ lemma solve (L : E →ₗ[ℝ] E) (f : E → E) {K r : ℝ} (_hK : 0 < K) (hr : 
     have h := hinv (A.symm (f 0)); change ‖A.symm (f 0)‖ ≤ K*‖A (A.symm (f 0))‖ at h
     rw [A.apply_symm_apply] at h
     simpa [F] using h.trans hzero
-  let S := Metric.closedBall (0:E) r
-  have mem (v : E) : v ∈ S ↔ ‖v‖ ≤ r := by simp [S]
-  have map : Set.MapsTo F S S := by
-    intro v hv; apply (mem _).mpr
-    have h := hlip v 0 ((mem _).mp hv) (by simpa using hr.le)
-    rw [sub_zero] at h
-    linarith only [h,hz,norm_sub_norm_le (F v) (F 0),(mem v).mp hv]
-  let G : S → S := fun v => ⟨F v,map v.property⟩
-  have : Nonempty S := ⟨⟨0,(mem _).mpr (by simpa using hr.le)⟩⟩
-  have : CompleteSpace S := Metric.isClosed_closedBall.completeSpace_coe
-  have hG : ContractingWith (1/2:NNReal) G := by
-    refine ⟨by norm_num,LipschitzWith.of_dist_le_mul (fun v w => ?_)⟩
-    change dist (F v.val) (F w.val) ≤ ((1/2:NNReal):ℝ)*dist v.val w.val
-    rw [dist_eq_norm,dist_eq_norm]
-    simpa using (show ‖F v.val-F w.val‖ ≤ (1/2:ℝ)*‖v.val-w.val‖ by
-      linarith only [hlip v.val w.val ((mem _).mp v.property) ((mem _).mp w.property)])
-  let v := hG.fixedPoint G
-  have hv : F v.val=v.val := congrArg Subtype.val hG.fixedPoint_isFixedPt.eq
-  have hfix : A.symm (f v.val)=0 := by dsimp only [F] at hv; exact sub_eq_self.mp hv
-  refine ⟨v.val,(mem _).mp v.property,?_⟩
-  rw [← A.apply_symm_apply (f v.val),hfix,map_zero]
+  obtain ⟨v,hv,fix⟩ := SeparableLogisticExtremeMargin.FixedMain.fixed_point_in_ball F hr.le hz
+    hlip
+  have hfix : A.symm (f v)=0 := sub_eq_self.mp fix
+  refine ⟨v,hv,?_⟩
+  rw [← A.apply_symm_apply (f v),hfix,map_zero]
 
 end LongTails.Proofs.SeparableLogisticTrajectoryNewton
 
@@ -128,12 +111,7 @@ open LongTails.Proofs.SeparableLogisticSecants
 lemma secant_error {x y o d r δ : ℝ} (hx : |x-o| ≤ r) (hy : |y-o| ≤ r)
     (hd : |SeparableLogisticSecants.slope o-d| ≤ δ) :
     |Real.sigmoid x-Real.sigmoid y-d*(x-y)| ≤ (r+δ)*|x-y| := by
-  obtain ⟨z,hlo,hhi,he⟩ := secant x y
-  have hz : |z-o| ≤ r := abs_le.mpr ⟨by
-    have h := le_min (show o-r ≤ x by linarith only [(abs_le.mp hx).1]) (show o-r ≤ y by linarith only [(abs_le.mp hy).1])
-    linarith only [h,hlo],by
-    have h := max_le (show x ≤ o+r by linarith only [(abs_le.mp hx).2]) (show y ≤ o+r by linarith only [(abs_le.mp hy).2])
-    linarith only [h,hhi]⟩
+  obtain ⟨z,hz,he⟩ := local_slope hx hy
   have hs := (abs_sub_le (SeparableLogisticSecants.slope z) (SeparableLogisticSecants.slope o) d).trans
     (add_le_add ((SeparableLogisticReplicaResponse.slope_lip z o).trans hz) hd)
   rw [he,← sub_mul,abs_mul]
@@ -158,32 +136,21 @@ lemma fixed (a w u v : E) {r δ d : ℝ} (ha : ‖a‖ ≤ 1) (hu : ‖u‖ ≤ 
   exact h.trans (mul_le_mul_of_nonneg_left (proj (u-v)) (add_nonneg ((norm_nonneg _).trans hu) ((abs_nonneg _).trans hd)))
 
 lemma quiet {x y A : ℝ} (hx : x ≤ -A) (hy : y ≤ -A) :
-    |Real.sigmoid x-Real.sigmoid y| ≤ Real.exp (-A)*|x-y| := by
-  obtain ⟨z,_,hz,he⟩ := secant x y
-  have h := SeparableLogisticFiring.sigmoid_neg_le_exp (-z)
-  rw [neg_neg] at h
-  have hs : SeparableLogisticSecants.slope z ≤ Real.sigmoid z :=
-    mul_le_of_le_one_right (Real.sigmoid_nonneg _) (by linarith only [Real.sigmoid_nonneg z])
-  rw [he,abs_mul,abs_of_pos (positive _)]
-  exact mul_le_mul_of_nonneg_right (hs.trans (h.trans (Real.exp_le_exp.mpr (hz.trans (max_le hx hy))))) (abs_nonneg _)
+    |Real.sigmoid x-Real.sigmoid y| ≤ Real.exp (-A)*|x-y| :=
+  SeparableLogisticBoxInverse.sigmoid_tail_lip hx hy
 
 lemma moving (a b w v : E) {A N P S D : ℝ} (ha : ‖a‖ ≤ 1) (hw : ‖v‖ ≤ N)
     (hA : A ≤ ⟪w,a⟫) (hB : A ≤ ⟪v,b⟫) (hp : ‖a-b‖ ≤ P*D) (hd : ‖w-v‖ ≤ S*D) :
     ‖kick a w-kick b v‖ ≤ Real.exp (-A)*(S+(N+1)*P)*D := by
   have hn : 0 ≤ N := (norm_nonneg _).trans hw
-  have h₁ : |⟪w-v,a⟫| ≤ S*D := (abs_real_inner_le_norm ..).trans ((mul_le_of_le_one_right (norm_nonneg _) ha).trans hd)
-  have h₂ : |⟪v,a-b⟫| ≤ N*(P*D) := (abs_real_inner_le_norm ..).trans (mul_le_mul hw hp (norm_nonneg _) hn)
-  have h₃ := abs_add_le ⟪w-v,a⟫ ⟪v,a-b⟫
-  have eq : -⟪w,a⟫-(-⟪v,b⟫)= -(⟪w-v,a⟫+⟪v,a-b⟫) := by rw [inner_sub_left,inner_sub_right]; ring
-  have hs := quiet (neg_le_neg hA) (neg_le_neg hB)
-  rw [eq,abs_neg] at hs
+  have weight := quiet_score_change w v a b ha hA hB
   have hq : q b v ≤ Real.exp (-A) := (SeparableLogisticFiring.sigmoid_neg_le_exp _).trans (Real.exp_le_exp.mpr (neg_le_neg hB))
   have hkick : kick a w-kick b v=(q a w-q b v) • a+q b v • (a-b) := by unfold kick; rw [sub_smul,smul_sub]; abel
   rw [hkick]
   have ht := norm_add_le ((q a w-q b v) • a) (q b v • (a-b))
   rw [norm_smul,norm_smul,Real.norm_eq_abs,Real.norm_eq_abs,abs_of_nonneg (show 0 ≤ q b v from Real.sigmoid_nonneg _)] at ht
   have h' : |q a w-q b v| ≤ Real.exp (-A)*(S*D+N*(P*D)) :=
-    hs.trans (mul_le_mul_of_nonneg_left (h₃.trans (add_le_add h₁ h₂)) (Real.exp_pos _).le)
+    weight.trans (mul_le_mul_of_nonneg_left (add_le_add hd (mul_le_mul hw hp (norm_nonneg _) hn)) (Real.exp_pos _).le)
   nlinarith only [ht,(mul_le_of_le_one_right (abs_nonneg _) ha).trans h',mul_le_mul hq hp (norm_nonneg _) (Real.exp_pos _).le]
 
 end LongTails.Proofs.SeparableLogisticTimerRow

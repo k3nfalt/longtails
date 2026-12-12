@@ -67,13 +67,8 @@ lemma reaches {p : Params} (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) :
     exact hk
   change ∃ j < T, _ ≤ _
   by_contra! h
-  have hf (t : ℕ) (ht : t < T) : m ≤ ∑ i, weight x B t i := by
-    have hh := h t ht
-    rw [path_scaled D.val x hR.ne' hr B t] at hh
-    unfold loss at hh
-    simp_rw [score_scaled D.val x hR.ne' hr B] at hh
-    rw [lt_div_iff₀ hn] at hh
-    simpa [m] using mass_of_failure x B p.ε t (by simpa [mul_comm] using hh)
+  have hf (t : ℕ) (ht : t < T) : m ≤ ∑ i, weight x B t i :=
+    mass_of_scaled_failure D.val x hR.ne' hr (h t ht)
   have hbound : total x B T ≤ U := by
     simpa [U] using total_bound x u B hg hu hs hx hm hBm T hf
   apply SeparableLogisticWindowHorizon.horizon x u hx hu hs hg hg' hB hθ hm K J T
