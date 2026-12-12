@@ -25,7 +25,7 @@ lemma exponential_hard {p : Params} (hp : spec.valid p)
   change 64 ≤ c at hc
   change 2^90*s ≤ c at sc
   have cp : 0 < c := by linarith
-  by_cases room : (p.n : ℝ) ≤ Y
+  by_cases room : (p.n : ℝ) ≤ Y ∧ c ≤ Y
   · let g := p.γ/p.R
     have rp := gp.trans_le margin_le_radius
     have gg : 0 < g := div_pos gp rp
@@ -43,37 +43,39 @@ lemma exponential_hard {p : Params} (hp : spec.valid p)
       have h := mul_le_mul_of_nonneg_right root (show 0 ≤ 1+s by linarith)
       dsimp only [X]; rw [mul_max_of_nonneg _ _ (by norm_num)]
       apply max_le <;> nlinarith only [h,s1]
-    have lossScale : max 1 (log c/Y) ≤ c := max_le (by linarith) ((div_le_iff₀ yp).mpr
-      ((log_le_sub_one_of_pos cp).trans (by linarith only [le_mul_of_one_le_right cp.le y1])))
     have hY : Y ≤ 1/sqrt p.ε := (exp_le_exp.mpr sH).trans_eq (exp_log (by positivity))
     apply SeparableLogisticFineProfile.at_smaller_scale I gg g1 rp
       (show p.R*g = p.γ by dsimp [g]; field_simp) hη (by positivity)
       (show p.ε*(1/sqrt p.ε)^2 = 1 by rw [div_pow,one_pow,sq_sqrt ep.le]; field_simp)
-      hY room (by rw [ly]; linarith only [hs,sn]) (by rw [ly,eqc]; linarith only [hs,sc]) t
+      hY room.1 (by rw [ly]; linarith only [hs,sn]) (by rw [ly,eqc]; linarith only [hs,sc])
+      (by rw [eqc]; exact room.2) t
     apply ht.trans (Nat.floor_mono _)
     simp only [SeparableLogisticAttenuatedHorizon.distance, ly, eqc]
-    change exp (3*s/4)/2^18000 ≤ c*Y/(2^18000*exp (3*max 0 (X-4))*max 1 (log c/Y))
+    change exp (3*s/4)/2^18000 ≤ c*Y/(2^18000*exp (3*max 0 (X-4)))
     have attenuation : exp (3*s/4)*exp (3*max 0 (X-4)) ≤ Y := by
       rw [← exp_add]
       exact exp_le_exp.mpr (by linarith only [xle])
-    have pos : 0 < max 1 (log c/Y) := zero_lt_one.trans_le (le_max_left ..)
+    have product := mul_le_mul attenuation (show 1 ≤ c by linarith) zero_le_one yp.le
     apply (div_le_div_iff₀ (by positivity) (by positivity)).mpr
-    have product := mul_le_mul attenuation lossScale pos.le yp.le
     nlinarith only [mul_le_mul_of_nonneg_left product (show 0 ≤ (2:ℝ)^18000 by positivity)]
   · apply practical hp hη t
     apply ht.trans (Nat.floor_mono _)
     obtain ⟨_, acc, hm⟩ := precision ep n5 fine
     rw [min_eq_left hm]
     change exp (3*s/4)/2^18000 ≤ c*(log 2-p.ε)*(p.n:ℝ)/2^42
-    have a : 1 ≤ c*(log 2-p.ε) := by
-      nlinarith only [mul_le_mul_of_nonneg_left (show 1/2 ≤ log 2-p.ε by
-        linarith only [acc,log_two_gt_d9]) cp.le,hc]
-    have h : exp (3*s/4) ≤ (p.n:ℝ) := (exp_le_exp.mpr (by linarith : 3*s/4 ≤ s)).trans (le_of_not_ge room)
+    have n1 : 1 ≤ (p.n:ℝ) := by exact_mod_cast p.n.pos
+    have big : Y ≤ c*(p.n:ℝ) := by
+      by_cases h : (p.n:ℝ) ≤ Y
+      · exact (le_of_not_ge fun z => room ⟨h,z⟩).trans (le_mul_of_one_le_right cp.le n1)
+      · exact (le_of_not_ge h).trans (le_mul_of_one_le_left (by positivity) (by linarith))
+    have h : exp (3*s/4) ≤ c*(p.n:ℝ) := (exp_le_exp.mpr (by linarith : 3*s/4 ≤ s)).trans big
+    have e : 1/2*(c*(p.n:ℝ)) ≤ c*(log 2-p.ε)*(p.n:ℝ) := by
+      nlinarith only [mul_le_mul_of_nonneg_right (show 1/2 ≤ log 2-p.ε by
+        linarith only [acc,log_two_gt_d9]) (mul_pos cp (zero_lt_one.trans_le n1)).le]
     calc
-      _ ≤ (p.n:ℝ)/2^42 := div_le_div₀ (by positivity) h (by positivity) (by norm_num)
-      _ ≤ _ := by
-        apply div_le_div_of_nonneg_right _ (by positivity)
-        simpa using mul_le_mul_of_nonneg_right a (show 0 ≤ (p.n:ℝ) by positivity)
+      _ ≤ c*(p.n:ℝ)/2^43 := div_le_div₀ (by positivity) h (by positivity) (by norm_num)
+      _ = 1/2*(c*(p.n:ℝ))/2^42 := by ring
+      _ ≤ _ := div_le_div_of_nonneg_right e (by positivity)
 
 lemma drop_prefactor {a b : ℝ} (h : a+12480 ≤ b) : exp a ≤ exp b/2^18000 := by
   have two : (2:ℝ)^18000 ≤ exp 12480 := by

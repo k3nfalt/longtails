@@ -38,16 +38,14 @@ lemma cubic_hard {p : Params} (hp : spec.valid p)
   have discount : 3*max 0 (2^40*g*(1+L)*sqrt (1+L)-4) ≤ 3*2^42 := by
     apply mul_le_mul_of_nonneg_left (max_le (by norm_num) _) (by norm_num)
     linarith only [hx]
-  have hlog : log c/H ≤ 1 := by
-    apply (div_le_one (by dsimp [H]; positivity)).mpr
-    exact (log_le_sub_one_of_pos (by change 64 ≤ c at hc; linarith)).trans (by change c < H at ch; linarith)
   apply SeparableLogisticFineProfile.at_smaller_scale I gg g1 rp
     (show p.R*g = p.γ by dsimp [g]; field_simp) hη (show 0 < H by dsimp [H]; positivity)
     (show p.ε*H^2 = 1 by dsimp [H]; rw [div_pow,one_pow,sq_sqrt ep.le]; field_simp)
     (le_refl H) fine.le (by change 128*(1+L) ≤ _; linarith only [l1,hn])
-    (by rw [eqc]; change 81*2^78*(1+L) ≤ c; linarith only [l1,cap]) t
+    (by rw [eqc]; change 81*2^78*(1+L) ≤ c; linarith only [l1,cap])
+    (by rw [eqc]; exact ch.le) t
   apply ht.trans (Nat.floor_mono _)
-  simp only [eqc, max_eq_left hlog, mul_one, SeparableLogisticAttenuatedHorizon.distance]
+  simp only [eqc, SeparableLogisticAttenuatedHorizon.distance]
   apply div_le_div_of_nonneg_left (by positivity) (by positivity)
   have two := drop_prefactor (show (2^44-12480:ℝ)+12480 ≤ 2^44 by norm_num)
   rw [le_div_iff₀ (by positivity)] at two

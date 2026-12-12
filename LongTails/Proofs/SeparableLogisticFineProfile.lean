@@ -1,5 +1,4 @@
 import LongTails.Proofs.SeparableLogisticAttenuatedHorizon
-import LongTails.Proofs.SeparableLogisticExtremeMargin.UltraHorizon
 import LongTails.Proofs.SeparableLogisticWideHorizon
 import LongTails.Proofs.SeparableLogisticLowerExecution
 
@@ -41,20 +40,15 @@ lemma wide_room {H g : ℝ} (hg : 0 < g) (hg' : g ≤ 1) (hH : 2^16384 ≤ H) (h
 lemma dense {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g) (hg' : g ≤ 1)
     (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hη : 0 < η) (hε : 0 < p.ε) (he : p.ε < Real.log 2)
     (hscale : p.ε*H^2=1) (hnH : (p.n:ℝ) ≤ H) (hn : 128*(1+Real.log H) ≤ (p.n:ℝ))
-    (hH : 2^16384 ≤ H) (hc : 2^76*(1+Real.log H)^3 ≤ 1/g^2) :
+    (hH : 2^16384 ≤ H) (room : 1 ≤ H*g^2) (hc : 2^76*(1+Real.log H)^3 ≤ 1/g^2) :
     ∃ I : Instance p,∀ t ≤ ⌊H/(2^18000*g^2)⌋₊,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   let c := 1/g^2
   let L := 1+Real.log H
   have hp : 0 < H := by linarith only [hH]
-  by_cases ht : H*g^2 ≤ 1
-  · obtain ⟨I,hI⟩ := LongTails.Proofs.SeparableLogisticExtremeMargin.Ultra.hard P hg hR hγ hη hε he hscale hnH hH ht hn
-    refine ⟨I,fun t hh => hI t (hh.trans (Nat.floor_mono ?_))⟩
-    apply div_le_div_of_nonneg_left hp.le (by positivity)
-    nlinarith only [sq_nonneg g]
   by_cases hw : 2^800*L^3 ≤ c
   · have hcrit := (le_div_iff₀ (sq_pos_of_pos hg)).mp hw
     obtain ⟨I,hI⟩ := SeparableLogisticWideHorizon.second P hg hR hγ hη hε he hscale hnH hn
-      (by change 2^800*g^2*L^3 ≤ 1; linarith only [hcrit]) (wide_room hg hg' hH (le_of_not_ge ht))
+      (by change 2^800*g^2*L^3 ≤ 1; linarith only [hcrit]) (wide_room hg hg' hH room)
     exact ⟨I,hI⟩
   · have hlog := logarithmic_room hH
     have hl : 0 ≤ L := by dsimp only [L]; linarith only [Real.log_nonneg (by linarith only [hH] : 1 ≤ H)]
@@ -143,43 +137,37 @@ lemma small_at {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g)
 lemma at_scale {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g) (hg' : g ≤ 1)
     (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hη : 0 < η) (hε : 0 < p.ε) (he : p.ε < Real.log 2)
     (hscale : p.ε*H^2=1) (hnH : (p.n:ℝ) ≤ H) (hn : 128*(1+Real.log H) ≤ (p.n:ℝ))
-    (hcap : 81*2^78*(1+Real.log H) ≤ 1/g^2) (t : ℕ) :
+    (hcap : 81*2^78*(1+Real.log H) ≤ 1/g^2) (room : 1 ≤ H*g^2) (t : ℕ) :
     let X := SeparableLogisticAttenuatedHorizon.distance H g
-    t ≤ ⌊H/(2^18000*g^2*Real.exp (3*max 0 (X-4))*max 1 (Real.log (1/g^2)/H))⌋₊ →
+    t ≤ ⌊H/(2^18000*g^2*Real.exp (3*max 0 (X-4)))⌋₊ →
     ∃ I : Instance p,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   let c := 1/g^2
   let L := 1+Real.log H
-  let A := max 1 (Real.log c/H)
   let X := SeparableLogisticAttenuatedHorizon.distance H g
   let E := Real.exp (3*max 0 (X-4))
   dsimp only
   intro ht
-  change t ≤ ⌊H/(2^18000*g^2*E*A)⌋₊ at ht
-  have ha : 1 ≤ A := le_max_left _ _
+  change t ≤ ⌊H/(2^18000*g^2*E)⌋₊ at ht
   have hE : 1 ≤ E := Real.one_le_exp (mul_nonneg (by norm_num) (le_max_left _ _))
   have hHp := (show 1 ≤ (p.n:ℝ) by exact_mod_cast p.n.pos).trans hnH
   have hp : 0 < H := by linarith only [hHp]
   have he₁ : 2^18000*g^2 ≤ 2^18000*g^2*E := le_mul_of_one_le_right (by positivity) hE
-  have he₂ : 2^18000*g^2*E ≤ 2^18000*g^2*E*A := le_mul_of_one_le_right (by positivity [hE]) ha
   by_cases hH : 2^16384 ≤ H
   · by_cases hmain : 2^76*L^3 ≤ c
-    · obtain ⟨I,hI⟩ := dense P hg hg' hR hγ hη hε he hscale hnH hn hH hmain
+    · obtain ⟨I,hI⟩ := dense P hg hg' hR hγ hη hε he hscale hnH hn hH room hmain
       refine ⟨I,hI t (ht.trans (Nat.floor_mono ?_))⟩
-
-      apply div_le_div_of_nonneg_left hp.le (by positivity [ha])
-      exact he₁.trans he₂
+      exact div_le_div_of_nonneg_left hp.le (by positivity) he₁
     · have hc : c*g^2=1 := by dsimp only [c]; field_simp
       have hr := attenuation_room hg (show 0 < c by dsimp [c]; positivity) hc rfl hH hcap
         (X := X) rfl (lt_of_not_ge hmain)
       obtain ⟨I,hI⟩ := SeparableLogisticAttenuatedHorizon.hard P hg hg' hR hγ hη hε he hscale hnH hr hn
       refine ⟨I,hI t (ht.trans (Nat.floor_mono ?_))⟩
-      change H/(2^18000*g^2*E*A) ≤ H/(2^440*g^2*(Real.exp X)^3)
+      change H/(2^18000*g^2*E) ≤ H/(2^440*g^2*(Real.exp X)^3)
       apply div_le_div_of_nonneg_left hp.le (by positivity)
-      apply le_trans _ he₂
       have hh := mul_le_mul_of_nonneg_right (attenuated_discount (X := X)) (sq_nonneg g)
       dsimp only [E]; linarith only [hh]
   · exact small_at P hg hR hγ hη hε he hscale hnH hn (le_of_not_ge hH) t
-      (ht.trans (Nat.floor_mono (div_le_div_of_nonneg_left hp.le (by positivity) (he₁.trans he₂))))
+      (ht.trans (Nat.floor_mono (div_le_div_of_nonneg_left hp.le (by positivity) he₁)))
 
 def retarget {p : Params} (D : Data p) (ε : ℝ) : Data {p with ε := ε} :=
   ⟨D.x,D.positive⟩
@@ -201,10 +189,10 @@ lemma at_smaller_scale {p : Params} {g H Y η : ℝ} (P : Instance p)
     (hg : 0 < g) (hg' : g ≤ 1) (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hη : 0 < η)
     (hH : 0 < H) (hscale : p.ε*H^2=1) (hYH : Y ≤ H) (hnY : (p.n:ℝ) ≤ Y)
     (hn : 128*(1+Real.log Y) ≤ (p.n:ℝ)) (hc : 81*2^78*(1+Real.log Y) ≤ 1/g^2)
-    (t : ℕ) :
+    (cY : 1/g^2 ≤ Y) (t : ℕ) :
     let c := 1/g^2
     let X := SeparableLogisticAttenuatedHorizon.distance Y g
-    t ≤ ⌊c*Y/(2^18000*Real.exp (3*max 0 (X-4))*max 1 (Real.log c/Y))⌋₊ →
+    t ≤ ⌊c*Y/(2^18000*Real.exp (3*max 0 (X-4)))⌋₊ →
     ∃ I : Instance p,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   intro c X ht
   have y1 := (show 1 ≤ (p.n:ℝ) by exact_mod_cast p.n.pos).trans hnY
@@ -220,38 +208,8 @@ lemma at_smaller_scale {p : Params} {g H Y η : ℝ} (P : Instance p)
       (by positivity) (show 0 ≤ Real.log 2 by positivity)]
   let Q : Instance {p with ε := 1/Y^2} := ⟨retarget P.val _,P.property⟩
   obtain ⟨I,miss⟩ := at_scale Q hg hg' hR hγ hη (by change 0 < 1/Y^2; positivity) belowStart
-    (show 1/Y^2*Y^2=1 by field_simp) hnY hn hc t (ht.trans (Nat.floor_mono (by
+    (show 1/Y^2*Y^2=1 by field_simp) hnY hn hc ((div_le_iff₀ (sq_pos_of_pos hg)).mp cY) t (ht.trans (Nat.floor_mono (by
       dsimp only [c,X]; exact le_of_eq (by ring))))
   exact transfer accuracy I miss
-
-lemma proxy {p : Params} {g H M η : ℝ} (P : Instance p) (hg : 0 < g) (hg' : g ≤ 1)
-    (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hη : 0 < η) (hscale : p.ε*H^2=1) (hH : 0 < H)
-    (t : ℕ) :
-    let c := 1/g^2
-    let Y := min H (Real.exp (min ((p.n:ℝ)/128) (c/(81*2^78))-1))
-    let L := 1+Real.log Y
-    let X := 2^40*g*L*Real.sqrt L
-    (p.n:ℝ) ≤ Y → t ≤ ⌊c*min M Y/(2^18000*Real.exp (3*max 0 (X-4))*max 1 (Real.log c/Y))⌋₊ →
-    ∃ I : Instance p,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
-  let c := 1/g^2
-  let Y := min H (Real.exp (min ((p.n:ℝ)/128) (c/(81*2^78))-1))
-  let E := Real.exp (3*max 0 (SeparableLogisticAttenuatedHorizon.distance Y g-4))
-  let A := max 1 (Real.log c/Y)
-  dsimp only
-  intro hn ht
-  change (p.n:ℝ) ≤ Y at hn
-  change t ≤ ⌊c*min M Y/(2^18000*E*A)⌋₊ at ht
-  have hy₁ := (show 1 ≤ (p.n:ℝ) by exact_mod_cast p.n.pos).trans hn
-  have hy : 0 < Y := by linarith only [hy₁]
-  have hlog := (Real.log_le_iff_le_exp hy).mpr (min_le_right H (Real.exp (min ((p.n:ℝ)/128) (c/(81*2^78))-1)))
-  have hN : 128*(1+Real.log Y) ≤ (p.n:ℝ) := by linarith only [hlog,min_le_left ((p.n:ℝ)/128) (c/(81*2^78))]
-  have hC : 81*2^78*(1+Real.log Y) ≤ c := by linarith only [hlog,min_le_right ((p.n:ℝ)/128) (c/(81*2^78))]
-  apply at_smaller_scale P hg hg' hR hγ hη hH hscale (min_le_left _ _) hn hN hC t
-  apply ht.trans (Nat.floor_mono _)
-  change c*min M Y/(2^18000*E*A) ≤ c*Y/(2^18000*E*A)
-  have ha : 1 ≤ A := le_max_left _ _
-  have hc : 0 ≤ c := by dsimp [c]; positivity
-  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (min_le_right M Y) hc)
-    (by positivity [ha])
 
 end LongTails.Proofs.SeparableLogisticFineProfile
