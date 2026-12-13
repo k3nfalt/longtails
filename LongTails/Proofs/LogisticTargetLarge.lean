@@ -1,7 +1,7 @@
 import LongTails.Proofs.LogisticTargetLower
 import LongTails.Proofs.SeparableLogisticWeightedHorizon
 import LongTails.Proofs.SeparableLogisticPairRuns.Middle
-import LongTails.Proofs.SeparableLogisticHighMargin.HighPositiveHard
+import LongTails.Proofs.SeparableLogisticLargeRuns.Hard
 import LongTails.Proofs.SeparableLogisticVariablePadding
 
 open Real
@@ -114,9 +114,9 @@ lemma large_hard {p : Params} (hp : spec.valid p)
   · obtain ⟨D, fail⟩ := SeparableLogisticPairRuns.middle (p := q) rfl rp qg
       (mul_pos (by norm_num) ep) cond risk.le (by linarith) Ac (not_lt.mp short) middle rate
     exact ⟨D, fail t time⟩
-  · obtain ⟨D, fail⟩ := LogisticUniformCollision.HighBox.high_scale (p := q) rfl
+  · obtain ⟨D, fail⟩ := SeparableLogisticLargeRuns.large (p := q) rfl
       (by linarith : (10:ℝ)^100 ≤ A) Ac (le_of_not_ge middle) rp qg cond rate risk.le
-    refine ⟨D, fail t (Nat.le_floor (time.le.trans ?_))⟩
+    refine ⟨D, fail t (time.le.trans ?_)⟩
     exact div_le_div_of_nonneg_left (mul_pos C0 A0).le (by positivity) (by norm_num)
 
 end LongTails.Proofs.LogisticTargetLoss
