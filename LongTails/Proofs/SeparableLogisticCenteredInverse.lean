@@ -66,7 +66,7 @@ lemma exists_step (K : ι → ι → ℝ) (v m D : ι → ℝ) (a : ι) {l u : �
     · by_cases hi : i=a
       · subst i; simpa only [U,ite_eq_left rfl] using (fields hq).2
       · simpa only [U,ite_eq_right hi] using (hh i hi).2
-  obtain ⟨q,hq,hf⟩ := box_fixed_continuous L U hlu' F hmap (by
+  have hcont : ∀ q ∈ Set.Icc L U, ∀ i, ContinuousAt (fun r => F r i) q := by
     intro q hq i
     by_cases hi : i=a
     · simp only [F, ite_eq_left hi]
@@ -77,7 +77,48 @@ lemma exists_step (K : ι → ι → ℝ) (v m D : ι → ℝ) (a : ι) {l u : �
       exact (continuousAt_const.add (continuous_off K a).continuousAt).sub ho
     · simp only [F, ite_eq_right hi]
       exact (continuous_const.mul (continuous_sigmoid.comp
-        ((continuous_const.sub (continuous_apply i)).add (continuous_off K i)).neg)).continuousAt)
+        ((continuous_const.sub (continuous_apply i)).add (continuous_off K i)).neg)).continuousAt
+  let c (i : ι) : ℝ := if i=a then 1 else 12
+  have ca : c a=1 := ite_eq_left rfl
+  have ci {i : ι} (hi : i ≠ a) : c i=12 := ite_eq_right hi
+  have contract {q r : ι → ℝ} (hq : q ∈ Set.Icc L U) (hr : r ∈ Set.Icc L U) {A : ℝ}
+      (h : ∀ i, c i*|q i-r i| ≤ A) (i : ι) : c i*|F q i-F r i| ≤ 3/4*A := by
+    have ha : |q a-r a| ≤ A := by have := h a; rwa [ca,one_mul] at this
+    have hj {j : ι} (hj : j ≠ a) : |q j-r j| ≤ A/12 := by have := h j; rw [ci hj] at this; linarith
+    have A0 := (abs_nonneg _).trans ha
+    by_cases hi : i=a
+    · subst i
+      have o := (off_close K q r hK a (fun j => hj)).trans
+        (mul_le_mul_of_nonneg_right (hrows a) (by linarith : 0 ≤ A/12))
+      have d := odds_close (m := m a) (hl.trans (primary hq).1) (hl.trans (primary hr).1)
+        ((primary hq).2.trans hu) ((primary hr).2.trans hu)
+      simp only [F,ite_eq_left rfl,ca,one_mul]
+      rw [show v a+off K q a-odds (q a/m a)-(v a+off K r a-odds (r a/m a))=
+        (off K q a-off K r a)-(odds (q a/m a)-odds (r a/m a)) by ring]
+      exact (abs_sub _ _).trans (by linarith)
+    · have all (j : ι) : |q j-r j| ≤ A := by
+        by_cases hja : j=a
+        · subst j; exact ha
+        · exact (hj hja).trans (by linarith)
+      have o := (off_close K q r hK i (fun j _ => all j)).trans
+        (mul_le_mul_of_nonneg_right (hrows i) A0)
+      have dy : |y q i-y r i| ≤ 37/12*A := by
+        dsimp only [y]
+        rw [show v i-q i+off K q i-(v i-r i+off K r i)=(off K q i-off K r i)-(q i-r i) by ring]
+        exact (abs_sub _ _).trans (by linarith [hj hi])
+      have d := mul_le_mul_of_nonneg_left (sigmoid_close (cold hq i hi) (cold hr i hi)) (hm i).le
+      rw [← mul_assoc] at d
+      have d' := mul_le_mul ((hcold i hi).trans (hD' i)) dy (abs_nonneg _) (by norm_num)
+      simp only [F,ite_eq_right hi,ci hi]
+      rw [← mul_sub,abs_mul,abs_of_pos (hm i)]
+      linarith
+  let f (q : Set.Icc L U) : Set.Icc L U := ⟨F q.val,hmap q.property⟩
+  have fc : Continuous f := Continuous.subtype_mk (continuous_iff_continuousAt.mpr fun x =>
+    continuousAt_pi.mpr fun i => (hcont x.val x.property i).comp continuous_subtype_val.continuousAt) _
+  obtain ⟨⟨q,hq⟩,fix⟩ := contraction_fixed isCompact_Icc (Set.nonempty_Icc.mpr hlu') f fc c
+    (fun i => by by_cases hi : i=a <;> simp [c,hi])
+    (fun u v _ h i => contract u.property v.property h i)
+  have hf : F q=q := congrArg Subtype.val fix
   refine ⟨q,(primary hq).1,(primary hq).2,secondary hq,?_⟩
   intro i
   by_cases hi : i=a
