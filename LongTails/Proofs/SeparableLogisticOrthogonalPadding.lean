@@ -1,14 +1,11 @@
 import LongTails.Proofs.SeparableLogisticReplication
-import LongTails.Proofs.SeparableLogisticFiniteHorizon
-import LongTails.Algorithms.SeparableLogisticLossGD
+import LongTails.Setups.SeparableLogisticLossGD
 import LongTails.Proofs.SeparableLogisticCoverage
 import LongTails.Proofs.SeparableLogisticFeasibleTimes
 import LongTails.Proofs.SeparableLogisticNormalization
 import LongTails.Proofs.SeparableLogisticCriticalGeometry
 import LongTails.Proofs.SeparableLogisticStable
 import LongTails.Proofs.SeparableLogisticFiring
-import LongTails.Proofs.SeparableLogisticInitialAccuracy
-import LongTails.Proofs.SeparableLogisticUpperExecution
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 namespace LongTails.Proofs.SeparableLogisticOrthogonalPadding

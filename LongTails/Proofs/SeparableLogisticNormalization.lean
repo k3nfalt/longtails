@@ -55,16 +55,4 @@ lemma path_scaled {p : Params} (D : Data p) (x : Fin p.n → Point p) {R : ℝ}
     congr 1
     field_simp
 
-lemma mass_of_scaled_failure {p : Params} (D : Data p) (x : Fin p.n → Point p) {R : ℝ}
-    (hR : R ≠ 0) (hr : ∀ i, signed D i = R • x i) {B a : ℝ} {t : ℕ}
-    (hfail : a < loss D ((step D (B*(p.n : ℝ)/R^2))^[t] 0)) :
-    min (1/2) ((p.n : ℝ)*a/2) ≤ ∑ i, weight x B t i := by
-  have hn : (0 : ℝ) < p.n := by exact_mod_cast p.n.pos
-  rw [path_scaled D x hR hr] at hfail
-  unfold loss at hfail
-  simp_rw [score_scaled D x hR hr] at hfail
-  rw [lt_div_iff₀ hn] at hfail
-  simpa only [Fintype.card_fin] using
-    mass_of_failure x B a t (by simpa only [Fintype.card_fin, mul_comm a] using hfail)
-
 end LongTails.Proofs.SeparableLogisticNormalization

@@ -216,11 +216,6 @@ private lemma margin_direction (z : Data p) :
     ciSup_le fun v => best (by simpa using v.property)
   exact ⟨u, unit, fun i => hmax.trans (ciInf_le (Set.finite_range _).bddBelow i)⟩
 
-lemma exists_direction (z : Data p) {γ' : ℝ} (h : γ' < margin z) :
-    ∃ u : Point p, ‖u‖ = 1 ∧ ∀ i, γ' ≤ ⟪u, z i⟫ := by
-  obtain ⟨u, unit, hmax⟩ := margin_direction z
-  exact ⟨u, unit, fun i => h.le.trans (hmax i)⟩
-
 lemma first_separation (z : Data p) (hγ : 0 < margin z) (hη : 0 < η) (hR : 0 < radius z) :
     ∃ t : ℕ, (t : ℝ) * (η^2*radius z^2/(2*p.n)) ≤ anchor p η (margin z) (radius z) ^ 2 ∧
       Separates z ((step η z)^[t] 0) := by

@@ -8,7 +8,7 @@ open SeparableLogisticPriority SeparableLogisticControlledTrace SeparableLogisti
 open SeparableLogisticChainMass SeparableLogisticGeometricSites SeparableLogisticSampleCounts
 open SeparableLogisticActiveLift SeparableLogisticEndpointMap SeparableLogisticFullOrbit
 open SeparableLogisticPackedCounts SeparableLogisticReplayRange SeparableLogisticReservoirRoom
-open SeparableLogisticHorizonScales SeparableLogisticExecution SeparableLogisticFractionalPower
+open SeparableLogisticHorizonScales SeparableLogisticExecution
 open SeparableLogisticReservoirTrace (start_energy linear_accuracy)
 open LongTails.Setups.SeparableLogisticLossGD
 open scoped RealInnerProductSpace
@@ -23,8 +23,8 @@ lemma witness {p : Params} {H h η g : ℝ} (F : Model k)
     (hlog : Real.log h ≤ h*g/2048) (hε : p.ε*H≤1) (he : p.ε < Real.log 2)
     (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hη : h=η*p.R^2)
     (hN : k+1 ≤ (p.n:ℕ)/64)
-    (hf : F.s=4*g^2) (hb : F.b=1/2^60) (hw : F.w 0 ≤ h*g/2^40)
-    (hM : 2^300*h/H ≤ F.M) (hM' : F.M ≤ 2^303*h/H)
+    (hf : F.s=4*g^2) (hb : F.b=1/2^48) (hw : F.w 0 ≤ h*g/2^40)
+    (hM : 2^252*h/H ≤ F.M) (hM' : F.M ≤ 2^255*h/H)
     (hprob : F.π=prob k ((p.n:ℕ)/64))
     (hmass : ∀ i,F.m i=h*(count k p.n (.inl i):ℝ)/p.n)
     (hB : 96+h/2^20/F.w 0 ≤ F.B)
@@ -32,7 +32,7 @@ lemma witness {p : Params} {H h η g : ℝ} (F : Model k)
     (hroom : 2*F.s*(4*((2*k+1:ℕ):ℝ)/((1/(20*((k:ℝ)+1)))^2*F.b/8)) ≤ X^2)
     (hshift : 4*Real.exp X*F.w 0 ≤ F.π 0*(h/2^20))
     (hcap : ∀ l,4*(F.B*(1+5*(96*F.b))^l.val)*size F.M l ≤ F.m (l,false)/4)
-    (hdecay : rad F.B*(1/7:ℝ)^k ≤ 2^31/F.b)
+    (hdecay : Real.sqrt F.B ≤ 2^11*4^k)
     (hunits : ∀ l,2*F.s*F.w l ≤ F.π l*(F.π 0*(h/2^20))) :
     ∃ I : Instance p,∀ t ≤ ⌊H/(2^486*g^2*(Real.exp X)^3)⌋₊,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   let D := h/2^20
@@ -55,7 +55,7 @@ lemma witness {p : Params} {H h η g : ℝ} (F : Model k)
     change F.s*(∑ i,total F x T i) ≤ 2*(F.π 0*D) at masses
     dsimp only [SeparableLogisticChainMass.total] at masses
     nlinarith only [masses,mul_le_mul_of_nonneg_right hπ' hDp]
-  have hmmin : 2^300 ≤ F.M := by apply le_trans _ hM; rw [le_div_iff₀ hHp]; exact mul_le_mul_of_nonneg_left hh (by positivity)
+  have hmmin : 2^252 ≤ F.M := by apply le_trans _ hM; rw [le_div_iff₀ hHp]; exact mul_le_mul_of_nonneg_left hh (by positivity)
   have hfrac := packing hN
   have hcount (i : Group k) : count k p.n i ≤ (p.n:ℕ) := (Finset.single_le_sum (f := count k p.n) (fun j _ => Nat.zero_le _) (Finset.mem_univ i)).trans_eq hfrac.2.1
   have hmh (i) : F.m i ≤ h := by
@@ -126,7 +126,7 @@ noncomputable def distance (H g : ℝ) := 2^40*g*(1+Real.log H)*Real.sqrt (1+Rea
 lemma regular {H g : ℝ} (hH : 1 ≤ H) (hg : 0 < g)
     (hscale : 2^80*g^2*(1+Real.log H) ≤ 1) {k : ℕ} (hk : (k:ℝ) ≤ Real.log H) :
     0 ≤ distance H g ∧ g ≤ 1/4096 ∧ 80*((k:ℝ)+1)*(4*g^2) ≤ 1 ∧
-    2*(4*g^2)*(4*((2*k+1:ℕ):ℝ)/((1/(20*((k:ℝ)+1)))^2*(1/2^60)/8)) ≤ (distance H g)^2 := by
+    2*(4*g^2)*(4*((2*k+1:ℕ):ℝ)/((1/(20*((k:ℝ)+1)))^2*(1/2^48)/8)) ≤ (distance H g)^2 := by
   let L := 1+Real.log H
   have hL : 1 ≤ L := by dsimp only [L]; linarith only [Real.log_nonneg hH]
   have hLp : 0 < L := by linarith
@@ -142,9 +142,9 @@ lemma regular {H g : ℝ} (hH : 1 ≤ H) (hg : 0 < g)
   have hs := mul_le_mul_of_nonneg_right hl' (sq_nonneg g)
   refine ⟨hX,by nlinarith only [hscale,hg2,sq_nonneg (g-1/4096),hg.le],by change 80*l*(4*g^2) ≤ 1; nlinarith only [hscale,hs],?_⟩
   rw [hxs]; push_cast
-  have heq : 2*(4*g^2)*(4*(2*(k:ℝ)+1)/((1/(20*l))^2*(1/2^60)/8))=
-      (2^60*102400)*(2*(k:ℝ)+1)*l^2*g^2 := by field_simp; ring
-  change 2*(4*g^2)*(4*(2*(k:ℝ)+1)/((1/(20*l))^2*(1/2^60)/8)) ≤ _
+  have heq : 2*(4*g^2)*(4*(2*(k:ℝ)+1)/((1/(20*l))^2*(1/2^48)/8))=
+      (2^48*102400)*(2*(k:ℝ)+1)*l^2*g^2 := by field_simp; ring
+  change 2*(4*g^2)*(4*(2*(k:ℝ)+1)/((1/(20*l))^2*(1/2^48)/8)) ≤ _
   rw [heq]
   have hdiff : (2*(k:ℝ)+1)*l^2 ≤ 2*l^3 := by
     have h₂ : 2*(k:ℝ)+1 ≤ 2*l := by dsimp only [l]; linarith
@@ -155,19 +155,19 @@ lemma regular {H g : ℝ} (hH : 1 ≤ H) (hg : 0 < g)
 
 lemma level {h H d : ℝ} (hd : 0 < d) (hd' : d ≤ 1) (hH : 1 ≤ H) (hh : H ≤ h)
     (hbig : 2^4096 ≤ H^11*d^20) :
-    ∃ k : ℕ,∃ M : ℝ,(k:ℝ) ≤ Real.log H ∧ 1 ≤ ((7:ℝ)^k)^4*d^3 ∧
-      size M (0 : Fin (k+1))=h*d/2^40 ∧ 2^300*h/H ≤ M ∧ M ≤ 2^303*h/H := by
+    ∃ k : ℕ,∃ M : ℝ,(k:ℝ) ≤ Real.log H ∧ 1 ≤ (16:ℝ)^k*d ∧
+      size M (0 : Fin (k+1))=h*d/2^40 ∧ 2^252*h/H ≤ M ∧ M ≤ 2^255*h/H := by
   have hHp : 0 < H := by linarith
   have hp : 0 < h := hHp.trans_le hh
   have split : H^11*d^20=(H*d)^11*d^9 := by ring
   rw [split] at hbig
-  let Z := H*d/2^340
+  let Z := H*d/2^292
   have hZ : 1 ≤ Z := by
     dsimp only [Z]; rw [le_div_iff₀ (by positivity),one_mul]
     by_contra! small
     have a := pow_lt_pow_left₀ small (by positivity) (by decide : 11 ≠ 0)
     have b : (H*d)^11*d^9 ≤ (H*d)^11 := mul_le_of_le_one_right (by positivity) (pow_le_one₀ hd.le hd')
-    have c : ((2:ℝ)^340)^11 ≤ 2^4096 := by
+    have c : ((2:ℝ)^292)^11 ≤ 2^4096 := by
       rw [← pow_mul]; exact pow_le_pow_right₀ (by norm_num) (by decide)
     linarith only [a,b,c,hbig]
   obtain ⟨k,hk,hk'⟩ := exists_nat_pow_near hZ (by norm_num : (1:ℝ)<8)
@@ -176,24 +176,23 @@ lemma level {h H d : ℝ} (hd : 0 < d) (hd' : d ≤ 1) (hH : 1 ≤ H) (hh : H �
     dsimp only [Z]; nlinarith only [mul_le_mul_of_nonneg_left hd' hHp.le,hHp.le]))
   rw [Real.log_pow] at hlog
   have hlog8 : 1 ≤ Real.log 8 := (Real.le_log_iff_exp_le (by norm_num)).mpr (by linarith [Real.exp_one_lt_three])
-  have deep : 1 ≤ ((7:ℝ)^k)^4*d^3 := by
-    have hv : H*d ≤ 8^k*2^343 := by
+  have deep : 1 ≤ (16:ℝ)^k*d := by
+    have hv : H*d ≤ 8^k*2^295 := by
       dsimp only [Z] at hk'; rw [pow_succ (8:ℝ) k,div_lt_iff₀ (by positivity)] at hk'
       linarith only [hk']
     have a := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (mul_pos hHp hd).le hv 11) (pow_nonneg hd.le 9)
-    have b : ((2:ℝ)^343)^11 ≤ 2^4096 := by
+    have b : ((2:ℝ)^295)^11 ≤ 2^4096 := by
       rw [← pow_mul]; exact pow_le_pow_right₀ (by norm_num) (by decide)
     have c : 1 ≤ ((8:ℝ)^k)^11*d^9 := by
-      apply le_of_mul_le_mul_right (a := ((2:ℝ)^343)^11) _ (by positivity)
+      apply le_of_mul_le_mul_right (a := ((2:ℝ)^295)^11) _ (by positivity)
       rw [one_mul]
       apply b.trans (hbig.trans (a.trans_eq _))
       rw [mul_pow]; ring
-    have e : ((8:ℝ)^k)^11 ≤ ((7:ℝ)^k)^12 := by
-      rw [pow_right_comm,pow_right_comm (7:ℝ)]; exact pow_le_pow_left₀ (by positivity) (by norm_num) k
-    apply le_of_pow_le_pow_left₀ (n := 3) (by decide) (by positivity)
-    rw [one_pow]
-    apply c.trans ((mul_le_mul_of_nonneg_right e (by positivity)).trans_eq _)
-    ring
+    have e : ((8:ℝ)^k)^11 ≤ ((16:ℝ)^k)^9 := by
+      rw [pow_right_comm,pow_right_comm (16:ℝ)]; exact pow_le_pow_left₀ (by positivity) (by norm_num) k
+    apply le_of_pow_le_pow_left₀ (n := 9) (by decide) (by positivity)
+    rw [one_pow,mul_pow]
+    exact c.trans (mul_le_mul_of_nonneg_right e (by positivity))
   let M := h*d/(2^40*8^k)
   refine ⟨k,M,by nlinarith only [hlog,mul_le_mul_of_nonneg_left hlog8 (Nat.cast_nonneg k)],deep,?_,?_,?_⟩
   · dsimp [M,size]; field_simp
@@ -222,7 +221,7 @@ lemma large {p : Params} {H h η g : ℝ} (hH : 1 ≤ H) (hh : H ≤ h) (hg : 0 
   obtain ⟨k,M,hk,hdec,hw,hM,hM'⟩ := level hd (hd'.trans hg') hH hh hbig
   obtain ⟨hN,hfloor⟩ := dimensions hk hn
   obtain ⟨_,hsmall,hs',hroom⟩ := regular hH hg hscale hk
-  have hMp : 2^300 ≤ M := (show 2^300 ≤ 2^300*h/H by rw [le_div_iff₀ hHp]; linarith only [hh]).trans hM
+  have hMp : 2^252 ≤ M := (show 2^252 ≤ 2^252*h/H by rw [le_div_iff₀ hHp]; linarith only [hh]).trans hM
   have hD : 0 ≤ h/2^20 := by positivity
   have hw' : size M (0 : Fin (k+1)) ≤ h*g/2^40 := by rw [hw]; exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hd' hp.le) (by positivity)
   have hhalf : 256*(96*size M (0 : Fin (k+1))+h/2^20) ≤ (h/2)*(((p.n:ℕ)/64):ℕ)/(p.n:ℝ) := by
@@ -234,7 +233,7 @@ lemma large {p : Params} {H h η g : ℝ} (hH : 1 ≤ H) (hh : H ≤ h) (hg : 0 
   have hcount := hhalf.trans (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right
     (show h/2 ≤ h by linarith) (Nat.cast_nonneg _)) (by positivity))
   let frame (a : ℝ) (ha : 0 < a) (hfits : 256*(96*size M (0 : Fin (k+1))+h/2^20) ≤ a*(((p.n:ℕ)/64):ℕ)/(p.n:ℝ)) :=
-    SeparableLogisticSampledChain.model a (h/2^20) M (1/2^60) (4*g^2) p.n.pos hN ha hD
+    SeparableLogisticSampledChain.model a (h/2^20) M (1/2^48) (4*g^2) p.n.pos hN ha hD
       (by norm_num) (by norm_num) (by linarith only [hMp]) (by linarith only [hMp])
       (by norm_num at hMp ⊢; linarith only [hMp]) (by positivity) hs' hfits
   let F := frame h hp hcount
@@ -260,19 +259,14 @@ lemma large {p : Params} {H h η g : ℝ} (hH : 1 ≤ H) (hh : H ≤ h) (hg : 0 
     nlinarith only [mul_le_mul_of_nonneg_right hpi hp.le,mul_le_mul_of_nonneg_left hg' hp.le,congrArg (fun z : ℝ => h*z) hde,hp.le]
   apply witness F hH hh hg hsmall hhp hgsc hlog hε he hR hγ hη hN
     rfl rfl hw' hM hM' rfl (fun _ => rfl) le_rfl X hX hroom hterminal hcap
-  · change rad (96+h/2^20/size M (0 : Fin (k+1)))*(1/7:ℝ)^k ≤ 2^31/(1/2^60)
+  · change Real.sqrt (96+h/2^20/size M (0 : Fin (k+1))) ≤ 2^11*4^k
     rw [hw,show h/2^20/(h*d/2^40)=2^20/d by field_simp]
-    have small : 96+2^20/d ≤ 2^21*(1/d) := by
-      rw [mul_one_div,le_div_iff₀ hd,add_mul,div_mul_cancel₀ _ hd.ne']; linarith only [hd',hg']
-    have a := rad_le (by positivity : 0 ≤ 96+2^20/d) small
-    rw [rad_mul (by norm_num) (by positivity)] at a
-    have b : rad (1/d) ≤ 7^k := by
-      apply le_of_pow_le_pow_left₀ (n := 4) (by decide) (by positivity)
-      rw [rad_spec (by positivity),one_div,inv_pow,inv_le_iff_one_le_mul₀ (by positivity)]
-      linarith only [hdec]
-    have c := a.trans (mul_le_mul (rad_linear (by norm_num : (1:ℝ)≤2^21)) b (rad_pos (by positivity)) (by norm_num))
-    have e := mul_le_mul_of_nonneg_right c (show 0 ≤ (1/7:ℝ)^k by positivity)
-    rw [mul_assoc (2^21:ℝ),← mul_pow] at e; norm_num at e ⊢; linarith only [e]
+    apply (Real.sqrt_le_left (by positivity)).mpr
+    have e : ((2:ℝ)^11*4^k)^2=2^22*16^k := by rw [mul_pow,pow_right_comm (4:ℝ)]; norm_num
+    rw [e]
+    apply le_of_mul_le_mul_right (a := d) _ hd
+    rw [add_mul,div_mul_cancel₀ _ hd.ne',mul_assoc]
+    linarith only [hd',hg',hdec]
   · intro i
     apply units (M := M) (s := 4*g^2) hN (by linarith only [hMp]) hD (by positivity)
     have hs : g^2 ≤ 1 := pow_le_one₀ hg.le hg'

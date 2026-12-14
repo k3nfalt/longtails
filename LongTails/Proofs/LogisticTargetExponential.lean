@@ -123,19 +123,15 @@ lemma proportional_hard {p : Params} (hp : spec.valid p)
 lemma middle_hard {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     (hn : 2^91*log (1/sqrt p.ε) ≤ (p.n:ℝ)) (hc : 2^91*log (1/sqrt p.ε) ≤ (p.R/p.γ)^2)
     (band : (p.R/p.γ)^2 < (log (1/sqrt p.ε))^3)
-    {η : ℝ} (hη : 0 < η) (t : ℕ) (ht : t ≤ ⌊exp (((p.R/p.γ)^2)^(1/3:ℝ)/2)⌋₊) :
+    {η : ℝ} (hη : 0 < η) (t : ℕ) (ht : t ≤ ⌊exp (log (1/sqrt p.ε)/2)⌋₊) :
     ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   have l1 := (precision hp.2.2.1 hp.1 fine).1
-  have root : ((p.R/p.γ)^2)^(1/3:ℝ) ≤ log (1/sqrt p.ε) := by
-    have h := rpow_le_rpow (sq_nonneg _) band.le (by norm_num : (0:ℝ) ≤ 1/3)
-    rwa [← rpow_natCast (log (1/sqrt p.ε)) 3, ← rpow_mul (zero_le_one.trans l1),
-      show (↑(3:ℕ):ℝ)*(1/3)=1 by norm_num, rpow_one] at h
   have deep : 2^45 ≤ log (1/sqrt p.ε) := by
     by_contra! z
     have h := pow_le_pow_left₀ (zero_le_one.trans l1) z.le 2
     nlinarith only [hc, band, mul_le_mul_of_nonneg_right h (zero_le_one.trans l1), l1]
   apply exponential_hard hp fine l1 le_rfl
     (by linarith only [hn,l1]) (by linarith only [hc,l1]) hη t
-  exact ht.trans (Nat.floor_mono (drop_prefactor (by linarith only [root,deep])))
+  exact ht.trans (Nat.floor_mono (drop_prefactor (by linarith only [deep])))
 
 end LongTails.Proofs.LogisticTargetLoss

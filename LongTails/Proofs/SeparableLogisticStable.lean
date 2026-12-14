@@ -63,20 +63,4 @@ lemma loss_le_mass {p : Params} (D : Data p) (w : Point p)
   rw [← mul_div_assoc,div_le_div_iff_of_pos_right hn]
   exact hh
 
-lemma lower_grad {p : Params} (D : Instance p) (w : Point p) (hγ : 0 < p.γ) :
-    p.γ/2*mass D.val w ≤ ‖gradient D.val w‖ := by
-  obtain ⟨u,hu,hs⟩ := exists_separator D hγ
-  let q := fun i => Real.sigmoid (-⟪w,signed D.val i⟫)
-  have hh := Finset.sum_le_sum (s := Finset.univ) fun i _ => mul_le_mul_of_nonneg_left (hs i)
-    (Real.sigmoid_nonneg (-⟪w,signed D.val i⟫))
-  have h := real_inner_le_norm u (-gradient D.val w)
-  rw [hu,one_mul,norm_neg] at h
-  apply le_trans _ h
-  simp only [gradient,neg_neg,real_inner_smul_right,inner_sum]
-  change _ ≤ (p.n : ℝ)⁻¹*(∑ i, q i*⟪u,signed D.val i⟫)
-  rw [← Finset.sum_mul] at hh
-  have hn : (0:ℝ) < p.n := by exact_mod_cast p.n.pos
-  simpa only [mass,div_eq_inv_mul,q,mul_left_comm,mul_comm,mul_assoc] using
-    mul_le_mul_of_nonneg_left hh (inv_nonneg.mpr hn.le)
-
 end LongTails.Proofs.SeparableLogisticStable

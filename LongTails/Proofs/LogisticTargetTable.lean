@@ -36,7 +36,7 @@ lemma low_constants {p : Params} (hp : spec.valid p) (coarse : 1/sqrt p.ε ≤ (
   have cp : 0 ≤ c := sq_nonneg _
   have dp : 0 ≤ Δ := sub_nonneg.mpr eu.le
   have m1 : 1 ≤ M := le_min nn ((le_div_iff₀ he).mpr (by
-    linarith only [(SeparableLogisticPracticalScale.logs he eu).1,eu,log_two_lt_d9]))
+    linarith only [(logs he eu).1,eu,log_two_lt_d9]))
   have cm := mul_nonneg cp dp
   have x0 := mul_nonneg cm (zero_le_one.trans m1)
   change ⌊c*Δ*M/2^42⌋₊+1 ≤ _ at lo
@@ -54,15 +54,25 @@ lemma middle_constants {p : Params} (hp : spec.valid p)
     (fine : (p.n:ℝ) < 1/sqrt p.ε) (hn : (2:ℝ)^91*log (1/sqrt p.ε) ≤ (p.n:ℝ))
     (gate : (2:ℝ)^91*log (1/sqrt p.ε) ≤ (p.R/p.γ)^2)
     (band : (p.R/p.γ)^2 < min ((log (1/sqrt p.ε))^3) (1/sqrt p.ε)) :
-    let c := (p.R/p.γ)^2
-    exp (c^(1/3:ℝ)/2) ≤ (optimal p : ℝ) ∧ (optimal p : ℝ) ≤ exp (2*c+10) := by
-  intro c
+    let L := log (1/sqrt p.ε)
+    exp (L/2) ≤ (optimal p : ℝ) ∧ (optimal p : ℝ) ≤ exp (2*L+10) := by
+  intro L
   obtain ⟨lo,hi⟩ := table hp
   simp only [OracleTemplate.LogisticTargetLossLowerBound.budget, OracleTemplate.LogisticTargetLoss.budget,
     ite_eq_right fine.not_ge, ite_eq_left hn, ite_eq_right gate.not_gt, ite_eq_left band] at lo hi
-  constructor
-  · exact (Nat.lt_floor_add_one _).le.trans (by exact_mod_cast lo)
-  · exact (Nat.cast_le.mpr hi).trans (Nat.floor_le (exp_pos _).le)
+  refine ⟨(Nat.lt_floor_add_one _).le.trans (by exact_mod_cast lo), (Nat.cast_le.mpr hi).trans ?_⟩
+  have H1 : 1 ≤ 1/sqrt p.ε := by
+    have h : (1:ℝ) ≤ p.n := by exact_mod_cast p.n.pos
+    exact h.trans fine.le
+  have H0 := zero_lt_one.trans_le H1
+  have size := mul_le_mul_of_nonneg_right (lt_min_iff.mp band).2.le H0.le
+  have ceil := Nat.ceil_lt_add_one (show 0 ≤ 2144*(p.R/p.γ)^2*(1/sqrt p.ε) by positivity)
+  have one := one_le_mul_of_one_le_of_one_le H1 H1
+  have a : 2145 ≤ exp (10:ℝ) := by
+    have h := pow_le_pow_left₀ (by norm_num : 0 ≤ (5/2:ℝ)) (by linarith only [exp_one_gt_d9] : 5/2 ≤ exp 1) 10
+    rw [← exp_nat_mul] at h; norm_num at h ⊢; linarith
+  rw [exp_add, two_mul, exp_add, exp_log H0]
+  nlinarith only [ceil, size, one, mul_le_mul_of_nonneg_left a (zero_le_one.trans one)]
 
 lemma log_size {n c L : ℝ} (hn : 0 < n) (hc : 0 < c) (hL : 0 ≤ L) :
     log (512*n*c*(1+L)) = 9*log 2 + log n + log c + log (1+L) := by

@@ -18,7 +18,7 @@ noncomputable def budget :
   let M := min (p.n : ℝ) (Real.log (2/p.ε)/p.ε)
   let low := ⌊κ*Δ*M/2^42⌋₊
   let rank := ⌊Real.exp (κ/2^99)/2⌋₊
-  let middle := ⌊Real.exp (κ^(1/3:ℝ)/2)⌋₊
+  let middle := ⌊Real.exp (L/2)⌋₊
   let cubic := ⌊κ*H/Real.exp (2^44)⌋₊
   let large := ⌊κ*H/2^720⌋₊
   let samples := ⌊Real.exp ((p.n : ℝ)/2^99)/2⌋₊

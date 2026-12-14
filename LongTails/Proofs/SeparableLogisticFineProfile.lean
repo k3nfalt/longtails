@@ -101,9 +101,10 @@ lemma small_at {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g)
       ((Real.exp_one_lt_three.le).trans ((le_div_iff₀ (by positivity)).mpr (by linarith only [he512])))
     have hs : 1 ≤ min (p.n:ℝ) (Real.log (1/(16*p.ε))/p.ε) :=
       le_min hn' ((le_div_iff₀ hε).mpr (by linarith only [hlog,he512]))
-    apply SeparableLogisticLowerExecution.instance_at_budget p hε he (hγ ▸ mul_pos hR hg) ⟨P⟩ η hη t
-    rw [hratio,ite_eq_left ⟨hn512,he512,hg'⟩]
-    apply ht.trans (Nat.floor_mono _)
+    obtain ⟨D,hD⟩ := SeparableLogisticHardInstance.exists_hard p hn512 hε he512 hR
+      (hγ ▸ mul_pos hR hg) (hratio ▸ hg')
+    refine ⟨D,hD η hη t (((Nat.cast_le.mpr ht).trans (Nat.floor_le (by positivity))).trans ?_)⟩
+    rw [hratio]
     rw [div_le_div_iff₀ (by positivity) (by positivity)]
     nlinarith only [mul_le_mul_of_nonneg_right hH (sq_nonneg g),mul_le_mul_of_nonneg_right hs (sq_nonneg g)]
   · have hz : H/(2^18000*g^2) < 1 := by

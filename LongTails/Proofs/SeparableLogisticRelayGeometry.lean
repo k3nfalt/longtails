@@ -13,51 +13,6 @@ lemma kernel (t : ℕ) : (∑ j ∈ Finset.range t,((j:ℝ)+1)^2*(1/2:ℝ)^j) �
   have hzero : f 0=12 := by norm_num [f]
   linarith
 
-lemma discounted (E : ℕ → ℝ) (N : ℕ) {q d r H C v z : ℝ} (hq : 0 ≤ q) (hd : d ∈ Set.Icc (0:ℝ) 1)
-    (split : q*d=r) (hH : 0 ≤ H) (hC : 0 ≤ C) (hv : 0 ≤ v) (hz : 0 ≤ z)
-    (hkernel : ∀ t : ℕ,(∑ j ∈ Finset.range t,((j:ℝ)+1)^2*q^j) ≤ H)
-    (hsmall : H*C*v ≤ 1/2) (h₀ : E 0 ≤ z)
-    (hrec : ∀ t < N,E (t+1) ≤ C*∑ j ∈ Finset.range (t+1),
-      (((j+1:ℕ):ℝ)+1)^2*r^(j+1)*(1+v*E (t-j))) :
-    E N ≤ 2*H*C+z*d^N := by
-  let k (j : ℕ) := ((j:ℝ)+1)^2*q^j
-  have hk (j : ℕ) : 0 ≤ k j := by dsimp only [k]; positivity
-  have hsum (t : ℕ) : (∑ j ∈ Finset.range (t+1),k (j+1)) ≤ H := by
-    have h := hkernel (t+2)
-    change (∑ j ∈ Finset.range (t+2),k j) ≤ H at h
-    rw [Finset.sum_range_succ'] at h
-    linarith only [h,hk 0]
-  have hdp := hd.1
-  induction N using Nat.strong_induction_on with
-  | h t ih =>
-    cases t with
-    | zero => simpa using h₀.trans (le_add_of_nonneg_left (by positivity : 0 ≤ 2*H*C))
-    | succ t =>
-      let B := 1+v*(2*H*C)+v*z*d^(t+1)
-      have hB : 0 ≤ B := by dsimp only [B]; positivity
-      have term (j : ℕ) (hj : j ∈ Finset.range (t+1)) :
-          (((j+1:ℕ):ℝ)+1)^2*r^(j+1)*(1+v*E (t-j)) ≤ k (j+1)*B := by
-        have hji := Finset.mem_range_succ_iff.mp hj
-        have he := ih (t-j) (by omega) (fun j hj => hrec j (by omega))
-        have hpow : d^(j+1)*d^(t-j)=d^(t+1) := by rw [← pow_add]; congr 1; omega
-        have disc : d^(j+1)*(1+v*E (t-j)) ≤ B := by
-          calc
-            _ ≤ d^(j+1)*(1+v*(2*H*C+z*d^(t-j))) := by gcongr
-            _ = d^(j+1)*(1+v*(2*H*C))+v*z*(d^(j+1)*d^(t-j)) := by ring
-            _ ≤ B := by
-              rw [hpow]
-              exact add_le_add (mul_le_of_le_one_left (by positivity) (pow_le_one₀ hd.1 hd.2)) le_rfl
-        rw [← split,mul_pow]
-        simpa only [k,mul_assoc] using mul_le_mul_of_nonneg_left disc (hk (j+1))
-      have ht := Finset.sum_le_sum term
-      rw [← Finset.sum_mul] at ht
-      have h := (hrec t (Nat.lt_succ_self t)).trans (mul_le_mul_of_nonneg_left
-        (ht.trans (mul_le_mul_of_nonneg_right (hsum t) hB)) hC)
-      dsimp only [B] at h
-      nlinarith only [h,mul_le_mul_of_nonneg_right hsmall (show 0 ≤ 2*H*C by positivity),
-        mul_le_mul_of_nonneg_right hsmall (show 0 ≤ z*d^(t+1) by positivity),
-        show 0 ≤ z*d^(t+1) by positivity]
-
 end LongTails.Proofs.SeparableLogisticLevelMoments
 
 namespace LongTails.Proofs.SeparableLogisticLevelWeights

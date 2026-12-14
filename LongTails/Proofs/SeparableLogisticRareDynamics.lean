@@ -100,25 +100,6 @@ private lemma tangent_of_axial {g c m α η : ℝ} (hk : 8192 ≤ η*c) (t : ℕ
   rw [he _ (by omega), Nat.sub_add_cancel ht] at h
   exact h
 
-private lemma axial_of_time {g c m α η : ℝ} (hm : 0 ≤ m) (hm' : m ≤ 1/2)
-    (hα : 0 ≤ α) (hα' : α ≤ 1) (hc : 0 < c) (K j : ℕ)
-    (hK : 128 * g^2 * (3*K : ℕ) ≤ c) (hj : j ≤ 3*K) :
-    |axial g c (path g c m α η j)| ≤ 1/32 := by
-  have hx := (path_bounds (g := g) (c := c) (η := η) hm hm' hα hα' j).1
-  have hj' : (j : ℝ) ≤ ((3*K : ℕ) : ℝ) := by exact_mod_cast hj
-  unfold axial
-  rw [abs_div, abs_of_pos hc, div_le_iff₀ hc, abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2*g^2)]
-  nlinarith [mul_le_mul_of_nonneg_left (hx.trans (mul_le_mul_of_nonneg_left hj' (by norm_num : (0:ℝ) ≤ 2)))
-    (sq_nonneg g)]
-
-lemma large_tangent {g c m α η : ℝ} (hm : 0 ≤ m) (hm' : m ≤ 1/2)
-    (hα : 0 ≤ α) (hα' : α ≤ 1) (hc : 0 < c) (hk : 8192 ≤ η*c)
-    (K : ℕ) (hK : 128 * g^2 * (3*K : ℕ) ≤ c) :
-    ∀ t, 1 ≤ t → t ≤ 3*K+1 → 3/16 ≤ |(path g c m α η t).y| := by
-  intro t ht ht'
-  apply tangent_of_axial hk t ht
-  exact fun j hj => axial_of_time hm hm' hα hα' hc K j hK (by omega)
-
 noncomputable def firstScore (g c η : ℝ) (s : State) : ℝ :=
   η*c * (axial g c s + 2*s.y)
 
@@ -172,51 +153,6 @@ lemma common_failure_of_rare {g c m α η : ℝ} (hg : 0 < g) (hm : 0 ≤ m) (hm
       nlinarith only [ht, hrare, mul_le_mul_of_nonneg_left hhigh (sq_pos_of_pos hg).le,
         mul_le_mul_of_nonneg_left hz (sq_pos_of_pos hg).le]
   exact common_failure_of_axial hk t hb
-
-lemma prelude {g c m α η : ℝ} (hm : 0 ≤ m) (hm' : m ≤ 1/2)
-    (hα : 0 ≤ α) (hα' : α ≤ 1) (hc : 0 < c) (hη : 0 ≤ η) (hk : 8192 ≤ η*c)
-    (K : ℕ) (hK : 128 * g^2 * (3*K : ℕ) ≤ c) :
-    let T := 3*K+1
-    let s := path g c m α η
-    (∀ t < T, firstScore g c η (s t) ≤ 0 ∨ secondScore g c η (s t) ≤ 0) ∧
-      rareScore g η (s T) ≤ -(η * g^2 * T * (m-4*α)) := by
-  let T := 3*K+1
-  let s := path g c m α η
-  have hphase (t : ℕ) (ht : t < T) :
-      firstScore g c η (s t) ≤ 0 ∨ secondScore g c η (s t) ≤ 0 := by
-    apply common_failure_of_axial hk t
-    exact fun j hj => axial_of_time hm hm' hα hα' hc K j hK (by dsimp [T] at ht; omega)
-  refine ⟨hphase, ?_⟩
-  have hgrow (t : ℕ) (ht : t ≤ T) : (t : ℝ) * (m-α) ≤ (s t).x := by
-    induction t with
-    | zero => simp [s, path]
-    | succ t ih =>
-      let p := Real.sigmoid (-firstScore g c η (s t))
-      let q := Real.sigmoid (-secondScore g c η (s t))
-      let r := Real.sigmoid (-rareScore g η (s t))
-      have hsum : 1/2 ≤ p+q := by
-        rcases hphase t (by omega) with h | h
-        · have hh := Real.sigmoid_monotone (neg_nonneg.mpr h)
-          rw [Real.sigmoid_zero] at hh
-          change (2:ℝ)⁻¹ ≤ p at hh
-          linarith [show 0 ≤ q from Real.sigmoid_nonneg _]
-        · have hh := Real.sigmoid_monotone (neg_nonneg.mpr h)
-          rw [Real.sigmoid_zero] at hh
-          change (2:ℝ)⁻¹ ≤ q at hh
-          linarith [show 0 ≤ p from Real.sigmoid_nonneg _]
-      have hr : r ≤ 1 := Real.sigmoid_le_one _
-      rw [show s (t+1) = advance g c m α η (s t) from path_succ ..]
-      change ((t+1 : ℕ) : ℝ)*(m-α) ≤ (s t).x + (2*m*(p+q)-α*r)
-      push_cast
-      nlinarith [ih (by omega), mul_le_mul_of_nonneg_left hsum hm, mul_le_mul_of_nonneg_left hr hα]
-  have hX := hgrow T le_rfl
-  have hZ := (path_bounds (g := g) (c := c) (η := η) hm hm' hα hα' T).2
-  change (s T).z ≤ _ at hZ
-  have hfinal : -(s T).x + 3*(s T).z ≤ -(T : ℝ)*(m-4*α) := by linarith
-  calc
-    rareScore g η (s T) ≤ η*g^2*(-(T : ℝ)*(m-4*α)) :=
-      mul_le_mul_of_nonneg_left hfinal (mul_nonneg hη (sq_nonneg g))
-    _ = _ := by ring
 
 noncomputable def softplus (s : ℝ) : ℝ := Real.log (1 + Real.exp (-s))
 

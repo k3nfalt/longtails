@@ -2,7 +2,6 @@ import LongTails.Proofs.SeparableLogisticLiftedInverse
 import Mathlib.Analysis.Complex.ExponentialBounds
 import LongTails.Proofs.SeparableLogisticCalibratedOrbit
 import LongTails.Proofs.SeparableLogisticWeightedParameters
-import LongTails.Proofs.SeparableLogisticFractionalMoment
 
 namespace LongTails.Proofs.SeparableLogisticStrictHalt
 

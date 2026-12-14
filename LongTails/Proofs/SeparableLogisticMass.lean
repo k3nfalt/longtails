@@ -62,41 +62,4 @@ lemma logistic_work (s : ℝ) : s * Real.sigmoid (-s) ≤ 1 := by
   rw [Real.sigmoid_def, neg_neg, ← div_eq_mul_inv, div_le_one (by positivity)]
   linarith [Real.add_one_le_exp s]
 
-lemma update_energy_factor (x : ι → E) (w : E) {B m₀ c : ℝ}
-    (hx : ∀ i, ‖x i‖ ≤ 1) (hm : 0 < m₀) (hBp : 0 < B) (hc : 0 ≤ c) (hB : 2 ≤ c*(B*m₀))
-    (hmass : m₀ ≤ ∑ i, Real.sigmoid (-(B * ⟪w, x i⟫))) :
-    let q := fun i => Real.sigmoid (-(B * ⟪w, x i⟫))
-    ‖w + ∑ i, q i • x i‖ ^ 2 ≤
-      ‖w‖ ^ 2 + (1+c) * (Fintype.card ι : ℝ) * ∑ i, q i := by
-  let q := fun i => Real.sigmoid (-(B * ⟪w, x i⟫))
-  let d := ∑ i, q i • x i
-  let m := ∑ i, q i
-  have hqp (i : ι) : 0 ≤ q i := Real.sigmoid_nonneg _
-  have hmp : 0 ≤ m := hm.le.trans hmass
-  have hcard : m ≤ (Fintype.card ι : ℝ) := by
-    simpa [m] using Finset.sum_le_sum (s := Finset.univ) fun i _ =>
-      Real.sigmoid_le_one (-(B * ⟪w, x i⟫))
-  have hnd : ‖d‖ ≤ m := by
-    calc
-      _ ≤ ∑ i, ‖q i • x i‖ := norm_sum_le _ _
-      _ ≤ ∑ i, q i := Finset.sum_le_sum fun i _ => by
-        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (hqp i)]
-        simpa only [mul_one] using mul_le_mul_of_nonneg_left (hx i) (hqp i)
-  have hi : B * ⟪w, d⟫ ≤ (Fintype.card ι : ℝ) := by
-    have hh := Finset.sum_le_sum (s := Finset.univ) fun i _ => logistic_work (B * ⟪w, x i⟫)
-    simpa [d, inner_sum, real_inner_smul_right, Finset.mul_sum, q, mul_comm,
-      mul_left_comm, mul_assoc] using hh
-  have hwork : 2 * ⟪w, d⟫ ≤ c*(Fintype.card ι : ℝ) * m := by
-    apply (mul_le_mul_iff_right₀ hBp).mp
-    calc
-      _ = 2 * (B * ⟪w, d⟫) := by ring
-      _ ≤ 2 * (Fintype.card ι : ℝ) := by linarith
-      _ ≤ _ := by
-        have hb := hB.trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hmass hBp.le) hc)
-        nlinarith [mul_le_mul_of_nonneg_left hb (Nat.cast_nonneg (Fintype.card ι) : 0 ≤ (Fintype.card ι : ℝ))]
-  change ‖w + d‖ ^ 2 ≤ ‖w‖ ^ 2 + (1+c) * _ * m
-  rw [norm_add_sq_real]
-  nlinarith [mul_le_mul_of_nonneg_right hcard hmp,
-    pow_le_pow_left₀ (norm_nonneg d) hnd 2]
-
 end LongTails.Proofs.SeparableLogisticMass

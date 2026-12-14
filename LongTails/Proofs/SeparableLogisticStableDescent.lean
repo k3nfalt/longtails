@@ -69,16 +69,4 @@ lemma step_bound {p : Params} (D : Instance p) {w : Point p} {η : ℝ} (hη : 0
   change _ ≤ _-η/2*‖G‖^2
   nlinarith only [hc,hcorr,hs,mul_nonneg hη.le (sq_nonneg ‖G‖)]
 
-lemma stable_decrease {p : Params} (D : Instance p) {w : Point p} {η : ℝ}
-    (hη : 0 < η) (hγ : 0 < p.γ) (hR : 0 < p.R)
-    (hlarge : (p.n : ℝ) ≤ η*p.R^2) (hsmall : η*p.R^2*loss D.val w ≤ 1/8) :
-    loss D.val (step D.val η w) ≤ loss D.val w-(η*p.γ^2/32)*(loss D.val w)^2 := by
-  have hp := (loss_pos D.val w).le
-  have htail := loss_le_mass D.val w ((mul_le_mul_of_nonneg_right hlarge hp).trans hsmall)
-  have hl := lower_grad D w hγ
-  have h₁ : p.γ/4*loss D.val w ≤ ‖gradient D.val w‖ := by
-    nlinarith [mul_le_mul_of_nonneg_left htail hγ.le]
-  have hh := pow_le_pow_left₀ (mul_nonneg (by positivity) hp) h₁ 2
-  nlinarith only [step_bound D hη hR hsmall,mul_le_mul_of_nonneg_left hh hη.le]
-
 end LongTails.Proofs.SeparableLogisticStableDescent
