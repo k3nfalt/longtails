@@ -40,7 +40,7 @@ lemma delay (hp : spec.valid p) {H L κ : ℝ} (hH : 0 < H) (hlog : L = log H)
       _ = κ/4096 := by ring
   obtain ⟨d,C,copies,b,hh,hs,hb,hc,card,hm,blo,bhi,hd,hπ,smallB⟩ :=
     make_chain (n := (p.n:ℕ)) hH hlog hL hn hk hkH (lt_of_not_ge small)
-  obtain ⟨P⟩ := path_exists C
+  obtain ⟨J,⟨P⟩⟩ := reachable C blo bhi
   rw [← hh] at hb
   have threshold : p.ε < C.B/(100*C.h) := by
     have hr : 1 ≤ sqrt L := by simpa only [sqrt_one] using sqrt_le_sqrt (by linarith : 1 ≤ L)
@@ -48,10 +48,10 @@ lemma delay (hp : spec.valid p) {H L κ : ℝ} (hH : 0 < H) (hlog : L = log H)
     rw [hb,lt_div_iff₀ (by positivity),lt_div_iff₀ hH]
     nlinarith only [mul_le_mul_of_nonneg_right eH hp'.le,
       mul_le_mul_of_nonneg_right hr hp'.le,hp']
-  obtain ⟨I,fail⟩ := realize C P copies b hc card hm blo bhi hh (hs.trans (by rw [hκ])) rp gp threshold
+  obtain ⟨I,fail⟩ := realize C copies b hc card hm blo bhi P hh (hs.trans (by rw [hκ])) rp gp threshold
   refine ⟨I,fun t ht => fail t (ht.trans ?_)⟩
   apply Nat.floor_le_of_le
-  apply P.duration hH hL kp hs hb x0 xL hd hπ smallB
+  apply P.count.duration hH hL kp hs hb x0 xL hd hπ smallB
   rwa [hs]
 
 lemma theorem_E1 (hp : spec.valid p)

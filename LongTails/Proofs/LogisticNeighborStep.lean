@@ -1,4 +1,5 @@
-import LongTails.Proofs.LogisticNeighborRecursion
+import LongTails.Proofs.LogisticNeighborExpansion
+import LongTails.Proofs.LogisticNeighborFront
 import LongTails.Proofs.SeparableLogisticFiring
 
 noncomputable section
@@ -27,14 +28,6 @@ private lemma quiet_small (C : Chain d) : 2*C.h*quietRate C.h ≤ 1/C.h^10 := by
   rw [exp_neg,show 16 * log C.h = log (C.h^16) by rw [log_pow]; norm_num,exp_log (by positivity)]
   field_simp
   nlinarith only [sq,top,mul_le_mul_of_nonneg_right C.h_min (sq_nonneg C.h)]
-
-private lemma mass_small (C : Chain d) (P : Path C) : (P.J:ℝ) * (1/C.h^10) ≤ 1/16 := by
-  have hp := C.h_pos
-  have top : C.h^2 * C.h ≤ C.h^10 := by
-    rw [← pow_succ]
-    exact pow_le_pow_right₀ (by linarith only [C.h_min]) (by decide)
-  rw [mul_one_div,div_le_div_iff₀ (by positivity) (by norm_num)]
-  linarith only [P.length,top,mul_le_mul_of_nonneg_right C.h_min (sq_nonneg C.h),sq_nonneg C.h]
 
 private lemma residual_sub (C : Chain d) (i : Site d) (β : ℝ) (A A' : Site d → E) (b b' : E) :
     residual C i β A b - residual C i β A' b' =
@@ -108,7 +101,7 @@ private lemma kick_close (C : Chain d) (a b x y : E) (ha : ‖a‖ ≤ 1)
   ring
 
 private lemma selected (C : Chain d) {i : Site d} {r : ℝ} {f f' : Site d → ℝ}
-    (M : Move C i r f f') (y : ℝ) (hy : |y-f' i| ≤ 1/8) :
+    (M : Move C i r f' f) (y : ℝ) (hy : |y-f' i| ≤ 1/8) :
     C.B/(100*C.h) ≤ C.μ i * sigmoid (-y) := by
   have hlog := (SeparableLogisticSecants.log_change (-y) (-(f' i))).2
   rw [show -y - -(f' i) = -(y - f' i) by ring,abs_neg] at hlog
@@ -124,85 +117,92 @@ private lemma selected (C : Chain d) {i : Site d} {r : ℝ} {f f' : Site d → �
   rw [div_le_iff₀ (mul_pos (by norm_num) C.h_pos)]
   linarith only [h₃,h₄,C.b_pos,mul_le_mul_of_nonneg_left h₂ (mul_pos C.h_pos (C.mu_pos i)).le]
 
-private lemma reassemble (C : Chain d) (i : Site d) (v : Site d → E) (shift : E) (β : ℝ)
-    (helper : E → E) (y z w : E) (hshift : ⟪shift,v i⟫ = 0)
-    (h : single C i (v i) y + residual C i β (fun j => kick (v j) (y+shift))
-      (kick (helper z) (y+shift)) = w) :
-    y + shift + (∑ j, (C.h*C.μ j*sigmoid (-⟪y+shift,v j⟫)) • v j) +
-      (C.h*β*sigmoid (-⟪y+shift,helper z⟫)) • helper z = w + shift := by
+private lemma reassemble (C : Chain d) (i : Site d) (v : Site d → E) (β : ℝ)
+    (helper : E → E) (y z w : E)
+    (h : single C i (v i) y + residual C i β (fun j => kick (v j) y)
+      (kick (helper z) y) = w) :
+    y + (∑ j, (C.h*C.μ j*sigmoid (-⟪y,v j⟫)) • v j) +
+      (C.h*β*sigmoid (-⟪y,helper z⟫)) • helper z = w := by
   rw [← h, ← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
   simp only [single,residual,kick,smul_smul]
-  rw [inner_add_left y shift (v i),hshift,add_zero]
   abel
 
-lemma correct {d : ℕ} (C : Chain d) (P : Path C)
-    {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-    (v : Site d → E) (χ : ℕ → E) (shift : E) (β : ℝ) (helper : E → E)
-    (hv : ∀ i, ‖v i‖ ≤ 1) (hd : ∀ i, ⟪v i,v i⟫ = C.a i / C.c)
-    (hshift : ∀ i, ⟪shift,v i⟫ = 0)
-    (hs : ∀ t, t ≤ P.J → ∀ i, ⟪χ t,v i⟫ = P.f t i)
-    (hu : ∀ t, t < P.J → χ (t+1) + (C.c * P.q t) • v (P.i t) = χ t)
-    (hb : 0 ≤ β) (hb' : β ≤ 1)
-    (hn : ∀ t, t ≤ P.J → ‖χ t + shift‖ ≤ C.h^2/2)
-    (hh : ∀ z, ‖z - χ P.J‖ ≤ 1/8 → ‖helper z‖ ≤ 1)
-    (hl : ∀ z w, ‖helper z - helper w‖ ≤ 4/C.h * ‖z-w‖)
-    (hq : ∀ t, t ≤ P.J → ∀ y z, ‖y - χ t‖ ≤ 1/8 → ‖z - χ P.J‖ ≤ 1/8 →
-      C.h/16 ≤ ⟪y + shift, helper z⟫) :
-    ∃ y : ℕ → E, (∀ t, t ≤ P.J → ‖y t - χ t‖ ≤ 1/8) ∧
-      (∀ t, t < P.J →
-        let x := y (t+1) + shift
-        x + (∑ i, (C.h*C.μ i*Real.sigmoid (-⟪x,v i⟫)) • v i) +
-          (C.h*β*Real.sigmoid (-⟪x,helper (y P.J)⟫)) • helper (y P.J) = y t + shift) ∧
-      (∀ t, t < P.J → C.B/(100*C.h) ≤
-        C.μ (P.i t) * Real.sigmoid (-⟪y (t+1) + shift,v (P.i t)⟫)) := by
-  let F (t : ℕ) := single C (P.i t) (v (P.i t))
-  let G (t : ℕ) := undo C (P.i t) (v (P.i t))
-  let e (t : ℕ) (y z : E) := residual C (P.i t) β (fun j => kick (v j) (y+shift))
-    (kick (helper z) (y+shift))
-  have inv (t : ℕ) (ht : t < P.J) :=
-    inverse_at_move C _ (P.step t ht) (hv _) (hd _) (hs t ht.le _) (hs (t+1) ht _) (hu t ht)
-  have close (t : ℕ) (ht : t < P.J) (y : E) (hy : ‖y-χ (t+1)‖ ≤ 1/8) (j : Site d) :
-      |⟪y+shift,v j⟫-P.f (t+1) j| ≤ 1/8 := by
-    rw [inner_add_left,hshift,add_zero,← hs _ ht j]
-    exact (score_close (hv _)).trans hy
-  have off (t : ℕ) (ht : t < P.J) (y : E) (hy : ‖y-χ (t+1)‖ ≤ 1/8)
-      (j : Site d) (hj : j ≠ P.i t) : 16*log C.h ≤ ⟪y+shift,v j⟫ := by
-    linarith only [C.log_min,C.b_min,(P.step t ht).quiet j hj,(abs_le.mp (close t ht y hy j)).1]
-  have aux (t : ℕ) (ht : t < P.J) (y z : E) (hy : ‖y-χ (t+1)‖ ≤ 1/8)
-      (hz : ‖z-χ P.J‖ ≤ 1/8) : 16*log C.h ≤ ⟪y+shift,helper z⟫ := by
-    linarith only [C.h_pos,C.b_min,C.b_small,C.d_eq,hq (t+1) ht y z hy hz]
-  have small (t : ℕ) (ht : t < P.J) (y z : E) (hy : ‖y-χ (t+1)‖ ≤ 1/8)
-      (hz : ‖z-χ P.J‖ ≤ 1/8) : ‖e t y z‖ ≤ 1/C.h^10 := by
+open SeparableLogisticIncidence
+
+abbrev State (d : ℕ) := Space (Site d)
+
+def gd (C : Chain d) (β : ℝ) (z x : State d) :=
+  x + (∑ i, (C.h*C.μ i*sigmoid (-⟪x,v C i⟫)) • v C i) +
+    (C.h*β*sigmoid (-⟪x,helper C β z⟫)) • helper C β z
+
+def miss (C : Chain d) (x : State d) :=
+  ∃ i, C.B/(100*C.h) ≤ C.μ i * sigmoid (-⟪x,v C i⟫)
+
+lemma propagate {C : Chain d} {i : Site d} {q β : ℝ} {f g : Site d → ℝ}
+    (P : Front C f) (M : Move C i q f g) (pos : ∀ i, 0 < f i)
+    (bound : C.potential f ≤ 2*C.D) (hb : 19/20 ≤ β) (hb' : β ≤ 1)
+    (x z : State d) (hx : ‖x-P.point‖ ≤ 1/8) (hz : ‖z-P.origin‖ ≤ 1/8) :
+    miss C x ∧
+    ‖x-P.point‖ ≤ ‖gd C β z x-(P.point+(C.c*q) • v C i)‖ + 1/C.h^10 ∧
+    (x = P.point → ‖gd C β z x-(P.point+(C.c*q) • v C i)‖ ≤ 1/C.h^10) ∧
+    ∀ y w, ‖y-P.point‖ ≤ 1/8 → ‖w-P.origin‖ ≤ 1/8 → ‖z-w‖ ≤ 2*‖x-y‖ →
+      (1-1/C.h^10)*‖x-y‖ ≤ ‖gd C β z x-gd C β w y‖ := by
+  let G := single C i (v C i)
+  let e (x z : State d) := residual C i β (fun j => kick (v C j) x) (kick (helper C β z) x)
+  have split (x z : State d) : gd C β z x = G x + e x z :=
+    reassemble C i (v C) β (helper C β) x z _ rfl
+  have close (x : State d) (hx : ‖x-P.point‖ ≤ 1/8) (j : Site d) :
+      |⟪x,v C j⟫-f j| ≤ 1/8 := by
+    rw [← P.scores j]
+    exact (score_close (row_norm C j)).trans hx
+  have off (x : State d) (hx : ‖x-P.point‖ ≤ 1/8) (j : Site d) (hj : j ≠ i) :
+      16*log C.h ≤ ⟪x,v C j⟫ := by
+    linarith only [C.log_min,C.b_min,M.quiet j hj,(abs_le.mp (close x hx j)).1]
+  have aux (x z : State d) (hx : ‖x-P.point‖ ≤ 1/8) (hz : ‖z-P.origin‖ ≤ 1/8) :
+      16*log C.h ≤ ⟪x,helper C β z⟫ := by
+    linarith only [C.h_pos,C.b_min,C.b_small,C.d_eq,P.helper_quiet hb hb' bound pos x z hx hz]
+  have bp : 0 ≤ β := by linarith only [hb]
+  have small : ‖e x z‖ ≤ 1/C.h^10 := by
     apply le_trans _ (mul_one (1/C.h^10)).le
-    exact residual_le C _ hb hb' zero_le_one
-      (fun j hj => kick_small C _ _ (hv j) (off t ht y hy j hj))
-      (kick_small C _ _ (hh z hz) (aux t ht y z hy hz))
-  have lip (t : ℕ) (ht : t < P.J) (y z y' z' : E)
-      (hy : ‖y-χ (t+1)‖ ≤ 1/8) (hz : ‖z-χ P.J‖ ≤ 1/8)
-      (hy' : ‖y'-χ (t+1)‖ ≤ 1/8) (hz' : ‖z'-χ P.J‖ ≤ 1/8)
-      (D : ℝ) (dy : ‖y-y'‖ ≤ D) (dz : ‖z-z'‖ ≤ D) :
-      ‖e t y z-e t y' z'‖ ≤ 1/C.h^10 * D := by
-    have hD := (norm_nonneg _).trans dz
-    have hs' : ‖y'+shift‖ ≤ C.h^2 := by
-      have h := norm_sub_norm_le (y'+shift) (χ (t+1)+shift)
-      rw [add_sub_add_right_eq_sub] at h
-      nlinarith only [h,hy',hn (t+1) ht,C.h_min,sq_nonneg (C.h-1)]
-    have hdy : ‖(y+shift)-(y'+shift)‖ ≤ D := by rwa [add_sub_add_right_eq_sub]
-    have hdz : ‖helper z-helper z'‖ ≤ D :=
-      (hl z z').trans ((mul_le_of_le_one_left (norm_nonneg _)
-        ((div_le_one C.h_pos).mpr (by linarith only [C.h_min]))).trans dz)
+    exact residual_le C i bp hb' zero_le_one
+      (fun j hj => kick_small C _ _ (row_norm C j) (off x hx j hj))
+      (kick_small C _ _ (P.helper_norm hb z hz) (aux x z hx hz))
+  have eq : C.h*C.μ i*sigmoid (-⟪P.point,v C i⟫) = C.c*q := by
+    rw [P.scores,M.coeff,← mul_assoc,mul_div_cancel₀ _ C.c_pos.ne']
+  have ex := @expansion _ _ _ _ C i (v C i) P.point (row_norm C i)
+    (by rw [gram,C.diag]) (by rw [P.scores]; exact M.score.1)
+    (by rw [eq]; exact mul_le_mul_of_nonneg_left M.lower C.c_pos.le)
+  have center : G P.point = P.point+(C.c*q) • v C i := by unfold G single; rw [eq]
+  rw [← center]
+  refine ⟨⟨i,selected C M _ (close x hx i)⟩,?_,?_,?_⟩
+  · apply (ex hx (by norm_num)).trans
+    have h := norm_sub_le_norm_sub_add_norm_sub (G x) (gd C β z x) (G P.point)
+    rw [norm_sub_rev (G x) (gd C β z x),split,add_sub_cancel_left] at h
+    rw [split]
+    exact h.trans (by rw [add_comm]; gcongr)
+  · intro h
+    rw [split,h,add_sub_cancel_left]
+    rwa [h] at small
+  intro y w hy hw control
+  have lip : ‖e x z-e y w‖ ≤ 1/C.h^10 * ‖x-y‖ := by
+    have sy : ‖y‖ ≤ C.h^2 := by
+      nlinarith only [norm_sub_norm_le y P.point,hy,P.norm_le bound,C.h_min,sq_nonneg (C.h-1)]
+    have dh : ‖helper C β z-helper C β w‖ ≤ ‖x-y‖ := by
+      apply (helper_lip C hb _ _).trans
+      rw [div_mul_eq_mul_div,div_le_iff₀ C.h_pos]
+      linarith only [control,mul_le_mul_of_nonneg_left C.h_min (norm_nonneg (x-y)),
+        norm_nonneg (x-y)]
     unfold e
     rw [residual_sub]
-    exact residual_le C _ hb hb' hD (fun j hj =>
-      kick_close C _ _ _ _ (hv j) hs' (off t ht y hy j hj) (off t ht y' hy' j hj) D
-        (by simpa using hD) hdy)
-      (kick_close C _ _ _ _ (hh z hz) hs' (aux t ht y z hy hz) (aux t ht y' z' hy' hz') D hdz hdy)
-  obtain ⟨y,near,eq⟩ := solve P.J χ F G e (1/C.h^10) (by have := C.h_pos; positivity)
-    (mass_small C P) inv small lip
-  refine ⟨y,near,?_,?_⟩
-  · intro t ht
-    exact reassemble C (P.i t) v shift β helper (y (t+1)) (y P.J) (y t) (hshift _) (eq t ht)
-  · intro t ht
-    exact selected C (P.step t ht) _ (close t ht _ (near _ ht) _)
+    exact residual_le C i bp hb' (norm_nonneg (x-y)) (fun j hj =>
+      kick_close C _ _ _ _ (row_norm C j) sy (off x hx j hj) (off y hy j hj) _
+        (by rw [sub_self,norm_zero]; exact norm_nonneg _) le_rfl)
+      (kick_close C _ _ _ _ (P.helper_norm hb _ hz) sy (aux x z hx hz) (aux y w hy hw) _ dh le_rfl)
+  have l := ex hx hy
+  have h := norm_sub_le (G x-G y+(e x z-e y w)) (e x z-e y w)
+  rw [add_sub_cancel_right] at h
+  rw [split,split,add_sub_add_comm]
+  change ‖x-y‖ ≤ ‖G x-G y‖ at l
+  linarith only [h,l,lip]
 
 end LongTails.Proofs.LogisticNeighbor

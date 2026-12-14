@@ -86,24 +86,16 @@ lemma weighted (i : Site d) : ∑ j, C.π j * C.A i j = C.s := by
 end Chain
 
 structure Move (C : Chain d) (i : Site d) (q : ℝ) (f f' : Site d → ℝ) : Prop where
-  update : ∀ j, f' j = f j - C.A i j * q
-  coeff : q = C.h * C.μ i / C.c * Real.sigmoid (-(f' i))
+  update : ∀ j, f' j = f j + C.A i j * q
+  coeff : q = C.h * C.μ i / C.c * Real.sigmoid (-(f i))
   lower : C.B/32 ≤ q
   upper : i = Fin.last d → q ≤ 100*C.B
-  score : 1 < f' i ∧ f' i < Real.log C.h
-  quiet : ∀ j, j ≠ i → C.B/32 ≤ f' j
-  before : C.B/8 ≤ f i ∧ f i ≤ C.h*C.μ i/100
+  score : 1 < f i ∧ f i < Real.log C.h
+  quiet : ∀ j, j ≠ i → C.B/32 ≤ f j
 
-structure Path (C : Chain d) where
-  J : ℕ
-  f : ℕ → Site d → ℝ
-  i : ℕ → Site d
-  q : ℕ → ℝ
-  start : ∀ j, f 0 j = if j = 0 then C.D else C.B/2
-  finish : ∀ j, f J j < C.B
-  pos : ∀ t, t ≤ J → ∀ j, 0 < f t j
-  bound : ∀ t, t ≤ J → C.potential (f t) ≤ 2*C.D
-  step : ∀ t, t < J → Move C (i t) (q t) (f t) (f (t+1))
-  length : (J:ℝ) ≤ C.h^2
+lemma Move.total {C : Chain d} {i : Site d} {q : ℝ} {f g : Site d → ℝ}
+    (M : Move C i q f g) : C.potential g = C.potential f + C.s*q := by
+  simp only [Chain.potential, M.update, mul_add, Finset.sum_add_distrib,
+    ← mul_assoc, ← Finset.sum_mul, C.weighted]
 
 end LongTails.Proofs.LogisticNeighbor
