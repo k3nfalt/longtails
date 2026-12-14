@@ -34,15 +34,11 @@ lemma forced (size active cold travel e : ℕ → ℝ) (T : ℕ) (hs : ∀ j,0 �
   have hT := Nat.lt_succ_iff.mp (Finset.mem_range.mp ht)
   have htD : (∑ j ∈ Finset.range t,e j) ≤ D :=
     Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hT) (fun j _ _ => he j)
-  have heD (j : ℕ) (hj : j ∈ Finset.range t) : e j ≤ D :=
-    (Finset.single_le_sum (fun j _ => he j) hj).trans htD
   have hbound (j : ℕ) (hj : j ∈ Finset.range t) : size j ≤ size t :=
     hmx j (Finset.range_mono (by omega : t ≤ T+1) hj)
-  have hsq : (∑ j ∈ Finset.range t,(e j)^2) ≤ D^2 := by
-    calc
-      _ ≤ ∑ j ∈ Finset.range t,D*e j := Finset.sum_le_sum fun j hj => by
-        rw [sq]; exact mul_le_mul_of_nonneg_right (heD j hj) (he j)
-      _ ≤ _ := by rw [← Finset.mul_sum,sq]; exact mul_le_mul_of_nonneg_left htD hD
+  have hsq : (∑ j ∈ Finset.range t,(e j)^2) ≤ D^2 :=
+    (Finset.sum_sq_le_sq_sum_of_nonneg (fun j (_ : j ∈ Finset.range t) => he j)).trans
+      (pow_le_pow_left₀ (Finset.sum_nonneg fun j _ => he j) htD 2)
   have hse : (∑ j ∈ Finset.range t,2*size j*e j) ≤ 2*size t*D := by
     apply le_trans (Finset.sum_le_sum (s := Finset.range t) (fun j hj =>
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hbound j hj) (by norm_num : (0:ℝ) ≤ 2)) (he j)))

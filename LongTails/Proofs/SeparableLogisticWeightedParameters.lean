@@ -200,42 +200,6 @@ open LongTails.Proofs.SeparableLogisticSampleCounts
 
 set_option exponentiation.threshold 2048
 
-lemma level {h H g : ℝ} (hg : 0 < g) (hg' : g ≤ 1) (hH : 1 ≤ H) (hh : H ≤ h)
-    (hbig : 2^1024 ≤ H*g^4) :
-    ∃ k : ℕ,∃ M : ℝ,(k:ℝ) ≤ Real.log H ∧ (1/2:ℝ)^k ≤ g ∧
-      size M (0 : Fin (k+1))=h*g/2^40 ∧ 2^300*h/H ≤ M ∧ M ≤ 2^303*h/H := by
-  have hHp : 0 < H := by linarith
-  have hp : 0 < h := hHp.trans_le hh
-  have hg3 : g^3 ≤ 1 := pow_le_one₀ hg.le hg'
-  have hg4 : g^4 ≤ g := by simpa only [pow_succ,mul_comm,mul_one] using mul_le_mul_of_nonneg_left hg3 hg.le
-  let X := H*g/2^340
-  have hX : 1 ≤ X := by dsimp [X]; nlinarith only [hbig,mul_le_mul_of_nonneg_left hg4 hHp.le]
-  obtain ⟨k,hk,hk'⟩ := exists_nat_pow_near hX (by norm_num : (1:ℝ)<8)
-  let M := h*g/(2^40*8^k)
-  have h8 : (0:ℝ)<8^k := by positivity
-  have hlog := Real.log_le_log h8 (hk.trans (show X ≤ H by
-    dsimp only [X]; nlinarith only [mul_le_mul_of_nonneg_left hg' hHp.le,hHp.le]))
-  rw [Real.log_pow] at hlog
-  have hlog8 : 1 ≤ Real.log 8 := (Real.le_log_iff_exp_le (by norm_num)).mpr (by linarith [Real.exp_one_lt_three])
-  have hd : (1:ℝ) ≤ g*2^k := by
-    by_contra! hlt
-    have hcube := pow_lt_pow_left₀ hlt (by positivity : 0 ≤ g*2^k) (by decide : 3 ≠ 0)
-    rw [mul_pow,pow_right_comm,show (2:ℝ)^3=8 by norm_num] at hcube
-    have hlow := mul_le_mul_of_nonneg_right hk'.le (pow_nonneg hg.le 3)
-    dsimp only [X] at hlow
-    rw [pow_succ (8:ℝ) k] at hlow
-    nlinarith only [hlow,hcube,hbig]
-  refine ⟨k,M,by nlinarith only [hlog,mul_le_mul_of_nonneg_left hlog8 (Nat.cast_nonneg k)],?_,?_,?_,?_⟩
-  · rw [one_div,inv_pow,inv_le_iff_one_le_mul₀ (by positivity)]; simpa only [mul_comm] using hd
-  · dsimp [M,size]; field_simp
-  · dsimp only [M]; rw [div_le_div_iff₀ hHp (by positivity)]
-    dsimp only [X] at hk
-    nlinarith only [mul_le_mul_of_nonneg_right hk hp.le]
-  · dsimp only [M]; rw [div_le_div_iff₀ (by positivity) hHp]
-    dsimp only [X] at hk'
-    rw [pow_succ (8:ℝ) k] at hk'
-    nlinarith only [mul_le_mul_of_nonneg_right hk'.le hp.le]
-
 lemma dimensions {n k : ℕ} {H : ℝ} (hk : (k:ℝ) ≤ Real.log H)
     (hn : 128*(1+Real.log H) ≤ n) :
     k+1 ≤ n/64 ∧ n ≤ 128*(n/64) := by
@@ -249,29 +213,6 @@ namespace LongTails.Proofs.SeparableLogisticReservoirRoom
 open LongTails.Proofs.SeparableLogisticPriority
 open LongTails.Proofs.SeparableLogisticGeometricSites
 open LongTails.Proofs.SeparableLogisticSampleCounts
-
-lemma regularity {k : ℕ} {H g : ℝ} (hk : (k:ℝ) ≤ Real.log H) (hg : 0 < g)
-    (hr : 2^76*g^2*(1+Real.log H)^3 ≤ 1) :
-    g ≤ 1/4096 ∧ 80*((k:ℝ)+1)*(4*g^2) ≤ 1 ∧
-      40*(4*((2*k+1:ℕ):ℝ)/((1/(20*((k:ℝ)+1)))^2*(1/2^50)/8))*(4*g^2) ≤ 1 := by
-  let l := (k:ℝ)+1
-  have hl : 1 ≤ l := by dsimp only [l]; linarith [Nat.cast_nonneg k (α := ℝ)]
-  have hp : 0 < l := by linarith
-  have hl' : l ≤ 1+Real.log H := by dsimp only [l]; linarith
-  have H := (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hp.le hl' 3) (show 0 ≤ 2^76*g^2 by positivity)).trans hr
-  have h₃ := one_le_pow₀ hl (n := 3)
-  have ha := mul_le_mul_of_nonneg_left h₃ (sq_nonneg g)
-  have hb := mul_le_mul_of_nonneg_left (show l ≤ l^3 by nlinarith only [mul_le_mul_of_nonneg_left (one_le_pow₀ hl (n := 2)) hp.le]) (sq_nonneg g)
-  have hnon := mul_nonneg (sq_nonneg g) (pow_nonneg hp.le 3)
-  refine ⟨by nlinarith only [ha,H,sq_nonneg (g-1/4096),hg.le],?_,?_⟩
-  · change 80*l*(4*g^2) ≤ 1; nlinarith only [H,hb,hnon]
-  · push_cast
-    change 40*(4*(2*(k:ℝ)+1)/((1/(20*l))^2*(1/2^50)/8))*(4*g^2) ≤ 1
-    have he : 40*(4*(2*(k:ℝ)+1)/((1/(20*l))^2*(1/2^50)/8))*(4*g^2)=
-        (2^50*2048000)*(2*(k:ℝ)+1)*l^2*g^2 := by field_simp; ring
-    rw [he]
-    have hd : 2*(k:ℝ)+1 ≤ 2*l := by dsimp only [l]; linarith
-    nlinarith only [H,mul_le_mul_of_nonneg_right hd (mul_nonneg (sq_nonneg l) (sq_nonneg g)),hnon]
 
 lemma units {k N : ℕ} {M D s : ℝ} (hN : k+1 ≤ N) (hM : 0 < M) (hD : 0 ≤ D)
     (hs : 0 ≤ s) (hscale : 800*s*size M (0 : Fin (k+1)) ≤ D) (i : Fin (k+1)) :

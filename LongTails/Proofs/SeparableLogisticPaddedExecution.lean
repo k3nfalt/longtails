@@ -103,15 +103,4 @@ lemma misses_core (D : Instance p) (e : Fin p.n ↪ Fin q.n) (b : Fin q.n) (hb :
   rw [stopped_of_miss I η t (fun j hj => hfail j hj.le)]
   exact hfail t le_rfl
 
-lemma lift (D : Instance p) (e : Fin p.n ↪ Fin q.n) (b : Fin q.n) (hb : ∀ i,e i ≠ b)
-    (f : Fin p.n × Fin k ⊕ Fin r ≃ Fin q.n) (hk : 0 < k) (hr : 0 < r)
-    {a g : ℝ} (ha : 0 < a) (hg : 0 < g) (hγ : 0 < p.γ) (hR : 0 < q.R)
-    (hsq : a^2+g^2=1) (h₁ : a*p.γ=q.γ) (h₂ : g*q.R=q.γ) (hRq : p.R=q.R)
-    (η : ℝ) (t : ℕ) (hε : q.ε ≤ (((k:ℝ)*(p.n:ℝ))/(q.n:ℝ))*p.ε)
-    (hm : p.ε < loss D.val ((stoppedStep D.val (η*(((k:ℝ)*(p.n:ℝ))/(q.n:ℝ))))^[t] 0)) :
-    ∃ I : Instance q,q.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
-  let I := dataset D.val e b f
-  exact ⟨⟨I,margin_eq D e b hb f hk hr ha hg hγ hR hsq h₁ h₂,radius_eq D e b f hr hR hRq⟩,
-    misses_core D e b hb f hk η t hε hm⟩
-
 end LongTails.Proofs.SeparableLogisticPaddedExecution

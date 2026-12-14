@@ -1,5 +1,12 @@
-import LongTails.Proofs.SeparableLogisticRepeatedExecution
-import LongTails.Proofs.SeparableLogisticAccuracyRange
+import LongTails.Proofs.SeparableLogisticReplication
+import LongTails.Setups.SeparableLogisticLossGD
+import LongTails.Proofs.SeparableLogisticCoverage
+import LongTails.Proofs.SeparableLogisticFeasibleTimes
+import LongTails.Proofs.SeparableLogisticNormalization
+import LongTails.Proofs.SeparableLogisticCriticalGeometry
+import LongTails.Proofs.SeparableLogisticStable
+import LongTails.Proofs.SeparableLogisticFiring
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 namespace LongTails.Proofs.SeparableLogisticOrthogonalPadding
 
@@ -53,18 +60,6 @@ lemma coordinate_sq (e : Fin p.n ↪ Fin q.n) (b : Fin q.n) (hb : ∀ i,e i ≠ 
   rw [norm_sub_sq_real,hin] at hpos
   change ‖z‖^2=_ at hnorm
   linarith
-
-lemma radius_eq (D : Instance p) (e : Fin p.n ↪ Fin q.n) (b : Fin q.n)
-    (f : Fin p.n × Fin k ⊕ Fin r ≃ Fin q.n) (hr : 0 < r) (hR : 0 < q.R) (hRq : p.R=q.R) :
-    radius (dataset D.val e b f)=q.R := by
-  refine radius_of_witness _ ?_ (f (.inr ⟨0,hr⟩)) ?_
-  · intro i
-    change ‖rows D.val e b (f.symm i)‖ ≤ q.R
-    cases f.symm i with
-    | inl v =>
-      exact ((embed e).norm_map _).le.trans ((SeparableLogisticComparator.norm_signed_le D.val v.1).trans_eq (D.property.2.trans hRq))
-    | inr j => simp [rows,norm_smul,base,abs_of_pos hR]
-  · simp [dataset,rows,norm_smul,base,abs_of_pos hR]
 
 lemma margin_eq (D : Instance p) (e : Fin p.n ↪ Fin q.n) (b : Fin q.n) (hb : ∀ i,e i ≠ b)
     (f : Fin p.n × Fin k ⊕ Fin r ≃ Fin q.n) (hk : 0 < k) (hr : 0 < r)

@@ -1,69 +1,10 @@
 import LongTails.Proofs.SeparableLogisticBoxInverse
 import LongTails.Proofs.SeparableLogisticGramInverse
 
-namespace LongTails.Proofs.SeparableLogisticWeightedBox
-
-open LongTails.Proofs.SeparableLogisticBoxInverse
-open LongTails.Proofs.SeparableLogisticGramInverse
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-omit [DecidableEq ι] in
-lemma fixed (l u d : ι → ℝ) (hlu : l ≤ u) (hd : ∀ i,0 < d i) (f : (ι → ℝ) → ι → ℝ)
-    (hmap : Set.MapsTo f (Set.Icc l u) (Set.Icc l u)) {ρ : ℝ} (hρ : 0 ≤ ρ) (hρ' : ρ < 1)
-    (hcon : ∀ q ∈ Set.Icc l u,∀ r ∈ Set.Icc l u,∀ D : ℝ,0 ≤ D →
-      (∀ i,|q i-r i| ≤ d i*D) → ∀ i,|f q i-f r i| ≤ d i*(ρ*D)) :
-    ∃ q ∈ Set.Icc l u,f q=q := by
-  let L := fun i => l i/d i
-  let U := fun i => u i/d i
-  let x := fun (q : ι → ℝ) i => d i*q i
-  let F := fun q i => f (x q) i/d i
-  have hb {q : ι → ℝ} (hq : q ∈ Set.Icc L U) : x q ∈ Set.Icc l u := by
-    constructor
-    · intro i; simpa only [x,mul_comm (d i) _] using (div_le_iff₀ (hd i)).mp (hq.1 i)
-    · intro i; simpa only [x,mul_comm (d i) _] using (le_div_iff₀ (hd i)).mp (hq.2 i)
-  have hf : Set.MapsTo F (Set.Icc L U) (Set.Icc L U) := fun q hq =>
-    ⟨fun i => div_le_div_of_nonneg_right ((hmap (hb hq)).1 i) (hd i).le,
-     fun i => div_le_div_of_nonneg_right ((hmap (hb hq)).2 i) (hd i).le⟩
-  have hU : L ≤ U := fun i => div_le_div_of_nonneg_right (hlu i) (hd i).le
-  obtain ⟨q,hq,he⟩ := box_fixed L U hU F hf hρ hρ' (by
-    intro q hq r hr i
-    have h (j : ι) : |x q j-x r j| ≤ d j*‖q-r‖ := by
-      dsimp only [x]; rw [← mul_sub,abs_mul,abs_of_pos (hd j)]
-      exact mul_le_mul_of_nonneg_left (norm_le_pi_norm (q-r) j) (hd j).le
-    have hh := hcon (x q) (hb hq) (x r) (hb hr) _ (norm_nonneg _) h i
-    dsimp only [F]; rw [← sub_div,abs_div,abs_of_pos (hd i),div_le_iff₀ (hd i)]
-    linarith only [hh])
-  refine ⟨x q,hb hq,?_⟩
-  funext i
-  exact ((div_eq_iff (hd i).ne').mp (congrFun he i)).trans (mul_comm _ _)
-
-lemma odds_mass {m a x y : ℝ} (hm : 0 < m) (ha : 0 < a)
-    (hx : a ≤ x) (hx' : x ≤ m/2) (hy : a ≤ y) (hy' : y ≤ m/2) :
-    |odds (x/m)-odds (y/m)| ≤ (2/a)*|x-y| := by
-  have h := odds_lip (div_pos ha hm) (x := x/m) (y := y/m)
-    ⟨div_le_div_of_nonneg_right hx hm.le,(div_le_iff₀ hm).mpr (by linarith)⟩
-    ⟨div_le_div_of_nonneg_right hy hm.le,(div_le_iff₀ hm).mpr (by linarith)⟩
-  rw [← sub_div,abs_div,abs_of_pos hm] at h
-  convert h using 1
-  field_simp
-
-lemma off_scaled {K : ι → ι → ℝ} (hK : ∀ i j,0 ≤ K i j) (x y d : ι → ℝ)
-    {D : ℝ} (hx : ∀ j,|x j-y j| ≤ d j*D) (i : ι) :
-    |off K x i-off K y i| ≤ off K d i*D := by
-  unfold off
-  rw [← Finset.sum_sub_distrib,Finset.sum_mul]
-  apply (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum (fun j _ => ?_))
-  rw [← mul_sub,abs_mul,abs_of_nonneg (hK i j),mul_assoc]
-  exact mul_le_mul_of_nonneg_left (hx j) (hK i j)
-
-end LongTails.Proofs.SeparableLogisticWeightedBox
-
 namespace LongTails.Proofs.SeparableLogisticWeightedInverse
 
 open LongTails.Proofs.SeparableLogisticBoxInverse
 open LongTails.Proofs.SeparableLogisticGramInverse
-open LongTails.Proofs.SeparableLogisticWeightedBox
 open LongTails.Proofs.SeparableLogisticFiring
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -83,12 +24,10 @@ lemma exists_step (K : ι → ι → ℝ) (v m D : ι → ℝ) (a : ι) {l u : �
       ∀ i,q i=m i*Real.sigmoid (-(v i-q i+off K q i)) := by
   let L := fun i => if i=a then l else 0
   let U := fun i => if i=a then u else D i
-  let W := fun i => if i=a then (8:ℝ) else 1
   let y := fun (q : ι → ℝ) i => v i-q i+off K q i
   let F := fun q i => if i=a then v a+off K q a-odds (q a/m a) else m i*Real.sigmoid (-(y q i))
   have hlp : 0 < l := by linarith
   have hlu' : L ≤ U := fun i => by by_cases hi : i=a <;> simp [L,U,hi,hlu,hD]
-  have hW (i : ι) : 0 < W i := by dsimp only [W]; split <;> norm_num
   have primary {q : ι → ℝ} (hq : q ∈ Set.Icc L U) : l ≤ q a ∧ q a ≤ u := by
     simpa only [L,U,ite_eq_left rfl] using And.intro (hq.1 a) (hq.2 a)
   have secondary {q : ι → ℝ} (hq : q ∈ Set.Icc L U) (i : ι) (hi : i ≠ a) : 0 ≤ q i ∧ q i ≤ D i := by
@@ -127,34 +66,59 @@ lemma exists_step (K : ι → ι → ℝ) (v m D : ι → ℝ) (a : ι) {l u : �
     · by_cases hi : i=a
       · subst i; simpa only [U,ite_eq_left rfl] using (fields hq).2
       · simpa only [U,ite_eq_right hi] using (hh i hi).2
-  obtain ⟨q,hq,hf⟩ := fixed L U W hlu' hW F hmap (ρ := 1/2) (by norm_num) (by norm_num) (by
-    intro q hq r hr X hX hdiff i
-    have h (i : ι) : |off K q i-off K r i| ≤ off K W i*X := off_scaled hK q r W hdiff i
+  have hcont : ∀ q ∈ Set.Icc L U, ∀ i, ContinuousAt (fun r => F r i) q := by
+    intro q hq i
+    by_cases hi : i=a
+    · simp only [F, ite_eq_left hi]
+      have quotient : Continuous (fun r : ι → ℝ => r a / m a) := (continuous_apply a).div_const _
+      have ho := (continuousAt_odds (div_pos (hlp.trans_le (primary hq).1) (hm a))
+        ((qfrac hq).2.trans_lt ufrac)).comp (f := fun r : ι → ℝ => r a / m a)
+          quotient.continuousAt
+      exact (continuousAt_const.add (continuous_off K a).continuousAt).sub ho
+    · simp only [F, ite_eq_right hi]
+      exact (continuous_const.mul (continuous_sigmoid.comp
+        ((continuous_const.sub (continuous_apply i)).add (continuous_off K i)).neg)).continuousAt
+  let c (i : ι) : ℝ := if i=a then 1 else 12
+  have ca : c a=1 := ite_eq_left rfl
+  have ci {i : ι} (hi : i ≠ a) : c i=12 := ite_eq_right hi
+  have contract {q r : ι → ℝ} (hq : q ∈ Set.Icc L U) (hr : r ∈ Set.Icc L U) {A : ℝ}
+      (h : ∀ i, c i*|q i-r i| ≤ A) (i : ι) : c i*|F q i-F r i| ≤ 3/4*A := by
+    have ha : |q a-r a| ≤ A := by have := h a; rwa [ca,one_mul] at this
+    have hj {j : ι} (hj : j ≠ a) : |q j-r j| ≤ A/12 := by have := h j; rw [ci hj] at this; linarith
+    have A0 := (abs_nonneg _).trans ha
     by_cases hi : i=a
     · subst i
-      have ho := odds_mass (hm a) hlp (primary hq).1 ((primary hq).2.trans hu) (primary hr).1 ((primary hr).2.trans hu)
-      have hoff := (off_upper K W hK a (d := 1) (fun j hj => by simp [W,hj])).trans (by simpa using hrows a)
-      have hb := (h a).trans (mul_le_mul_of_nonneg_right hoff hX)
-      have hh := hdiff a
-      simp only [W,ite_eq_left rfl] at hh ⊢
-      have hc : 2/l ≤ 1/8 := (div_le_iff₀ hlp).mpr (by linarith)
-      have hod := ho.trans (mul_le_mul hc hh (abs_nonneg _) (by norm_num))
-      rw [show F q a-F r a=(off K q a-off K r a)-(odds (q a/m a)-odds (r a/m a)) by simp [F]; ring]
-      exact (abs_sub _ _).trans (by linarith only [hb,hod])
-    · have hW' (j : ι) : W j ≤ 8 := by dsimp only [W]; split <;> norm_num
-      have h₁ := (off_upper K W hK i (fun j _ => hW' j)).trans (mul_le_mul_of_nonneg_right (hrows i) (by norm_num : (0:ℝ) ≤ 8))
-      have hq' := hdiff i
-      simp only [W,ite_eq_right hi,one_mul] at hq' ⊢
-      have h₂ : |y q i-y r i| ≤ 25*X := by
-        rw [show y q i-y r i=(off K q i-off K r i)-(q i-r i) by dsimp [y]; ring]
-        apply (abs_sub _ _).trans
-        linarith only [hq',(h i).trans (mul_le_mul_of_nonneg_right h₁ hX)]
-      have h₃ := sigmoid_tail_lip (neg_le_neg (cold hq i hi)) (neg_le_neg (cold hr i hi))
-      rw [show -(y q i)- -(y r i)= -(y q i-y r i) by ring,abs_neg] at h₃
-      simp only [F,ite_eq_right hi,← mul_sub,abs_mul,abs_of_pos (hm i)]
-      have h₄ := mul_le_mul_of_nonneg_left h₃ (hm i).le
-      have h₅ := mul_le_mul ((hcold i hi).trans (hD' i)) h₂ (abs_nonneg _) (by norm_num : (0:ℝ) ≤ 1/64)
-      linarith only [h₄,h₅,hX])
+      have o := (off_close K q r hK a (fun j => hj)).trans
+        (mul_le_mul_of_nonneg_right (hrows a) (by linarith : 0 ≤ A/12))
+      have d := odds_close (m := m a) (hl.trans (primary hq).1) (hl.trans (primary hr).1)
+        ((primary hq).2.trans hu) ((primary hr).2.trans hu)
+      simp only [F,ite_eq_left rfl,ca,one_mul]
+      rw [show v a+off K q a-odds (q a/m a)-(v a+off K r a-odds (r a/m a))=
+        (off K q a-off K r a)-(odds (q a/m a)-odds (r a/m a)) by ring]
+      exact (abs_sub _ _).trans (by linarith)
+    · have all (j : ι) : |q j-r j| ≤ A := by
+        by_cases hja : j=a
+        · subst j; exact ha
+        · exact (hj hja).trans (by linarith)
+      have o := (off_close K q r hK i (fun j _ => all j)).trans
+        (mul_le_mul_of_nonneg_right (hrows i) A0)
+      have dy : |y q i-y r i| ≤ 37/12*A := by
+        dsimp only [y]
+        rw [show v i-q i+off K q i-(v i-r i+off K r i)=(off K q i-off K r i)-(q i-r i) by ring]
+        exact (abs_sub _ _).trans (by linarith [hj hi])
+      have d := mul_le_mul_of_nonneg_left (sigmoid_close (cold hq i hi) (cold hr i hi)) (hm i).le
+      rw [← mul_assoc] at d
+      have d' := mul_le_mul ((hcold i hi).trans (hD' i)) dy (abs_nonneg _) (by norm_num)
+      simp only [F,ite_eq_right hi,ci hi]
+      rw [← mul_sub,abs_mul,abs_of_pos (hm i)]
+      linarith
+  let f (q : Set.Icc L U) : Set.Icc L U := ⟨F q.val,hmap q.property⟩
+  have fc : Continuous f := Continuous.subtype_mk (continuous_iff_continuousAt.mpr fun x =>
+    continuousAt_pi.mpr fun i => (hcont x.val x.property i).comp continuous_subtype_val.continuousAt) _
+  obtain ⟨⟨q,hq⟩,fix⟩ := contraction_fixed isCompact_Icc (Set.nonempty_Icc.mpr hlu') f fc c
+    (fun i => by by_cases hi : i=a <;> simp [c,hi])
+    (fun u v _ h i => contract u.property v.property h i)
+  have hf : F q=q := congrArg Subtype.val fix
   refine ⟨q,(primary hq).1,(primary hq).2,secondary hq,?_⟩
   intro i
   by_cases hi : i=a
