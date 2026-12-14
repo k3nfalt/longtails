@@ -106,6 +106,25 @@ lemma interval_energy (x : ι → E) {B : ℝ} (hB : 0 < B) (hx : ∀ i, ‖x i�
     change _ ≤ (total x B b+s-total x B a)^2+_
     nlinarith only [ih, hw, pow_le_pow_left₀ (norm_nonneg d) hd 2, mul_nonneg mono hs]
 
+omit [Fintype ι] in
+private lemma lower_goal (x : ι → E) {y p : E} {R T c : ℝ}
+    (good : ∀ i, 0 ≤ ⟪y,x i⟫) (ht : 0 < T) (le : T ≤ R)
+    (rows : ∀ i, R ≤ ⟪p,x i⟫) (cost : ‖p-y‖^2 < c*R^2) :
+    ∃ q : E, (∀ i, T ≤ ⟪q,x i⟫) ∧ ‖q-y‖^2 < c*T^2 := by
+  have hr := ht.trans_le le
+  let a := T/R
+  have ha : 0 < a := div_pos ht hr
+  have hb : a ≤ 1 := (div_le_one hr).mpr le
+  have eq : a*R = T := div_mul_cancel₀ _ hr.ne'
+  refine ⟨y+a • (p-y),fun i => ?_,?_⟩
+  · rw [inner_add_left,real_inner_smul_left,inner_sub_left]
+    linarith only [eq,mul_le_mul_of_nonneg_left (rows i) ha.le,
+      mul_nonneg (sub_nonneg.mpr hb) (good i)]
+  · rw [add_sub_cancel_left,norm_smul,Real.norm_of_nonneg ha.le,mul_pow]
+    apply (mul_lt_mul_of_pos_left cost (sq_pos_of_pos ha)).trans_eq
+    rw [← eq]
+    ring
+
 lemma direction_count (x : ι → E) {B δ m : ℝ} (hB : 0 < B) (hm : 0 < m)
     (hδ : 0 ≤ δ) (hx : ∀ i, ‖x i‖ ≤ 1) {N K d : ℕ}
     (hmass : ∀ t < N, m ≤ ∑ i, weight x B t i) (top : total x B N < 2^K*m)
@@ -114,32 +133,36 @@ lemma direction_count (x : ι → E) {B δ m : ℝ} (hB : 0 < B) (hm : 0 < m)
     (N:ℝ) ≤ 2*total x B N + volume K d := by
   let S := total x B
   let Y := point x B
-  let P := fun (a z r : ℕ) => ∃ w : E, ‖w‖^2 < (1-δ)*((r:ℝ)+1) ∧
-    ∀ T : ℝ, 0 ≤ T → T ≤ S z-S a → ∀ i, T*(1-⟪w,x i⟫) ≤ ⟪Y a,x i⟫
+  let P := fun (a z r : ℕ) => ∀ T : ℝ, 0 < T → T ≤ S z-S a →
+    ∃ p : E, (∀ i, T ≤ ⟪p,x i⟫) ∧ ‖p-Y a‖^2 < (1-δ)*((r:ℝ)+1)*T^2
   apply split_count x hB zero_lt_one le_rfl hm hmass (by rwa [one_add_one_eq_two]) P
-  · intro a z _ _ ha
-    exact ⟨u,hu,fun T ht _ i =>
-      (mul_nonpos_of_nonneg_of_nonpos ht (sub_nonpos.mpr (hs i))).trans (ha i)⟩
-  · rintro a b z r _ hb ⟨w,hw,h⟩
-    exact ⟨w,hw,fun T ht hT => h T ht (hT.trans (sub_le_sub_right (total_mono x B hb) _))⟩
-  rintro a b z r hab hb hz _ good low small ⟨w,hw,h⟩
+  · intro a z _ _ ha T ht _
+    refine ⟨Y a + T • u, fun i => ?_, ?_⟩
+    · rw [inner_add_left,real_inner_smul_left]
+      have hi : 0 ≤ ⟪Y a,x i⟫ := ha i
+      linarith only [hi,mul_le_mul_of_nonneg_left (hs i) ht.le]
+    · rw [add_sub_cancel_left,norm_smul,Real.norm_of_nonneg ht.le,mul_pow,mul_comm]
+      exact mul_lt_mul_of_pos_right hu (sq_pos_of_pos ht)
+  · intro a b z r _ hb h T ht hT
+    exact h T ht (hT.trans (sub_le_sub_right (total_mono x B hb) _))
+  intro a b z r hab hb hz _ good low small h
   let W := S b - S a
   let c := fun i => coeff x B b i - coeff x B a i
   let D := ∑ i, c i • x i
   have hp : 0 < W := hm.trans_le low
   have eq : Y b = Y a+D := (point_interval x B a b).symm
-  have bound := h W hp.le (sub_le_sub_right (total_mono x B hb) _)
-  have dot : W*(W-⟪w,D⟫) ≤ ⟪Y a,D⟫ := by
-    have sum : W = ∑ i, c i := (Finset.sum_sub_distrib _ _).symm
-    conv_lhs => arg 2; lhs; rw [sum]
-    simp only [D, inner_sum, real_inner_smul_right, ← Finset.sum_sub_distrib, Finset.mul_sum]
-    exact Finset.sum_le_sum fun i _ => by
-      linarith only [mul_le_mul_of_nonneg_left (bound i) (show 0 ≤ c i from
-        sub_nonneg.mpr (coeff_mono x B i hab.le))]
-  have cost : ‖w - W⁻¹ • D‖^2 ≤ ‖w‖^2-(1-δ) := by
+  obtain ⟨p,rows,cost⟩ := h W hp (sub_le_sub_right (total_mono x B hb) _)
+  have dot : W^2 ≤ ⟪p,D⟫ := by
+    have sum : ∑ i, c i = W := Finset.sum_sub_distrib _ _
+    calc
+      W^2 = ∑ i, c i * W := by rw [← Finset.sum_mul,sum,sq]
+      _ ≤ _ := by
+        simp only [D,inner_sum,real_inner_smul_right]
+        exact Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (rows i)
+          (sub_nonneg.mpr (coeff_mono x B i hab.le))
+  have improve : ‖p-Y b‖^2 < (1-δ)*(r:ℝ)*W^2 := by
     have hen := interval_energy x hB hx hab.le
     change ‖Y b‖^2-‖Y a‖^2 ≤ W^2+_ at hen
-    rw [eq,norm_add_sq_real] at hen
     have hlen : 2*(Fintype.card ι : ℝ)*((b:ℝ)-a)/B ≤ δ*W^2 := by
       have len : (b:ℝ)-a ≤ N := (sub_le_self _ (Nat.cast_nonneg a)).trans
         (by exact_mod_cast hb.trans hz)
@@ -147,26 +170,73 @@ lemma direction_count (x : ι → E) {B δ m : ℝ} (hB : 0 < B) (hm : 0 < m)
         _ ≤ 2*(Fintype.card ι : ℝ)*N/B := by gcongr
         _ ≤ δ*m^2 := work
         _ ≤ _ := by gcongr
-    rw [norm_sub_sq_real,real_inner_smul_right,norm_smul,Real.norm_eq_abs,
-      abs_of_pos (inv_pos.mpr hp),mul_pow]
-    field_simp
-    linarith only [dot,hen,hlen]
+    have diff : ⟪p,Y b⟫ = ⟪p,Y a⟫+⟪p,D⟫ := by rw [eq,inner_add_right]
+    rw [norm_sub_sq_real] at cost ⊢
+    linarith only [hen,hlen,diff,dot,cost]
   cases r with
   | zero =>
-    rw [Nat.cast_zero,zero_add,mul_one] at hw
-    linarith only [sq_nonneg ‖w - W⁻¹ • D‖,cost,hw]
+    rw [Nat.cast_zero,mul_zero,zero_mul] at improve
+    exact absurd improve (not_lt.mpr (sq_nonneg _))
   | succ r =>
-    refine ⟨r,rfl,w - W⁻¹ • D,?_,?_⟩
-    · rw [Nat.cast_succ] at hw
-      linarith only [hw,cost]
-    intro T ht hT i
-    have le : T ≤ W := hT.trans (by rw [one_mul] at small; exact small.le)
-    by_cases hpos : 0 ≤ 1-⟪w - W⁻¹ • D,x i⟫
-    · apply (mul_le_mul_of_nonneg_right le hpos).trans
-      rw [inner_sub_left,real_inner_smul_left,eq,inner_add_left,sub_sub_eq_add_sub,
-        mul_sub,mul_add,← mul_assoc W,mul_inv_cancel₀ hp.ne']
-      linarith only [bound i]
-    exact (mul_nonpos_of_nonneg_of_nonpos ht (le_of_not_ge hpos)).trans (good i)
+    rw [Nat.cast_succ] at improve
+    rw [one_mul] at small
+    exact ⟨r,rfl,fun T ht hT => lower_goal x good ht (hT.trans small.le) rows improve⟩
+
+private lemma high_row (x : ι → E) {B θ g m : ℝ} (u : E)
+    (hx : ∀ i, ‖x i‖ ≤ 1) (hu : ‖u‖ = 1) (hs : ∀ i, g ≤ ⟪u, x i⟫)
+    (hg : 0 < g) (hθ : 0 < θ) (hm : 0 < m) {a b N : ℕ}
+    (rest : total x B N*((Fintype.card ι : ℝ)*N*θ) ≤ g^2*m^2/4)
+    (hab : a < b) (hb : b ≤ N) (good : feasible x B a) (low : m ≤ total x B b - total x B a) :
+    ∃ i t, a ≤ t ∧ t < b ∧ θ ≤ weight x B t i ∧
+      3*g^2*(total x B b - total x B a)/4 < ⟪point x B b,x i⟫ := by
+  let c := fun i => coeff x B b i - coeff x B a i
+  let W := total x B b - total x B a
+  let D := ∑ i, c i • x i
+  let L := 3*g^2*W/4
+  let U := total x B N
+  have hp : 0 < W := hm.trans_le low
+  have hU : 0 < U := by
+    have ha := (norm_nonneg _).trans (norm_point_le x B hx a)
+    exact (by linarith only [ha,hp] : 0 < total x B b).trans_le (total_mono x B hb)
+  have sum : (∑ i, c i) = W := Finset.sum_sub_distrib _ _
+  have hc (i : ι) : 0 ≤ c i := sub_nonneg.mpr (coeff_mono x B i hab.le)
+  have dot : g^2*W^2 ≤ ⟪point x B b,D⟫ := by
+    have len := SeparableLogisticMass.displacement_lower x c hu hc hs
+    rw [sum] at len
+    have start : 0 ≤ ⟪point x B a,D⟫ := by
+      simp only [D,inner_sum,real_inner_smul_right]
+      exact Finset.sum_nonneg fun i _ => mul_nonneg (hc i) (good i)
+    rw [← mul_pow, ← point_interval x B a b]
+    change _ ≤ ⟪point x B a + D,D⟫
+    rw [inner_add_left,real_inner_self_eq_norm_sq]
+    exact (pow_le_pow_left₀ (mul_nonneg hg.le hp.le) len 2).trans (le_add_of_nonneg_left start)
+  have avg : ∑ _i : ι, ∑ _t ∈ Finset.Ico a b, θ*U ≤
+      ∑ i, ∑ t ∈ Finset.Ico a b, weight x B t i * (⟪point x B b,x i⟫ - L) := by
+    calc
+      _ ≤ (Fintype.card ι : ℝ) * (N * (θ*U)) := by
+        simp only [Finset.sum_const,Finset.card_univ,Nat.card_Ico,nsmul_eq_mul]
+        gcongr; omega
+      _ = U*((Fintype.card ι : ℝ)*N*θ) := by ring
+      _ ≤ g^2*m^2/4 := rest
+      _ ≤ g^2*W^2/4 := by gcongr
+      _ ≤ ⟪point x B b,D⟫ - W*L := by unfold L; linarith only [dot]
+      _ = _ := by
+        simp only [← Finset.sum_mul,Finset.sum_Ico_eq_sub _ hab.le]
+        rw [← sum,Finset.sum_mul]
+        simp only [D,c,coeff,inner_sum,real_inner_smul_right,mul_sub,sub_mul,Finset.sum_sub_distrib]
+        ring
+  obtain ⟨i,_,hi⟩ := Finset.exists_le_of_sum_le
+    (Finset.nonempty_of_sum_ne_zero (sum.trans_ne hp.ne')) avg
+  obtain ⟨t,ht,big⟩ := Finset.exists_le_of_sum_le (Finset.nonempty_Ico.mpr hab) hi
+  obtain ⟨hat,htb⟩ := Finset.mem_Ico.mp ht
+  have pos : 0 < weight x B t i := Real.sigmoid_pos _
+  have high := pos_of_mul_pos_right ((mul_pos hθ hU).trans_le big) pos.le
+  refine ⟨i,t,hat,htb,?_,sub_pos.mp high⟩
+  have bound : ⟪point x B b,x i⟫ - L ≤ U := by
+    have len := mul_le_of_le_one_right (norm_nonneg (point x B b)) (hx i)
+    exact (sub_le_self _ (by unfold L; positivity)).trans (((real_inner_le_norm _ _).trans len).trans
+      ((norm_point_le x B hx b).trans (total_mono x B hb)))
+  exact (mul_le_mul_iff_left₀ hU).mp (big.trans (mul_le_mul_of_nonneg_left bound pos.le))
 
 lemma row_count [DecidableEq ι] (x : ι → E) {B θ g m : ℝ} (u : E)
     (hx : ∀ i, ‖x i‖ ≤ 1) (hu : ‖u‖ = 1) (hs : ∀ i, g ≤ ⟪u, x i⟫)
@@ -183,14 +253,13 @@ lemma row_count [DecidableEq ι] (x : ι → E) {B θ g m : ℝ} (u : E)
   · rintro a b z r _ hb ⟨A,hA,h⟩
     exact ⟨A,hA,fun t ht ht' => h t ht (ht'.trans_le hb)⟩
   rintro a b z r hab hb hz good _ low small ⟨A,hA,h⟩
-  have missing : ∃ i ∈ A, ∀ t, b ≤ t → t < z → i ∉ touch x B θ t := by
-    by_contra! full
-    have bound := full_block x u hx hu hs hg hB hθ A hab.le hb hz good h full
-    have mono := total_mono x B hb
-    have big := fraction_of_mass hm (show m ≤ total x B z - total x B a by linarith only [low,mono])
-      cap rest bound
-    linarith only [small,big,mul_le_mul_of_nonneg_left mono (sq_nonneg g)]
-  obtain ⟨i,hi,skip⟩ := missing
+  obtain ⟨i,t,hat,htb,ht,high⟩ := high_row x u hx hu hs hg hθ hm rest hab (hb.trans hz) good low
+  have hi := h t hat (htb.trans_le hb) (Finset.mem_filter.mpr ⟨Finset.mem_univ i,ht⟩)
+  have skip (s : ℕ) (hbs : b ≤ s) (hsz : s < z) (hs : i ∈ touch x B θ s) : False := by
+    have score := margin_touched x hB hθ s i (Finset.mem_filter.mp hs).2
+    have move := (abs_le.mp (margin_move x B hx hbs i)).1
+    linarith only [high,small,move,score,cap,total_mono x B hsz.le,
+      mul_le_mul_of_nonneg_left low (sq_nonneg g)]
   have pos := Finset.card_pos.mpr (show A.Nonempty from ⟨i,hi⟩)
   refine ⟨r-1,by omega,A.erase i,by rw [Finset.card_erase_of_mem hi]; omega,?_⟩
   intro t ht ht' j hj
