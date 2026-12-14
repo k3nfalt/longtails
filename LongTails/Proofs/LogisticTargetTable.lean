@@ -61,6 +61,35 @@ lemma low_constants {p : Params} (hp : spec.valid p) (coarse : 1/sqrt p.ε ≤ (
 open LongTails.Proofs.LogisticTargetMisses
 open LongTails.Proofs.SeparableLogisticExecution
 
+lemma fixed_step_upper {p : Params} (hp : spec.valid p) :
+    let H := 1/sqrt p.ε
+    let h := max (p.n:ℝ) H
+    optimal p ≤ ⌈2144*(p.R/p.γ)^2*h⌉₊ := by
+  intro H h
+  have ⟨_, _, ep, _, gp, gr⟩ := hp
+  have rp := gp.trans_le gr
+  have hn : 1 ≤ (p.n:ℝ) := by exact_mod_cast p.n.pos
+  have hh : (p.n:ℝ) ≤ h := le_max_left _ _
+  have hpos : 0 < h := lt_of_lt_of_le zero_lt_one (hn.trans hh)
+  apply Nat.sInf_le (s := {K | sufficient p K})
+  exact ⟨h/p.R^2, by positivity, fun I =>
+    LongTails.Proofs.LogisticTargetDistance.descent I gp ep hn hh (le_max_right _ _)⟩
+
+lemma fine_exponential_upper {p : Params} (hp : spec.valid p)
+    (fine : (p.n:ℝ) < 1/sqrt p.ε) (small : (p.R/p.γ)^2 < 1/sqrt p.ε) :
+    let L := log (1/sqrt p.ε)
+    optimal p ≤ ⌈2144*exp (2*L)⌉₊ := by
+  intro L
+  have hH : 0 < 1/sqrt p.ε := lt_of_le_of_lt (Nat.cast_nonneg _) fine
+  have eq : exp (2*L) = (1/sqrt p.ε)^2 := by
+    rw [two_mul, exp_add, sq, exp_log hH]
+  rw [eq]
+  have hit := fixed_step_upper hp
+  simp only [max_eq_right fine.le] at hit
+  apply hit.trans (Nat.ceil_mono _)
+  rw [sq (1/sqrt p.ε), ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left small.le (by norm_num : (0:ℝ) ≤ 2144)) hH.le
+
 lemma fine_counts {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε) :
     let c := (p.R/p.γ)^2
     let H := 1/sqrt p.ε
@@ -71,7 +100,7 @@ lemma fine_counts {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.
       loss J.val ((stoppedStep J.val η)^[N] 0) ≤ p.ε) : optimal p ≤ N := by
     apply Nat.sInf_le (s := {K | sufficient p K})
     exact ⟨η, (all I).1, fun J => (stopped_iff J η N).mp (all J).2⟩
-  exact le_min (hit (H/p.R^2) _ (fun J => (fine_hits hp fine J).1))
+  exact le_min (by simpa only [max_eq_right fine.le] using fixed_step_upper hp)
     (le_min (hit (rankStep p) _ (fun J => (fine_hits hp fine J).2.1))
       (hit (sampleRate p) _ (fun J => (fine_hits hp fine J).2.2)))
 
