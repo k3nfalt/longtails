@@ -8,65 +8,42 @@ namespace LongTails.Proofs.SeparableLogisticFineProfile
 
 set_option exponentiation.threshold 32768
 
-lemma attenuation_room {H L g c X : ℝ} (hg : 0 < g) (hc : 0 < c) (hinv : c*g^2=1)
-    (hL : L=1+Real.log H) (hH : 2^16384 ≤ H) (hcap : 81*2^78*L ≤ c)
-    (hX : X=2^40*g*L*Real.sqrt L) (hweak : c < 2^76*L^3) :
-    2^1024 ≤ H*(g/Real.exp X)^4 := by
+lemma room {H g : ℝ} (hg : 0 < g) (hH : 2^16384 ≤ H) (wide : 1 ≤ H*g^2)
+    (hcap : 81*2^78*(1+Real.log H) ≤ 1/g^2) :
+    2^4096 ≤ H^11*(g/Real.exp (SeparableLogisticAttenuatedHorizon.distance H g))^20 := by
   have hp : 0 < H := by linarith only [hH]
   have hlog := Real.log_le_log (by positivity) hH
   rw [Real.log_pow] at hlog
   norm_num only [Nat.cast_ofNat] at hlog
-  have hl : 0 < L := by linarith only [hL,hlog,Real.log_two_gt_d9]
-  have hx : 2^40*g*Real.sqrt L ≤ 2/9 := by
-    apply (sq_le_sq₀ (by positivity) (by positivity)).mp
-    rw [mul_pow,mul_pow,Real.sq_sqrt hl.le]
-    nlinarith only [mul_le_mul_of_nonneg_right hcap (sq_nonneg g),hinv]
-  have hX' := mul_le_mul_of_nonneg_right hx hl.le
-  have hlogc := Real.log_le_log hc hweak.le
-  rw [Real.log_mul (by positivity) (by positivity),Real.log_pow,Real.log_pow] at hlogc
-  have hd := Real.log_le_sub_one_of_pos (show 0 < L/512 by positivity)
-  rw [Real.log_div hl.ne' (by norm_num),show (512:ℝ)=2^9 by norm_num,Real.log_pow] at hd
-  have hi := congrArg Real.log hinv
-  rw [Real.log_mul hc.ne' (by positivity),Real.log_pow,Real.log_one] at hi
-  apply (Real.log_le_log_iff (by positivity) (by positivity)).mp
-  rw [Real.log_mul hp.ne' (by positivity),Real.log_pow,Real.log_pow,Real.log_div hg.ne' (Real.exp_pos _).ne',Real.log_exp]
-  norm_num only [Nat.cast_ofNat] at *
-  nlinarith only [hd,hlog,hlogc,hi,hX,hX',hL,Real.log_two_gt_d9]
-
-lemma room {H g : ℝ} (hg : 0 < g) (hH : 2^16384 ≤ H) (wide : 1 ≤ H*g^2)
-    (hcap : 81*2^78*(1+Real.log H) ≤ 1/g^2) :
-    2^4096 ≤ H^11*(g/Real.exp (SeparableLogisticAttenuatedHorizon.distance H g))^20 := by
   set L := 1+Real.log H with hL
-  set X := SeparableLogisticAttenuatedHorizon.distance H g with hX
-  have hp : 0 < H := by linarith only [hH]
-  have hinv : 1/g^2*g^2=1 := by field_simp
-  by_cases deep : 2^76*L^3 ≤ 1/g^2
-  · have l0 : 0 ≤ L := by
-      rw [hL]; linarith only [Real.log_nonneg (show 1 ≤ H by linarith only [hH])]
-    have square : X^2 ≤ 4^2 := by
-      have e : X^2=2^80*g^2*L^3 := by
-        rw [hX,SeparableLogisticAttenuatedHorizon.distance,← hL,mul_pow,Real.sq_sqrt l0]; ring
-      rw [e]; nlinarith only [mul_le_mul_of_nonneg_right deep (sq_nonneg g),hinv]
-    have X4 : X ≤ 4 := le_of_pow_le_pow_left₀ (by decide) (by norm_num) square
-    have e : Real.exp X ≤ 2^7 := by
-      have a := pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_three.le 4
-      rw [← Real.exp_nat_mul] at a
-      exact (Real.exp_le_exp.mpr X4).trans (by norm_num at a ⊢; linarith only [a])
-    have d : g/2^7 ≤ g/Real.exp X := div_le_div_of_nonneg_left hg.le (Real.exp_pos _) e
-    have w := one_le_pow₀ wide (n := 10)
-    calc
-      _ ≤ H/2^140 := by rw [le_div_iff₀ (by positivity)]; linarith only [hH]
-      _ ≤ H*(H*g^2)^10/2^140 := div_le_div_of_nonneg_right (le_mul_of_one_le_right hp.le w) (by positivity)
-      _ = H^11*(g/2^7)^20 := by rw [div_pow,← pow_mul]; ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) d 20) (by positivity)
-  · have a := attenuation_room hg (by positivity : 0 < 1/g^2) hinv hL hH hcap (X := X) rfl (lt_of_not_ge deep)
-    have b := pow_le_pow_left₀ (by positivity) a 5
-    have c := one_le_pow₀ (show 1 ≤ H by linarith only [hH]) (n := 6)
-    calc
-      _ ≤ ((2:ℝ)^1024)^5 := by rw [← pow_mul]; exact pow_le_pow_right₀ (by norm_num) (by decide)
-      _ ≤ (H*(g/Real.exp X)^4)^5 := b
-      _ ≤ H^6*(H*(g/Real.exp X)^4)^5 := le_mul_of_one_le_left (by positivity) c
-      _ = _ := by ring
+  have hl : 0 < L := by linarith only [hL,hlog,Real.log_two_gt_d9]
+  let t := 2^40*g*Real.sqrt L
+  have ht : t ≤ 2/9 := by
+    apply (sq_le_sq₀ (by positivity) (by positivity)).mp
+    dsimp only [t]
+    rw [mul_pow,mul_pow,Real.sq_sqrt hl.le]
+    nlinarith only [(le_div_iff₀ (sq_pos_of_pos hg)).mp hcap]
+  have dist : SeparableLogisticAttenuatedHorizon.distance H g = t*L := by
+    unfold SeparableLogisticAttenuatedHorizon.distance t
+    rw [← hL]; ring
+  apply (Real.log_le_log_iff (by positivity) (by positivity)).mp
+  rw [Real.log_pow,Real.log_mul (by positivity) (by positivity),Real.log_pow,Real.log_pow,
+    Real.log_div hg.ne' (Real.exp_pos _).ne',Real.log_exp,dist]
+  norm_num only [Nat.cast_ofNat]
+  by_cases small : t ≤ 1/64
+  · have w := Real.log_le_log (by norm_num) wide
+    rw [Real.log_one,Real.log_mul hp.ne' (by positivity),Real.log_pow] at w
+    norm_num only [Nat.cast_ofNat] at w
+    linarith only [w,hlog,hL,Real.log_two_gt_d9,mul_le_mul_of_nonneg_right small hl.le]
+  have large := Real.log_le_log (by norm_num) (le_of_not_ge small)
+  dsimp only [t] at large
+  rw [show (1:ℝ)/64 = (2^6)⁻¹ by norm_num,Real.log_inv,Real.log_pow,
+    Real.log_mul (by positivity) (by positivity),Real.log_mul (by positivity) hg.ne',
+    Real.log_pow,Real.log_sqrt hl.le] at large
+  have slow := Real.log_le_sub_one_of_pos (show 0 < L/16 by positivity)
+  rw [Real.log_div hl.ne' (by norm_num),show (16:ℝ)=2^4 by norm_num,Real.log_pow] at slow
+  norm_num only [Nat.cast_ofNat] at large slow
+  linarith only [large,slow,hlog,hL,Real.log_two_gt_d9,mul_le_mul_of_nonneg_right ht hl.le]
 
 lemma attenuated_discount {X : ℝ} :
     2^486*(Real.exp X)^3 ≤ 2^18000*Real.exp (3*max 0 (X-4)) := by

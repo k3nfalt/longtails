@@ -286,15 +286,15 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 def conductance (K : ι → ι → ℝ) (π : ι → ℝ) (i j : ι) := π i*π j*K i j
 
-lemma gram (K : ι → ι → ℝ) (π : ι → ℝ) {s : ℝ} (hs : 0 ≤ s) (hπ : ∀ i,0 < π i)
+lemma weightedGram (K : ι → ι → ℝ) (π a : ι → ℝ) {s : ℝ} (hs : 0 ≤ s) (hπ : ∀ i,0 < π i)
     (hK : ∀ i j,0 ≤ K i j) (hsym : ∀ i j,K i j=K j i) (hdiag : ∀ i,K i i=0)
-    (hbalance : ∀ i,(∑ j,π j*K i j)=π i-s) (i j : ι) :
-    ⟪row (conductance K π) π s i,row (conductance K π) π s j⟫ = if i=j then 1 else -K i j := by
+    (hbalance : ∀ i,(∑ j,π j*K i j)=π i*a i-s) (i j : ι) :
+    ⟪row (conductance K π) π s i,row (conductance K π) π s j⟫ = if i=j then a i else -K i j := by
   let A := conductance K π
   let v := fun k : ι => if k=i then 1/π i else 0
   have ha (i j : ι) : 0 ≤ A i j := mul_nonneg (mul_nonneg (hπ i).le (hπ j).le) (hK i j)
   have has (i j : ι) : A i j=A j i := by dsimp only [A,conductance]; rw [hsym i j]; ring
-  have hS : ∑ k,A j k=π j*(π j-s) := by
+  have hS : ∑ k,A j k=π j*(π j*a j-s) := by
     rw [← hbalance j,Finset.mul_sum]; apply Finset.sum_congr rfl; intro l _; dsimp only [A,conductance]; ring
   have hC : current A v j=(∑ k,A j k)*v j-A j i/π i := by
     simp only [current,mul_sub,Finset.sum_sub_distrib,← Finset.sum_mul]
@@ -306,5 +306,12 @@ lemma gram (K : ι → ι → ℝ) (π : ι → ℝ) {s : ℝ} (hs : 0 ≤ s) (h
   · subst j; simp [v,A,conductance,hdiag]; field_simp [(hπ i).ne']; ring
   · simp only [v,ite_eq_right (Ne.symm hi),ite_eq_right hi,mul_zero,zero_sub]
     dsimp only [A,conductance]; rw [hsym j i]; field_simp [(hπ i).ne',(hπ j).ne']; simp
+
+lemma gram (K : ι → ι → ℝ) (π : ι → ℝ) {s : ℝ} (hs : 0 ≤ s) (hπ : ∀ i,0 < π i)
+    (hK : ∀ i j,0 ≤ K i j) (hsym : ∀ i j,K i j=K j i) (hdiag : ∀ i,K i i=0)
+    (hbalance : ∀ i,(∑ j,π j*K i j)=π i-s) (i j : ι) :
+    ⟪row (conductance K π) π s i,row (conductance K π) π s j⟫ = if i=j then 1 else -K i j := by
+  exact weightedGram K π (fun _ => 1) hs hπ hK hsym hdiag
+    (by simpa only [mul_one] using hbalance) i j
 
 end LongTails.Proofs.SeparableLogisticChainRows
