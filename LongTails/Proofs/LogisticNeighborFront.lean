@@ -86,18 +86,19 @@ lemma helper_norm (hb : 19/20 ≤ β) (z : Space (Site d))
   have hu : 2*‖z‖/C.h ≤ 3/4 := (div_le_iff₀ C.h_pos).mpr (by linarith only [zl,C.h_min])
   linarith only [hu,mean_bound C,hb]
 
-lemma helper_score (hb : 19/20 ≤ β) {z : Space (Site d)} (hz : ‖z-P.origin‖ ≤ 1/8)
-    (w : Space (Site d)) {q : ℝ}
-    (h : q*β+⟪w,mean C⟫ ≤ 2/C.h*(⟪w,P.origin⟫-‖w‖/8)) :
-    q ≤ ⟪w,helper C β z⟫ := by
+lemma helper_score (hb : 19/20 ≤ β) (hb' : β ≤ 1) {z : Space (Site d)}
+    (hz : ‖z-P.origin‖ ≤ 1/8) (w : Space (Site d)) {t : ℝ} (ht : 0 ≤ t)
+    (height : C.h*t ≤ ⟪w,P.origin⟫) (size : ‖w‖ ≤ C.h*t) (mean_le : ⟪w,mean C⟫ ≤ t/4) :
+    3*t/2 ≤ ⟪w,helper C β z⟫ := by
   have hp : 0 < β := by linarith only [hb]
-  have close : ⟪w,P.origin⟫-‖w‖/8 ≤ ⟪w,z⟫ := by
+  have close : 7*t/4 ≤ 2/C.h*⟪w,z⟫ := by
     have le := (real_inner_le_norm w (P.origin-z)).trans
       (mul_le_mul_of_nonneg_left ((norm_sub_rev _ _).le.trans hz) (norm_nonneg w))
     rw [inner_sub_right] at le
-    linarith only [le]
+    rw [div_mul_eq_mul_div,le_div_iff₀ C.h_pos]
+    linarith only [le,height,size]
   rw [helper,real_inner_smul_right,inner_sub_right,real_inner_smul_right,le_inv_mul_iff₀ hp]
-  linarith only [h,mul_le_mul_of_nonneg_left close (div_nonneg (by norm_num : (0:ℝ) ≤ 2) C.h_pos.le)]
+  linarith only [close,mean_le,mul_le_of_le_one_right ht hb']
 
 lemma helper_quiet (hb : 19/20 ≤ β) (hb' : β ≤ 1)
     (bound : C.potential f ≤ 2*C.D) (pos : ∀ i, 0 < f i)
@@ -110,13 +111,10 @@ lemma helper_quiet (hb : 19/20 ≤ β) (hb' : β ≤ 1)
     intro i _
     rw [real_inner_smul_right,P.scores]
     exact mul_le_mul_of_nonneg_right (C.hi i) (pos i).le
-  have hi : C.h/10 ≤ ⟪P.point,helper C β z⟫ := by
-    apply P.helper_score hb hz
-    rw [div_mul_eq_mul_div (2:ℝ),le_div_iff₀ C.h_pos]
-    have h : C.h/10*β+⟪P.point,mean C⟫ ≤ C.h/10+2*(C.h/10^9) := by
-      rw [← C.d_eq]
-      exact add_le_add (mul_le_of_le_one_right (by have := C.h_pos; positivity) hb') hm
-    linarith only [P.dot,P.norm_le bound,mul_le_mul_of_nonneg_right h C.h_pos.le,sq_nonneg C.h]
+  have hi := P.helper_score hb hb' hz P.point (t := C.h/16)
+    (by linarith only [C.h_pos]) (by linarith only [P.dot])
+    (by linarith only [P.norm_le bound,sq_nonneg C.h])
+    (by linarith only [hm,C.d_eq,C.h_pos])
   have close := score_close (P.helper_norm hb z hz) (x := y) (y := P.point)
   linarith only [hi,(abs_le.mp (close.trans hy)).1,C.h_min]
 
@@ -126,10 +124,9 @@ lemma witness_helper (hb : 19/20 ≤ β) (hb' : β ≤ 1) (z : Space (Site d))
     apply (sq_le_sq₀ (norm_nonneg _) C.h_pos.le).mp
     have h4 := (div_le_iff₀ C.s_pos).mpr (show 4 ≤ 4*C.h*C.s by nlinarith only [C.s_min])
     nlinarith only [witness_room C,h4,C.h_min]
-  apply P.helper_score hb hz
-  rw [div_mul_eq_mul_div (2:ℝ),le_div_iff₀ C.h_pos]
-  linarith only [P.height,hnorm,C.h_pos,mul_le_mul_of_nonneg_right (witness_mean C) C.h_pos.le,
-    mul_le_mul_of_nonneg_right hb' C.h_pos.le]
+  exact le_trans (by norm_num : (1:ℝ) ≤ 3*1/2)
+    (P.helper_score hb hb' hz (witness C) zero_le_one (by simpa using P.height)
+      (by simpa using hnorm) ((witness_mean C).trans (by norm_num)))
 
 end Front
 

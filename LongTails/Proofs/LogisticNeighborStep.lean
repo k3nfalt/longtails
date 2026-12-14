@@ -74,48 +74,40 @@ private lemma kick_close (C : Chain d) (a b x y : E) (ha : ‖a‖ ≤ 1)
     (D : ℝ) (da : ‖a-b‖ ≤ D) (dx : ‖x-y‖ ≤ D) :
     ‖kick a x - kick b y‖ ≤ quietRate C.h * D := by
   let r := exp (-(16*log C.h))
-  have tiny (t : ℝ) (ht : t ≤ -(16*log C.h)) : sigmoid t ≤ r := by
-    have h := SeparableLogisticFiring.sigmoid_neg_le_exp (-t)
-    rw [neg_neg] at h
-    exact h.trans (exp_le_exp.mpr ht)
-  have diff : |-⟪x,a⟫ - (-⟪y,b⟫)| ≤ D + C.h^2*D := by
-    rw [show -⟪x,a⟫ - (-⟪y,b⟫) = -(⟪x-y,a⟫ + ⟪y,a-b⟫) by
-      rw [inner_sub_left,inner_sub_right]; ring,abs_neg]
+  have tiny (t : ℝ) (ht : 16*log C.h ≤ t) : sigmoid (-t) ≤ r :=
+    (SeparableLogisticFiring.sigmoid_neg_le_exp t).trans (exp_le_exp.mpr (neg_le_neg ht))
+  have diff : |⟪x,a⟫ - ⟪y,b⟫| ≤ D + C.h^2*D := by
+    rw [show ⟪x,a⟫ - ⟪y,b⟫ = ⟪x-y,a⟫ + ⟪y,a-b⟫ by
+      rw [inner_sub_left,inner_sub_right]; ring]
     exact (abs_add_le ..).trans (add_le_add ((abs_real_inner_le_norm ..).trans
       ((mul_le_of_le_one_right (norm_nonneg _) ha).trans dx))
       ((abs_real_inner_le_norm ..).trans (mul_le_mul hy da (norm_nonneg _) (sq_nonneg _))))
   have coef : |sigmoid (-⟪x,a⟫) - sigmoid (-⟪y,b⟫)| ≤ r*(D+C.h^2*D) := by
-    obtain ⟨t,_,ht,eq⟩ := SeparableLogisticSecants.secant (-⟪x,a⟫) (-⟪y,b⟫)
-    rw [eq,abs_mul,abs_of_pos (SeparableLogisticSecants.positive _)]
-    have hs : SeparableLogisticSecants.slope t ≤ sigmoid t :=
-      mul_le_of_le_one_right (sigmoid_nonneg _) (by linarith only [sigmoid_nonneg t])
-    exact mul_le_mul (hs.trans (tiny _ (ht.trans (max_le (neg_le_neg hx) (neg_le_neg hz)))))
-      diff (abs_nonneg _) (exp_pos _).le
+    apply abs_le.mpr
+    constructor
+    · rw [neg_le,neg_sub]
+      apply (weight_upper _ _).trans
+      rw [abs_sub_comm]
+      exact mul_le_mul (tiny _ hz) diff (abs_nonneg _) (exp_pos _).le
+    · exact (weight_upper _ _).trans (mul_le_mul (tiny _ hx) diff (abs_nonneg _) (exp_pos _).le)
   unfold kick
   apply (norm_sub_le_norm_sub_add_norm_sub _ (sigmoid (-⟪y,b⟫) • a) _).trans
   rw [← sub_smul, ← smul_sub, norm_smul, norm_smul,Real.norm_eq_abs,Real.norm_eq_abs,
     abs_of_pos (sigmoid_pos _)]
   apply (add_le_add ((mul_le_of_le_one_right (abs_nonneg _) ha).trans coef)
-    (mul_le_mul (tiny _ (neg_le_neg hz)) da (norm_nonneg _) (exp_pos _).le)).trans_eq
+    (mul_le_mul (tiny _ hz) da (norm_nonneg _) (exp_pos _).le)).trans_eq
   unfold quietRate r
   ring
 
 private lemma selected (C : Chain d) {i : Site d} {r : ℝ} {f f' : Site d → ℝ}
     (M : Move C i r f' f) (y : ℝ) (hy : |y-f' i| ≤ 1/8) :
     C.B/(100*C.h) ≤ C.μ i * sigmoid (-y) := by
-  have hlog := (SeparableLogisticSecants.log_change (-y) (-(f' i))).2
-  rw [show -y - -(f' i) = -(y - f' i) by ring,abs_neg] at hlog
-  have h₁ := (SeparableLogisticSecants.relative (sigmoid_pos _) (sigmoid_pos _)
-    (hlog.trans hy)).1
-  have h₂ : 1/2 * sigmoid (-(f' i)) ≤ sigmoid (-y) := by
-    apply le_trans _ h₁
-    exact mul_le_mul_of_nonneg_right (by linarith only [add_one_le_exp (-(1/8:ℝ))])
-      (sigmoid_nonneg _)
-  have h₃ : C.h*C.μ i*sigmoid (-(f' i)) = C.c*r := by
+  have near := weight_near hy
+  have eq : C.h*C.μ i*sigmoid (-(f' i)) = C.c*r := by
     rw [M.coeff,← mul_assoc,mul_div_cancel₀ _ C.c_pos.ne']
-  have h₄ := mul_le_mul C.c_min M.lower (div_nonneg C.b_pos.le (by norm_num)) C.c_pos.le
+  have scale := mul_le_mul C.c_min M.lower (div_nonneg C.b_pos.le (by norm_num)) C.c_pos.le
   rw [div_le_iff₀ (mul_pos (by norm_num) C.h_pos)]
-  linarith only [h₃,h₄,C.b_pos,mul_le_mul_of_nonneg_left h₂ (mul_pos C.h_pos (C.mu_pos i)).le]
+  linarith only [eq,scale,C.b_pos,mul_le_mul_of_nonneg_left near (mul_pos C.h_pos (C.mu_pos i)).le]
 
 private lemma reassemble (C : Chain d) (i : Site d) (v : Site d → E) (β : ℝ)
     (helper : E → E) (y z w : E)

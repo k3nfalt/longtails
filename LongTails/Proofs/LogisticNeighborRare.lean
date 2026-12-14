@@ -13,47 +13,19 @@ open LongTails.Proofs.SeparableLogisticExecution
 
 namespace LongTails.Proofs.LogisticNeighbor
 
-private lemma tangent_of_axial {g c m α η : ℝ} (hk : 8192 ≤ η*c) (t : ℕ) (ht : 1 ≤ t)
-    (hb : ∀ j < t, |axial g c (path g c m α η j)| ≤ 1/32) :
-    3/16 ≤ |(path g c m α η t).y| := by
-  let s := path g c m α η
-  let H := fun j => if j+1 < t then axial g c (s (j+1)) else 0
-  let y : ℕ → ℝ := fun j => Nat.rec (1/2) (fun i z => SeparableLogisticOscillation.next (η*c) (H i) z) j
-  have he (j : ℕ) (hj : j+1 ≤ t) : y j = (s (j+1)).y := by
-    induction j with
-    | zero => norm_num [y, s, path, advance, axial]
-    | succ j ih =>
-      change SeparableLogisticOscillation.next _ (H j) (y j) = (path _ _ _ _ _ (j+1+1)).y
-      rw [ih (by omega), path_succ, show H j = axial g c (s (j+1)) by simp [H, show j+1 < t by omega]]
-      rfl
-  have h := SeparableLogisticOscillation.trace hk H y t rfl (fun j _ => by
-    dsimp only [H]
-    split <;> rename_i hj
-    · exact hb _ hj
-    · norm_num) (fun _ _ => rfl) (t-1) (by omega)
-  rw [he _ (by omega), Nat.sub_add_cancel ht] at h
-  exact h
-
 private lemma common_failure_of_axial {g c m α η : ℝ} (hk : 8192 ≤ η*c) (t : ℕ)
     (hb : ∀ j ≤ t, |axial g c (path g c m α η j)| ≤ 1/32) :
     firstScore g c η (path g c m α η t) ≤ 0 ∨ secondScore g c η (path g c m α η t) ≤ 0 := by
   let s := path g c m α η
-  by_cases h0 : t = 0
-  · subst t; left; simp [firstScore, path, axial]
-  have hy := tangent_of_axial hk t (by omega) (fun j hj => hb j hj.le)
-  change 3/16 ≤ |(s t).y| at hy
-  have hx := (abs_le.mp (hb t le_rfl)).2
-  rcases le_or_gt 0 (s t).y with h | h
-  · rw [abs_of_nonneg h] at hy
-    exact Or.inr (mul_nonpos_of_nonneg_of_nonpos (by linarith : 0 ≤ η*c) (by linarith))
-  · rw [abs_of_neg h] at hy
-    exact Or.inl (mul_nonpos_of_nonneg_of_nonpos (by linarith : 0 ≤ η*c) (by linarith))
+  exact SeparableLogisticOscillation.common_failure hk (fun j => axial g c (s j))
+    (fun j => (s j).y) t (by simp [s, path, axial]) rfl hb
+    (fun j => by dsimp only [s]; rw [path_succ]; rfl)
 
-private lemma common_failure_of_rare {g c m α η : ℝ} (hg : 0 < g) (hm : 0 ≤ m) (hm' : m ≤ 1/2)
-    (hα : 0 ≤ α) (hα' : α ≤ 1) (hc : 0 < c) (hη : 0 < η) (hk : 8192 ≤ η*c)
-    (t : ℕ) (ht : (t : ℝ)*α*g^2 ≤ c/512)
-    (hr : -(η*c/128) ≤ rareScore g η (path g c m α η t)) :
-    firstScore g c η (path g c m α η t) ≤ 0 ∨ secondScore g c η (path g c m α η t) ≤ 0 := by
+private lemma rare_score_of_common {g c m α η : ℝ} (hg : 0 < g) (hm : 0 ≤ m) (hm' : m ≤ 1/2)
+    (hα : 0 ≤ α) (hα' : α ≤ 1) (hc : 0 < c) (hη : 0 < η) (hk : 8192 ≤ η*c) (t : ℕ)
+    (h₁ : 0 < firstScore g c η (path g c m α η t))
+    (h₂ : 0 < secondScore g c η (path g c m α η t)) :
+    rareScore g η (path g c m α η t) < -(η*c/64) + 4*η*g^2*α*t := by
   let s := path g c m α η
   have mono : Monotone fun j => (s j).x + α*j := by
     apply monotone_nat_of_le_succ
@@ -66,21 +38,39 @@ private lemma common_failure_of_rare {g c m α η : ℝ} (hg : 0 < g) (hm : 0 �
     linarith only [mul_nonneg hm (add_nonneg hp hq),
       mul_le_mul_of_nonneg_left (Real.sigmoid_le_one (-rareScore g η (s j))) hα]
   have hz : (s t).z ≤ α*t := (path_bounds hm hm' hα hα' t).2
-  have hrare : -(c/128) ≤ g^2*(-(s t).x+3*(s t).z) := by
-    apply (le_of_mul_le_mul_left ?_ hη)
-    simpa only [rareScore, s, mul_assoc, mul_div_assoc, mul_neg] using hr
-  have hb (j : ℕ) (hj : j ≤ t) : |axial g c (s j)| ≤ 1/32 := by
-    have low : (0 : ℝ) ≤ (s j).x + α*j := by simpa [s, path] using mono (Nat.zero_le j)
-    have high : (s j).x + α*j ≤ (s t).x + α*t := mono hj
-    have hj' : (j : ℝ) ≤ t := by exact_mod_cast hj
-    rw [axial, abs_div, abs_of_pos hc, div_le_iff₀ hc, abs_le]
-    constructor
-    · have hlow : -(α*t) ≤ (s j).x := by linarith [mul_le_mul_of_nonneg_left hj' hα]
-      nlinarith only [ht, mul_le_mul_of_nonneg_left hlow (sq_pos_of_pos hg).le, hc]
-    · have hhigh : (s j).x ≤ (s t).x + α*t := by linarith [mul_nonneg hα (Nat.cast_nonneg j : (0:ℝ) ≤ j)]
-      nlinarith only [ht, hrare, mul_le_mul_of_nonneg_left hhigh (sq_pos_of_pos hg).le,
-        mul_le_mul_of_nonneg_left hz (sq_pos_of_pos hg).le]
-  exact common_failure_of_axial hk t hb
+  have hx : 0 < (s t).x := by
+    have ha : 0 < axial g c (s t) + 2*(s t).y := pos_of_mul_pos_right h₁ (by positivity)
+    have hb : 0 < axial g c (s t) - (s t).y := pos_of_mul_pos_right h₂ (by positivity)
+    have hu : 0 < 2*g^2*(s t).x := (div_pos_iff_of_pos_right hc).mp (by
+      change 0 < axial g c (s t)
+      linarith)
+    exact pos_of_mul_pos_right hu (by positivity)
+  have hlarge : c/64 < g^2*((s t).x + α*t) := by
+    by_contra! hsmall
+    have hb (j : ℕ) (hj : j ≤ t) : |axial g c (s j)| ≤ 1/32 := by
+      have low : (0 : ℝ) ≤ (s j).x + α*j := by simpa [s, path] using mono (Nat.zero_le j)
+      have high : (s j).x + α*j ≤ (s t).x + α*t := mono hj
+      have hj' : (j : ℝ) ≤ t := by exact_mod_cast hj
+      have hbound : |(s j).x| ≤ (s t).x + α*t := by
+        rw [abs_le]
+        constructor <;> linarith [mul_le_mul_of_nonneg_left hj' hα,
+          mul_nonneg hα (Nat.cast_nonneg j : (0:ℝ) ≤ j)]
+      rw [axial, abs_div, abs_of_pos hc, div_le_iff₀ hc, abs_mul,
+        abs_of_nonneg (by positivity : 0 ≤ 2*g^2)]
+      nlinarith only [hsmall, mul_le_mul_of_nonneg_left hbound (sq_nonneg g)]
+    exact (common_failure_of_axial hk t hb).elim h₁.not_ge h₂.not_ge
+  change η*g^2*(-(s t).x + 3*(s t).z) < _
+  nlinarith only [mul_lt_mul_of_pos_left hlarge hη,
+    mul_le_mul_of_nonneg_left hz (by positivity : 0 ≤ η*g^2)]
+
+private lemma common_failure_of_rare {g c m α η : ℝ} (hg : 0 < g) (hm : 0 ≤ m) (hm' : m ≤ 1/2)
+    (hα : 0 ≤ α) (hα' : α ≤ 1) (hc : 0 < c) (hη : 0 < η) (hk : 8192 ≤ η*c)
+    (t : ℕ) (ht : (t : ℝ)*α*g^2 ≤ c/512)
+    (hr : -(η*c/128) ≤ rareScore g η (path g c m α η t)) :
+    firstScore g c η (path g c m α η t) ≤ 0 ∨ secondScore g c η (path g c m α η t) ≤ 0 := by
+  by_contra! hboth
+  have h := rare_score_of_common hg hm hm' hα hα' hc hη hk t hboth.1 hboth.2
+  nlinarith only [hr, h, mul_le_mul_of_nonneg_left ht hη.le]
 
 private lemma hard_horizon {g c m α η L ε : ℝ} (hg : 0 < g) (hc : 1/16 ≤ c)
     (hm : 1/4 ≤ m) (hm' : m ≤ 1/2) (hα : 0 < α) (hα' : α ≤ 1/64)
