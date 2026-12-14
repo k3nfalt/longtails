@@ -1,4 +1,4 @@
-import LongTails.Proofs.SeparableLogisticLogTransport
+import LongTails.Proofs.SeparableLogisticRelayGeometry
 import LongTails.Proofs.SeparableLogisticExecution
 
 noncomputable section

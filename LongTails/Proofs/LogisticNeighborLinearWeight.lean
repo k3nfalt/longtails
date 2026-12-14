@@ -1,11 +1,10 @@
 import LongTails.Proofs.LogisticNeighborRegion
-import Mathlib.Algebra.Order.Chebyshev
 
 noncomputable section
 
 namespace LongTails.Proofs.LogisticNeighbor
 
-open Real SeparableLogisticLogTransport
+open Real
 
 variable {d : ℕ} (C : Chain d)
 
@@ -79,6 +78,22 @@ private lemma test_flat (p₀ : p 0 = 0)
   apply mul_left_cancel₀ (C.pos i).ne'
   nlinarith only [bal,congrArg (fun z => C.π i * z * r i) (C.balance i)]
 
+private lemma shear_bound (x y : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    (x+t*y)^2 + y^2 ≤ exp t * (x^2 + y^2) := by
+  let F (u : ℝ) := exp (-u) * ((x+u*y)^2 + y^2)
+  have diff (u : ℝ) : HasDerivAt F (-exp (-u)*(x+u*y-y)^2) u := by
+    have h := ((hasDerivAt_id' u).mul_const y).const_add x
+    convert (hasDerivAt_id' u).fun_neg.exp.fun_mul ((h.fun_pow 2).add_const (y^2)) using 1
+    norm_num
+    ring
+  have anti : Antitone F := antitone_of_deriv_nonpos (fun u => (diff u).differentiableAt)
+    (fun u => by
+      rw [(diff u).deriv]
+      exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (exp_pos _).le) (sq_nonneg _))
+  have h := anti ht
+  simpa only [F,exp_neg,exp_zero,inv_one,one_mul,zero_mul,add_zero,
+    inv_mul_le_iff₀ (exp_pos _)] using h
+
 private lemma test_bound (r₀ : r 0 = 1) (p₀ : p 0 = 0)
     (hr : ∀ i, 0 < r i) (hpos : ∀ i, 0 ≤ p i)
     (step : ∀ i : Fin d, p i.succ = p i.castSucc + C.s*C.π i.castSucc*r i.castSucc)
@@ -91,46 +106,53 @@ private lemma test_bound (r₀ : r 0 = 1) (p₀ : p 0 = 0)
     intro i
     apply sub_nonneg.mp
     exact nonneg_of_mul_nonneg_right ((flow i).symm ▸ hpos i.succ) (mul_pos (C.pos _) (C.pos _))
-  let v (i) := p i / r i
-  let δ (i : Fin d) := log (r i.succ) - log (r i.castSucc)
-  have bound (i : Fin d) :
-      δ i ^ 2 ≤ U^2 * (C.s*C.π i.castSucc - (v i.succ - v i.castSucc)) := by
-    have eq : C.s*C.π i.castSucc - (v i.succ - v i.castSucc) =
-        C.π i.castSucc*C.π i.succ*(r i.succ-r i.castSucc)^2/(r i.succ*r i.castSucc) := by
-      dsimp only [v]
-      rw [sq,← mul_assoc,flow,step]
-      field_simp [(hr i.succ).ne',(hr i.castSucc).ne']
-      ring
-    have h1 : 1 ≤ U^2*(C.π i.castSucc*C.π i.succ) := by
+  have hs := C.s_pos
+  have hd' : 0 < (d:ℝ) := by exact_mod_cast C.depth
+  have hsq : 0 < X^2 := lt_of_lt_of_le (by positivity) hd
+  have hx : 0 < X := hX.lt_of_ne (sq_pos_iff.mp hsq).symm
+  let y (i) := X/C.s*p i
+  let E (i) := r i ^ 2 + y i ^ 2
+  have pos (i) : 0 < E i := add_pos_of_pos_of_nonneg (sq_pos_of_pos (hr i)) (sq_nonneg _)
+  have gain (i : Fin d) :
+      E i.succ ≤ exp (C.s*U^2/X + X*C.π i.castSucc) * E i.castSucc := by
+    have hy : y i.succ = y i.castSucc + X*C.π i.castSucc*r i.castSucc := by
+      unfold y
+      rw [step]
+      field_simp
+    have hu : 1 ≤ U^2*(C.π i.castSucc*C.π i.succ) := by
       have a := (div_le_iff₀ hU).mp (hp i.castSucc)
       have b := (div_le_iff₀ hU).mp (hp i.succ)
       nlinarith only [mul_le_mul a b zero_le_one (zero_le_one.trans a)]
-    apply (logSquared (hr i.succ) (hr i.castSucc)).trans
-    rw [eq,mul_div_assoc,← mul_assoc]
-    exact le_mul_of_one_le_left (div_nonneg (sq_nonneg _) (mul_pos (hr _) (hr _)).le) h1
-  have telescopes (f : Fin (d+1) → ℝ) :
-      ∑ i : Fin d, (f i.succ - f i.castSucc) = f (Fin.last d) - f 0 := by
-    rw [Finset.sum_sub_distrib]
-    linarith only [Fin.sum_univ_succ f,Fin.sum_univ_castSucc f]
-  have energy : ∑ i, δ i ^ 2 ≤ U^2*C.s := by
-    apply (Finset.sum_le_sum (s := Finset.univ) (fun i _ => bound i)).trans
-    rw [← Finset.mul_sum,Finset.sum_sub_distrib,telescopes,← Finset.mul_sum]
-    apply mul_le_mul_of_nonneg_left _ (sq_nonneg U)
-    have hπ := C.sum
-    rw [Fin.sum_univ_castSucc] at hπ
-    have h0 : v 0 = 0 := by simp [v,p₀]
-    have hv : 0 ≤ v (Fin.last d) := div_nonneg (hpos _) (hr _).le
-    nlinarith only [h0,hv,congrArg (fun z => C.s*z) hπ,mul_pos C.s_pos (C.pos (Fin.last d))]
-  have hdlog := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := δ)
-  have hδ : ∑ i, δ i = log (r (Fin.last d)) :=
-    (telescopes (fun i => log (r i))).trans (by simp [r₀])
-  rw [hδ,Finset.card_univ,Fintype.card_fin] at hdlog
+    have hstep : r i.succ ≤ r i.castSucc + C.s*U^2/X * y i.succ := by
+      rw [show C.s*U^2/X * y i.succ = U^2*p i.succ by unfold y; field_simp,← flow]
+      have inc := sub_nonneg.mpr (mono (Fin.castSucc_le_succ i))
+      nlinarith only [mul_le_mul_of_nonneg_right hu inc]
+    have h := shear_bound (y i.castSucc) (r i.castSucc) (mul_pos hx (C.pos i.castSucc)).le
+    rw [← hy,add_comm,add_comm (y _ ^ 2)] at h
+    rw [exp_add,mul_assoc]
+    exact (add_le_add_left (pow_le_pow_left₀ (hr i.succ).le hstep 2) _).trans
+      ((shear_bound (r i.castSucc) (y i.succ) (by positivity : 0 ≤ C.s*U^2/X)).trans
+        (mul_le_mul_of_nonneg_left h (exp_pos _).le))
+  have total : (∑ i : Fin d, (C.s*U^2/X + X*C.π i.castSucc)) ≤ X+X := by
+    rw [Finset.sum_add_distrib,Finset.sum_const,Finset.card_univ,Fintype.card_fin,
+      nsmul_eq_mul,← Finset.mul_sum]
+    apply add_le_add
+    · rw [← mul_div_assoc,div_le_iff₀ hx]
+      linarith only [hd]
+    · have hπ := C.sum
+      rw [Fin.sum_univ_castSucc] at hπ
+      exact mul_le_of_le_one_right hX (by linarith only [hπ,C.pos (Fin.last d)])
   have last : r (Fin.last d) ≤ exp X := by
-    apply (log_le_iff_le_exp (hr _)).mp
-    apply (le_abs_self _).trans
-    apply (sq_le_sq₀ (abs_nonneg _) hX).mp
-    rw [sq_abs]
-    nlinarith only [hdlog,hd,mul_le_mul_of_nonneg_left energy (Nat.cast_nonneg d)]
+    have h := Finset.prod_le_prod₀ (s := Finset.univ)
+      (fun i _ => (pos i.succ).le) (fun i _ => gain i)
+    have init : E 0 = 1 := by simp [E,y,r₀,p₀]
+    have eq := (Fin.prod_univ_succ E).symm.trans (Fin.prod_univ_castSucc E)
+    rw [init,one_mul] at eq
+    rw [eq,Finset.prod_mul_distrib,← exp_sum,mul_comm (exp _)] at h
+    have he := le_of_mul_le_mul_left h (Finset.prod_pos fun i _ => pos i.castSucc)
+    apply (sq_le_sq₀ (hr _).le (exp_pos _).le).mp
+    rw [sq (exp X),← exp_add]
+    exact (le_add_of_nonneg_right (sq_nonneg _)).trans (he.trans (exp_le_exp.mpr total))
   refine le_trans (Finset.sum_le_sum (fun i _ => mul_le_mul_of_nonneg_left
     ((mono (Fin.le_last i)).trans last) (C.pos i).le)) ?_
   rw [← Finset.sum_mul,C.sum,one_mul]
