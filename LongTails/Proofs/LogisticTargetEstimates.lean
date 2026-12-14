@@ -1,6 +1,5 @@
 import LongTails.Proofs.LogisticTargetMisses
 import LongTails.Proofs.LogisticTargetExponential
-import Mathlib.Data.Nat.Choose.Bounds
 
 open Real
 open LongTails.Setups.SeparableLogisticLossGD
@@ -62,24 +61,9 @@ lemma rank_count {p : Params} (ep : 0 < p.ε) (n5 : 5 ≤ (p.n : ℕ))
       nlinarith only [lc, mul_le_mul_of_nonneg_right log2 (show 0 ≤ 8*c+4*L by linarith)])
     dsimp only [K]; push_cast
     linarith only [f, h, bb, bl, hc, cn]
-  have sum : ((∑ i ∈ Finset.range (d+1), K.choose i : ℕ) : ℝ) ≤ B*B^d := by
-    push_cast
-    calc
-      _ ≤ ∑ _i ∈ Finset.range (d+1), B^d := by
-        apply Finset.sum_le_sum
-        intro i hi
-        exact (show (K.choose i : ℝ) ≤ (K : ℝ)^i by exact_mod_cast Nat.choose_le_pow K i).trans
-          ((pow_le_pow_left₀ (by positivity) kB i).trans (pow_le_pow_right₀ b1 (by simpa using Finset.mem_range.mp hi)))
-      _ ≤ _ := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add, Nat.cast_one]
-        exact mul_le_mul_of_nonneg_right (by linarith only [dc, hc, cn, bb]) (by positivity)
-  have major : (rankCount p : ℝ) ≤ B^(d+2) := by
-    change ((⌈4*(p.n : ℝ)*c⌉₊+(∑ i ∈ Finset.range (d+1), K.choose i)+1 : ℕ) : ℝ) ≤ _
-    have ce := Nat.ceil_lt_add_one (show 0 ≤ 4*(p.n : ℝ)*c by nlinarith only [big])
-    rw [Nat.cast_add, Nat.cast_add, Nat.cast_one, show B^(d+2) = B*(B*B^d) by ring]
-    have p1 : 1 ≤ B^d := one_le_pow₀ b1
-    have pB : B ≤ B*B^d := le_mul_of_one_le_right (by linarith) p1
-    nlinarith only [ce, sum, bb, big, pB, b4, mul_le_mul_of_nonneg_right b4 (show 0 ≤ B*B^d by linarith)]
+  have major : (rankCount p : ℝ) ≤ B^(d+2) :=
+    LogisticMissCounting.count_size (a := 4*p.n*c) (by nlinarith only [big])
+      (by linarith only [big,bb]) kB (by linarith only [dc, hc, cn, bb])
   apply major.trans
   rw [← rpow_natCast, rpow_def_of_pos (by linarith : 0 < B), mul_comm]
   apply exp_le_exp.mpr
@@ -104,12 +88,8 @@ lemma sample_count {p : Params} (ep : 0 < p.ε) (n5 : 5 ≤ (p.n : ℕ))
   have b4 : 4 ≤ B := by linarith
   have b1 : 1 ≤ B := by linarith
   have cp : 0 < c := by linarith
-  let J := ⌊4*(p.n : ℝ)*c⌋₊+1
   let K := ⌊log (4*c/p.ε)/log (1+1/(2*c))⌋₊+1
-  have jB : (J : ℝ) ≤ B := by
-    have f := Nat.floor_le (show 0 ≤ 4*(p.n : ℝ)*c by nlinarith only [big])
-    dsimp only [J]; push_cast; linarith only [f, bb, big]
-  have kB : ((K+1 : ℕ) : ℝ) ≤ B^2 := by
+  have kB : (K : ℝ) ≤ B^2 := by
     have base : 1+1/(2*c) = (2*c+1)/(2*c) := by field_simp
     have slope : 1 ≤ (2*c+1)*log (1+1/(2*c)) := by
       have h := one_sub_inv_le_log_of_pos (show 0 < 1+1/(2*c) by positivity)
@@ -125,13 +105,14 @@ lemma sample_count {p : Params} (ep : 0 < p.ε) (n5 : 5 ≤ (p.n : ℕ))
     have h : 2*c+1 ≤ B := by linarith only [bb, cn, hc]
     dsimp only [K]; push_cast
     nlinarith only [f, co, mul_le_mul_of_nonneg_left h (show 0 ≤ B by linarith), b4, sq_nonneg (B-1)]
+  have nq : (p.n:ℝ)+1 ≤ B := by
+    have n1 : 1 ≤ (p.n:ℝ) := by exact_mod_cast p.n.pos
+    nlinarith only [bb,hc,n1]
   have main : (sampleCount p : ℝ) ≤ B^(2*(p.n : ℕ)+4) := by
-    change ((J*(K+1)^(p.n : ℕ) : ℕ) : ℝ) ≤ _
-    rw [Nat.cast_mul, Nat.cast_pow]
-    calc
-      _ ≤ B*(B^2)^(p.n : ℕ) := mul_le_mul jB (pow_le_pow_left₀ (by positivity) kB _) (by positivity) (by linarith)
-      _ = B^(2*(p.n : ℕ)+1) := by rw [← pow_mul]; ring
-      _ ≤ _ := pow_le_pow_right₀ b1 (by omega)
+    rw [show 2*(p.n : ℕ)+4 = 2*((p.n : ℕ)+2) by omega,pow_mul]
+    have sq : B ≤ B^2 := le_self_pow₀ b1 (by decide)
+    exact LogisticMissCounting.count_size (a := 4*p.n*c) (by nlinarith only [big])
+      (by linarith only [big,bb,sq]) kB (nq.trans sq)
   apply main.trans
   rw [← rpow_natCast, rpow_def_of_pos (by linarith : 0 < B), mul_comm]
   apply le_of_eq
