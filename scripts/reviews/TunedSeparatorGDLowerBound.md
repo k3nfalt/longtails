@@ -4,7 +4,7 @@ For every $d\ge3$, $n\ge128$ and $R\ge8\gamma>0$, there is one dataset with $n$ 
 
 **Necessary complexity.** Here $n$ is the sample count, $R$ is the maximum row norm, $\gamma$ is the maximum unit margin and $\eta$ is the step. Each call returns the exact full gradient and a separation bit.
 $$T_{\rm GD}(\eta)\;>\;\Big\lfloor \tfrac{nR^2}{2^{21}\gamma^2}\Big\rfloor=\Omega\!\big(nR^2/\gamma^2\big)\quad\text{for every }\eta>0.$$
-The bound is vacuous when $nR^2/\gamma^2<2^{21}$, but valid parameters with a positive budget exist, for example $n=128$ and $R/\gamma=128$. The witness also gives $nR^2\gamma^{-2}\log(n/32)/(16\eta R^2)$, but this term is not part of the public budget. The hard dataset is chosen before $\eta$, and the execution is deterministic.
+The bound is vacuous when $nR^2/\gamma^2<2^{21}$, but valid parameters with a positive budget exist, for example $n=128$ and $R/\gamma=128$. The hard dataset is chosen before $\eta$, and the execution is deterministic.
 
 | Previous result (source and theorem) | Previous complexity → This result | Complexity improvement | Setup / assumptions improved | Adaptivity / output improved | Extra assumptions / tradeoffs |
 |---|---|---|---|---|---|
