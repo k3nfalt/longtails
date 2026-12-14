@@ -106,19 +106,6 @@ lemma terminal_abs (F : Model k) (x : Node F) (hx : ¬∃ i,eligible F.w x.Y i) 
   have hm : x.Y (mate i) < F.w i.1 := lt (mate i)
   exact abs_le.mpr ⟨by linarith only [hm,hh],(lt i).le⟩
 
-lemma source (F : Model k) (Q Y V : Site k → ℝ) (hQ : ∀ i,0 ≤ Q i) (hY : ∀ i,0 ≤ Y i)
-    (hV : ∀ i,|V i| ≤ F.w i.1) (hv : ∀ i,Y i-V i=Q i-off F.K Q i) :
-    (∑ i,|current (wire F) (fun j => Q j/F.π j.1) i|) ≤
-      (∑ i : Site k,F.π i.1*Y i)+(∑ i : Site k,F.π i.1*F.w i.1)+F.s*∑ i,Q i := by
-  rw [Finset.mul_sum,← Finset.sum_add_distrib,← Finset.sum_add_distrib]
-  apply Finset.sum_le_sum; intro i _
-  rw [voltage,← hv i]
-  have hh := abs_sub (F.π i.1*(Y i-V i)) (F.s*Q i)
-  rw [abs_mul,abs_of_pos (F.hp _),abs_of_nonneg (mul_nonneg F.hs.le (hQ i))] at hh
-  have hd := abs_sub (Y i) (V i)
-  rw [abs_of_nonneg (hY i)] at hd
-  nlinarith only [hh,mul_le_mul_of_nonneg_left hd (F.hp i.1).le,mul_le_mul_of_nonneg_left (hV i) (F.hp i.1).le]
-
 end LongTails.Proofs.SeparableLogisticReverseVoltage
 
 namespace LongTails.Proofs.SeparableLogisticConductance
@@ -171,34 +158,13 @@ lemma path (F : Model k) (v : Site k → ℝ) (i j : Site k) {z : ℝ} (hz : 0 <
   simpa only [inverse] using resistance (wire F) v (fun i j => mul_nonneg (mul_nonneg (F.hp _).le (F.hp _).le)
     (F.nonneg _ _)) (walk k) hn hb he (index_bound i) (index_bound j)
 
-lemma distribute (F : Model k) (Q : Site k → ℝ) {z B N : ℝ} (hz : 0 < z)
-    (hmin : ∀ l,z ≤ F.π l) (hnorm : (∑ i : Site k,F.π i.1)=1) (hN : (∑ i,Q i)=N)
-    (hload : (∑ i,|current (wire F) (fun j => Q j/F.π j.1) i|) ≤ B)
-    (hroom : 4*(4*((2*k+1:ℕ):ℝ)/(z^2*F.b/8))*B ≤ N) (i : Site k) :
-    F.π i.1*N/2 ≤ Q i ∧ Q i ≤ 2*F.π i.1*N := by
-  let v := fun i : Site k => Q i/F.π i.1
-  let R : ℝ := 4*((2*k+1:ℕ):ℝ)/(z^2*F.b/8)
-  obtain ⟨l,_,hlo⟩ := Finset.exists_min_image (Finset.univ : Finset (Site k)) v Finset.univ_nonempty
-  obtain ⟨u,_,hup⟩ := Finset.exists_max_image (Finset.univ : Finset (Site k)) v Finset.univ_nonempty
-  have hsym (i j : Site k) : wire F i j=wire F j i := by
-    unfold wire; rw [show F.K i j=F.K j i from SeparableLogisticLevelGram.symmetric ..]; ring
-  have hh : v u-v l ≤ 2*R*B := oscillation (wire F) hsym v (fun i => hlo i (Finset.mem_univ _))
-    (fun i => hup i (Finset.mem_univ _)) (hlo u (Finset.mem_univ _)) (by dsimp only [R]; positivity [F.hb])
-    (path F v u l hz hmin) hload
-  have hgap (i j : Site k) : v i-v j ≤ N/2 := by
-    change 4*R*B ≤ N at hroom
-    linarith only [hup i (Finset.mem_univ _),hlo j (Finset.mem_univ _),hh,hroom]
-  have hh' := throughput (fun i : Site k => F.π i.1) Q (fun i => F.hp _) hnorm hN hgap i
-  have hpos := hgap i i
-  constructor <;> nlinarith only [hh'.1,hh'.2,mul_le_mul_of_nonneg_left hpos (F.hp i.1).le]
-
 end LongTails.Proofs.SeparableLogisticConductance
 
 namespace LongTails.Proofs.SeparableLogisticMacroPartition
 
 open LongTails.Proofs.SeparableLogisticMacroCharge
 
-lemma charge (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (level : ℕ → ℕ) (root : ℕ → Prop)
+lemma charge_moment (φ : Moment) (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (level : ℕ → ℕ) (root : ℕ → Prop)
     [DecidablePred root] (T i : ℕ) (C d b : ℝ) (hC : 1 ≤ C) (hd : 0 ≤ d) (hb : 0 ≤ b)
     (hstart : 0 < T → root 0) (hrelay : ∀ t,t+1 < T → ¬root (t+1) → level (t+1)=level t+1)
     (hr : ∀ t,0 ≤ r t) (hp : ∀ t,0 ≤ P i t)
@@ -206,12 +172,12 @@ lemma charge (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (level : ℕ → ℕ) (
     (hup : ∀ t < T,∀ l, level t < l → P l (t+1) ≤ P l t+d*(1+r t))
     (hcap : ∀ t < T,r t ≤ 4*P (level t) t)
     (hdec : ∀ t < T,i ≤ level t → P i (t+1)+(if i=level t then b*r t else 0) ≤ P i t) :
-    (P i T)^2+(∑ t ∈ Finset.range T,if i=level t then b*(r t)^2/4 else 0) ≤
-      (P i 0)^2+∑ t ∈ Finset.range T,if root t ∧ level t < i then
-        ((C+d*(1+r t))*(1+5*d)^(i-level t))^2 else 0 := by
-  let cost (t : ℕ) := if i=level t then b*(r t)^2/4 else 0
-  let fee (t : ℕ) := if root t ∧ level t < i then ((C+d*(1+r t))*(1+5*d)^(i-level t))^2 else 0
-  have claim (n : ℕ) (hn : n ≤ T) : (P i n)^2+(∑ t ∈ Finset.range n,cost t) ≤ (P i 0)^2+∑ t ∈ Finset.range n,fee t := by
+    φ.value (P i T)+(∑ t ∈ Finset.range T,if i=level t then b*φ.value (r t)/4 else 0) ≤
+      φ.value (P i 0)+∑ t ∈ Finset.range T,if root t ∧ level t < i then
+        φ.value ((C+d*(1+r t))*(1+5*d)^(i-level t)) else 0 := by
+  let cost (t : ℕ) := if i=level t then b*φ.value (r t)/4 else 0
+  let fee (t : ℕ) := if root t ∧ level t < i then φ.value ((C+d*(1+r t))*(1+5*d)^(i-level t)) else 0
+  have claim (n : ℕ) (hn : n ≤ T) : φ.value (P i n)+(∑ t ∈ Finset.range n,cost t) ≤ φ.value (P i 0)+∑ t ∈ Finset.range n,fee t := by
     induction n using Nat.strong_induction_on with
     | h n ih =>
       by_cases hzero : n=0
@@ -233,7 +199,7 @@ lemma charge (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (level : ℕ → ℕ) (
         | zero => simp
         | succ j hj =>
           rw [← Nat.add_assoc,hrelay (t+j) (by omega) (hno _ (by omega) (by omega)),hj (by omega),Nat.add_assoc]
-      have h := account (fun l u => P l (t+u)) (fun u => r (t+u)) (level t) m i
+      have h := φ.account (fun l u => P l (t+u)) (fun u => r (t+u)) (level t) m i
         hC hd hb (fun u => hr _) (fun u => hp _) (by simpa using hroot t (by omega) htr)
         (by
           intro u hu l hl
@@ -243,12 +209,15 @@ lemma charge (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (level : ℕ → ℕ) (
         (by
           intro u hu hl; rw [← hlevel u hu] at hl ⊢
           simpa only [← Nat.add_assoc] using hdec (t+u) (by omega) hl)
-      have hsum : (∑ u ∈ Finset.range m,cost (t+u))=(∑ u ∈ Finset.range m,if i=level t+u then b*(r (t+u))^2/4 else 0) :=
+      have hsum : (∑ u ∈ Finset.range m,cost (t+u))=(∑ u ∈ Finset.range m,if i=level t+u then b*φ.value (r (t+u))/4 else 0) :=
         Finset.sum_congr rfl (fun u hu => by dsimp only [cost]; rw [hlevel u (Finset.mem_range.mp hu)])
-      have hfee : (if level t < i then ((C+d*(1+r t))*(1+5*d)^(i-level t))^2 else 0) ≤
+      have hfee : (if level t < i then φ.value ((C+d*(1+r t))*(1+5*d)^(i-level t)) else 0) ≤
           ∑ u ∈ Finset.range m,fee (t+u) := by
         have hz : 0 ∈ Finset.range m := Finset.mem_range.mpr (by omega)
-        have hx := Finset.single_le_sum (f := fun u => fee (t+u)) (fun _ _ => by dsimp only [fee]; split <;> positivity) hz
+        have hx := Finset.single_le_sum (f := fun u => fee (t+u)) (fun j _ => by
+          dsimp only [fee]; split
+          · apply φ.nonneg; positivity [hC,hr (t+j)]
+          · exact le_rfl) hz
         simpa only [Nat.add_zero,fee,htr,true_and] using hx
       simp only [hm,Nat.add_zero] at h
       rw [← hm,Finset.sum_range_add,Finset.sum_range_add,hm,hsum]
@@ -280,68 +249,6 @@ noncomputable def extended (F : Model k) (x : ℕ → Node F) (j t : ℕ) :=
 
 lemma mass_pos (F : Model k) (v : Node F) (i : Site k) : 0 < mass F v i :=
   mul_pos (F.positive i) (Real.sigmoid_pos _)
-
-lemma charge (F : Model k) (x : ℕ → Node F) (T : ℕ) (l : Fin (k+1)) (hl : 0 < l.val)
-    (hstart : 0 < T → root F x 0) (hm : ∀ t < T,Move F (x t) (x (t+1))) :
-    letI : DecidablePred (root F x) := Classical.decPred _
-    (∑ t ∈ Finset.range T,if l=(active x t).1 then F.b/128*(load F x t)^2/4 else 0) ≤
-      (potential F.π F.w (x 0).Y l)^2+∑ t ∈ Finset.range T,if root F x t ∧ (active x t).1 < l then
-        ((96+96*F.b*(1+load F x t))*(1+5*(96*F.b))^(l.val-(active x t).1.val))^2 else 0 := by
-  classical
-  let L := fun t => (active x t).1.val
-  let P := extended F x
-  have hP (j : Fin (k+1)) (t : ℕ) : P j.val t=potential F.π F.w (x t).Y j := by simp [P,extended,j.isLt]
-  have hpos (t : ℕ) : 0 ≤ P l.val t := by
-    rw [hP,potential]
-    exact div_nonneg (terminal_cap F.env (x t).state F.π (fun i => (F.hp i).le) (l,false)).2
-      (mul_nonneg (F.hp l).le (F.wp l).le)
-  have hload (t : ℕ) : 0 ≤ load F x t := div_nonneg (mass_pos F _ _).le (F.wp _).le
-  have hs := SeparableLogisticMacroPartition.charge P (load F x) L (root F x) T l.val 96 (96*F.b)
-    (F.b/128) (by norm_num) (by linarith [F.hb]) (by linarith [F.hb]) hstart (by
-      intro t ht hn
-      cases (hm (t+1) ht).chosen with
-      | ready hr _ => exact False.elim (hn hr)
-      | relay hh _ => exact hh) hload hpos (by
-      intro t ht hr j hj
-      by_cases hj' : j < k+1
-      · let u : Fin (k+1) := ⟨j,hj'⟩
-        change P u.val t ≤ _; rw [hP,potential,div_le_iff₀ (mul_pos (F.hp u) (F.wp u))]
-        have hh := (regular_cap u F.π F.w (x t).Y (active x t) hr hj (fun i => (F.hp i).le)).trans
-          (weight_total u (by linarith [F.hM]) F.π (fun i => (F.hp i).le) F.ratio)
-        simpa only [mul_assoc] using hh
-      · simp [P,extended,hj']) (by
-      intro t ht j hlt
-      by_cases hj : j < k+1
-      · let u : Fin (k+1) := ⟨j,hj⟩
-        change P u.val (t+1) ≤ P u.val t+_
-        rw [hP,hP,(hm t ht).update]
-        exact export_outside F.toFrame _ _ (active x t) u hlt (fun i => (mass_pos F _ i).le) (hm t ht).cold
-      · simp only [P,extended,dite_eq_right hj,zero_add]
-        exact mul_nonneg (by linarith [F.hb]) (by linarith [hload t])) (by
-      intro t ht
-      let a := active x t
-      change mass F _ a/F.w a.1 ≤ 4*P a.1.val t
-      rw [hP,potential,mul_div_assoc',div_le_div_iff₀ (F.wp a.1) (mul_pos (F.hp a.1) (F.wp a.1))]
-      have hh := (terminal_cap F.env (x t).state F.π (fun i => (F.hp i).le) a).1
-      have ha : mass F _ a ≤ 2*(x t).Y a := (hm t ht).upper
-      have hn := mul_le_mul_of_nonneg_left ha (F.hp a.1).le
-      nlinarith only [mul_le_mul_of_nonneg_right hh (F.wp a.1).le,mul_le_mul_of_nonneg_right hn (F.wp a.1).le]) (by
-      intro t ht hlt
-      let a := active x t
-      have m := hm t ht
-      have hmin : F.b*F.w a.1/8 ≤ mass F (x (t+1)) a := by
-        have hh : F.b*F.w a.1/4 ≤ (x t).Y a := amplitude F.env (x t).state m.chosen
-        linarith only [hh,m.lower]
-      rw [hP,hP,m.update]
-      have hd := export_inside F.toFrame (mass F (x (t+1))) (x t).Y a l hlt hl
-        (fun i => (mass_pos F _ i).le) m.cold hmin
-      simpa only [load,Fin.val_inj,L,a] using hd)
-  have hsum : (∑ t ∈ Finset.range T,if l=(active x t).1 then F.b/128*(load F x t)^2/4 else 0)=
-      ∑ t ∈ Finset.range T,if l.val=L t then F.b/128*(load F x t)^2/4 else 0 := by
-    dsimp only [L]; simp only [Fin.val_inj]
-  rw [hsum]
-  have hle := (le_add_of_nonneg_left (sq_nonneg (P l.val T))).trans hs
-  simpa only [hP,L,Fin.lt_def] using hle
 
 end LongTails.Proofs.SeparableLogisticTraceMoments
 
@@ -397,34 +304,5 @@ lemma totals (F : Model k) (x : ℕ → Node F) (T : ℕ) (D : ℝ) (hD : 0 ≤ 
   have hlo : P/2 ≤ F.s*N := by linarith only [he,hval.1,hfin.2,hW,hP]
   have hup : F.s*N ≤ 2*P := by linarith only [he,hval.2,hfin.1]
   exact ⟨hlo,hup,hval.2,hW⟩
-
-lemma distribution (F : Model k) (x : ℕ → Node F) (T : ℕ) (D z : ℝ) (hD : 0 ≤ D)
-    (hx : (x 0).Y=start F D) (wh : 384*F.w 0 ≤ D)
-    (hm : ∀ t < T,Move F (x t) (x (t+1))) (halt : ¬∃ i,eligible F.w (x T).Y i)
-    (hz : 0 < z) (hπ : ∀ l,z ≤ F.π l) (hnorm : (∑ i : Site k,F.π i.1)=1)
-    (hroom : 40*(4*((2*k+1:ℕ):ℝ)/(z^2*F.b/8))*F.s ≤ 1) :
-    let N := ∑ i,total F x T i
-    F.π 0*D/2 ≤ F.s*N ∧ F.s*N ≤ 2*(F.π 0*D) ∧
-      ∀ i : Site k,F.π i.1*N/2 ≤ total F x T i ∧ total F x T i ≤ 2*F.π i.1*N := by
-  let Q := total F x T
-  let N := ∑ i,Q i
-  let W := ∑ i : Site k,F.π i.1*F.w i.1
-  let R := 4*((2*k+1:ℕ):ℝ)/(z^2*F.b/8)
-  let P := F.π 0*D
-  have hP : 0 ≤ P := mul_nonneg (F.hp 0).le hD
-  have hpR : 0 ≤ R := by dsimp only [R]; positivity [F.hb]
-  obtain ⟨hlo,hup,hval,hW⟩ := totals F x T D hD hx wh hm halt
-  obtain ⟨hv,_⟩ := conservation F x T hm
-  refine ⟨hlo,hup,?_⟩
-  have hy (i : Site k) : 0 ≤ (x 0).Y i := by rw [hx,start]; split <;> positivity [F.hb,F.wp i.1]
-  have hq (i : Site k) : 0 ≤ Q i := Finset.sum_nonneg fun t _ => (mass_pos F _ _).le
-  have hh := source F Q (x 0).Y (x T).Y hq hy (terminal_abs F (x T) halt) hv
-  apply SeparableLogisticConductance.distribute F Q hz hπ hnorm rfl (B := 5*P) (by
-    change _ ≤ energy F (x 0)+W+F.s*N at hh
-    linarith only [hh,hval,hup,hW,hP])
-  change 4*R*(5*P) ≤ N
-  apply le_of_mul_le_mul_right (a := F.s) _ F.hs
-  change 40*R*F.s ≤ 1 at hroom
-  nlinarith only [mul_le_mul_of_nonneg_right hroom hP,hlo]
 
 end LongTails.Proofs.SeparableLogisticChainMass

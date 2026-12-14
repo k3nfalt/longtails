@@ -6,6 +6,15 @@ open scoped RealInnerProductSpace
 
 namespace LongTails.Proofs.SeparableLogisticComparator
 
+lemma loss_le_twice_weight {s : ℝ} (h : Real.sigmoid (-s) < 1/2) :
+    Real.log (1 + Real.exp (-s)) ≤ 2 * Real.sigmoid (-s) := by
+  have hc : 1 ≤ 2 * Real.sigmoid s := by rw [Real.sigmoid_neg] at h; linarith
+  rw [← Real.sigmoid_mul_rexp_neg s, ← mul_assoc]
+  calc
+    _ ≤ Real.exp (-s) := by
+      simpa using Real.log_le_sub_one_of_pos (show 0 < 1 + Real.exp (-s) by positivity)
+    _ ≤ _ := le_mul_of_one_le_left (Real.exp_pos _).le hc
+
 lemma softplus_tangent (s t : ℝ) :
     Real.log (1 + Real.exp (-s)) + (s - t) * Real.sigmoid (-s) ≤
       Real.log (1 + Real.exp (-t)) := by
