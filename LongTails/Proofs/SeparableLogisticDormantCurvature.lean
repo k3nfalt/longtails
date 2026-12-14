@@ -8,34 +8,6 @@ namespace LongTails.Proofs.SeparableLogisticInverseEnergy
 
 open scoped RealInnerProductSpace
 
-lemma path_energy (v : ℕ → ℝ) (t : ℕ) :
-    (v t)^2 ≤ ((t : ℝ)+1)*((v 0)^2+∑ j ∈ Finset.range t,(v (j+1)-v j)^2) := by
-  -- The initial value and the next t increments telescope to v t.
-  let increment : ℕ → ℝ
-    | 0 => v 0
-    | j+1 => v (j+1)-v j
-  have h := Finset.sum_mul_sq_le_sq_mul_sq (Finset.range (t+1)) (fun _ => (1:ℝ)) increment
-  simp only [one_mul,one_pow,Finset.sum_const,Finset.card_range,nsmul_eq_mul,mul_one,
-    Nat.cast_succ,Finset.sum_range_succ',increment,Finset.sum_range_sub] at h
-  linarith only [h]
-
-lemma dormant (v weights : ℕ → ℝ) (T : ℕ) {δ : ℝ} (hw : ∀ j,0 ≤ weights j)
-    (hδ : ∑ j ∈ Finset.range T,((j : ℝ)+1)*weights j ≤ δ) :
-    (∑ j ∈ Finset.range T,weights j*(v j)^2) ≤ δ*((v 0)^2+∑ j ∈ Finset.range T,(v (j+1)-v j)^2) := by
-  let S := (v 0)^2+∑ j ∈ Finset.range T,(v (j+1)-v j)^2
-  have hS : 0 ≤ S := by dsimp only [S]; positivity
-  have hh (j : ℕ) (hj : j ∈ Finset.range T) : weights j*(v j)^2 ≤ (((j : ℝ)+1)*weights j)*S := by
-    have hle := Finset.sum_le_sum_of_subset_of_nonneg (f := fun j : ℕ => (v (j+1)-v j)^2)
-      (Finset.range_mono (Finset.mem_range.mp hj).le) (fun _ _ _ => sq_nonneg _)
-    have hp := (path_energy v j).trans (mul_le_mul_of_nonneg_left (add_le_add_right hle ((v 0)^2)) (by positivity))
-    calc
-      _ ≤ weights j*(((j : ℝ)+1)*S) := mul_le_mul_of_nonneg_left hp (hw _)
-      _ = _ := by ring
-  calc
-    _ ≤ _ := Finset.sum_le_sum hh
-    _ = (∑ j ∈ Finset.range T,((j : ℝ)+1)*weights j)*S := by rw [Finset.sum_mul]
-    _ ≤ _ := mul_le_mul_of_nonneg_right hδ hS
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 lemma step (u x z : E) {a L q : ℝ} (hx : ‖x‖=1) (ha : 8 ≤ a)
@@ -59,99 +31,6 @@ lemma step (u x z : E) {a L q : ℝ} (hx : ‖x‖=1) (ha : 8 ≤ a)
 
 end LongTails.Proofs.SeparableLogisticInverseEnergy
 
-namespace LongTails.Proofs.SeparableLogisticAgeCharge
-
-open LongTails.Proofs.SeparableLogisticInverseEnergy
-
-lemma partition (v w : ℕ → ℝ) (active : ℕ → Prop) [DecidablePred active] (N : ℕ) (δ : ℝ)
-    (hδ : 0 ≤ δ) (hw : ∀ t,0 ≤ w t)
-    (hblock : ∀ s n,s < n → n ≤ N → (s=0 ∨ active s) → (∀ t,s < t → t < n → ¬active t) →
-      (∑ j ∈ Finset.range (n-s),((j:ℝ)+1)*w (s+j)) ≤ δ) :
-    (∑ t ∈ Finset.range N,w t*(v t)^2) ≤
-      δ*((v 0)^2+(∑ t ∈ Finset.range N,if active t then (v t)^2 else 0)+
-        ∑ t ∈ Finset.range N,(v (t+1)-v t)^2) := by
-  let a := fun t => if active t then (v t)^2 else 0
-  let d := fun t => (v (t+1)-v t)^2
-  let q := fun t => w t*(v t)^2
-  have ha (t : ℕ) : 0 ≤ a t := by dsimp only [a]; split <;> positivity
-  have claim (n : ℕ) (hn : n ≤ N) : (∑ t ∈ Finset.range n,q t) ≤ δ*((v 0)^2+
-      (∑ t ∈ Finset.range n,a t)+∑ t ∈ Finset.range n,d t) := by
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      by_cases hzero : n=0
-      · subst n; simp [mul_nonneg hδ (sq_nonneg (v 0))]
-      let S := (Finset.range n).filter (fun t => t=0 ∨ active t)
-      have hS : S.Nonempty := ⟨0,Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),Or.inl rfl⟩⟩
-      let s := S.max' hS
-      have hm := Finset.mem_filter.mp (Finset.max'_mem S hS)
-      have hsn : s < n := Finset.mem_range.mp hm.1
-      have hs : s=0 ∨ active s := hm.2
-      have no (t : ℕ) (ht : s < t) (htn : t < n) : ¬active t := by
-        intro h
-        exact (not_le_of_gt ht) (Finset.le_max' S t (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr htn,Or.inr h⟩))
-      let m := n-s
-      have hsm : s+m=n := by dsimp only [m]; omega
-      have hh := dormant (fun j => v (s+j)) (fun j => w (s+j)) m (fun j => hw _) (hblock s n hsn hn hs no)
-      simp only [Nat.add_zero,← Nat.add_assoc] at hh
-      change (∑ j ∈ Finset.range m,q (s+j)) ≤ δ*((v s)^2+∑ j ∈ Finset.range m,d (s+j)) at hh
-      rcases hs with hz|hs
-      · have he : m=n := by omega
-        rw [hz,he] at hh; simp only [Nat.zero_add] at hh
-        apply hh.trans; apply mul_le_mul_of_nonneg_left _ hδ
-        linarith only [Finset.sum_nonneg (s := Finset.range n) (fun t _ => ha t)]
-      · have hstart : (v s)^2 ≤ ∑ j ∈ Finset.range m,a (s+j) := by
-          have hx := Finset.single_le_sum (f := fun j => a (s+j)) (fun j _ => ha _) (Finset.mem_range.mpr (show 0 < m by omega))
-          simpa only [Nat.add_zero,a,ite_eq_left hs] using hx
-        have hpre := ih s hsn (by omega)
-        rw [← hsm,Finset.sum_range_add,Finset.sum_range_add,Finset.sum_range_add]
-        linarith only [hpre,hh,mul_le_mul_of_nonneg_left hstart hδ]
-  exact claim N le_rfl
-
-lemma geometric (u : ℝ) (N : ℕ) (hu : 0 ≤ u) (hu' : u < 1) :
-    (∑ j ∈ Finset.range N,((j:ℝ)+2)*u^j) ≤ 2/(1-u)^2 := by
-  let f := fun j : ℕ => (((j:ℝ)+2)/(1-u)+u/(1-u)^2)*u^j
-  have h (j : ℕ) : ((j:ℝ)+2)*u^j=f j-f (j+1) := by
-    dsimp only [f]; rw [Nat.cast_succ,pow_succ]; field_simp [(by linarith : 1-u ≠ 0)]; ring
-  simp_rw [h]; rw [Finset.sum_range_sub']
-  have hpos : 0 ≤ f N := by dsimp only [f]; positivity [sub_pos.mpr hu']
-  have hf : f 0 ≤ 2/(1-u)^2 := by
-    dsimp only [f]; norm_num
-    field_simp [(sub_pos.mpr hu'),(sub_pos.mpr hu').ne']; nlinarith only [hu,hu']
-  linarith only [hf,hpos]
-
-lemma geometric_block (w : ℕ → ℝ) (N s : ℕ) {A d : ℝ} (hA : 0 ≤ A) (hd : 0 < d)
-    (hzero : w s=0) (hdec : ∀ j,j+1 < N → w (s+(j+1)) ≤ A*Real.exp (-d*j)) :
-    (∑ j ∈ Finset.range N,((j:ℝ)+1)*w (s+j)) ≤ 2*A*(1+1/d)^2 := by
-  cases N with
-  | zero => simp; positivity
-  | succ n =>
-    rw [Finset.sum_range_succ',Nat.add_zero,hzero,mul_zero,add_zero]
-    let u := Real.exp (-d)
-    have hu : 0 < u := Real.exp_pos _
-    have hu' : u < 1 := Real.exp_lt_one_iff.mpr (by linarith)
-    have hh (j : ℕ) (hj : j ∈ Finset.range n) : (((j+1:ℕ):ℝ)+1)*w (s+(j+1)) ≤ A*(((j:ℝ)+2)*u^j) := by
-      have h := hdec j (by have := Finset.mem_range.mp hj; omega)
-      change _ ≤ A*(((j:ℝ)+2)*(Real.exp (-d))^j)
-      rw [← Real.exp_nat_mul]
-      push_cast
-      have hh := mul_le_mul_of_nonneg_left h (by positivity : 0 ≤ ((j:ℝ)+1)+1)
-      rw [show (j:ℝ)*(-d)= -d*j by ring]; linarith only [hh]
-    apply (Finset.sum_le_sum hh).trans
-    rw [← Finset.mul_sum]
-    have h := mul_le_mul_of_nonneg_left (geometric u n hu.le hu') hA
-    have hratio : 1/(1-u) ≤ 1+1/d := by
-      have he := Real.add_one_le_exp d
-      have hx : u*(1+d) ≤ 1 := by
-        dsimp only [u]; rw [Real.exp_neg,inv_mul_le_iff₀ (Real.exp_pos d)]; linarith
-      rw [div_le_iff₀ (by linarith : 0 < 1-u)]
-      field_simp [hd,hd.ne']; nlinarith only [hx]
-    have hsq := pow_le_pow_left₀ (by positivity [sub_pos.mpr hu'] : 0 ≤ 1/(1-u)) hratio 2
-    have heq : 2/(1-u)^2=2*(1/(1-u))^2 := by field_simp [(sub_pos.mpr hu').ne']
-    rw [heq] at h
-    nlinarith only [h,mul_le_mul_of_nonneg_left hsq hA]
-
-end LongTails.Proofs.SeparableLogisticAgeCharge
-
 namespace LongTails.Proofs.SeparableLogisticColdSchedule
 
 open LongTails.Proofs.SeparableLogisticPriority
@@ -162,11 +41,8 @@ open LongTails.Proofs.SeparableLogisticCenteredStep
 open LongTails.Proofs.SeparableLogisticControlledTrace
 open LongTails.Proofs.SeparableLogisticCutInflux
 open LongTails.Proofs.SeparableLogisticGeometricSites
-open LongTails.Proofs.SeparableLogisticAgeCharge
 
 variable {k : ℕ}
-
-def fired {F : Model k} (x : ℕ → Node F) (i : Site k) (t : ℕ) := 0 < t ∧ i=(x t).p
 
 noncomputable def envelope (F : Model k) (x : ℕ → Node F) (i : Site k) (t : ℕ) :=
   if t=0 ∨ i=(x t).p then 0 else (8/7)*mass F (x t) i
@@ -192,72 +68,86 @@ lemma total (F : Model k) : (∑ i,delta F i) ≤ 1/100 := by
   rw [mul_div_assoc',div_le_iff₀ (pow_pos (by linarith [F.hM]) 2)]
   nlinarith only [pow_le_pow_left₀ (by norm_num : (0:ℝ)≤512) hM 2]
 
-lemma age (F : Model k) (x : ℕ → Node F) (hm : ∀ t < T,Move F (x t) (x (t+1)))
-    (i : Site k) (s n : ℕ) (hn : n ≤ T+1) (hno : ∀ u,s < u → u < n → ¬ fired x i u)
-    (j : ℕ) (hj : s+(j+1) < n) :
-    F.b^2/4096*F.w i.1+drift F.env i*j ≤ (x (s+(j+1))).Y i := by
-  have ne (t : ℕ) (ht : s < t) (ht' : t < n) : i ≠ (x t).p := fun he => hno t ht ht' ⟨by omega,he⟩
-  induction j with
-  | zero =>
-    rw [Nat.cast_zero,mul_zero,add_zero]
-    exact (x _).state.warm i (ne _ (by omega) hj)
-  | succ j ih =>
-    let t := s+(j+1)
-    have ht : t < T := by dsimp only [t]; omega
-    have h := (hm t ht).drift i (ne (t+1) (by omega) (by dsimp only [t]; omega)) (ne t (by dsimp only [t]; omega) (by dsimp only [t]; omega))
-    have hh := ih (by omega)
-    rw [Nat.cast_succ,← Nat.add_assoc]
-    change _ ≤ (x (t+1)).Y i
-    change _ ≤ (x t).Y i at hh
-    linarith only [hh,h]
-
-lemma block (F : Model k) (x : ℕ → Node F) (hmove : ∀ t < T,Move F (x t) (x (t+1)))
-    (i : Site k) (s n : ℕ) (hs : s < n) (hn : n ≤ T+1) (hstart : s=0 ∨ fired x i s)
-    (hno : ∀ u,s < u → u < n → ¬fired x i u) :
-    (∑ j ∈ Finset.range (n-s),((j:ℝ)+1)*envelope F x i (s+j)) ≤ delta F i := by
+noncomputable def penalty (F : Model k) (v : Node F) (i : Site k) :=
   let w := F.w i.1
-  let d := drift F.env i
-  let α := F.b^2/4096
+  if i = v.p then 1/w^4 else 16*w*(8*w*Real.exp (-v.Y i))
+
+lemma penalty_pos (F : Model k) (v : Node F) (i : Site k) : 0 ≤ penalty F v i := by
+  have hw := F.wp i.1
+  dsimp only [penalty]
+  split <;> positivity
+
+lemma cold_bound (F : Model k) (v : Node F) (i : Site k) (hi : i ≠ v.p) :
+    2*penalty F v i ≤ 1/(F.w i.1)^4 := by
+  let w := F.w i.1
+  have hp : 0 < w := F.wp _
   have hw : 8 ≤ w := weight F.env _
-  have hwp : 0 < w := F.wp _
-  have hMp : 0 < F.M := by linarith [F.hM]
-  have hd : 0 < d := by change 0 < F.b^2*F.M^2/(16*w); positivity [F.hb]
-  have hzero : envelope F x i s=0 := by
-    apply ite_eq_left; rcases hstart with h|h; exact Or.inl h; exact Or.inr h.2
-  let A := (8/7)/w^8
-  have hA : 0 ≤ A := by dsimp only [A]; positivity
-  have h := geometric_block (envelope F x i) (n-s) s hA hd hzero (by
-    intro j hj
-    let t := s+(j+1)
-    have htn : t < n := by dsimp only [t]; omega
-    have ht : s < t := by dsimp only [t]; omega
-    have hne : i ≠ (x t).p := fun he => hno t ht htn ⟨by omega,he⟩
-    have hh := age F x hmove i s n hn hno j htn
-    change α*w+d*j ≤ (x t).Y i at hh
-    have he := SeparableLogisticFiring.sigmoid_neg_le_exp (offset (F.m i) w+(x t).Y i)
-    have hh' := mul_le_mul_of_nonneg_left he (F.positive i).le
-    rw [cold_exp (F.positive i) hwp] at hh'
-    have ht' := mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (neg_le_neg hh)) (show 0 ≤ 8*w by positivity)
-    rw [neg_add,Real.exp_add,← mul_assoc] at ht'
-    have htail := cold_tail (a := α) (by dsimp only [α]; positivity [F.hb]) hw (F.env.scale i.1)
-    change envelope F x i t ≤ _
-    rw [envelope,ite_eq_right (not_or.mpr ⟨by omega,hne⟩)]
-    change mass F (x t) i ≤ 8*w*Real.exp (-(x t).Y i) at hh'
-    have hξ := (hh'.trans ht').trans (mul_le_mul_of_nonneg_right htail (Real.exp_pos _).le)
-    dsimp only [A]; rw [show -d*j= -(d*j) by ring]
-    convert mul_le_mul_of_nonneg_left hξ (by norm_num : (0:ℝ) ≤ 8/7) using 1; ring)
-  apply h.trans
-  have hbase : 16 ≤ F.b^2*F.M^2 := by
-    nlinarith only [mul_le_mul_of_nonneg_right F.floor hMp.le,F.hM]
-  have hdw : 1/d ≤ w := by
-    rw [div_le_iff₀ hd]
-    change 1 ≤ w*(F.b^2*F.M^2/(16*w))
-    rw [show w*(F.b^2*F.M^2/(16*w))=F.b^2*F.M^2/16 by field_simp]; linarith
-  have hsq := pow_le_pow_left₀ (show 0 ≤ 1+1/d by positivity) (show 1+1/d ≤ 2*w by linarith) 2
-  dsimp only [A,delta]; change 2*((8/7)/w^8)*(1+1/d)^2 ≤ 16/w^2
-  rw [show 2*((8/7)/w^8)*(1+1/d)^2=((16/7)*(1+1/d)^2)/w^8 by ring,div_le_div_iff₀ (pow_pos hwp 8) (pow_pos hwp 2)]
-  have hp : w^4 ≤ w^8 := pow_le_pow_right₀ (by linarith) (by decide)
-  nlinarith only [mul_le_mul_of_nonneg_right hsq (sq_nonneg w),hp,pow_nonneg hwp.le 8]
+  have h := cold_tail (a := F.b^2/4096) (by positivity [F.hb]) hw (F.env.scale i.1)
+  have he := Real.exp_le_exp.mpr (neg_le_neg (v.state.warm i hi))
+  have hb : 8*w*Real.exp (-v.Y i) ≤ 1/w^8 :=
+    (mul_le_mul_of_nonneg_left he (by positivity)).trans h
+  rw [penalty,ite_eq_right hi]
+  change 2*(16*w*_) ≤ 1/w^4
+  apply (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hb (by positivity : 0 ≤ 16*w))
+    (by norm_num : (0:ℝ) ≤ 2)).trans
+  field_simp
+  nlinarith only [pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 8) hw 3]
+
+lemma penalty_cap (F : Model k) (v : Node F) (i : Site k) :
+    4*F.w i.1*penalty F v i ≤ delta F i ∧ penalty F v i ≤ delta F i := by
+  have hp := F.wp i.1
+  have hw : 8 ≤ F.w i.1 := weight F.env _
+  have hb : penalty F v i ≤ 1/(F.w i.1)^4 := by
+    by_cases hi : i = v.p
+    · rw [penalty,ite_eq_left hi]
+    linarith only [cold_bound F v i hi,penalty_pos F v i]
+  have h : 4*F.w i.1*penalty F v i ≤ delta F i := by
+    apply (mul_le_mul_of_nonneg_left hb (by positivity : 0 ≤ 4*F.w i.1)).trans
+    dsimp only [delta]
+    field_simp
+    linarith only [hw]
+  exact ⟨h,(le_mul_of_one_le_left (penalty_pos F v i) (by linarith only [hw] : 1 ≤ 4*F.w i.1)).trans h⟩
+
+lemma decay (F : Model k) (x : ℕ → Node F) (t : ℕ) (hm : Move F (x t) (x (t+1)))
+    (i : Site k) (hi : i ≠ (x (t+1)).p) :
+    (4*F.w i.1+1)*(penalty F (x (t+1)) i+4*envelope F x i (t+1)) ≤ 4*F.w i.1*penalty F (x t) i := by
+  let w := F.w i.1
+  let P := penalty F (x (t+1)) i
+  have hw : 8 ≤ w := weight F.env _
+  have hp : 0 < w := F.wp _
+  have hP : 0 ≤ P := penalty_pos F _ _
+  have hdec : (4*w+4)*P ≤ 4*w*penalty F (x t) i := by
+    by_cases h : i = (x t).p
+    · rw [penalty, ite_eq_left h]
+      have hsmall : 2*P ≤ 1/w^4 := cold_bound F _ _ hi
+      nlinarith only [mul_le_mul_of_nonneg_left hsmall hp.le,mul_le_mul_of_nonneg_right hw hP,hP]
+    have hd : 1/w ≤ drift F.env i := by
+      change 1/w ≤ F.b^2*F.M^2/(16*w)
+      have hm' : 0 < F.M := by linarith only [F.hM]
+      field_simp
+      nlinarith only [mul_le_mul_of_nonneg_right F.floor hm'.le,F.hM]
+    have hex : 1/w+1 ≤ Real.exp (-(x t).Y i - (-(x (t+1)).Y i)) :=
+      (add_le_add_left (show 1/w ≤ -(x t).Y i - (-(x (t+1)).Y i) by
+        linarith only [hm.drift i hi h,hd]) 1).trans (Real.add_one_le_exp _)
+    rw [Real.exp_sub,le_div_iff₀ (Real.exp_pos _)] at hex
+    have he := mul_le_mul_of_nonneg_left hex (show 0 ≤ w by positivity)
+    rw [← mul_assoc,mul_add,mul_one_div_cancel hp.ne',mul_one] at he
+    dsimp only [P,penalty]
+    rw [ite_eq_right hi,ite_eq_right h]
+    change (4*w+4)*(16*w*(8*w*_)) ≤ 4*w*(16*w*(8*w*_))
+    nlinarith only [mul_le_mul_of_nonneg_left he (sq_nonneg w)]
+  have henv : 8*w*envelope F x i (t+1) ≤ P := by
+    have he := SeparableLogisticFiring.sigmoid_neg_le_exp (offset (F.m i) w+(x (t+1)).Y i)
+    have hh := mul_le_mul_of_nonneg_left he (F.positive i).le
+    rw [cold_exp (F.positive i) hp] at hh
+    change mass F (x (t+1)) i ≤ 8*w*Real.exp (-(x (t+1)).Y i) at hh
+    dsimp only [P,penalty]
+    rw [ite_eq_right hi,envelope,ite_eq_right (not_or.mpr ⟨by omega,hi⟩)]
+    change _ ≤ 16*w*(8*w*_)
+    nlinarith only [mul_le_mul_of_nonneg_left hh hp.le,mul_nonneg hp.le
+      (show 0 ≤ mass F (x (t+1)) i from mul_nonneg (F.positive i).le (Real.sigmoid_nonneg _))]
+  change (4*w+1)*(P+4*_) ≤ 4*w*_
+  nlinarith only [henv,hdec,mul_le_mul_of_nonneg_right hw (envelope_pos F x i (t+1)),envelope_pos F x i (t+1)]
 
 end LongTails.Proofs.SeparableLogisticColdSchedule
 
