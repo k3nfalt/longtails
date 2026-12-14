@@ -20,42 +20,6 @@ lemma single (u x z f v : E) {a L q : ℝ} (hx : ‖x‖=1) (ha : 8 ≤ a) (hz :
   rw [heq]
   constructor <;> nlinarith only [hh,h₁,hm,h₂,sq_nonneg (‖q • x+z‖-‖f‖)]
 
-lemma forced (size active cold travel e : ℕ → ℝ) (T : ℕ) (hs : ∀ j,0 ≤ size j)
-    (ha : ∀ j,0 ≤ active j) (he : ∀ j,0 ≤ e j)
-    (hg : ∀ t < T,active t/4 ≤ (size t)^2-(size (t+1))^2+3*cold t+2*size t*e t+(e t)^2)
-    (hm : ∀ t < T,travel t ≤ 4*active t+4*cold t+2*(e t)^2)
-    (hc : ∀ t ≤ T,(∑ j ∈ Finset.range t,cold j) ≤ ((size 0)^2+
-        (∑ j ∈ Finset.range t,active j)+∑ j ∈ Finset.range t,travel j)/100) :
-    ∀ t ≤ T,size t ≤ 4*(size 0+∑ j ∈ Finset.range T,e j) := by
-  let D := ∑ j ∈ Finset.range T,e j
-  have hD : 0 ≤ D := Finset.sum_nonneg (fun j _ => he j)
-  have hn : (Finset.range (T+1)).Nonempty := ⟨0,by simp⟩
-  obtain ⟨t,ht,hmx⟩ := Finset.exists_max_image _ size hn
-  have hT := Nat.lt_succ_iff.mp (Finset.mem_range.mp ht)
-  have htD : (∑ j ∈ Finset.range t,e j) ≤ D :=
-    Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hT) (fun j _ _ => he j)
-  have hbound (j : ℕ) (hj : j ∈ Finset.range t) : size j ≤ size t :=
-    hmx j (Finset.range_mono (by omega : t ≤ T+1) hj)
-  have hsq : (∑ j ∈ Finset.range t,(e j)^2) ≤ D^2 :=
-    (Finset.sum_sq_le_sq_sum_of_nonneg (fun j (_ : j ∈ Finset.range t) => he j)).trans
-      (pow_le_pow_left₀ (Finset.sum_nonneg fun j _ => he j) htD 2)
-  have hse : (∑ j ∈ Finset.range t,2*size j*e j) ≤ 2*size t*D := by
-    apply le_trans (Finset.sum_le_sum (s := Finset.range t) (fun j hj =>
-      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hbound j hj) (by norm_num : (0:ℝ) ≤ 2)) (he j)))
-    rw [← Finset.mul_sum]; exact mul_le_mul_of_nonneg_left htD (mul_nonneg (by norm_num) (hs t))
-  have h₁ := Finset.sum_le_sum (s := Finset.range t) (fun j hj => hg j ((Finset.mem_range.mp hj).trans_le hT))
-  have h₂ := Finset.sum_le_sum (s := Finset.range t) (fun j hj => hm j ((Finset.mem_range.mp hj).trans_le hT))
-  simp only [← Finset.sum_div,Finset.sum_add_distrib,Finset.sum_range_sub',← Finset.mul_sum] at h₁ h₂
-  have hst : size t ≤ 4*(size 0+D) := by
-    by_contra! hh
-    have hpos : 0 < size t := by linarith [hs 0]
-    have hec := mul_le_mul_of_nonneg_right (show 4*D ≤ size t by linarith [hs 0]) hD
-    have hex := mul_le_mul_of_nonneg_right (show 4*size 0 ≤ size t by linarith) (hs 0)
-    nlinarith only [h₁,h₂,hse,hsq,hc t hT,Finset.sum_nonneg (s := Finset.range t) (fun j _ => ha j),
-      mul_lt_mul_of_pos_right hh hpos,hec,hex]
-  intro j hj
-  exact (hmx j (Finset.mem_range.mpr (by omega))).trans hst
-
 end LongTails.Proofs.SeparableLogisticInverseForcing
 
 namespace LongTails.Proofs.SeparableLogisticSecantEnergy
@@ -123,7 +87,6 @@ namespace LongTails.Proofs.SeparableLogisticColdEnergy
 open LongTails.Proofs.SeparableLogisticPriority
 open LongTails.Proofs.SeparableLogisticControlledTrace
 open LongTails.Proofs.SeparableLogisticColdSchedule
-open LongTails.Proofs.SeparableLogisticAgeCharge
 open scoped RealInnerProductSpace
 
 variable {k : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -137,58 +100,58 @@ lemma primary (u : ℝ) {a : ℝ} (ha : 8 ≤ a) : u^2 ≤ (a*u)^2 := by
   have hh := mul_le_mul_of_nonneg_right (show 1 ≤ a^2 by nlinarith [sq_nonneg (a-1)]) (sq_nonneg u)
   nlinarith only [hh]
 
-lemma charge (F : Model k) (x : ℕ → Node F) (row : Site k → E) (hx : ∀ i,‖row i‖=1)
-    (u : ℕ → E) (a : ℕ → ℝ) (T n : ℕ) (hn : n ≤ T) (hm : ∀ t < T,Move F (x t) (x (t+1)))
-    (ha : ∀ t < n,8 ≤ a t) :
-    let A := fun t => (a t*⟪u (t+1),row (x (t+1)).p⟫)^2
-    let C := fun t => ∑ i,envelope F x i (t+1)*⟪u (t+1),row i⟫^2
-    let V := fun t => ‖u (t+1)-u t‖^2
-    (∑ t ∈ Finset.range n,C t) ≤ ((‖u 0‖)^2+(∑ t ∈ Finset.range n,A t)+∑ t ∈ Finset.range n,V t)/100 := by
-  classical
-  let A := fun t => (a t*⟪u (t+1),row (x (t+1)).p⟫)^2
-  let V := fun t => ‖u (t+1)-u t‖^2
-  let B := ‖u 0‖^2+(∑ t ∈ Finset.range n,A t)+∑ t ∈ Finset.range n,V t
-  have hB : 0 ≤ B := by dsimp only [B,A,V]; positivity
-  have hrow (i : Site k) : (∑ t ∈ Finset.range n,envelope F x i (t+1)*⟪u (t+1),row i⟫^2) ≤ delta F i*B := by
-    let v := fun t => ⟪u (min t n),row i⟫
-    let w := envelope F x i
-    have hδ : 0 ≤ delta F i := div_nonneg (by norm_num) (sq_nonneg _)
-    have h := partition v w (fired x i) (n+1) (delta F i) hδ (envelope_pos F x i)
-      (fun s m hs hm' hstart hno => block F x hm i s m hs (by omega) hstart hno)
-    have hz : (v 0)^2 ≤ ‖u 0‖^2 := by
-      have hh := abs_real_inner_le_norm (u 0) (row i)
-      rw [hx,mul_one] at hh
-      simpa only [v,Nat.zero_min,sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hh 2
-    have hsel : (∑ t ∈ Finset.range (n+1),if fired x i t then (v t)^2 else 0) ≤
-        ∑ t ∈ Finset.range n,A t := by
-      rw [Finset.sum_range_succ',ite_eq_right (show ¬fired x i 0 from fun h => Nat.lt_irrefl 0 h.1),add_zero]
+lemma young {p r a b w : ℝ} (hw : 0 < w) (hr : 0 ≤ r)
+    (h : (4*w+1)*p ≤ 4*w*r) :
+    p*a^2 ≤ r*b^2+4*w*r*(a-b)^2 := by
+  apply le_of_mul_le_mul_left _ (by positivity : 0 < 4*w+1)
+  nlinarith only [mul_le_mul_of_nonneg_right h (sq_nonneg a),
+    mul_nonneg hr (sq_nonneg (b-4*w*(a-b)))]
+
+noncomputable def extra (F : Model k) (x : Node F) (row : Site k → E) (u : E) :=
+  ∑ i,penalty F x i*⟪u,row i⟫^2
+
+lemma extra_nonneg (F : Model k) (x : Node F) (row : Site k → E) (u : E) :
+    0 ≤ extra F x row u :=
+  Finset.sum_nonneg fun i _ => mul_nonneg (penalty_pos F x i) (sq_nonneg _)
+
+lemma extra_le (F : Model k) (x : Node F) (row : Site k → E) (hx : ∀ i,‖row i‖=1) (u : E) :
+    extra F x row u ≤ ‖u‖^2 := by
+  calc
+    _ ≤ ∑ i,delta F i*‖u‖^2 := by
       apply Finset.sum_le_sum
-      intro t ht; have htn := Finset.mem_range.mp ht
-      dsimp only [v]; rw [Nat.min_eq_left htn]
-      split
-      next h =>
-        rw [h.2]; exact primary _ (ha t htn)
-      next => exact sq_nonneg _
-    have htravel : (∑ t ∈ Finset.range (n+1),(v (t+1)-v t)^2) ≤ ∑ t ∈ Finset.range n,V t := by
-      rw [Finset.sum_range_succ]
-      have hend : v (n+1)=v n := by dsimp only [v]; rw [Nat.min_eq_right (by omega),Nat.min_self]
-      rw [hend,sub_self,zero_pow (by decide),add_zero]
-      apply Finset.sum_le_sum; intro t ht
-      have htn := Finset.mem_range.mp ht
-      dsimp only [v,V]; rw [Nat.min_eq_left htn,Nat.min_eq_left htn.le]
-      exact proj_bound _ _ _ (hx i)
-    have heq : (∑ j ∈ Finset.range (n+1),w j*(v j)^2)=(∑ t ∈ Finset.range n,envelope F x i (t+1)*⟪u (t+1),row i⟫^2) := by
-      have hw : w 0=0 := by dsimp only [w,envelope]; simp
-      rw [Finset.sum_range_succ',hw,zero_mul,add_zero]; apply Finset.sum_congr rfl
-      intro j hj; simp only [w,v,Nat.min_eq_left (Finset.mem_range.mp hj)]
-    rw [← heq]
-    apply h.trans; exact mul_le_mul_of_nonneg_left (add_le_add (add_le_add hz hsel) htravel) hδ
-  dsimp only; rw [Finset.sum_comm]
-  apply (Finset.sum_le_sum (s := Finset.univ) (fun i _ => hrow i)).trans
-  rw [← Finset.sum_mul]
-  have h := mul_le_mul_of_nonneg_right (SeparableLogisticColdSchedule.total F) hB
-  change _ ≤ B/100
-  linarith only [h]
+      intro i _
+      have h : ⟪u,row i⟫^2 ≤ ‖u‖^2 := by simpa using proj_bound u 0 (row i) (hx i)
+      exact mul_le_mul (penalty_cap F x i).2 h (sq_nonneg _) ((penalty_pos F x i).trans (penalty_cap F x i).2)
+    _ ≤ _ := by
+      rw [← Finset.sum_mul]
+      exact mul_le_of_le_one_left (sq_nonneg _) ((total F).trans (by norm_num))
+
+lemma charge (F : Model k) (x : ℕ → Node F) (t : ℕ) (hm : Move F (x t) (x (t+1)))
+    (row : Site k → E) (hx : ∀ i,‖row i‖=1) (u v : E) {a : ℝ} (ha : 8 ≤ a) :
+    let q := a*⟪u,row (x (t+1)).p⟫
+    let C := ∑ i,envelope F x i (t+1)*⟪u,row i⟫^2
+    extra F (x (t+1)) row u+4*C ≤ extra F (x t) row v+(q^2+‖u-v‖^2)/100 := by
+  intro q C
+  let L := q^2+‖u-v‖^2
+  have hL : 0 ≤ L := by unfold L; positivity
+  have hd (i : Site k) : 0 ≤ delta F i := div_nonneg (by norm_num) (sq_nonneg _)
+  have hi (i : Site k) :
+      (penalty F (x (t+1)) i+4*envelope F x i (t+1))*⟪u,row i⟫^2 ≤
+        penalty F (x t) i*⟪v,row i⟫^2+delta F i*L := by
+    by_cases hj : i = (x (t+1)).p
+    · rw [envelope,ite_eq_left (Or.inr hj),mul_zero,add_zero]
+      have hs : ⟪u,row i⟫^2 ≤ L := by
+        rw [hj]
+        exact (primary _ ha).trans (le_add_of_nonneg_right (sq_nonneg _))
+      exact (mul_le_mul (penalty_cap F _ _).2 hs (sq_nonneg _) (hd i)).trans
+        (le_add_of_nonneg_left (mul_nonneg (penalty_pos F _ _) (sq_nonneg _)))
+    · apply (young (F.wp _) (penalty_pos F _ _) (decay F x t hm i hj)).trans
+      exact add_le_add le_rfl (mul_le_mul (penalty_cap F _ _).1
+        ((proj_bound u v (row i) (hx i)).trans (le_add_of_nonneg_left (sq_nonneg q))) (sq_nonneg _) (hd i))
+  have h := Finset.sum_le_sum (s := Finset.univ) fun i _ => hi i
+  simp only [add_mul,mul_assoc,Finset.sum_add_distrib,← Finset.mul_sum,← Finset.sum_mul] at h
+  have hs : (∑ i,delta F i)*L ≤ L/100 := by linarith only [mul_le_mul_of_nonneg_right (total F) hL]
+  exact h.trans (add_le_add le_rfl hs)
 
 end LongTails.Proofs.SeparableLogisticColdEnergy
 
@@ -202,6 +165,7 @@ open LongTails.Proofs.SeparableLogisticPhysicalCurvature
 open LongTails.Proofs.SeparableLogisticIncidence
 open LongTails.Proofs.SeparableLogisticColdSchedule
 open LongTails.Proofs.SeparableLogisticSecantEnergy
+open LongTails.Proofs.SeparableLogisticColdEnergy
 open scoped RealInnerProductSpace
 
 variable {k : ℕ}
@@ -213,35 +177,44 @@ lemma stable (F : Model k) (x : ℕ → Node F) (T : ℕ) (o y z e : ℕ → Spa
     ∀ t ≤ T,‖y t-z t‖ ≤ 4*(‖y 0-z 0‖+∑ t ∈ Finset.range T,‖e t‖) := by
   let u := fun t => y t-z t
   let row := rowVec F
-  let j := fun t => (x (t+1)).p
-  let d := fun t => curvature row F.m (o (t+1))
-  have exists_a (t : ℕ) (ht : t < T) := coefficients row F.m F.positive (unit_length F) (o (t+1))
-    (y (t+1)) (z (t+1)) (hy (t+1) ht) (hz (t+1) ht)
-  let a (t : ℕ) := if ht : t < T then (exists_a t ht).choose else (fun _ : Site k => 0)
-  have spec (t : ℕ) (ht : t < T) : (∀ i,(7/8)*d t i ≤ a t i ∧ a t i ≤ (8/7)*d t i) ∧
-      u t+e t=u (t+1)-∑ i,(a t i*⟪u (t+1),row i⟫) • row i := by
-    dsimp only [a]; rw [dite_eq_left ht]
-    exact ⟨(exists_a t ht).choose_spec.1,(he t ht).trans (exists_a t ht).choose_spec.2⟩
-  let A := fun t => (a t (j t)*⟪u (t+1),row (j t)⟫)^2
-  let C := fun t => ∑ i,envelope F x i (t+1)*⟪u (t+1),row i⟫^2
-  let V := fun t => ‖u (t+1)-u t‖^2
-  have hguard (t : ℕ) (ht : t < T) := guards F x t (hm t ht) (o (t+1)) (ho (t+1) ht)
-  have hp (t : ℕ) (ht : t < T) : 8 ≤ a t (j t) := by
-    have hh : 16 ≤ d t (j t) := (hguard t ht).1
-    linarith only [hh,((spec t ht).1 (j t)).1]
-  have hstep (t : ℕ) (ht : t < T) :
-      A t/4 ≤ ‖u t‖^2-‖u (t+1)‖^2+3*C t+2*‖u t‖*‖e t‖+‖e t‖^2 ∧
-        V t ≤ 4*A t+4*C t+2*‖e t‖^2 := by
-    have ha' (i : Site k) : 0 ≤ a t i := (show 0 ≤ (7/8)*d t i by
-      apply mul_nonneg (by norm_num)
-      exact mul_nonneg (F.positive i).le (SeparableLogisticSecants.positive _).le).trans ((spec t ht).1 i).1
-    exact SeparableLogisticSecantEnergy.single row (unit_length F) (a t) (fun i => envelope F x i (t+1))
-      (j t) (u (t+1)) (u t) (e t) ha' (hp t ht) (fun i => envelope_pos F x i (t+1)) (fun i hi =>
-        ((spec t ht).1 i).2.trans ((hguard t ht).2.1 i hi)) ((hguard t ht).2.2.1.trans (by norm_num)) (spec t ht).2
-  exact SeparableLogisticInverseForcing.forced (fun t => ‖u t‖) A C V (fun t => ‖e t‖) T
-    (fun t => norm_nonneg _) (fun t => sq_nonneg _) (fun t => norm_nonneg _) (fun t ht => (hstep t ht).1)
-    (fun t ht => (hstep t ht).2) (fun n hn => SeparableLogisticColdEnergy.charge F x row (unit_length F)
-      u (fun t => a t (j t)) T n hn hm (fun t ht => hp t (ht.trans_le hn)))
+  let S (t : ℕ) := ‖u 0‖+∑ i ∈ Finset.range t,‖e i‖
+  let P (t : ℕ) := extra F (x t) row (u t)
+  have hS (t : ℕ) : 0 ≤ S t := by unfold S; positivity
+  have bound (t : ℕ) (ht : t ≤ T) : ‖u t‖^2+P t ≤ (2*S t)^2 := by
+    induction t with
+    | zero =>
+      simp only [S,P,Finset.range_zero,Finset.sum_empty,add_zero]
+      nlinarith only [extra_le F (x 0) row (unit_length F) (u 0),sq_nonneg ‖u 0‖]
+    | succ t ih =>
+      have prev := ih (Nat.le_of_succ_le ht)
+      have hv : ‖u t‖ ≤ 2*S t := (sq_le_sq₀ (norm_nonneg _) (by have := hS t; positivity)).mp
+        ((le_add_of_nonneg_right (extra_nonneg F (x t) row (u t))).trans prev)
+      let j := (x (t+1)).p
+      obtain ⟨a,ha,hf⟩ := coefficients row F.m F.positive (unit_length F) (o (t+1))
+        (y (t+1)) (z (t+1)) (hy _ ht) (hz _ ht)
+      obtain ⟨hlarge,hcold,hsum,_⟩ := guards F x t (hm t ht) (o (t+1)) (ho _ ht)
+      have hpos (i : Site k) : 0 ≤ a i := (show 0 ≤ (7/8)*curvature row F.m (o (t+1)) i by
+        exact mul_nonneg (by norm_num) (mul_nonneg (F.positive i).le (SeparableLogisticSecants.positive _).le)).trans (ha i).1
+      have hj : 8 ≤ a j := by
+        change 16 ≤ curvature row F.m (o (t+1)) j at hlarge
+        linarith only [hlarge,(ha j).1]
+      have hstep := SeparableLogisticSecantEnergy.single row (unit_length F) a (fun i => envelope F x i (t+1))
+        j (u (t+1)) (u t) (e t) hpos hj (fun i => envelope_pos F x i (t+1)) (fun i hi =>
+          (ha i).2.trans (hcold i hi)) (hsum.trans (by norm_num)) ((he t ht).trans hf)
+      have hcharge := charge F x t (hm t ht) row (unit_length F) (u (t+1)) (u t) hj
+      have hc : 0 ≤ ∑ i,envelope F x i (t+1)*⟪u (t+1),row i⟫^2 :=
+        Finset.sum_nonneg fun i _ => mul_nonneg (envelope_pos F x i _) (sq_nonneg _)
+      rw [show S (t+1)=S t+‖e t‖ by unfold S; rw [Finset.sum_range_succ,add_assoc]]
+      dsimp only [P,j] at prev hstep hcharge ⊢
+      nlinarith only [prev,hstep.1,hstep.2,hcharge,hc,sq_nonneg (a (x (t+1)).p*⟪u (t+1),row (x (t+1)).p⟫),
+        mul_le_mul_of_nonneg_right hv (norm_nonneg (e t)),sq_nonneg ‖e t‖,mul_nonneg (hS t) (norm_nonneg (e t))]
+  intro t ht
+  have h : ‖u t‖ ≤ 2*S t := (sq_le_sq₀ (norm_nonneg _) (by have := hS t; positivity)).mp
+    ((le_add_of_nonneg_right (extra_nonneg F (x t) row (u t))).trans (bound t ht))
+  have le : S t ≤ S T := add_le_add le_rfl
+    (Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono ht) (fun i _ _ => norm_nonneg _))
+  change ‖u t‖ ≤ 4*S T
+  linarith only [le,h,hS T]
 
 lemma forced (F : Model k) (x : ℕ → Node F) (T : ℕ) (o e : ℕ → Space (Site k))
     (hm : ∀ t < T,Move F (x t) (x (t+1))) (ho : ∀ t ≤ T,∀ i,⟪o t,rowVec F i⟫=score F (x t) i)

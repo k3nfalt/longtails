@@ -8,42 +8,26 @@ namespace LongTails.Proofs.SeparableLogisticFineProfile
 
 set_option exponentiation.threshold 32768
 
-lemma room {H g : ℝ} (hg : 0 < g) (hH : 2^16384 ≤ H) (wide : 1 ≤ H*g^2)
+lemma attenuation {H g : ℝ} (hg : 0 < g) (hH : 2^16384 ≤ H)
     (hcap : 81*2^78*(1+Real.log H) ≤ 1/g^2) :
-    2^4096 ≤ H^11*(g/Real.exp (SeparableLogisticAttenuatedHorizon.distance H g))^20 := by
+    Real.exp (SeparableLogisticAttenuatedHorizon.distance H g) ≤ Real.sqrt H := by
   have hp : 0 < H := by linarith only [hH]
   have hlog := Real.log_le_log (by positivity) hH
   rw [Real.log_pow] at hlog
   norm_num only [Nat.cast_ofNat] at hlog
-  set L := 1+Real.log H with hL
-  have hl : 0 < L := by linarith only [hL,hlog,Real.log_two_gt_d9]
-  let t := 2^40*g*Real.sqrt L
-  have ht : t ≤ 2/9 := by
+  have hl : 1 ≤ Real.log H := by linarith only [hlog, Real.log_two_gt_d9]
+  let L := 1+Real.log H
+  have hL : 0 ≤ L := by dsimp only [L]; linarith
+  have ht : 2^40*g*Real.sqrt L ≤ 1/4 := by
     apply (sq_le_sq₀ (by positivity) (by positivity)).mp
-    dsimp only [t]
-    rw [mul_pow,mul_pow,Real.sq_sqrt hl.le]
+    rw [mul_pow,mul_pow,Real.sq_sqrt hL]
+    change 81*2^78*L ≤ _ at hcap
     nlinarith only [(le_div_iff₀ (sq_pos_of_pos hg)).mp hcap]
-  have dist : SeparableLogisticAttenuatedHorizon.distance H g = t*L := by
-    unfold SeparableLogisticAttenuatedHorizon.distance t
-    rw [← hL]; ring
-  apply (Real.log_le_log_iff (by positivity) (by positivity)).mp
-  rw [Real.log_pow,Real.log_mul (by positivity) (by positivity),Real.log_pow,Real.log_pow,
-    Real.log_div hg.ne' (Real.exp_pos _).ne',Real.log_exp,dist]
-  norm_num only [Nat.cast_ofNat]
-  by_cases small : t ≤ 1/64
-  · have w := Real.log_le_log (by norm_num) wide
-    rw [Real.log_one,Real.log_mul hp.ne' (by positivity),Real.log_pow] at w
-    norm_num only [Nat.cast_ofNat] at w
-    linarith only [w,hlog,hL,Real.log_two_gt_d9,mul_le_mul_of_nonneg_right small hl.le]
-  have large := Real.log_le_log (by norm_num) (le_of_not_ge small)
-  dsimp only [t] at large
-  rw [show (1:ℝ)/64 = (2^6)⁻¹ by norm_num,Real.log_inv,Real.log_pow,
-    Real.log_mul (by positivity) (by positivity),Real.log_mul (by positivity) hg.ne',
-    Real.log_pow,Real.log_sqrt hl.le] at large
-  have slow := Real.log_le_sub_one_of_pos (show 0 < L/16 by positivity)
-  rw [Real.log_div hl.ne' (by norm_num),show (16:ℝ)=2^4 by norm_num,Real.log_pow] at slow
-  norm_num only [Nat.cast_ofNat] at large slow
-  linarith only [large,slow,hlog,hL,Real.log_two_gt_d9,mul_le_mul_of_nonneg_right ht hl.le]
+  apply (Real.log_le_log_iff (Real.exp_pos _) (Real.sqrt_pos.mpr hp)).mp
+  rw [Real.log_exp,Real.log_sqrt hp.le]
+  unfold SeparableLogisticAttenuatedHorizon.distance
+  dsimp only [L] at ht hL
+  nlinarith only [mul_le_mul_of_nonneg_right ht hL,hl]
 
 lemma attenuated_discount {X : ℝ} :
     2^486*(Real.exp X)^3 ≤ 2^18000*Real.exp (3*max 0 (X-4)) := by
@@ -114,7 +98,7 @@ lemma at_scale {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g)
       have l : 0 ≤ 1+Real.log H := by linarith only [Real.log_nonneg hHp]
       nlinarith only [a,mul_nonneg (sq_nonneg g) l]
     obtain ⟨I,hI⟩ := SeparableLogisticAttenuatedHorizon.hard P hg hR hγ hη hε he hscale hnH
-      (by linarith only [hH]) gap (SeparableLogisticFineProfile.room hg hH room hcap) hn
+      (by linarith only [hH]) gap (by linarith only [hH]) room (attenuation hg hH hcap) hn
     refine ⟨I,hI t (ht.trans (Nat.floor_mono ?_))⟩
     change H/(2^18000*g^2*E) ≤ H/(2^486*g^2*(Real.exp X)^3)
     apply div_le_div_of_nonneg_left hp.le (by positivity)
