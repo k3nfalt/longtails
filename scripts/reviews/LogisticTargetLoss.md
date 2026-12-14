@@ -1,5 +1,15 @@
 # Novelty assessment: LogisticTargetLoss
 
+## Budget review on 14 December 2026
+
+For the current [upper bound](../../LongTails/Theorems/LogisticTargetLoss.md), write $\kappa=(R/\gamma)^2$, $H=\varepsilon^{-1/2}$, $L=\log H$ and $G=2^{91}L$. When $n<H$, the public step $H/R^2$ suffices within $\lceil2144\kappa H\rceil$ calls if $\kappa\ge H$ or $\min(n,\kappa)\ge G$. Otherwise the choice between the rank and sample bounds depends only on whether $\kappa\le n$. The low-accuracy budget is unchanged.
+
+In the middle row $G\le\min(n,\kappa)$ and $\kappa<\min(L^3,H)$. The scalar bound there is at most $2145\exp(2L)$. It has the same order as the generic scalar estimate of Musat and Boumal, Corollary 4.2, cited below. The public budget keeps the larger $\lfloor\exp(2\kappa+10)\rfloor$ in that row. The sharper comparison follows directly from the hitting-time estimate for the same step. The [paired comparison](../../LongTails/Proofs/LogisticTargetTable.lean) now bounds $\log T$ above and below by constant multiples of $L$ in that row. The rank and sample exponents still have gaps.
+
+## Original review of 9 December 2026
+
+The following assessment records the earlier budgets and literature search. The updated comparisons above refer to the sharper results for the optimal first-hit time.
+
 **What is proved.** Full-batch logistic GD starts at 0 and uses one constant step chosen from (n, R, γ, ε) only. Each call returns the full gradient and the bit `loss ≤ ε`, and the method freezes at the first success. [`result`](../../LongTails/Theorems/LogisticTargetLoss.lean) shows that within the budget the output has empirical logistic loss ≤ ε on every instance. An instance is n signed rows in ℝⁿ with exact max norm R and exact max-margin γ. ([setup](../../LongTails/Setups/SeparableLogisticLossGD.lean), [steps](../../LongTails/Algorithms/LogisticTargetLoss.lean), [rank step](../../LongTails/Algorithms/SeparableLogisticBinomialRate.lean))
 
 **Proved complexity.** Assume n ≥ 5, R²/γ² ≥ 64 and 0 < ε < log 2. Here n is the sample size, R the largest row norm, γ the margin, ε the target loss, and `ℓ = 512·n·(R²/γ²)·(1+½log(1/ε))`. The full-gradient calls are:

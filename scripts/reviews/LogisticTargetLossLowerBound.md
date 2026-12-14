@@ -1,5 +1,22 @@
 # Novelty assessment: `LogisticTargetLossLowerBound`
 
+## Budget review on 14 December 2026
+
+The [current lower bound](../../LongTails/Theorems/LogisticTargetLossLowerBound.md) keeps the exact radius, margin, first-hit criterion and public constant step. Put $\kappa=(R/\gamma)^2$, $H=\varepsilon^{-1/2}$, $L=\log H$, $G=2^{91}L$ and $x=\min(n,\kappa)$. For $n<H$ the new [first-hit comparison](../../LongTails/Proofs/LogisticTargetTable.lean) gives $T\ge 1+\lfloor D\rfloor$ with $D$ as follows. The public budget retains its original middle-row expression $\exp(\kappa^{1/3}/2)$ before rounding.
+
+| Range | Quantity |
+|---|---|
+| $\kappa\ge H$ | $\kappa H/2^{720}$ |
+| $\kappa<H$, $x<G$ | $\exp(x/2^{99})/2$ |
+| $\kappa<H$, $x\ge G$, $\kappa<L^3$ | $\exp(L/2)$ |
+| $\kappa<H$, $x\ge G$, $\kappa\ge L^3$ | $\kappa H/\exp(2^{44})$ |
+
+In the third range, $2^{91}L\le\kappa<L^3$ already implies $L\ge2^{45}$. Thus the existing estimate $\exp(3L/4)/2^{18000}$ gives $\exp(L/2)$ directly. The [paired upper bound](../../LongTails/Proofs/LogisticTargetTable.lean) is at most $2145\exp(2L)$ there. This closes the gap in the order of $\log T$. The power of $1/\varepsilon$ remains open. The proof still uses the paired construction from [PR 313](https://github.com/k3nfalt/longtails/pull/313). The new estimate for the admissible scale takes logarithms and compares $2^{40}(\gamma/R)\sqrt{1+L}$ with $1/64$.
+
+## Original review of 9 December 2026
+
+The following assessment records the earlier budgets and literature search. The updated comparisons above refer to the sharper results for the optimal first-hit time.
+
 [`result`](../../LongTails/Theorems/LogisticTargetLossLowerBound.lean) proves the following. Take separable data in ℝⁿ with exact radius R and margin γ, n ≥ 5, R²/γ² ≥ 64, and 0 < ε < log 2. Run full-batch GD from 0 with any positive constant step η chosen from (n, R, γ, ε). The algorithm freezes at the first query whose loss is at most ε. Then for every budget b ≤ D, some dataset keeps the empirical logistic loss above ε through update b. The dataset may depend on η and b. Setup: [`SeparableLogisticLossGD`](../../LongTails/Setups/SeparableLogisticLossGD.lean); the algorithm is `gd`, enforced by `allowedAlgorithm`.
 
 **Proved necessary number of full-gradient calls** (minimax over public constant steps; first-hit time ≥ D+1). Notation: κ = R²/γ², H = ε^{-1/2}, L = log H.
