@@ -1,4 +1,3 @@
-import LongTails.Proofs.TunedSeparatorOscillation
 import LongTails.Proofs.SeparableLogisticRareDynamics
 
 namespace LongTails.Proofs.TunedSeparatorDynamics
@@ -45,14 +44,6 @@ lemma rare_increment {g c m α η : ℝ} (hm : 0 ≤ m) (hα : 0 ≤ α) (hη : 
     rareScore g η (advance g c m α η s) ≤ rareScore g η s + 4 * η * g^2 * α := by
   exact SeparableLogisticRareDynamics.rare_increment (g := g) (c := c) hm hα hη (coordinates s)
 
-lemma large_tangent {g c m α η : ℝ} (hm : 0 ≤ m) (hm' : m ≤ 1/2)
-    (hα : 0 ≤ α) (hα' : α ≤ 1) (hc : 0 < c) (hk : 8192 ≤ η*c)
-    (K : ℕ) (hK : 128 * g^2 * (3*K : ℕ) ≤ c) :
-    ∀ t, 1 ≤ t → t ≤ 3*K+1 → 3/16 ≤ |(path g c m α η t).y| := by
-  intro t ht ht'
-  have h := SeparableLogisticRareDynamics.large_tangent hm hm' hα hα' hc hk K hK t ht ht'
-  rwa [← path_coordinates] at h
-
 noncomputable def firstScore (g c η : ℝ) (s : State) : ℝ :=
   η*c * (axial g c s + 2*s.y)
 
@@ -67,17 +58,5 @@ lemma common_failure_of_rare {g c m α η : ℝ} (hg : 0 < g) (hm : 0 ≤ m) (hm
   have h := SeparableLogisticRareDynamics.common_failure_of_rare hg hm hm' hα hα' hc hη hk t ht (by
     rw [← path_coordinates]; exact hr)
   rwa [← path_coordinates] at h
-
-lemma prelude {g c m α η : ℝ} (hm : 0 ≤ m) (hm' : m ≤ 1/2)
-    (hα : 0 ≤ α) (hα' : α ≤ 1) (hc : 0 < c) (hη : 0 ≤ η) (hk : 8192 ≤ η*c)
-    (K : ℕ) (hK : 128 * g^2 * (3*K : ℕ) ≤ c) :
-    let T := 3*K+1
-    let s := path g c m α η
-    (∀ t < T, firstScore g c η (s t) ≤ 0 ∨ secondScore g c η (s t) ≤ 0) ∧
-      rareScore g η (s T) ≤ -(η * g^2 * T * (m-4*α)) := by
-  have h := SeparableLogisticRareDynamics.prelude hm hm' hα hα' hc hη hk K hK
-  dsimp only at h
-  simp_rw [← path_coordinates] at h
-  exact h
 
 end LongTails.Proofs.TunedSeparatorDynamics

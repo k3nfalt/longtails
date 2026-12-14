@@ -25,7 +25,7 @@ lemma frozen_agrees {p : Params} (D : Data p) (η : ℝ) (t : ℕ)
 lemma hard_instance (p : Params) (hd : 3 ≤ (p.d : ℕ)) (hn : 128 ≤ (p.n : ℕ))
     (hγ : 0 < p.γ) (hγR : 8*p.γ ≤ p.R) :
     ∃ D : Instance p, ∀ η : ℝ, 0 < η → ∀ t : ℕ,
-      (t : ℝ) ≤ p.n * (p.R/p.γ)^2 * max (1/2097152) (Real.log (p.n/32)/(16*η*p.R^2)) →
+      (t : ℝ) ≤ p.n * (p.R/p.γ)^2 / 2097152 →
       ¬ Separates D.val ((TunedSeparatorGDUpper.step η D.val)^[t] 0) := by
   classical
   let g := p.γ/p.R
@@ -70,31 +70,12 @@ lemma hard_instance (p : Params) (hd : 3 ≤ (p.d : ℕ)) (hn : 128 ≤ (p.n : �
   have hs₀ : 0 < s := mul_pos hη (sq_pos_of_pos hR)
   have hmiss (j : ℕ) (hj : j ≤ t) : ¬ Separates D ((step D η)^[j] 0) := by
     have hcost := (Nat.cast_le.mpr hj : (j : ℝ) ≤ t).trans ht
-    have hg' : (j : ℝ)*α*g^2 ≤ 1/1048576 ∨ 8*s*g^2*α*j ≤ Real.log (1/(16*α)) := by
-      have hng : 0 ≤ (p.n : ℝ)*(p.R/p.γ)^2 := by positivity
-      rw [mul_max_of_nonneg _ _ hng] at hcost
-      have trans (X : ℝ) (hX : 0 ≤ X) (h : (j : ℝ) ≤ p.n*(p.R/p.γ)^2*X) :
-          (j : ℝ)*α*g^2 ≤ 2*X := by
-        calc
-          _ ≤ (p.n*(p.R/p.γ)^2*X)*α*g^2 := by gcongr
-          _ = (α*p.n)*X := by linear_combination α*p.n*X*invg
-          _ ≤ 2*X := mul_le_mul_of_nonneg_right hαn hX
-      rcases le_max_iff.mp hcost with h|h
-      · left
-        convert trans (1/2097152) (by norm_num) h using 1
-        norm_num
-      · right
-        have hL := Real.log_nonneg (show 1 ≤ (p.n : ℝ)/32 by linarith)
-        have hlog : Real.log (p.n/32) ≤ Real.log (1/(16*α)) := by
-          apply Real.log_le_log (by positivity)
-          rw [le_div_iff₀ (by positivity)]
-          linarith
-        have hg' := trans (Real.log (p.n/32)/(16*s)) (by positivity) (by simpa [s,mul_assoc] using h)
-        have HH := mul_le_mul_of_nonneg_left hg' (show 0 ≤ 8*s by positivity)
-        have ee : 8*s*(2*(Real.log (p.n/32)/(16*s))) = Real.log (p.n/32) := by field_simp; ring
-        rw [ee] at HH
-        linarith
-    have fail := fails hg hc (by linarith : 1/4 ≤ m) hm' hα hα' hs₀ j hg'
+    have hg' : (j : ℝ)*α*g^2 ≤ 1/1048576 := by
+      calc
+        _ ≤ (p.n*(p.R/p.γ)^2/2097152)*α*g^2 := by gcongr
+        _ = (α*p.n)/2097152 := by linear_combination α*p.n/2097152*invg
+        _ ≤ _ := by linarith only [hαn]
+    have fail := fails hg hc hm hm' hα hα' hs₀ j hg'
     intro sep
     change Separates (data index _ _ _) ((step (data index _ _ _) η)^[j] 0) at sep
     rw [path_eq index e p.R g η j hc'] at sep

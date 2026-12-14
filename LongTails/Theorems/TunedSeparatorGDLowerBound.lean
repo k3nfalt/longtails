@@ -18,9 +18,6 @@ theorem result : NonConvergence LongTails.Setups.TunedSeparatorGD.spec budget :=
   refine ⟨D, exactOracle D.val, fun _ _ _ => rfl, fails_execution D η b (hD η hη _ ?_)⟩
   have H : b (0 : Fin 1) ≤ ⌊p.n * (p.R / p.γ) ^ 2 / 2 ^ 21⌋₊ := hb (0 : Fin 1)
   have h := (Nat.cast_le.mpr H : (b (0 : Fin 1) : ℝ) ≤ _).trans (Nat.floor_le (by positivity))
-  refine h.trans ?_
-  calc
-    _ = (p.n : ℝ) * (p.R / p.γ) ^ 2 * (1/2097152) := by ring
-    _ ≤ _ := mul_le_mul_of_nonneg_left (le_max_left _ _) (by positivity)
+  exact h.trans_eq (by norm_num)
 
 end OracleTemplate.TunedSeparatorGDLowerBound

@@ -11,10 +11,18 @@ lemma common_increment (g c m α η : ℝ) (s : State) :
   unfold advance firstScore secondScore
   ring
 
-lemma small_delay {g c m α η L : ℝ} (hg : 0 < g) (hc : 0 < c)
-    (hm : 1/4 ≤ m) (hm' : m ≤ 1/2) (hα : 0 < α) (hα' : α ≤ 1/64) (hη : 0 < η)
-    (hweight : 4*α ≤ 2*m*Real.sigmoid (-L)) (t : ℕ) (ht : 8*η*g^2*α*t ≤ L) :
+lemma small_delay {g c m α η : ℝ} (hg : 0 < g) (hc : 0 < c)
+    (hm : 1/3 ≤ m) (hm' : m ≤ 1/2) (hα : 0 < α) (hα' : α ≤ 1/64) (hη : 0 < η)
+    (t : ℕ) (ht : 8*η*g^2*α*t ≤ 2) :
     rareScore g η (path g c m α η t) ≤ 0 := by
+  have hweight : 4*α ≤ 2*m*Real.sigmoid (-2) := by
+    have he : Real.exp 2 ≤ 9 := by
+      rw [show (2:ℝ) = 1+1 by norm_num, Real.exp_add]
+      nlinarith only [Real.exp_one_lt_three, Real.exp_pos 1]
+    have hσ : 1/10 ≤ Real.sigmoid (-2) := by
+      rw [Real.sigmoid_def, neg_neg, one_div]
+      exact inv_anti₀ (by positivity) (by linarith only [he])
+    nlinarith only [hσ, hm, hα']
   let s := path g c m α η
   let A := fun j => (s j).x + (s j).z
   have inc (j : ℕ) : A (j+1) = A j + 2*m*(Real.sigmoid (-firstScore g c η (s j)) +
@@ -47,10 +55,10 @@ lemma small_delay {g c m α η L : ℝ} (hg : 0 < g) (hc : 0 < c)
       unfold firstScore secondScore axial
       field_simp
       ring
-    have hs : firstScore g c η (s j) ≤ L ∨ secondScore g c η (s j) ≤ L := by
+    have hs : firstScore g c η (s j) ≤ 2 ∨ secondScore g c η (s j) ≤ 2 := by
       by_contra! hh
       nlinarith [mul_le_mul_of_nonneg_left hjx (by positivity : 0 ≤ 2*η*g^2)]
-    have hmass : Real.sigmoid (-L) ≤ Real.sigmoid (-firstScore g c η (s j)) +
+    have hmass : Real.sigmoid (-2) ≤ Real.sigmoid (-firstScore g c η (s j)) +
         Real.sigmoid (-secondScore g c η (s j)) := by
       rcases hs with h|h
       · linarith [Real.sigmoid_le (neg_le_neg h), Real.sigmoid_nonneg (-secondScore g c η (s j))]
@@ -65,16 +73,6 @@ lemma small_delay {g c m α η L : ℝ} (hg : 0 < g) (hc : 0 < c)
       linarith [add j (by omega), ih (by omega)]
   linarith [lower t le_rfl]
 
-lemma cumulative_rare {g c m α η : ℝ} (hm : 0 ≤ m) (hα : 0 ≤ α) (hη : 0 ≤ η)
-    (a b : ℕ) (hab : a ≤ b) :
-    rareScore g η (path g c m α η b) ≤ rareScore g η (path g c m α η a) +
-      4*η*g^2*α*(b-a : ℕ) := by
-  induction b, hab using Nat.le_induction with
-  | base => simp
-  | succ b hab ih =>
-    rw [path_succ, Nat.succ_sub hab, Nat.cast_succ]
-    linarith [rare_increment (g := g) (c := c) hm hα hη (path g c m α η b)]
-
 lemma large_delay {g c m α η : ℝ} (hg : 0 < g) (hc : 1/16 ≤ c)
     (hm : 1/4 ≤ m) (hm' : m ≤ 1/2) (hα : 0 < α) (hα' : α ≤ 1/64)
     (hη : 0 < η) (hlarge : 8192 ≤ η*c) (t : ℕ) (ht : (t : ℝ)*α*g^2 ≤ 1/1048576) :
@@ -86,29 +84,16 @@ lemma large_delay {g c m α η : ℝ} (hg : 0 < g) (hc : 1/16 ≤ c)
       hη hlarge t (by linarith) (by linarith [mul_pos hη (by linarith : 0 < c)]))
 
 lemma fails {g c m α η : ℝ} (hg : 0 < g) (hc : 1/16 ≤ c)
-    (hm : 1/4 ≤ m) (hm' : m ≤ 1/2) (hα : 0 < α) (hα' : α ≤ 1/64)
-    (hη : 0 < η) (t : ℕ)
-    (ht : (t : ℝ)*α*g^2 ≤ 1/1048576 ∨ 8*η*g^2*α*t ≤ Real.log (1/(16*α))) :
+    (hm : 1/3 ≤ m) (hm' : m ≤ 1/2) (hα : 0 < α) (hα' : α ≤ 1/64)
+    (hη : 0 < η) (t : ℕ) (ht : (t : ℝ)*α*g^2 ≤ 1/1048576) :
     (firstScore g c η (path g c m α η t) ≤ 0 ∨ secondScore g c η (path g c m α η t) ≤ 0) ∨
       rareScore g η (path g c m α η t) ≤ 0 := by
-  have hL : 1 ≤ Real.log (1/(16*α)) := by
-    apply (Real.le_log_iff_exp_le (by positivity)).mpr
-    refine Real.exp_one_lt_three.le.trans ?_
-    rw [le_div_iff₀ (by positivity)]
-    linarith
-  have small (ht' : 8*η*g^2*α*t ≤ Real.log (1/(16*α))) :=
-    small_delay hg (by linarith : 0 < c) hm hm' hα hα' hη (L := Real.log (1/(16*α))) (by
-      rw [Real.sigmoid_def, neg_neg, Real.exp_log (by positivity)]
-      rw [← div_eq_mul_inv, le_div_iff₀ (by positivity)]
-      field_simp
-      nlinarith [mul_nonneg hα.le (sub_nonneg.mpr hα')]) t ht'
-  rcases ht with h|h
-  · by_cases hi : 8192 ≤ η*c
-    · exact large_delay hg hc hm hm' hα hα' hη hi t h
-    · right
-      apply small
-      have hs : η ≤ 131072 := by nlinarith [mul_le_mul_of_nonneg_left hc hη.le]
-      nlinarith only [mul_le_mul_of_nonneg_left h hη.le, hs, hL]
-  · exact Or.inr (small h)
+  by_cases hi : 8192 ≤ η*c
+  · exact large_delay hg hc (by linarith) hm' hα hα' hη hi t ht
+  · right
+    apply small_delay hg (by linarith) hm hm' hα hα' hη
+    have hs : η ≤ 131072 := by nlinarith [mul_le_mul_of_nonneg_left hc hη.le]
+    nlinarith only [mul_le_mul_of_nonneg_left ht hη.le, hs,
+      mul_nonneg (mul_nonneg (Nat.cast_nonneg t : (0:ℝ) ≤ t) hα.le) (sq_nonneg g)]
 
 end LongTails.Proofs.TunedSeparatorHorizon

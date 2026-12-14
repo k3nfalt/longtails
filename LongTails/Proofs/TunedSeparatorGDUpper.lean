@@ -25,19 +25,6 @@ lemma sigmoid_neg_le_exp (x : ℝ) : Real.sigmoid (-x) ≤ Real.exp (-x) := by
   rw [Real.sigmoid_def, neg_neg, Real.exp_neg]
   exact inv_anti₀ (Real.exp_pos x) (by linarith [Real.exp_pos x])
 
-lemma mul_exp_neg_le {a x : ℝ} (ha : 1 ≤ a) (hx : a ≤ x) :
-    x * Real.exp (-x) ≤ a * Real.exp (-a) := by
-  have he := Real.add_one_le_exp (x - a)
-  have h1 : x ≤ a * Real.exp (x - a) := by
-    have : a * (x - a + 1) ≤ a * Real.exp (x - a) :=
-      mul_le_mul_of_nonneg_left he (by linarith)
-    nlinarith [mul_nonneg (sub_nonneg.2 ha) (sub_nonneg.2 hx)]
-  have h2 : Real.exp (x - a) * Real.exp (-x) = Real.exp (-a) := by
-    rw [← Real.exp_add]; ring_nf
-  calc x * Real.exp (-x) ≤ a * Real.exp (x - a) * Real.exp (-x) :=
-        mul_le_mul_of_nonneg_right h1 (Real.exp_pos _).le
-    _ = a * Real.exp (-a) := by rw [mul_assoc, h2]
-
 private lemma sigmoid_tangent (a x : ℝ) :
     Real.sigmoid (-x)*x ≤ (a-1)*Real.sigmoid (-x)+Real.exp (-a) := by
   have odds : Real.sigmoid (-x)*Real.exp x ≤ 1 := by
@@ -45,11 +32,6 @@ private lemma sigmoid_tangent (a x : ℝ) :
   have tangent := mul_le_mul_of_nonneg_left (Real.add_one_le_exp (x-a)) (Real.sigmoid_nonneg (-x))
   rw [sub_eq_add_neg, Real.exp_add] at tangent
   nlinarith only [tangent,mul_le_mul_of_nonneg_right odds (Real.exp_pos (-a)).le]
-
-lemma sigmoid_mul_le {a : ℝ} (ha : 1 ≤ a) (x : ℝ) :
-    Real.sigmoid (-x) * x ≤ Real.sigmoid (-x) * a + a * Real.exp (-a) := by
-  nlinarith only [sigmoid_tangent a x, Real.sigmoid_nonneg (-x),
-    mul_le_mul_of_nonneg_right ha (Real.exp_pos (-a)).le]
 
 noncomputable def weight (z : Data p) (w : Point p) (i : Fin p.n) : ℝ :=
   Real.sigmoid (-⟪w, z i⟫)
@@ -131,44 +113,47 @@ lemma logTerm_ge_one (p : Params) : 1 ≤ logTerm p := by
   have : 0 ≤ Real.log (2 * p.n) := Real.log_nonneg (by linarith)
   linarith
 
-lemma inner_push_self_le {z : Data p} {w : Point p} (h : ¬ Separates z w) :
-    ⟪w, push z w⟫ ≤ 2 * logTerm p * mass z w := by
-  let M := mass z w
+noncomputable def tangent (p : Params) : ℝ := Real.log (2 * p.n)
+
+lemma tangent_nonneg (p : Params) : 0 ≤ tangent p := by
+  have hn : (1 : ℝ) ≤ p.n := by exact_mod_cast p.n.pos
+  exact Real.log_nonneg (by linarith)
+
+lemma tangent_le (p : Params) : tangent p ≤ logTerm p := by
   have hn := n_pos (p := p)
-  have lower : 1/(2*p.n) ≤ M := mass_ge h
-  have hM : 0 < M := lt_of_lt_of_le (by positivity) lower
-  let a := Real.log M⁻¹
-  have tail : Real.exp (-a) = M := by simp [a,Real.exp_log hM]
-  have sumM : ∑ i,weight z w i = (p.n:ℝ)*M := by dsimp only [M,mass]; field_simp
+  apply Real.log_le_log (by positivity)
+  nlinarith only [Real.add_one_le_exp (1 : ℝ), hn]
+
+lemma inner_push_self_le {z : Data p} {w : Point p} (h : ¬ Separates z w) :
+    ⟪w, push z w⟫ ≤ tangent p * mass z w := by
+  have hn := n_pos (p := p)
+  have tail : Real.exp (-tangent p) = 1/(2*p.n) := by
+    rw [tangent, Real.exp_neg, Real.exp_log (by positivity), one_div]
   have score := Finset.sum_le_sum (s := Finset.univ) fun i _ =>
-    sigmoid_tangent a ⟪w,z i⟫
-  change (∑ i,weight z w i*⟪w,z i⟫) ≤ ∑ i,((a-1)*weight z w i+Real.exp (-a)) at score
-  rw [tail,Finset.sum_add_distrib,← Finset.mul_sum,Finset.sum_const,Finset.card_univ,
-    Fintype.card_fin,nsmul_eq_mul,sumM] at score
-  have ent : ⟪w,push z w⟫ ≤ a*M := by
-    rw [inner_push,inv_mul_le_iff₀ hn]
-    linarith only [score]
-  have hlog : a ≤ logTerm p := by
-    apply Real.log_le_log (inv_pos.mpr hM)
-    have inv : M⁻¹ ≤ 2*p.n := by
-      rw [inv_le_iff_one_le_mul₀ hM]
-      linarith only [(div_le_iff₀ (by positivity : 0 < 2*(p.n:ℝ))).mp lower]
-    have he := Real.one_le_exp (show (0:ℝ) ≤ 1 by norm_num)
-    nlinarith only [inv,mul_le_mul_of_nonneg_right he hn.le]
-  apply ent.trans (mul_le_mul_of_nonneg_right _ hM.le)
-  linarith only [hlog,logTerm_ge_one p]
+    sigmoid_tangent (tangent p) ⟪w,z i⟫
+  change (∑ i,weight z w i*⟪w,z i⟫) ≤ ∑ i,((tangent p-1)*weight z w i+Real.exp (-tangent p)) at score
+  rw [Finset.sum_add_distrib,← Finset.mul_sum,Finset.sum_const,Finset.card_univ,
+    Fintype.card_fin,nsmul_eq_mul,tail] at score
+  have sumM : ∑ i,weight z w i = (p.n:ℝ)*mass z w := by rw [mass]; field_simp
+  have small : (p.n:ℝ)*(1/(2*p.n)) ≤ (p.n:ℝ)*mass z w :=
+    mul_le_mul_of_nonneg_left (mass_ge h) hn.le
+  rw [inner_push,inv_mul_le_iff₀ hn]
+  rw [sumM] at score
+  linarith only [score,small]
 
 lemma step_not_eq {z : Data p} {w : Point p} (h : ¬ Separates z w) :
     step η z w = w + η • push z w := by
   rw [step_of_not h, gradient_eq, smul_neg, sub_neg_eq_add]
 
-noncomputable def anchor (p : Params) (η γ R : ℝ) : ℝ := (2 * logTerm p + η * R ^ 2 / 2) / γ
+noncomputable def anchor (p : Params) (η γ R : ℝ) : ℝ := (tangent p + η * R ^ 2) / γ
 
-private lemma distance_step {z : Data p} {u w : Point p} {γ R A : ℝ} (hA : 0 ≤ A) (hη : 0 < η)
+lemma distance_step {z : Data p} {u w : Point p} {γ R : ℝ} (hγ : 0 < γ) (hη : 0 < η)
     (hu : ∀ i, γ ≤ ⟪u,z i⟫) (hR : ∀ i, ‖z i‖ ≤ R) (h : ¬ Separates z w) :
-    ‖step η z w-A • u‖^2 ≤ ‖w-A • u‖^2+
-      2*η*((2*logTerm p+η*R^2/2)-A*γ)*mass z w := by
+    ‖step η z w-anchor p η γ R • u‖^2+η^2*R^2/(2*p.n) ≤ ‖w-anchor p η γ R • u‖^2 := by
   let M := mass z w
+  let A := anchor p η γ R
+  have hA : 0 ≤ A := div_nonneg (add_nonneg (tangent_nonneg p) (by positivity)) hγ.le
+  have hAγ : A*γ=tangent p+η*R^2 := by dsimp [A,anchor]; field_simp
   have hM : M^2 ≤ M := by
     nlinarith only [mul_nonneg (mass_nonneg z w) (sub_nonneg.mpr (mass_le_one z w))]
   have hnorm : ‖push z w‖^2 ≤ R^2*M := by
@@ -176,98 +161,41 @@ private lemma distance_step {z : Data p} {u w : Point p} {γ R A : ℝ} (hA : 0 
       _ ≤ (R*M)^2 := pow_le_pow_left₀ (norm_nonneg _) (norm_push_le hR w) 2
       _ ≤ _ := by rw [mul_pow]; exact mul_le_mul_of_nonneg_left hM (sq_nonneg _)
   have hinner := sub_le_sub (inner_push_self_le h) (mul_le_mul_of_nonneg_left (inner_push_u hu w) hA)
+  have hmass : η^2*R^2*(1/(2*p.n)) ≤ η^2*R^2*M :=
+    mul_le_mul_of_nonneg_left (mass_ge h) (by positivity)
+  change ‖step η z w-A • u‖^2+η^2*R^2/(2*p.n) ≤ ‖w-A • u‖^2
   rw [step_not_eq h,show w+η • push z w-A • u=(w-A • u)+η • push z w by abel,
     norm_add_sq_real,real_inner_smul_right,inner_sub_left,real_inner_smul_left,
     norm_smul,Real.norm_eq_abs,abs_of_pos hη]
-  dsimp only [M] at hnorm
-  nlinarith only [mul_le_mul_of_nonneg_left hinner hη.le,mul_le_mul_of_nonneg_left hnorm (sq_nonneg η)]
-
-lemma one_step {z : Data p} {u w : Point p} {γ R : ℝ} (hγ : 0 < γ) (hη : 0 < η)
-    (hu : ∀ i, γ ≤ ⟪u, z i⟫) (hR : ∀ i, ‖z i‖ ≤ R) (h : ¬ Separates z w) :
-    ‖step η z w - anchor p η γ R • u‖ ^ 2 ≤ ‖w - anchor p η γ R • u‖ ^ 2 ∧
-      ⟪w, u⟫ + η * γ / (2 * p.n) ≤ ⟪step η z w, u⟫ := by
-  let L := anchor p η γ R
-  have hL : 0 ≤ L := by
-    dsimp [L,anchor]; have := logTerm_ge_one p; positivity
-  have hLγ : L*γ=2*logTerm p+η*R^2/2 := by dsimp [L,anchor]; field_simp
-  constructor
-  · simpa only [hLγ,sub_self,mul_zero,zero_mul,add_zero] using distance_step hL hη hu hR h
-  · rw [step_not_eq h,inner_add_left,real_inner_smul_left,real_inner_comm u (push z w)]
-    have progress := (mul_le_mul_of_nonneg_left (mass_ge h) hγ.le).trans (inner_push_u hu w)
-    apply add_le_add_right
-    calc
-      _ = η*(γ*(1/(2*p.n))) := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left progress hη.le
-
-lemma trajectory {z : Data p} {u : Point p} {γ R : ℝ} (hγ : 0 < γ) (hη : 0 < η)
-    (hu : ∀ i, γ ≤ ⟪u, z i⟫) (hR : ∀ i, ‖z i‖ ≤ R) (hu1 : ‖u‖ = 1) :
-    ∀ N : ℕ, (∀ t < N, ¬ Separates z ((step η z)^[t] 0)) →
-      ‖(step η z)^[N] 0 - anchor p η γ R • u‖ ^ 2 ≤ anchor p η γ R ^ 2 ∧
-        N * (η * γ / (2 * p.n)) ≤ ⟪(step η z)^[N] 0, u⟫ := by
-  intro N
-  induction N with
-  | zero =>
-      intro _
-      simp [norm_smul, hu1]
-  | succ N ih =>
-      intro hN
-      obtain ⟨h1, h2⟩ := ih fun t ht => hN t (by omega)
-      obtain ⟨s1, s2⟩ := one_step hγ hη hu hR (hN N (by omega))
-      rw [Function.iterate_succ_apply']
-      push_cast
-      constructor
-      · linarith
-      · linarith
+  have key : tangent p*M-A*(γ*M) = -(η*R^2*M) := by rw [← mul_assoc,hAγ]; ring
+  have h1 := mul_le_mul_of_nonneg_left (hinner.trans_eq key) hη.le
+  have h2 := mul_le_mul_of_nonneg_left hnorm (sq_nonneg η)
+  rw [mul_pow]
+  dsimp only [M] at h1 h2 hmass
+  have e1 : η^2*R^2*(1/(2*(p.n:ℝ))) = η^2*R^2/(2*p.n) := by ring
+  linarith only [h1,h2,hmass,e1]
 
 lemma separated_by {z : Data p} {u : Point p} {γ R : ℝ} (hγ : 0 < γ) (hη : 0 < η)
-    (hu : ∀ i, γ ≤ ⟪u, z i⟫) (hR : ∀ i, ‖z i‖ ≤ R) (hu1 : ‖u‖ = 1) :
-    ∃ t : ℕ, (t : ℝ) * γ ^ 2 ≤ 4 * p.n * (2 * logTerm p + η * R ^ 2 / 2) / η ∧
+    (hR0 : 0 < R) (hu : ∀ i, γ ≤ ⟪u, z i⟫) (hR : ∀ i, ‖z i‖ ≤ R) (hu1 : ‖u‖ = 1) :
+    ∃ t : ℕ, (t : ℝ) * (η^2*R^2/(2*p.n)) ≤ anchor p η γ R ^ 2 ∧
       Separates z ((step η z)^[t] 0) := by
   have hn := (n_pos (p := p))
-  set L := anchor p η γ R with hL
-  have hLpos : 0 < L := by
-    rw [hL,anchor]; have := logTerm_ge_one p; positivity
-  have hLγ : L*γ=2*logTerm p+η*R^2/2 := by rw [hL,anchor]; field_simp
-  set X := 4 * p.n * L / (η * γ) with hX
-  have hηγ : 0 < η * γ := mul_pos hη hγ
-  set N := ⌊X⌋₊ + 1 with hNdef
-  have hex : ∃ t < N, Separates z ((step η z)^[t] 0) := by
-    by_contra! hno
-    let W := fun t => (step η z)^[t] 0
-    -- The initial squared distance is (2L)²; every failed step spends at least ηγL/n.
-    have budget (t : ℕ) (ht : t ≤ N) :
-        ‖W t-(2*L) • u‖^2+t*(η*γ*L/p.n) ≤ (2*L)^2 := by
-      induction t with
-      | zero => simp [W,norm_smul,hu1,abs_of_pos hLpos]
-      | succ t ih =>
-        have fail := hno t (by omega)
-        have drop := distance_step (show 0 ≤ 2*L by positivity) hη hu hR fail
-        rw [← hLγ] at drop
-        have mass := mul_le_mul_of_nonneg_left (mass_ge fail) (show 0 ≤ 2*η*L*γ by positivity)
-        have cost : 2*η*L*γ*(1/(2*p.n))=η*γ*L/p.n := by field_simp
-        rw [cost] at mass
-        rw [show W (t+1)=step η z (W t) from Function.iterate_succ_apply' ..]
-        push_cast
-        dsimp only [W] at *
-        nlinarith only [drop,mass,ih (by omega)]
-    have paid := budget N le_rfl
-    have hNX : (N : ℝ) ≤ X := by
-      rw [hX,le_div_iff₀ hηγ]
-      have h := le_trans (le_add_of_nonneg_left (sq_nonneg _)) paid
-      apply le_of_mul_le_mul_right (a := L) _ hLpos
-      nlinarith only [(div_le_iff₀ hn).mp (show (N:ℝ)*(η*γ*L)/p.n ≤ (2*L)^2 by
-        simpa only [mul_div_assoc] using h)]
-    have hfl := Nat.lt_floor_add_one X
-    exact (not_le_of_gt hfl) (by simpa only [hNdef,Nat.cast_add,Nat.cast_one] using hNX)
-  obtain ⟨t, htN, hs⟩ := hex
-  refine ⟨t, ?_, hs⟩
-  have hX0 : 0 ≤ X := by rw [hX]; positivity
-  have ht : (t : ℝ) ≤ X := by
-    have : t ≤ ⌊X⌋₊ := by omega
-    exact (Nat.cast_le.2 this).trans (Nat.floor_le hX0)
-  calc (t : ℝ) * γ ^ 2 ≤ X * γ ^ 2 := mul_le_mul_of_nonneg_right ht (sq_nonneg γ)
-    _ = 4 * p.n * (L * γ) / η := by rw [hX]; field_simp
-    _ = _ := by rw [hLγ]
+  set A := anchor p η γ R with hA
+  have hc : 0 < η^2*R^2/(2*p.n) := by positivity
+  by_contra! hno
+  have budget (t : ℕ) : ‖(step η z)^[t] 0-A • u‖^2+t*(η^2*R^2/(2*p.n)) ≤ A^2 := by
+    induction t with
+    | zero => simp [norm_smul,hu1]
+    | succ t ih =>
+      have fail : ¬ Separates z ((step η z)^[t] 0) := fun hs =>
+        absurd hs (hno t (by nlinarith only [ih, sq_nonneg ‖(step η z)^[t] 0-A • u‖]))
+      have drop := distance_step hγ hη hu hR fail
+      rw [Function.iterate_succ_apply']
+      push_cast
+      linarith only [drop,ih]
+  obtain ⟨N, hN⟩ := exists_nat_gt (A^2/(η^2*R^2/(2*p.n)))
+  rw [div_lt_iff₀ hc] at hN
+  linarith only [budget N,hN,sq_nonneg ‖(step η z)^[N] 0-A • u‖]
 
 lemma radius_bound (z : Data p) (i : Fin p.n) : ‖z i‖ ≤ radius z := by
   unfold radius
@@ -293,12 +221,11 @@ lemma exists_direction (z : Data p) {γ' : ℝ} (h : γ' < margin z) :
   obtain ⟨u, unit, hmax⟩ := margin_direction z
   exact ⟨u, unit, fun i => h.le.trans (hmax i)⟩
 
-lemma first_separation (z : Data p) (hγ : 0 < margin z) (hη : 0 < η) :
-    ∃ t : ℕ, (t : ℝ) * margin z ^ 2 ≤
-        4 * p.n * (2 * logTerm p + η * radius z ^ 2 / 2) / η ∧
+lemma first_separation (z : Data p) (hγ : 0 < margin z) (hη : 0 < η) (hR : 0 < radius z) :
+    ∃ t : ℕ, (t : ℝ) * (η^2*radius z^2/(2*p.n)) ≤ anchor p η (margin z) (radius z) ^ 2 ∧
       Separates z ((step η z)^[t] 0) := by
   obtain ⟨u, unit, hmax⟩ := margin_direction z
-  exact separated_by hγ hη hmax (radius_bound z) unit
+  exact separated_by hγ hη hR hmax (radius_bound z) unit
 
 lemma iterate_stable {z : Data p} {t : ℕ} (hs : Separates z ((step η z)^[t] 0)) :
     ∀ K, t ≤ K → (step η z)^[K] 0 = (step η z)^[t] 0 := by
@@ -323,14 +250,26 @@ lemma tuned_output (p : Params) (hp : 0 < p.γ) (hr : 0 < p.R) (z : Instance p)
   let η := 8*logTerm p/p.R^2
   have hL : 0 < logTerm p := lt_of_lt_of_le zero_lt_one (logTerm_ge_one p)
   have hη : 0 < η := div_pos (by positivity) (sq_pos_of_pos hr)
-  obtain ⟨t, ht, hs⟩ := first_separation z.val (by rwa [z.property.1]) hη
-  rw [z.property.1, z.property.2, ← le_div_iff₀ (sq_pos_of_pos hp)] at ht
+  obtain ⟨t, ht, hs⟩ := first_separation z.val (by rwa [z.property.1]) hη (by rwa [z.property.2])
+  rw [z.property.1, z.property.2] at ht
+  have hn := n_pos (p := p)
   have hbudget : t ≤ ⌊3*p.n*(p.R/p.γ)^2⌋₊ := by
     apply Nat.le_floor
-    refine ht.trans_eq ?_
-    dsimp [η]
-    field_simp
-    ring
+    have hA : anchor p η p.γ p.R ≤ 9*logTerm p/p.γ := by
+      rw [anchor, show η*p.R^2 = 8*logTerm p by dsimp [η]; field_simp]
+      exact div_le_div_of_nonneg_right (by linarith only [tangent_le p]) hp.le
+    have hA0 : 0 ≤ anchor p η p.γ p.R :=
+      div_nonneg (add_nonneg (tangent_nonneg p) (by positivity)) hp.le
+    have hsq := pow_le_pow_left₀ hA0 hA 2
+    have hstep : η^2*p.R^2/(2*p.n) = 32*logTerm p^2/(p.R^2*p.n) := by
+      dsimp [η]; field_simp; ring
+    rw [hstep] at ht
+    have h1 : (t:ℝ)*(32*logTerm p^2/(p.R^2*p.n)) ≤ (9*logTerm p/p.γ)^2 := ht.trans hsq
+    rw [div_pow, mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)] at h1
+    rw [div_pow, mul_div_assoc', le_div_iff₀ (by positivity)]
+    have hL2 : 0 < logTerm p^2 := by positivity
+    nlinarith only [h1, hL2, mul_pos hL2 (mul_pos (sq_pos_of_pos hr) hn),
+      mul_pos (sq_pos_of_pos hp) hL2]
   change Separates z.val (execute O (gd p η) _ seed ξ)
   rw [execute_eq z.val O hO, iterate_stable hs _ hbudget]
   exact hs
