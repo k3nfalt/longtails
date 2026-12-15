@@ -266,6 +266,7 @@ def write_site(root, rendered, fonts, site_url=None):
         '<script src="assets/catalog.js" onerror="document.documentElement.classList.remove(\'catalog-loading\')"></script>\n</body>',
     )
     write("index.html", template)
+    write("sitemap.txt", "\n".join(urls) + "\n")
     write(
         "sitemap.xml",
         '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
