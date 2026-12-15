@@ -29,6 +29,8 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
       - name: Build
+        env:
+          LONGTAILS_CACHE_TOKEN: ${{ github.token }}
         run: ./build.sh --cache 2>&1 | tee build.log
 
       - name: Install Ruff

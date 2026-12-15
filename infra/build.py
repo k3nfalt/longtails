@@ -1,4 +1,5 @@
 import fcntl
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -7,6 +8,7 @@ from build_cache import restore_cache
 
 
 def main():
+    cache_token = os.environ.pop("LONGTAILS_CACHE_TOKEN", None)
     root = Path(__file__).resolve().parents[1]
     args = sys.argv[1:]
     use_cache = "--cache" in args
@@ -28,7 +30,7 @@ def main():
 
         run(["lake", "exe", "cache", "get"])
         if use_cache:
-            restore_cache(root)
+            restore_cache(root, cache_token)
         if run(["lake", "exe", "mk_all", "--lib", "LongTails"], check=False).returncode:
             run(["lake", "exe", "mk_all", "--lib", "LongTails", "--check"])
         run(["lake", "build", *args])

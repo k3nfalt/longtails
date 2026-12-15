@@ -9,6 +9,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import PurePosixPath
 from urllib.parse import quote
@@ -17,9 +18,57 @@ REPOSITORY = "k3nfalt/longtails"
 CONFIG = ("lean-toolchain", "lake-manifest.json", "lakefile.toml")
 
 
-def open_url(url):
+def retry_delay(error, attempt):
+    delay = 2 ** (attempt + 1)
+    if not isinstance(error, urllib.error.HTTPError):
+        return delay
+    headers = error.headers or {}
+    if error.code == 403 and not (
+        "Retry-After" in headers
+        or headers.get("X-RateLimit-Remaining") == "0"
+        or "rate limit" in str(error.reason).lower()
+    ):
+        return None
+    if error.code not in (403, 408, 429, 500, 502, 503, 504):
+        return None
+    retry_after = headers.get("Retry-After", "")
+    reset = headers.get("X-RateLimit-Reset", "")
+    if retry_after.isdigit():
+        delay = max(delay, int(retry_after))
+    elif headers.get("X-RateLimit-Remaining") == "0" and reset.isdigit():
+        delay = max(delay, int(reset) - int(time.time()) + 1)
+    elif error.code in (403, 429):
+        delay = 60
+    return delay if delay <= 120 else None
+
+
+def read_url(url, read, token=None):
     request = urllib.request.Request(url, headers={"User-Agent": "longtails-build"})
-    return urllib.request.urlopen(request, timeout=300)
+    if token and request.host == "api.github.com" and request.type == "https":
+        request.add_unredirected_header("Authorization", f"Bearer {token}")
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=300) as response:
+                return read(response)
+        except (OSError, http.client.HTTPException, json.JSONDecodeError) as error:
+            if isinstance(error, urllib.error.HTTPError):
+                error.close()
+            delay = retry_delay(error, attempt)
+            if attempt == 2 or delay is None:
+                raise
+            print(f"Cache request failed ({error}); retrying in {delay}s.", flush=True)
+            time.sleep(delay)
+
+
+def download_part(url, archive):
+    start = archive.tell()
+
+    def write_part(response):
+        archive.seek(start)
+        archive.truncate()
+        download_cache(response, archive)
+
+    read_url(url, write_part)
 
 
 def download_cache(response, archive):
@@ -107,13 +156,14 @@ def unpack_cache(archive, root):
             os.utime(target, (member.mtime, member.mtime))
 
 
-def find_cache(root):
+def find_cache(root, token=None):
     page = 1
     while True:
-        with open_url(
-            f"https://api.github.com/repos/{REPOSITORY}/releases?per_page=100&page={page}"
-        ) as response:
-            releases = json.load(response)
+        releases = read_url(
+            f"https://api.github.com/repos/{REPOSITORY}/releases?per_page=100&page={page}",
+            json.load,
+            token,
+        )
         if not releases:
             return None
         for release in releases:
@@ -139,12 +189,12 @@ def find_cache(root):
         page += 1
 
 
-def restore_cache(root):
+def restore_cache(root, token=None):
     if platform.system() != "Linux" or platform.machine() != "x86_64":
         print("Nightly cache supports Linux x64 only; building normally.", flush=True)
         return
     try:
-        cache = find_cache(root)
+        cache = find_cache(root, token)
         if cache is None:
             print("No compatible nightly cache found; building normally.", flush=True)
             return
@@ -156,8 +206,7 @@ def restore_cache(root):
             prefix="cache-", suffix=".tar.gz", dir=root / ".lake"
         ) as archive:
             for name in names:
-                with open_url(f"{url}/{name}") as response:
-                    download_cache(response, archive)
+                download_part(f"{url}/{name}", archive)
             archive.flush()
             print("Extracting cache...", flush=True)
             unpack_cache(archive.name, root)
