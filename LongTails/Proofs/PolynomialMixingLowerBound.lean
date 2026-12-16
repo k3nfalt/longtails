@@ -1027,14 +1027,14 @@ lemma setup_calibration (q : LongTails.Setups.PolynomialMixingHeavyTailedConvex.
 lemma polynomialMixing_lower : OracleTemplate.NonConvergence
     LongTails.Setups.PolynomialMixingHeavyTailedConvex.spec
     (fun q _ => ⌊q.τ / q.β * ((q.σ * q.R / q.ε) ^ q.α / (2 : ℝ) ^ (4 * q.α - 1)) ^
-      ((q.β + 1) / (q.β * (q.α - 1)))⌋₊) := by
+      ((q.β + 1) / (q.β * (q.α - 1)))⌋₊ + 1) := by
   classical
   intro q hq A _ budget hbudget
   obtain ⟨p, r, hp, hp1, hr, hreq, hnoise, hB⟩ := setup_calibration q hq
   rcases hq with ⟨hbase, hR, _, ⟨v, hv⟩, ⟨a, b, hab, ha, hb⟩, hT, _, _, _⟩
   have hε : 0 < q.ε := hbase.2.2.2.2.2.2.2
   have htune := hard_tuning q.R q.ε q.L hR hε hT
-  have hN := floor_budget_no_hit p r _ hp hr hB (budget 0) (hbudget 0)
+  have hN := floor_budget_no_hit p r _ hp hr hB (budget 0) (Nat.le_of_lt_succ (hbudget 0))
   have hbconst : budget = fun _ => budget 0 := by
     funext i
     congr 1

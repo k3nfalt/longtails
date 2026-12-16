@@ -108,7 +108,7 @@ dimensions polynomial in the problem parameters.
   class. So the problem is closed up to universal constants, and up to a log factor for Lin–Jin–Jordan:
   Θ(L²DΔε⁻³ + L³D²Δσ²ε⁻⁶).
 - **Template.** The upper bounds are not re-formalized. The lower bound uses `TemplateLowerBound`, with failure at
-  every budget b ≤ budget p, for every allowed algorithm, with a seed-independent hard instance.
+  every budget b < budget p, for every allowed algorithm, with a seed-independent hard instance.
 - **Standard setup.** Smooth, stochastic nonconvex–concave minimax with a bounded dual domain, an unbiased
   bounded-variance oracle, and Moreau-envelope stationarity is the standard setting of Lin–Jin–Jordan, SAPD+ and
   Wu–Gu–Yang.

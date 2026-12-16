@@ -29,7 +29,7 @@ lemma upper (U : Params → ℕ) (η : Params → ℝ)
     exact ⟨_, (hit p hp D).1, rfl⟩
 
 lemma lower (D : Params → ℕ)
-    (miss : ∀ p, spec.valid p → ∀ η : ℝ, 0 < η → ∀ j ≤ D p,
+    (miss : ∀ p, spec.valid p → ∀ η : ℝ, 0 < η → ∀ j < D p,
       ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[j] 0)) :
     NonConvergence spec (fun p _ => D p) := by
   rintro p hp _ ⟨η, hη, rfl⟩ b hb

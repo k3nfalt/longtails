@@ -10,12 +10,13 @@ open OracleTemplate Setups.LocalGeneralizedSmoothConvex
 open Proofs
 
 noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ) := fun p _ =>
-  ⌊(Real.sqrt (p.L0 * p.R^2 / p.ε) + p.L1 * p.R) / 2 ^ 26⌋₊
+  ⌊(Real.sqrt (p.L0 * p.R^2 / p.ε) + p.L1 * p.R) / 2 ^ 26⌋₊ + 1
 
 theorem result : NonConvergence Setups.LocalGeneralizedSmoothConvex.spec budget := by
   intro p hp A _ b hb
+  simp only [budget, Nat.lt_succ_iff] at hb
   have hN := hb 0
-  simp only [budget, show (2 : ℝ) ^ 26 = 67108864 by norm_num] at hN
+  simp only [show (2 : ℝ) ^ 26 = 67108864 by norm_num] at hN
   rw [show b = fun _ => b 0 from funext (fun i => congrArg b (Subsingleton.elim i 0))]
   obtain hzero | hs | hq := TailEntropyBudget.budget_cases _ _ (Real.sqrt_nonneg _)
     (mul_nonneg hp.2.1 hp.2.2.1.le) (b 0) hN

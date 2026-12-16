@@ -51,7 +51,7 @@ Write A = Δ/(γε). The upper logarithm is log₂(1 + 2A); the lower logarithm 
 
   The explicit ratio of upper to lower budget is then at most about 2·10⁶. This comes from the leading constants 32 and 1/16000, plus the factor-two loss in the logarithm. The constants are not optimized.
 - In the remaining range, 2000√κ ≤ A < 10⁶κ, the lower logarithm is at least 1. The ratio of the upper to the lower bound is O(log κ).
-- For A < 2000√κ, the stated lower budget is zero and the theorem is vacuous.
+- For A < 2000√κ, the lower bound is one call, so the theorem rules out success with zero calls.
 
 The upper bound needs neither the dimension condition nor the other `valid` restrictions. They restrict only where the pair is stated.
 

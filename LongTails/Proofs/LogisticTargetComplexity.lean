@@ -23,7 +23,7 @@ lemma stopped_iff {p : Params} (I : Instance p) (η : ℝ) (K : ℕ) :
 lemma bracket {D U : Params → Fin 1 → ℕ}
     (lo : NonConvergence spec D) (hi : Convergence spec U)
     {p : Params} (hp : spec.valid p) :
-    D p 0 + 1 ≤ optimal p ∧ optimal p ≤ U p 0 := by
+    D p 0 ≤ optimal p ∧ optimal p ≤ U p 0 := by
   obtain ⟨A, hh, ha⟩ := hi
   obtain ⟨η, hη, eq⟩ := ha p hp
   have good : sufficient p (U p 0) := by
@@ -39,7 +39,7 @@ lemma bracket {D U : Params → Fin 1 → ℕ}
   by_contra! small
   obtain ⟨α, hα, all⟩ := hit
   obtain ⟨I,O,hO,bad⟩ := lo p hp (gd p α) ⟨α,hα,rfl⟩ (fun _ => optimal p)
-    (fun i => by fin_cases i; exact Nat.le_of_lt_succ small)
+    (fun i => by fin_cases i; exact small)
   apply bad
   apply Filter.Eventually.of_forall
   intro ω

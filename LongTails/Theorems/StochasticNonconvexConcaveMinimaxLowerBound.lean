@@ -12,10 +12,11 @@ open LongTails.Proofs.NcConcaveLower
 
 noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ) := fun p _ =>
   ⌊p.L ^ 2 * p.D * p.Δ / (2 ^ 100 * p.ε ^ 3) +
-    p.L ^ 3 * p.D ^ 2 * p.Δ * p.σ ^ 2 / (2 ^ 165 * p.ε ^ 6)⌋₊
+    p.L ^ 3 * p.D ^ 2 * p.Δ * p.σ ^ 2 / (2 ^ 165 * p.ε ^ 6)⌋₊ + 1
 
 theorem result : NonConvergence spec budget := by
   intro q hv A _ b hb
+  simp only [budget, Nat.lt_succ_iff] at hb
   have hpos : 0 ≤ B1 q + B2 q := by
     have := hL hv; have := hΔ hv; have := hD hv; have := hε hv
     unfold B1 B2; positivity

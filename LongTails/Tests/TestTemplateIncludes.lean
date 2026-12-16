@@ -199,13 +199,13 @@ example (h : Inclusion (testSpec True) (testSpec True))
   have hp : h.mapParams p = p := Subsingleton.elim _ _
   simp [Inclusion.mapBudget, hp]
 
-example : ¬ (NonConvergence (testSpec False) (fun _ _ => 0) →
-    NonConvergence (testSpec True) (fun _ _ => 0)) := by
+example : ¬ (NonConvergence (testSpec False) (fun _ _ => 1) →
+    NonConvergence (testSpec True) (fun _ _ => 1)) := by
   intro transfer
-  have hard : NonConvergence (testSpec False) (fun _ _ => 0) := by
+  have hard : NonConvergence (testSpec False) (fun _ _ => 1) := by
     intro p _ A _ b hb
     exact ⟨(), { answer := fun _ _ _ => () }, trivial, by simp⟩
-  obtain ⟨I, O, _, hbad⟩ := transfer hard () trivial unitAlgorithm trivial (fun _ => 0) (fun _ => le_rfl)
+  obtain ⟨I, O, _, hbad⟩ := transfer hard () trivial unitAlgorithm trivial (fun _ => 0) (fun _ => Nat.zero_lt_one)
   exact hbad trivial
 
 abbrev parameterSpec : Setup where
@@ -222,8 +222,8 @@ abbrev parameterSpec : Setup where
 
 example :
     Includes parameterSpec { parameterSpec with valid := fun p => p = false } ∧
-    NonConvergence { parameterSpec with valid := fun p => p = false } (fun _ _ => 0) ∧
-    ¬ NonConvergence parameterSpec (fun _ _ => 0) := by
+    NonConvergence { parameterSpec with valid := fun p => p = false } (fun _ _ => 1) ∧
+    ¬ NonConvergence parameterSpec (fun _ _ => 1) := by
   refine ⟨⟨{
     numOracles_eq := rfl
     mapParams := id
@@ -241,7 +241,7 @@ example :
     subst p
     exact ⟨(), { answer := fun _ _ _ => () }, trivial, by simp⟩
   · intro h
-    obtain ⟨I, O, _, hbad⟩ := h true trivial unitAlgorithm trivial (fun _ => 0) (fun _ => le_rfl)
+    obtain ⟨I, O, _, hbad⟩ := h true trivial unitAlgorithm trivial (fun _ => 0) (fun _ => Nat.zero_lt_one)
     exact hbad rfl
 
 end OracleTemplate.IncludesTests

@@ -6,10 +6,11 @@ namespace LongTails.Theorems.ExpectedInterpolatedGeneralizedFiniteSumLowerBound
 
 open OracleTemplate LongTails.Setups.ExpectedInterpolatedGeneralizedFiniteSum
 
-noncomputable def budget : (let S := LongTails.Setups.ExpectedInterpolatedGeneralizedFiniteSum.spec; S.Params → Fin S.numOracles → ℕ) := fun p _ => ⌊((p.n : ℝ) + Real.sqrt (p.n * p.L0 * p.R ^ 2 / p.ε) + Real.sqrt p.n * p.L1 * p.R + p.n * (p.L1 * p.R) ^ (2 / 3 : ℝ)) / (1000000000 * (1 + Real.log (2 + p.n + p.L1 * p.R + p.L0 * p.R ^ 2 / p.ε)) ^ 2)⌋₊
+noncomputable def budget : (let S := LongTails.Setups.ExpectedInterpolatedGeneralizedFiniteSum.spec; S.Params → Fin S.numOracles → ℕ) := fun p _ => ⌊((p.n : ℝ) + Real.sqrt (p.n * p.L0 * p.R ^ 2 / p.ε) + Real.sqrt p.n * p.L1 * p.R + p.n * (p.L1 * p.R) ^ (2 / 3 : ℝ)) / (1000000000 * (1 + Real.log (2 + p.n + p.L1 * p.R + p.L0 * p.R ^ 2 / p.ε)) ^ 2)⌋₊ + 1
 
 theorem result : NonConvergence LongTails.Setups.ExpectedInterpolatedGeneralizedFiniteSum.spec budget := by
   intro p hp A _ b hb
+  simp only [budget, Nat.lt_succ_iff] at hb
   have he : b = fun _ => b 0 := by funext i; exact congrArg b (Subsingleton.elim i 0)
   rw [he]
   apply LongTails.Proofs.InterpolatedFiniteSumCombinedLower.combined_failure p hp A (b 0)
@@ -21,7 +22,7 @@ theorem result : NonConvergence LongTails.Setups.ExpectedInterpolatedGeneralized
   have hnonneg : 0 ≤ ((p.n : ℝ) + Real.sqrt (p.n * p.L0 * p.R ^ 2 / p.ε) +
       Real.sqrt p.n * p.L1 * p.R + p.n * (p.L1 * p.R) ^ (2 / 3 : ℝ)) /
       (1000000000 * (1 + Real.log (2 + p.n + p.L1 * p.R + p.L0 * p.R ^ 2 / p.ε)) ^ 2) := by positivity
-  have hcast : (b 0 : ℝ) ≤ budget p 0 := by exact_mod_cast hb 0
+  have hcast := (Nat.cast_le (α := ℝ)).mpr (hb 0)
   have hh := hcast.trans (Nat.floor_le hnonneg)
   have hs : (p.n : ℝ) * p.L0 * p.R ^ 2 / p.ε = p.n * (p.L0 * p.R ^ 2 / p.ε) := by ring
   have hx : Real.sqrt p.n * p.L1 * p.R = Real.sqrt p.n * (p.L1 * p.R) := by ring

@@ -454,7 +454,7 @@ lemma budget_split (q : Params) (hv : spec.valid q) (N : ℕ)
 
 lemma nonConvergence :
     NonConvergence spec (fun q _ => ⌊((1 + lowerExcess q) * q.L * q.Δ / q.ε ^ 2 +
-      lowerExcess q * Real.log (1 / (4 * q.δ))) / 2 ^ 55⌋₊) := by
+      lowerExcess q * Real.log (1 / (4 * q.δ))) / 2 ^ 55⌋₊ + 1) := by
   intro q hv A _ b hb
   have heq : b = fun _ => b 0 := funext fun i => congrArg b (Subsingleton.elim i 0)
   rw [heq]
@@ -471,7 +471,7 @@ lemma nonConvergence :
     change 1 - q.δ ≤ _ at h2
     exact le_trans (by linarith) h2
   · push Not at hsmall
-    have hN := budget_split q hv (b 0) (hb 0) hsmall
+    have hN := budget_split q hv (b 0) (Nat.le_of_lt_succ (hb 0)) hsmall
     have hd : 0 < (pointParams q).d := by
       have h : 2 ^ 130 * (1 + q.L * q.Δ * (1 + noiseExcess q) / q.ε ^ 2) ^ 4 ≤ (q.d : ℝ) :=
         hv.2.2.2.2.2.2.2.2

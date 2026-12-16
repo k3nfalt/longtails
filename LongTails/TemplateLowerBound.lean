@@ -10,7 +10,7 @@ def NonConvergence (S : Setup)
     ∀ A : Algorithm (S.Query (S.publicInput p)) (S.Reply (S.publicInput p))
         (S.Output (S.publicInput p)) S.numOracles,
       S.allowedAlgorithm (S.publicInput p) A →
-        ∀ b : Fin S.numOracles → ℕ, (∀ i, b i ≤ budget p i) →
+        ∀ b : Fin S.numOracles → ℕ, (∀ i, b i < budget p i) →
         ∃ (I : S.Instance (S.publicInput p))
           (oracle : Oracle (S.Query (S.publicInput p)) (S.Reply (S.publicInput p)) S.numOracles),
           S.admissible p I oracle ∧

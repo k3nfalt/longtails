@@ -14,10 +14,11 @@ open LongTails.Proofs.AdditiveFixedPointHardness LongTails.Proofs.AdditiveFixedP
 open LongTails.Proofs.AdditiveFixedPointBlocks LongTails.Proofs.AdditiveFixedPointProcess
 open LongTails.Proofs.AdditiveFixedPointNoise LongTails.Proofs.AdditiveFixedPointTesting
 
-noncomputable def budget : (let S := LongTails.Setups.GaussianAdditiveCubeFixedPoint.spec; S.Params → Fin S.numOracles → ℕ) := fun p _ => ⌊(1 + (p.σ / p.ε) ^ 2 / (2 + Real.log p.d)) * max 1 ((p.R / p.ε) / (1 + Real.log (2 + ((p.R : ℝ) + p.σ) / p.ε))) / 67108864⌋₊
+noncomputable def budget : (let S := LongTails.Setups.GaussianAdditiveCubeFixedPoint.spec; S.Params → Fin S.numOracles → ℕ) := fun p _ => ⌊(1 + (p.σ / p.ε) ^ 2 / (2 + Real.log p.d)) * max 1 ((p.R / p.ε) / (1 + Real.log (2 + ((p.R : ℝ) + p.σ) / p.ε))) / 67108864⌋₊ + 1
 
 theorem result : NonConvergence LongTails.Setups.GaussianAdditiveCubeFixedPoint.spec budget := by
   intro p hp A ha b hb
+  simp only [budget, Nat.lt_succ_iff] at hb
   obtain ⟨⟨hd, _, hs, he⟩, hr, hdim⟩ := hp
   obtain ⟨space, hinit, hquery, hupdate, hout⟩ := ha
   let _ : MeasurableSpace A.State := space

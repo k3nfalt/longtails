@@ -9,10 +9,11 @@ namespace LongTails.Theorems.ConvexFiniteSumMeanSquareHessianLowerBound
 open OracleTemplate LongTails.Proofs
 
 noncomputable def budget : (let S := LongTails.Setups.ConvexFiniteSumMeanSquareHessian.spec; S.Params → Fin S.numOracles → ℕ) := fun p _ =>
-  ⌊p.n * (1 + (p.H * p.R ^ 3 / (Real.sqrt p.n * p.ε)) ^ (2 / 7 : ℝ)) / 2 ^ 16⌋₊
+  ⌊p.n * (1 + (p.H * p.R ^ 3 / (Real.sqrt p.n * p.ε)) ^ (2 / 7 : ℝ)) / 2 ^ 16⌋₊ + 1
 
 theorem result : NonConvergence LongTails.Setups.ConvexFiniteSumMeanSquareHessian.spec budget := by
   intro p hp A _ b hb
+  simp only [budget, Nat.lt_succ_iff] at hb
   obtain ⟨hn, hH, hR, hε, hd⟩ := hp
   have hvalid : LongTails.Setups.ConvexFiniteSumMeanSquareHessian.spec.valid p := ⟨hn, hH, hR, hε, hd⟩
   by_cases hsmall : 4 * b 0 ≤ p.n
