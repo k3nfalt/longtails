@@ -7,13 +7,14 @@ namespace LongTails.Theorems.RhoSmoothConvexLowerBound
 open OracleTemplate LongTails.Proofs.RhoSmoothLowerBranches
 
 noncomputable def budget :
-    (let S := LongTails.Setups.RhoSmoothConvexFull.spec; S.Params → Fin S.numOracles → ℕ) :=
+    (let S := LongTails.Setups.RhoSmoothConvexFull.spec; S.Params → Fin S.numOracles → NatWithMinusOne) :=
   fun p _ =>
     let G := (p.L0 / p.L1) ^ (1 / p.ρ)
     ⌊(Real.sqrt (p.L0 * p.R ^ 2 / p.ε) + (p.ρ - 1) ^ 2 * (p.L0 * p.R / G) ^ 2) / 1073741824⌋₊
 
 theorem result : NonConvergence LongTails.Setups.RhoSmoothConvexFull.spec budget := by
   intro p hp A _ b hb
+  simp only [budget, Nat.cast_le] at hb
   have hN := hb 0
   have heq : b = fun _ => b 0 := funext fun i => congrArg b (Subsingleton.elim i 0)
   rw [heq]

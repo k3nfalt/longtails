@@ -4,33 +4,36 @@ import LongTails.Setups.SmoothAndConvexExpected
 namespace OracleTemplate.TemplateLowerBoundTests
 
 lemma convergence_budget_not_le (S : Setup)
-    (upper lower : S.Params → Fin S.numOracles → ℕ)
+    (upper : S.Params → Fin S.numOracles → ℕ)
+    (lower : S.Params → Fin S.numOracles → NatWithMinusOne)
     (hc : Convergence S upper) (hn : NonConvergence S lower)
-    (p : S.Params) (hp : S.valid p) : ¬ ∀ i, upper p i ≤ lower p i := by
+    (p : S.Params) (hp : S.valid p) : ¬ ∀ i, (upper p i : NatWithMinusOne) ≤ lower p i := by
   intro hb
   obtain ⟨make, hs, ha⟩ := hc
   obtain ⟨I, O, had, hbad⟩ := hn p hp (make (S.publicInput p)) (ha p hp) (upper p) hb
   exact hbad (hs p hp I O had)
 
 lemma exists_oracle_lower_lt_upper (S : Setup)
-    (upper lower : S.Params → Fin S.numOracles → ℕ)
+    (upper : S.Params → Fin S.numOracles → ℕ)
+    (lower : S.Params → Fin S.numOracles → NatWithMinusOne)
     (hc : Convergence S upper) (hn : NonConvergence S lower)
-    (p : S.Params) (hp : S.valid p) : ∃ i, lower p i < upper p i := by
+    (p : S.Params) (hp : S.valid p) : ∃ i, lower p i < (upper p i : NatWithMinusOne) := by
   classical
   simpa only [not_forall, not_le] using convergence_budget_not_le S upper lower hc hn p hp
 
 lemma lower_lt_upper_single_oracle (S : Setup) (hone : S.numOracles = 1)
-    (upper lower : S.Params → Fin S.numOracles → ℕ)
+    (upper : S.Params → Fin S.numOracles → ℕ)
+    (lower : S.Params → Fin S.numOracles → NatWithMinusOne)
     (hc : Convergence S upper) (hn : NonConvergence S lower)
-    (p : S.Params) (hp : S.valid p) (i : Fin S.numOracles) : lower p i < upper p i := by
+    (p : S.Params) (hp : S.valid p) (i : Fin S.numOracles) : lower p i < (upper p i : NatWithMinusOne) := by
   by_contra h
   apply convergence_budget_not_le S upper lower hc hn p hp
   intro j
   have heq : j = i := Fin.ext (by have := j.isLt; have := i.isLt; omega)
-  simpa only [heq] using Nat.le_of_not_gt h
+  simpa only [heq] using le_of_not_gt h
 
 lemma nonconvergence_mono (S : Setup)
-    (lower smaller : S.Params → Fin S.numOracles → ℕ)
+    (lower smaller : S.Params → Fin S.numOracles → NatWithMinusOne)
     (hn : NonConvergence S lower)
     (hle : ∀ p, S.valid p → ∀ i, smaller p i ≤ lower p i) :
     NonConvergence S smaller := by
@@ -69,11 +72,22 @@ lemma counting_fails_after_one :
       countingAlgorithm (fun _ => 1) () (fun _ => ()) = 1 := by
   rfl
 
+example : Convergence countingSpec (fun _ _ => 0) ∧
+    NonConvergence countingSpec (fun _ _ => ⊥) := by
+  refine ⟨counting_converges_zero, ?_⟩
+  intro _ _ _ _ b hb
+  exact (WithBot.not_coe_le_bot (b 0) (hb 0)).elim
+
+example : ¬ NonConvergence countingSpec (fun _ _ => (0 : NatWithMinusOne)) := by
+  intro h
+  obtain ⟨I, O, had, hbad⟩ := h () trivial countingAlgorithm rfl (fun _ => 0) (fun _ => le_rfl)
+  exact hbad (fun _ => rfl)
+
 lemma counting_not_nonconvergence_one : ¬ NonConvergence countingSpec (fun _ _ => 1) := by
   intro h
   have hlt := lower_lt_upper_single_oracle countingSpec rfl
     (fun _ _ => 0) (fun _ _ => 1) counting_converges_zero h () trivial 0
-  exact (by norm_num : ¬ ((1 : ℕ) < 0)) hlt
+  exact (by norm_num : ¬ ((1 : NatWithMinusOne) < 0)) hlt
 
 abbrev mixedSpec : Setup where
   Params := Bool

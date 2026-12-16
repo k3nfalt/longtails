@@ -1030,6 +1030,7 @@ lemma polynomialMixing_lower : OracleTemplate.NonConvergence
       ((q.β + 1) / (q.β * (q.α - 1)))⌋₊) := by
   classical
   intro q hq A _ budget hbudget
+  simp only [Nat.cast_le] at hbudget
   obtain ⟨p, r, hp, hp1, hr, hreq, hnoise, hB⟩ := setup_calibration q hq
   rcases hq with ⟨hbase, hR, _, ⟨v, hv⟩, ⟨a, b, hab, ha, hb⟩, hT, _, _, _⟩
   have hε : 0 < q.ε := hbase.2.2.2.2.2.2.2

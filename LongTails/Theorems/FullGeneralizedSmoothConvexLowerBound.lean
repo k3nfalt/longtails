@@ -9,10 +9,11 @@ namespace LongTails.Theorems.FullGeneralizedSmoothConvexLowerBound
 
 open OracleTemplate
 
-noncomputable def budget : (let S := LongTails.Setups.GeneralizedSmoothConvexFull.spec; S.Params → Fin S.numOracles → ℕ) := fun p _ => ⌊(Real.sqrt (p.L0 * p.R ^ 2 / p.ε) + p.L1 * p.R / Real.log (2 + p.L1 * p.R)) / 8388608⌋₊
+noncomputable def budget : (let S := LongTails.Setups.GeneralizedSmoothConvexFull.spec; S.Params → Fin S.numOracles → NatWithMinusOne) := fun p _ => ⌊(Real.sqrt (p.L0 * p.R ^ 2 / p.ε) + p.L1 * p.R / Real.log (2 + p.L1 * p.R)) / 8388608⌋₊
 
 theorem result : NonConvergence LongTails.Setups.GeneralizedSmoothConvexFull.spec budget := by
   intro p hp A _ b hb
+  simp only [budget, Nat.cast_le] at hb
   have hN := hb 0
   have heq : b = fun _ => b 0 := funext fun i => congrArg b (Subsingleton.elim i 0)
   rw [heq]

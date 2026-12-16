@@ -1,3 +1,4 @@
+import LongTails.TemplateLowerBound
 import LongTails.Setups.HighDimensionalMeanSquaredSmoothPL
 import LongTails.Proofs.MeanSquaredPLLowerBound
 
@@ -5,7 +6,7 @@ namespace OracleTemplate.MeanSquaredSmoothPLLowerBound
 
 open LongTails.Setups.HighDimensionalMeanSquaredSmoothPL
 
-noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ) := fun q _ =>
+noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → NatWithMinusOne) := fun q _ =>
   let κ := q.L / q.μ
   let κbar := q.Lbar / q.μ
   let s := q.σ / √(q.μ * q.ε)
@@ -14,10 +15,11 @@ noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ
 theorem result :
     NonConvergence LongTails.Setups.HighDimensionalMeanSquaredSmoothPL.spec budget := by
   intro q hq A _ b hb
+  simp only [budget, Nat.cast_le] at hb
   have hv := hq.1
   change 0 < q.μ ∧ q.μ ≤ q.L ∧ q.L ≤ q.Lbar ∧ 0 ≤ q.σ ∧ 0 ≤ q.Δ ∧ 0 < q.ε at hv
   obtain ⟨hμ, hL, hLbar, hσ, -, -⟩ := hv
-  have hn : (b 0 : ℝ) ≤ (budget q 0 : ℝ) := Nat.cast_le.mpr (hb 0)
+  have hn := (Nat.cast_le (α := ℝ)).mpr (hb 0)
   change (b 0 : ℝ) ≤ (⌊(q.L / q.μ + (q.σ / √(q.μ * q.ε)) ^ 2 +
     min (q.L / q.μ * (q.σ / √(q.μ * q.ε)) ^ 2) (q.Lbar / q.μ * (q.σ / √(q.μ * q.ε)))) /
       2 ^ 200⌋₊ : ℝ) at hn

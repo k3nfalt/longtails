@@ -62,6 +62,8 @@ class ChallengeGenerationTests(unittest.TestCase):
             source = config.with_suffix(".lean").read_text()
             self.assertIn("import LongTails.TemplateLowerBound", source)
             self.assertIn("OracleTemplate.NonConvergence", source)
+            self.assertIn("Fin S.numOracles → OracleTemplate.NatWithMinusOne", source)
+            self.assertNotIn("LongTails.Proofs", source)
             self.assertNotIn("OracleTemplate.Convergence", source)
 
     def test_timed_challenge(self):
@@ -140,6 +142,7 @@ class ComparatorTests(unittest.TestCase):
             statement = (
                 "OnlineConvergence spec budget" if online else "Convergence spec budget"
             )
+        count_type = "NatWithMinusOne" if "NonConvergence" in statement else "Nat"
         source = f"""import LongTails.TemplateLowerBound
 import LongTails.TemplateOnline
 import LongTails.Setups.ComparatorTest
@@ -147,7 +150,7 @@ namespace LongTails.Theorems.{name}
 open OracleTemplate LongTails.Setups.ComparatorTest
 {ALGORITHM}
 {extra}
-noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → Nat) := {budget}
+noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → {count_type}) := {budget}
 theorem result : {statement} := {proof}
 end LongTails.Theorems.{name}
 """
@@ -240,6 +243,16 @@ end LongTails.Theorems.{name}
                 )
                 self.assertNotEqual(result.returncode, 0, result.stdout)
                 self.assertIn(rejection, result.stdout)
+
+    def test_minus_one_lower_bound(self):
+        self.audit(
+            "MinusOne",
+            budget="fun _ _ => ⊥",
+            statement="NonConvergence spec budget",
+            proof="""by
+  intro _ _ _ _ b hb
+  exact (WithBot.not_coe_le_bot (b 0) (hb 0)).elim""",
+        )
 
     def test_lower_bound_rejections(self):
         for name, statement, proof, rejection in (

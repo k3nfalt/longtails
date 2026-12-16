@@ -456,6 +456,7 @@ lemma nonConvergence :
     NonConvergence spec (fun q _ => ⌊((1 + lowerExcess q) * q.L * q.Δ / q.ε ^ 2 +
       lowerExcess q * Real.log (1 / (4 * q.δ))) / 2 ^ 55⌋₊) := by
   intro q hv A _ b hb
+  simp only [Nat.cast_le] at hb
   have heq : b = fun _ => b 0 := funext fun i => congrArg b (Subsingleton.elim i 0)
   rw [heq]
   have hδ1 : q.δ ≤ 1 / 4 := hv.2.2.2.2.2.2.1

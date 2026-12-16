@@ -46,8 +46,8 @@ namespace Inclusion
 variable {strong : Setup.{uP₁, uD₁, uI, uQ, uR, uO}}
   {weak : Setup.{uP₂, uD₂, uI, uQ, uR, uO}}
 
-def mapBudget (h : Inclusion strong weak) (budget : strong.Params → Fin strong.numOracles → ℕ) :
-    weak.Params → Fin weak.numOracles → ℕ :=
+def mapBudget {α : Type} (h : Inclusion strong weak) (budget : strong.Params → Fin strong.numOracles → α) :
+    weak.Params → Fin weak.numOracles → α :=
   fun p i => budget (h.mapParams p) (Fin.cast h.numOracles_eq.symm i)
 
 lemma convergence (h : Inclusion strong weak)
@@ -79,7 +79,7 @@ lemma convergence (h : Inclusion strong weak)
     exact h.allowedAlgorithm (weak.publicInput p) _ hs
 
 lemma nonconvergence (h : Inclusion strong weak)
-    (budget : strong.Params → Fin strong.numOracles → ℕ)
+    (budget : strong.Params → Fin strong.numOracles → NatWithMinusOne)
     (coverage : ∀ p, strong.valid p → ∃ q, weak.valid q ∧ h.mapParams q = p)
     (hn : NonConvergence weak (h.mapBudget budget)) : NonConvergence strong budget := by
   intro p hp A ha b hb

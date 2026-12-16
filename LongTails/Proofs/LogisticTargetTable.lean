@@ -8,7 +8,7 @@ open LongTails.Setups.SeparableLogisticLossGD
 namespace LongTails.Proofs.LogisticTargetLoss
 
 lemma table {p : Params} (hp : spec.valid p) :
-    OracleTemplate.LogisticTargetLossLowerBound.budget p (0 : Fin 1) + 1 ≤ optimal p ∧
+    OracleTemplate.LogisticTargetLossLowerBound.budget p (0 : Fin 1) < (optimal p : NatWithMinusOne) ∧
       optimal p ≤ OracleTemplate.LogisticTargetLoss.budget p (0 : Fin 1) :=
   bracket OracleTemplate.LogisticTargetLossLowerBound.result OracleTemplate.LogisticTargetLoss.result
     hp
@@ -28,7 +28,7 @@ lemma low_constants {p : Params} (hp : spec.valid p) (coarse : 1/sqrt p.ε ≤ (
     (1+c*Δ*M)/2^43 ≤ (optimal p : ℝ) ∧ (optimal p : ℝ) ≤ 2^17*(1+c*Δ*M) := by
   intro c Δ M
   obtain ⟨lo,hi⟩ := table hp
-  simp only [OracleTemplate.LogisticTargetLossLowerBound.budget, OracleTemplate.LogisticTargetLoss.budget,
+  simp only [OracleTemplate.LogisticTargetLossLowerBound.budget, Nat.cast_lt, ← Nat.succ_le_iff, OracleTemplate.LogisticTargetLoss.budget,
     ite_eq_left coarse] at lo hi
   have he := hp.2.2.1
   have eu := hp.2.2.2.1
@@ -58,7 +58,7 @@ lemma middle_constants {p : Params} (hp : spec.valid p)
     exp (c^(1/3:ℝ)/2)/2^18000 ≤ (optimal p : ℝ) ∧ (optimal p : ℝ) ≤ exp (2*c+10) := by
   intro c
   obtain ⟨lo,hi⟩ := table hp
-  simp only [OracleTemplate.LogisticTargetLossLowerBound.budget, OracleTemplate.LogisticTargetLoss.budget,
+  simp only [OracleTemplate.LogisticTargetLossLowerBound.budget, Nat.cast_lt, ← Nat.succ_le_iff, OracleTemplate.LogisticTargetLoss.budget,
     ite_eq_right fine.not_ge, ite_eq_left hn, ite_eq_right gate.not_gt, ite_eq_left band] at lo hi
   constructor
   · exact (Nat.lt_floor_add_one _).le.trans (by exact_mod_cast lo)
@@ -87,9 +87,9 @@ lemma rank_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt
       optimal p ≤ ⌊exp ((c+4)*log (512*n*c*(1+L)))⌋₊ := by
     have h := table hp
     by_cases hn : (2:ℝ)^91*log (1/sqrt p.ε) ≤ (p.n:ℝ)
-    · simpa only [OracleTemplate.LogisticTargetLossLowerBound.budget, OracleTemplate.LogisticTargetLoss.budget,
+    · simpa only [OracleTemplate.LogisticTargetLossLowerBound.budget, Nat.cast_lt, ← Nat.succ_le_iff, OracleTemplate.LogisticTargetLoss.budget,
         ite_eq_right fine.not_ge, ite_eq_left hn, ite_eq_left kg] using h
-    · simpa only [OracleTemplate.LogisticTargetLossLowerBound.budget, OracleTemplate.LogisticTargetLoss.budget,
+    · simpa only [OracleTemplate.LogisticTargetLossLowerBound.budget, Nat.cast_lt, ← Nat.succ_le_iff, OracleTemplate.LogisticTargetLoss.budget,
         ite_eq_right fine.not_ge, ite_eq_right hn, ite_eq_left kn] using h
   rw [← log_size nc cp (by linarith)]
   exact ⟨floor_bound _ bounds.1, (Nat.cast_le.mpr bounds.2).trans (Nat.floor_le (exp_pos _).le)⟩
@@ -103,7 +103,7 @@ lemma sample_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sq
       (optimal p:ℝ) ≤ exp ((2*n+4)*(9*log 2+log n+log c+log (1+L))) := by
   intro c n L
   obtain ⟨lo,hi⟩ := table hp
-  simp only [OracleTemplate.LogisticTargetLossLowerBound.budget, OracleTemplate.LogisticTargetLoss.budget,
+  simp only [OracleTemplate.LogisticTargetLossLowerBound.budget, Nat.cast_lt, ← Nat.succ_le_iff, OracleTemplate.LogisticTargetLoss.budget,
     ite_eq_right fine.not_ge, ite_eq_right hn.not_ge, ite_eq_right nk.not_ge, ite_eq_left kh] at lo hi
   have l1 : 1 ≤ L := (precision hp.2.2.1 hp.1 fine).1
   have nc : 0 < n := by dsimp only [n]; exact_mod_cast p.n.pos
@@ -129,17 +129,17 @@ lemma linear_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sq
       by_cases hn : G ≤ (p.n:ℝ)
       · have hk : ¬ c < G := not_lt.mpr (hn.trans (fine.le.trans big))
         dsimp only [G, B, H, c] at hn hk big outside
-        simpa only [A, H, c, OracleTemplate.LogisticTargetLossLowerBound.budget, OracleTemplate.LogisticTargetLoss.budget, ite_eq_right fine.not_ge, ite_eq_left hn,
+        simpa only [A, H, c, OracleTemplate.LogisticTargetLossLowerBound.budget, Nat.cast_lt, ← Nat.succ_le_iff, OracleTemplate.LogisticTargetLoss.budget, ite_eq_right fine.not_ge, ite_eq_left hn,
           ite_eq_right hk, ite_eq_right outside, ite_eq_right big.not_gt, ite_eq_left big] using z
       · have hk : ¬ c ≤ (p.n:ℝ) := (fine.trans_le big).not_ge
         dsimp only [G, H, c] at hn hk big
-        simpa only [A, H, c, OracleTemplate.LogisticTargetLossLowerBound.budget, OracleTemplate.LogisticTargetLoss.budget, ite_eq_right fine.not_ge, ite_eq_right hn,
+        simpa only [A, H, c, OracleTemplate.LogisticTargetLossLowerBound.budget, Nat.cast_lt, ← Nat.succ_le_iff, OracleTemplate.LogisticTargetLoss.budget, ite_eq_right fine.not_ge, ite_eq_right hn,
           ite_eq_right hk, ite_eq_right big.not_gt, ite_eq_left big] using z
     · obtain ⟨hn, hc⟩ := h.resolve_left big
       have outside : ¬ c < B := not_lt.mpr ((min_le_left ..).trans ((le_max_right ..).trans hc))
       have hk : ¬ c < G := not_lt.mpr ((le_max_left ..).trans hc)
       dsimp only [G, B, H, c] at hk outside big
-      simpa only [A, H, c, OracleTemplate.LogisticTargetLossLowerBound.budget, OracleTemplate.LogisticTargetLoss.budget, ite_eq_right fine.not_ge, ite_eq_left hn,
+      simpa only [A, H, c, OracleTemplate.LogisticTargetLossLowerBound.budget, Nat.cast_lt, ← Nat.succ_le_iff, OracleTemplate.LogisticTargetLoss.budget, ite_eq_right fine.not_ge, ite_eq_left hn,
         ite_eq_right hk, ite_eq_right outside, ite_eq_left (lt_of_not_ge big), ite_eq_right big] using z
   have n1 : 1 ≤ (p.n:ℝ) := by exact_mod_cast p.n.pos
   have hc : 64 ≤ c := hp.2.1

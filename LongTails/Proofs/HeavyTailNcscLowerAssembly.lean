@@ -133,6 +133,7 @@ end
 lemma nonConvergence :
     NonConvergence spec (fun q _ => ⌊(chainPart q + pointPart q) / 2 ^ 61⌋₊) := by
   intro q hv A _ b hb
+  simp only [Nat.cast_le] at hb
   have heq : b = fun _ => b 0 := funext fun i => congrArg b (Subsingleton.elim i 0)
   rw [heq]
   by_cases hsmall : b 0 ≤ ⌊chainPart q / 2 ^ 60⌋₊

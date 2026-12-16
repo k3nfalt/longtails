@@ -4,13 +4,15 @@ open MeasureTheory
 
 namespace OracleTemplate
 
+abbrev NatWithMinusOne := WithBot ℕ
+
 def NonConvergence (S : Setup)
-    (budget : S.Params → Fin S.numOracles → ℕ) : Prop :=
+    (budget : S.Params → Fin S.numOracles → NatWithMinusOne) : Prop :=
   ∀ p, S.valid p →
     ∀ A : Algorithm (S.Query (S.publicInput p)) (S.Reply (S.publicInput p))
         (S.Output (S.publicInput p)) S.numOracles,
       S.allowedAlgorithm (S.publicInput p) A →
-        ∀ b : Fin S.numOracles → ℕ, (∀ i, b i ≤ budget p i) →
+        ∀ b : Fin S.numOracles → ℕ, (∀ i, (b i : NatWithMinusOne) ≤ budget p i) →
         ∃ (I : S.Instance (S.publicInput p))
           (oracle : Oracle (S.Query (S.publicInput p)) (S.Reply (S.publicInput p)) S.numOracles),
           S.admissible p I oracle ∧

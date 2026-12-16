@@ -7,7 +7,7 @@ namespace LongTails.Theorems.HeavyTailedNcscLowerBound
 open OracleTemplate
 
 noncomputable def budget :
-    (let S := LongTails.Setups.HighDimensionalHeavyTailedNcsc.spec; S.Params → Fin S.numOracles → ℕ) :=
+    (let S := LongTails.Setups.HighDimensionalHeavyTailedNcsc.spec; S.Params → Fin S.numOracles → NatWithMinusOne) :=
   fun q _ =>
     let κ := q.L / q.μ
     let A := q.L * q.Δ / q.ε ^ 2

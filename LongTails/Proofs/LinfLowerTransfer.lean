@@ -322,7 +322,8 @@ lemma euclid_valid : HighDimensionalAbcNoiseNonconvex.spec.valid (euclidParams q
     gcongr
 
 lemma budget_le_euclid (b : ℕ) (hb : b ≤ lowerBudget q) :
-    b ≤ LongTails.Theorems.AbcNoiseLowerBound.budget (euclidParams q) 0 := by
+    (b : NatWithMinusOne) ≤ LongTails.Theorems.AbcNoiseLowerBound.budget (euclidParams q) 0 := by
+  simp only [LongTails.Theorems.AbcNoiseLowerBound.budget, Nat.cast_le]
   refine hb.trans (Nat.floor_mono ?_)
   obtain ⟨hL, hS, hε, hreg, -⟩ := hv
   have hLΔ : 0 ≤ q.L * q.Δ := le_trans (by positivity) hreg
@@ -391,7 +392,7 @@ theorem exists_failure (q : HighDimensionalSeparableNoiseLinfSmooth.Params)
       Fintype.card_fin]
     exact hcard
   obtain ⟨κ⟩ := Function.Embedding.nonempty_of_card_le hc
-  have hbe : ∀ i, b i ≤ LongTails.Theorems.AbcNoiseLowerBound.budget (euclidParams q) i := by
+  have hbe : ∀ i, (b i : NatWithMinusOne) ≤ LongTails.Theorems.AbcNoiseLowerBound.budget (euclidParams q) i := by
     intro i
     have := budget_le_euclid q hv (b i) (hb i)
     simpa [LongTails.Theorems.AbcNoiseLowerBound.budget] using this

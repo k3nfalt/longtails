@@ -7,10 +7,11 @@ namespace LongTails.Theorems.SphericalPreferenceLowerBound
 open OracleTemplate LongTails.Setups.SphericalRandomUtility
 open LongTails.Proofs.SphericalPreferenceHypercube LongTails.Proofs.SphericalPreferenceLower
 
-noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ) := fun p _ => ⌊(p.d : ℝ) * (p.B * p.R / p.ε) ^ 2 / 524288⌋₊
+noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → NatWithMinusOne) := fun p _ => ⌊(p.d : ℝ) * (p.B * p.R / p.ε) ^ 2 / 524288⌋₊
 
 theorem result : NonConvergence LongTails.Setups.SphericalRandomUtility.spec budget := by
   rintro p ⟨hd,hR,hB,he,hacc⟩ A _ b hb
+  simp only [budget, Nat.cast_le] at hb
   have : NeZero p.d := ⟨by omega⟩
   have hk : (b 0 : ℝ) ≤ (p.d : ℝ)*(p.B*p.R/p.ε)^2/524288 :=
     (Nat.cast_le.mpr (hb 0)).trans (Nat.floor_le (by positivity))

@@ -156,6 +156,9 @@ private def namedApplication (e : Expr) : LatexPrinterM LatexData := do
     return .ofString ((← latexPP args[args.size - 3]!).latex.1 ++ "\\left(" ++
       (← latexPP args[args.size - 2]!).latex.1 ++ ", " ++
       (← latexPP args.back!).latex.1 ++ "\\right)")
+  | ``Bot.bot =>
+    guard (args[0]!.isConstOf `OracleTemplate.NatWithMinusOne)
+    return .atomString "-1"
   | ``OfNat.ofNat => latexPP args[1]!
   | ``Nat.cast | ``NatCast.natCast | ``PNat.val => latexPP args.back!
   | ``NNReal.toReal => latexPP args.back!

@@ -94,7 +94,10 @@ def generate(rows, work):
             bound_type = row["bound_type"]
         else:
             convergence = "NonConvergence" if row["lower"] else "Convergence"
-            bound_type = f"(let S := {row['setup']}; S.Params → Fin S.numOracles → ℕ)"
+            count_type = "OracleTemplate.NatWithMinusOne" if row["lower"] else "ℕ"
+            bound_type = (
+                f"(let S := {row['setup']}; S.Params → Fin S.numOracles → {count_type})"
+            )
         template_import = (
             "import LongTails.TemplateLowerBound\n" if row["lower"] else ""
         )
