@@ -8,10 +8,11 @@ open LongTails.Proofs.TunedSeparatorWitness
 namespace OracleTemplate.TunedSeparatorGDLowerBound
 
 noncomputable def budget : (let S := LongTails.Setups.TunedSeparatorGD.spec; S.Params → Fin S.numOracles → ℕ) :=
-  fun p _ => ⌊p.n * (p.R / p.γ) ^ 2 / 2 ^ 21⌋₊
+  fun p _ => ⌊p.n * (p.R / p.γ) ^ 2 / 2 ^ 21⌋₊ + 1
 
 theorem result : NonConvergence LongTails.Setups.TunedSeparatorGD.spec budget := by
   intro p hp A hA b hb
+  simp only [budget, Nat.lt_succ_iff] at hb
   obtain ⟨hd, hn, hγ, hR⟩ := hp
   obtain ⟨D,hD⟩ := hard_instance p hd hn hγ hR
   obtain ⟨η,hη,rfl⟩ := hA

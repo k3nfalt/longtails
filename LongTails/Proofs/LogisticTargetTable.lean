@@ -8,7 +8,7 @@ open LongTails.Setups.SeparableLogisticLossGD
 namespace LongTails.Proofs.LogisticTargetLoss
 
 lemma table {p : Params} (hp : spec.valid p) :
-    OracleTemplate.LogisticTargetLossLowerBound.budget p (0 : Fin 1) + 1 ≤ optimal p ∧
+    OracleTemplate.LogisticTargetLossLowerBound.budget p (0 : Fin 1) ≤ optimal p ∧
       optimal p ≤ OracleTemplate.LogisticTargetLoss.budget p (0 : Fin 1) :=
   bracket OracleTemplate.LogisticTargetLossLowerBound.result OracleTemplate.LogisticTargetLoss.result
     hp

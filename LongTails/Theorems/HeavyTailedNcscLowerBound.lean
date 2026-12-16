@@ -13,7 +13,7 @@ noncomputable def budget :
     let A := q.L * q.Δ / q.ε ^ 2
     let u := q.σ / q.ε
     let r := q.p / (q.p - 1)
-    ⌊(A * (1 + (Real.sqrt κ * u / 2 ^ 14) ^ r) + (κ * u / 2 ^ 5) ^ r) / 2 ^ 61⌋₊
+    ⌊(A * (1 + (Real.sqrt κ * u / 2 ^ 14) ^ r) + (κ * u / 2 ^ 5) ^ r) / 2 ^ 61⌋₊ + 1
 
 theorem result : NonConvergence LongTails.Setups.HighDimensionalHeavyTailedNcsc.spec budget :=
   LongTails.Proofs.HeavyTailNcscLowerAssembly.nonConvergence

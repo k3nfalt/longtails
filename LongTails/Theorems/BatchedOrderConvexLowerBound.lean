@@ -9,11 +9,12 @@ open LongTails.Proofs
 
 noncomputable def budget : (let S := spec; S.Params → Fin S.numOracles → ℕ) := fun p _ =>
   let a := 1 - (p.r : ℝ)
-  if 256 * p.ε * (p.B : ℝ) ^ a ≤ p.G * p.R then p.N else
-    ⌊(p.G * p.R / (16 * p.ε)) ^ max (2 : ℝ) a⁻¹ * Real.log (1 / (2 * p.δ))⌋₊
+  (if 256 * p.ε * (p.B : ℝ) ^ a ≤ p.G * p.R then p.N else
+    ⌊(p.G * p.R / (16 * p.ε)) ^ max (2 : ℝ) a⁻¹ * Real.log (1 / (2 * p.δ))⌋₊) + 1
 
 theorem result : NonConvergence LongTails.Setups.BatchedOrderConvexLower.spec budget := by
   intro p hp A _ b hb
+  simp only [budget, Nat.lt_succ_iff] at hb
   change Fin 1 → ℕ at b
   obtain ⟨hreg, hδ, he⟩ := hp
   have hqr : p.model.q⁻¹.toReal = p.r := by simp [LongTails.Setups.BatchedOrderConvex.Params.q]
@@ -21,7 +22,7 @@ theorem result : NonConvergence LongTails.Setups.BatchedOrderConvexLower.spec bu
   · exact BatchedOrderCap.capped_failure p.model hreg hδ
       (he.trans (mul_le_mul_of_nonneg_right (min_le_left _ _) p.R.coe_nonneg)) hc A b
   · have hn := hb (0 : Fin 1)
-    simp only [budget, ← hqr, hc, ↓reduceIte] at hn
+    simp only [← hqr, hc, ↓reduceIte] at hn
     have hlog : 0 ≤ Real.log (1 / (2 * p.δ)) := by
       have hd := hreg.2.2.2.2.2.2.2.1
       exact Real.log_nonneg ((le_div_iff₀ (by positivity)).mpr (by linarith))

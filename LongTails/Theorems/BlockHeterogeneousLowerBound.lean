@@ -6,10 +6,11 @@ namespace LongTails.Theorems.BlockHeterogeneousLowerBound
 
 open OracleTemplate
 
-noncomputable def budget : (let S := LongTails.Setups.HighDimensionalBlockHeterogeneousNonconvex.spec; S.Params → Fin S.numOracles → ℕ) := fun q _ => ⌊((∑ j, q.L j) * q.Δ / q.ε ^ 2 + (∑ j, (q.L j * q.σ j ^ 2) ^ ((1 : ℝ) / 3)) ^ 3 * q.Δ / q.ε ^ 4) / 2 ^ 57⌋₊
+noncomputable def budget : (let S := LongTails.Setups.HighDimensionalBlockHeterogeneousNonconvex.spec; S.Params → Fin S.numOracles → ℕ) := fun q _ => ⌊((∑ j, q.L j) * q.Δ / q.ε ^ 2 + (∑ j, (q.L j * q.σ j ^ 2) ^ ((1 : ℝ) / 3)) ^ 3 * q.Δ / q.ε ^ 4) / 2 ^ 57⌋₊ + 1
 
 theorem result : NonConvergence LongTails.Setups.HighDimensionalBlockHeterogeneousNonconvex.spec budget := by
   intro q hv A _ b hb
+  simp only [budget, Nat.lt_succ_iff] at hb
   have heq : b = fun _ => b 0 := funext fun i => congrArg b (Subsingleton.elim i 0)
   rw [heq]
   obtain ⟨a, hav⟩ := LongTails.Proofs.BlockLowerParameters.exists_alloc q hv (b 0) (hb 0)

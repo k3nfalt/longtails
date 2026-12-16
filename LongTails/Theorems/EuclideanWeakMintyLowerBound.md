@@ -28,13 +28,13 @@ Here ρ is DDJ's ρ/2. The bound ρ ≤ 1/(20L) only serves the upper theorem. T
 
 With m = min{(LR/(28ε))², (d/257)^{1/3}}, the theorem proves `NonConvergence` for the budget
 
-    ⌊m⌋₊ − 1 operator calls.
+    ⌊m⌋₊ operator calls.
 
-Fix any valid parameters, any algorithm (it may be randomized), and any number of calls N up to this budget, including 0. Then there is an admissible instance on which the algorithm's expected residual exceeds ε, or the residual is not integrable.
+Fix any valid parameters, any algorithm (it may be randomized), and any number of calls 0 ≤ N < ⌊m⌋₊. Then there is an admissible instance on which the algorithm's expected residual exceeds ε, or the residual is not integrable.
 
 The instance depends on the algorithm and on N, never on the algorithm's realized seed. The oracle is deterministic.
 
-When d ≥ 257(LR/(28ε))⁶, the budget is ⌊(LR/(28ε))²⌋₊ − 1. That is a constant fraction of the upper budget 2 + 2⌈200L²R²/ε²⌉, so in this regime the bounds match up to a universal constant and no logarithm is lost.
+When d ≥ 257(LR/(28ε))⁶, the budget is ⌊(LR/(28ε))²⌋₊. That is a constant fraction of the upper budget 2 + 2⌈200L²R²/ε²⌉, so in this regime the bounds match up to a universal constant and no logarithm is lost.
 
 ## Hard instance
 

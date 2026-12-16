@@ -3,31 +3,31 @@ import LongTails.Setups.SmoothAndConvexExpected
 
 namespace OracleTemplate.TemplateLowerBoundTests
 
-lemma convergence_budget_not_le (S : Setup)
+lemma convergence_budget_not_lt (S : Setup)
     (upper lower : S.Params → Fin S.numOracles → ℕ)
     (hc : Convergence S upper) (hn : NonConvergence S lower)
-    (p : S.Params) (hp : S.valid p) : ¬ ∀ i, upper p i ≤ lower p i := by
+    (p : S.Params) (hp : S.valid p) : ¬ ∀ i, upper p i < lower p i := by
   intro hb
   obtain ⟨make, hs, ha⟩ := hc
   obtain ⟨I, O, had, hbad⟩ := hn p hp (make (S.publicInput p)) (ha p hp) (upper p) hb
   exact hbad (hs p hp I O had)
 
-lemma exists_oracle_lower_lt_upper (S : Setup)
+lemma exists_oracle_lower_le_upper (S : Setup)
     (upper lower : S.Params → Fin S.numOracles → ℕ)
     (hc : Convergence S upper) (hn : NonConvergence S lower)
-    (p : S.Params) (hp : S.valid p) : ∃ i, lower p i < upper p i := by
+    (p : S.Params) (hp : S.valid p) : ∃ i, lower p i ≤ upper p i := by
   classical
-  simpa only [not_forall, not_le] using convergence_budget_not_le S upper lower hc hn p hp
+  simpa only [not_forall, not_lt] using convergence_budget_not_lt S upper lower hc hn p hp
 
-lemma lower_lt_upper_single_oracle (S : Setup) (hone : S.numOracles = 1)
+lemma lower_le_upper_single_oracle (S : Setup) (hone : S.numOracles = 1)
     (upper lower : S.Params → Fin S.numOracles → ℕ)
     (hc : Convergence S upper) (hn : NonConvergence S lower)
-    (p : S.Params) (hp : S.valid p) (i : Fin S.numOracles) : lower p i < upper p i := by
+    (p : S.Params) (hp : S.valid p) (i : Fin S.numOracles) : lower p i ≤ upper p i := by
   by_contra h
-  apply convergence_budget_not_le S upper lower hc hn p hp
+  apply convergence_budget_not_lt S upper lower hc hn p hp
   intro j
   have heq : j = i := Fin.ext (by have := j.isLt; have := i.isLt; omega)
-  simpa only [heq] using Nat.le_of_not_gt h
+  simpa only [heq] using lt_of_not_ge h
 
 lemma nonconvergence_mono (S : Setup)
     (lower smaller : S.Params → Fin S.numOracles → ℕ)
@@ -35,7 +35,7 @@ lemma nonconvergence_mono (S : Setup)
     (hle : ∀ p, S.valid p → ∀ i, smaller p i ≤ lower p i) :
     NonConvergence S smaller := by
   intro p hp A ha b hb
-  exact hn p hp A ha b (fun i => (hb i).trans (hle p hp i))
+  exact hn p hp A ha b (fun i => (hb i).trans_le (hle p hp i))
 
 noncomputable def countingAlgorithm : Algorithm Unit Unit ℕ where
   State := ℕ
@@ -69,11 +69,17 @@ lemma counting_fails_after_one :
       countingAlgorithm (fun _ => 1) () (fun _ => ()) = 1 := by
   rfl
 
+example : Convergence countingSpec (fun _ _ => 0) ∧
+    NonConvergence countingSpec (fun _ _ => 0) := by
+  refine ⟨counting_converges_zero, ?_⟩
+  intro _ _ _ _ b hb
+  exact (Nat.not_lt_zero _ (hb 0)).elim
+
 lemma counting_not_nonconvergence_one : ¬ NonConvergence countingSpec (fun _ _ => 1) := by
   intro h
-  have hlt := lower_lt_upper_single_oracle countingSpec rfl
+  have hle := lower_le_upper_single_oracle countingSpec rfl
     (fun _ _ => 0) (fun _ _ => 1) counting_converges_zero h () trivial 0
-  exact (by norm_num : ¬ ((1 : ℕ) < 0)) hlt
+  exact (by norm_num : ¬ ((1 : ℕ) ≤ 0)) hle
 
 abbrev mixedSpec : Setup where
   Params := Bool
@@ -99,13 +105,13 @@ theorem mixed_not_convergence : ¬ Convergence mixedSpec (fun _ _ => 0) := by
   have hf := h false trivial () { answer := fun _ _ _ => () } trivial
   exact Bool.false_ne_true hf
 
-theorem mixed_not_nonconvergence : ¬ NonConvergence mixedSpec (fun _ _ => 0) := by
+theorem mixed_not_nonconvergence : ¬ NonConvergence mixedSpec (fun _ _ => 1) := by
   intro h
-  obtain ⟨I, O, _, hf⟩ := h true trivial unitAlgorithm trivial (fun _ => 0) (fun _ => le_rfl)
+  obtain ⟨I, O, _, hf⟩ := h true trivial unitAlgorithm trivial (fun _ => 0) (fun _ => Nat.zero_lt_one)
   exact hf rfl
 
 theorem every_valid_parameter_is_hard :
-    NonConvergence { mixedSpec with valid := fun p => p = false } (fun _ _ => 0) := by
+    NonConvergence { mixedSpec with valid := fun p => p = false } (fun _ _ => 1) := by
   intro p hp A _ b hb
   subst p
   exact ⟨(), { answer := fun _ _ _ => () }, trivial, Bool.false_ne_true⟩

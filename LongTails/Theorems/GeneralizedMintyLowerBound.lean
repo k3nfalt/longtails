@@ -8,10 +8,11 @@ open OracleTemplate LongTails.Proofs.GeneralizedMintyScales LongTails.Proofs.Gen
 
 noncomputable def budget : (let S := LongTails.Setups.HighDimensionalGeneralizedMinty.spec;
     S.Params → Fin S.numOracles → ℕ) :=
-  fun p _ => ⌊(p.R * (p.L0 / p.ε + p.L1) / 1024) ^ 2⌋₊
+  fun p _ => ⌊(p.R * (p.L0 / p.ε + p.L1) / 1024) ^ 2⌋₊ + 1
 
 theorem result : NonConvergence LongTails.Setups.HighDimensionalGeneralizedMinty.spec budget := by
   intro p hp A _ b hb
+  simp only [budget, Nat.lt_succ_iff] at hb
   obtain ⟨s, hs⟩ := scales p hp
   have hN : b 0 ≤ s.m := by rw [hs]; exact hb 0
   obtain ⟨π, hf⟩ := insufficient s hp.1 A (b 0) hN

@@ -10,10 +10,11 @@ noncomputable def budget :
     (let S := LongTails.Setups.RhoSmoothConvexFull.spec; S.Params → Fin S.numOracles → ℕ) :=
   fun p _ =>
     let G := (p.L0 / p.L1) ^ (1 / p.ρ)
-    ⌊(Real.sqrt (p.L0 * p.R ^ 2 / p.ε) + (p.ρ - 1) ^ 2 * (p.L0 * p.R / G) ^ 2) / 1073741824⌋₊
+    ⌊(Real.sqrt (p.L0 * p.R ^ 2 / p.ε) + (p.ρ - 1) ^ 2 * (p.L0 * p.R / G) ^ 2) / 1073741824⌋₊ + 1
 
 theorem result : NonConvergence LongTails.Setups.RhoSmoothConvexFull.spec budget := by
   intro p hp A _ b hb
+  simp only [budget, Nat.lt_succ_iff] at hb
   have hN := hb 0
   have heq : b = fun _ => b 0 := funext fun i => congrArg b (Subsingleton.elim i 0)
   rw [heq]

@@ -131,7 +131,7 @@ lemma point_budget (N : ℕ) (hN : N ≤ ⌊(chainPart q + pointPart q) / 2 ^ 61
 end
 
 lemma nonConvergence :
-    NonConvergence spec (fun q _ => ⌊(chainPart q + pointPart q) / 2 ^ 61⌋₊) := by
+    NonConvergence spec (fun q _ => ⌊(chainPart q + pointPart q) / 2 ^ 61⌋₊ + 1) := by
   intro q hv A _ b hb
   have heq : b = fun _ => b 0 := funext fun i => congrArg b (Subsingleton.elim i 0)
   rw [heq]
@@ -140,7 +140,7 @@ lemma nonConvergence :
     exact ⟨liftedF q hv π, liftOracle q hv π, lifted_admissible hv π, hπ⟩
   · push Not at hsmall
     have hd := d_pos hv
-    obtain ⟨s, hs, hfail⟩ := tp_failure hv hd A (b 0) (point_budget hv (b 0) (hb 0) hsmall)
+    obtain ⟨s, hs, hfail⟩ := tp_failure hv hd A (b 0) (point_budget hv (b 0) (Nat.le_of_lt_succ (hb 0)) hsmall)
     exact ⟨tpF q hd s, tpOracle q hd s, tp_admissible hv hd s hs, hfail⟩
 
 end LongTails.Proofs.HeavyTailNcscLowerAssembly

@@ -5,9 +5,9 @@
 `NonConvergence LongTails.Setups.HighDimensionalVarianceOnlySecondOrder.spec budget`, where, with
 `D = √ρ·Δ/ε^{3/2}`,
 
-`budget = ⌊ d·(σ/ε)²·D / 2^703 ⌋`.
+`budget = ⌊ d·(σ/ε)²·D / 2^703 ⌋ + 1`.
 
-In words, the theorem covers every measurable randomized algorithm, every componentwise budget `b ≤ budget`, and
+In words, the theorem covers every measurable randomized algorithm, every componentwise budget `b < budget`, and
 every parameter choice in the regime of `valid`, where:
 - `δ ≤ 1/2`;
 - `L ≥ 2^130 √(ρε)`;
@@ -141,7 +141,7 @@ informative non-reveals ([`many_fast`](../Proofs/EscapeChainCounting.lean) and
   revealed within `m = ⌊2N/K⌋` queries of the previous reveal.
 - **Freeze lemma.** Each such fast reveal has probability at most `(m+1)·E p_j` after a freeze argument over the
   coin of the revealing query ([`freeze`](../Proofs/EscapeChainFreeze.lean)).
-- **Conclusion.** Markov's inequality gives `P(success) ≤ 1/8 + 1/8 < 1 − δ` whenever `N ≤ budget`.
+- **Conclusion.** Markov's inequality gives `P(success) ≤ 1/8 + 1/8 < 1 − δ` whenever `N < budget`.
 
 ## What is new, and comparison
 

@@ -39,8 +39,9 @@ project preferences; newer explicit user requests take precedence.
 - Lower bounds use `LongTails/TemplateLowerBound.lean` and stay in `Theorems/`;
   use a descriptive filename such as `<Name>LowerBound.lean`. Put hard-instance
   constructions in `Proofs/`. Prove failure for every valid parameter choice and
-  every allowed algorithm at every componentwise budget `b ≤ budget p`,
-  including zero and the stated budget. The hard instance may depend on `b`.
+  every allowed algorithm at every call budget `b` satisfying `∀ i, b i < budget p i`.
+  A threshold of 1 includes zero calls. A threshold of 0 admits no call count
+  for that oracle. The hard instance may depend on `b`.
   State necessary parameter and dimension restrictions
   in `valid`. The hard instance may depend on the algorithm but not its realized
   seed. Do not replace `NonConvergence` by `¬ Convergence`, which need not
@@ -88,8 +89,8 @@ project preferences; newer explicit user requests take precedence.
   fractions, products, and rounding; looser universal constants are acceptable
   when they make the formula clearer. Do not worsen asymptotic dependence on
   any parameter for readability, even by a logarithmic factor, or hide such a
-  loss in soft-O notation. For lower bounds, prove failure at the stated
-  budget; increasing it requires a proof. Connect the bound to execution, retaining
+  loss in soft-O notation. For lower bounds, prove failure strictly below the stated
+  threshold. Increasing it requires a proof. Connect the bound to execution, retaining
   all oracle calls and required terms. Keep the supporting algebra in proof modules.
 - Exception to the closed-form presentation requirement: when no simple closed
   form preserves the rate, use a clearly defined implicit or recursive budget

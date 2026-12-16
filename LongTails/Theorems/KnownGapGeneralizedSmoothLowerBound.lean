@@ -7,10 +7,11 @@ namespace LongTails.Theorems.KnownGapGeneralizedSmoothLowerBound
 
 open OracleTemplate
 
-noncomputable def budget : (let S := LongTails.Setups.GeneralizedSmoothConvexKnownGapPolynomialDimension.spec; S.Params → Fin S.numOracles → ℕ) := fun p _ => ⌊max (Real.sqrt (p.L0 * p.R ^ 2 / p.ε) / 8192) (min ((p.L1 * p.R * Real.log (p.Δ / p.ε)) ^ (2 / 3 : ℝ)) (p.L1 * p.R) / (2048 * Real.log (2 + p.L1 * p.R)))⌋₊
+noncomputable def budget : (let S := LongTails.Setups.GeneralizedSmoothConvexKnownGapPolynomialDimension.spec; S.Params → Fin S.numOracles → ℕ) := fun p _ => ⌊max (Real.sqrt (p.L0 * p.R ^ 2 / p.ε) / 8192) (min ((p.L1 * p.R * Real.log (p.Δ / p.ε)) ^ (2 / 3 : ℝ)) (p.L1 * p.R) / (2048 * Real.log (2 + p.L1 * p.R)))⌋₊ + 1
 
 theorem result : NonConvergence LongTails.Setups.GeneralizedSmoothConvexKnownGapPolynomialDimension.spec budget := by
   intro p hp A _ b hb
+  simp only [budget, Nat.lt_succ_iff] at hb
   have hN : b 0 ≤ ⌊max (Real.sqrt (p.L0 * p.R ^ 2 / p.ε) / 8192)
       (LongTails.Proofs.KnownGapParameters.X p)⌋₊ := hb 0
   have heq : b = fun _ => b 0 := funext fun i => congrArg b (Subsingleton.elim i 0)

@@ -1,6 +1,6 @@
 This result proves that **no randomized algorithm** with value-and-subgradient access can minimize a μ-weakly sharp, L-Lipschitz convex function to expected accuracy ε in fewer than
 
-**⌊(L/μ)² · (1 + log(μD/ε)) / 4608⌋ oracle calls**
+**⌊(L/μ)² · (1 + log(μD/ε)) / 4608⌋ + 1 oracle calls**
 
 in sufficiently high dimension, for every κ = L/μ ≥ 96 and 0 < ε ≤ μD. The algorithm may be randomized, or deterministic without any span condition. Together with the classical restarted subgradient method, formalized for the same oracle and criterion in [SharpLipschitzConvexRestartedSubgradient](SharpLipschitzConvexRestartedSubgradient.lean), this settles the oracle complexity of the class up to a universal constant factor on that whole regime:
 
@@ -36,14 +36,14 @@ These conditions restrict only the parameter point, not the instances. Every val
 
 `result : NonConvergence spec budget` with
 
-budget p = ⌊(L/μ)² · (1 + log(μD/ε)) / 4608⌋₊.
+budget p = ⌊(L/μ)² · (1 + log(μD/ε)) / 4608⌋₊ + 1.
 
-- For every valid p, every randomized algorithm A and every budget b ≤ budget p, including b = 0, there is an admissible instance and oracle on which the expected gap of A's output after b calls exceeds ε.
+- For every valid p, every randomized algorithm A and every budget b < budget p, including b = 0, there is an admissible instance and oracle on which the expected gap of A's output after b calls exceeds ε.
 - Queries and outputs are arbitrary and adaptive. No span, zero-respecting or other algorithm restriction is imposed.
 - The instance depends on A and b, but not on A's realized seed.
 - The hard instances have f⋆ = 0, so the bound holds even if the optimal value is revealed, and Polyak-type methods gain nothing from it.
-- The regime is nonempty with a nontrivial budget. For example, L = 96, μ = 1, D = 1 and ε = 1/e give budget 4, for any d ≥ 2¹⁰ · 18433⁶ · (96e)².
-- The budget is at least 1 whenever κ² ≥ 4608. So for large κ the bound is nontrivial even at ε = μD, where it reduces to the log-free Ω(κ²).
+- The regime is nonempty with a nontrivial budget. For example, L = 96, μ = 1, D = 1 and ε = 1/e give budget 5, for any d ≥ 2¹⁰ · 18433⁶ · (96e)².
+- The budget is at least 2 whenever κ² ≥ 4608. So for large κ the bound is nontrivial even at ε = μD, where it reduces to the log-free Ω(κ²).
 
 ## Hard instance
 
@@ -104,7 +104,7 @@ These ingredients make the chain *robust*, which is what random-coordinate hidin
 
 - **Constants.** The constants are not optimized. Whenever the lower budget is positive, the upper/lower budget ratio is at most 15 · 9216 ≈ 1.4·10⁵, uniformly over the regime (see the upper-bound note).
 - **Dimension.** The bound is a high-dimensional statement: d must be at least of order (κ² log(μD/ε))⁶ (LD/ε)². This is polynomial in κ, log(μD/ε) and LD/ε. The factor (LD/ε)² comes from using one global threshold θ ∝ Δ_k. A scale-dependent threshold might remove it; this is not attempted. In low dimension, cutting-plane methods with O(d log(LD/ε)) calls are faster, and no contradiction arises.
-- **Parameter regime.** The lower bound requires κ ≥ 96 and ε ≤ μD. Its budget is zero, so it is vacuous, when κ²(1 + log(μD/ε)) < 4608.
+- **Parameter regime.** The lower bound requires κ ≥ 96 and ε ≤ μD. These conditions give a lower bound of at least 3 calls.
 - **Information asymmetry.** The upper bound uses L, μ, D and ε, and ignores the function value. The lower bound allows the value, all parameters, and even f⋆ = 0.
 - **Oracle model.** Both sides use one oracle model: any fixed, history- and seed-independent subgradient selection together with the exact value.
 

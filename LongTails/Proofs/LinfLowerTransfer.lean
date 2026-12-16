@@ -321,9 +321,9 @@ lemma euclid_valid : HighDimensionalAbcNoiseNonconvex.spec.valid (euclidParams q
       add_nonneg zero_le_one (div_nonneg (mul_nonneg hLΔ h0) (sq_nonneg _))
     gcongr
 
-lemma budget_le_euclid (b : ℕ) (hb : b ≤ lowerBudget q) :
-    b ≤ LongTails.Theorems.AbcNoiseLowerBound.budget (euclidParams q) 0 := by
-  refine hb.trans (Nat.floor_mono ?_)
+lemma budget_lt_euclid (b : ℕ) (hb : b ≤ lowerBudget q) :
+    b < LongTails.Theorems.AbcNoiseLowerBound.budget (euclidParams q) 0 := by
+  refine Nat.lt_succ_of_le (hb.trans (Nat.floor_mono ?_))
   obtain ⟨hL, hS, hε, hreg, -⟩ := hv
   have hLΔ : 0 ≤ q.L * q.Δ := le_trans (by positivity) hreg
   simp only [euclidParams]
@@ -391,9 +391,9 @@ theorem exists_failure (q : HighDimensionalSeparableNoiseLinfSmooth.Params)
       Fintype.card_fin]
     exact hcard
   obtain ⟨κ⟩ := Function.Embedding.nonempty_of_card_le hc
-  have hbe : ∀ i, b i ≤ LongTails.Theorems.AbcNoiseLowerBound.budget (euclidParams q) i := by
+  have hbe : ∀ i, b i < LongTails.Theorems.AbcNoiseLowerBound.budget (euclidParams q) i := by
     intro i
-    have := budget_le_euclid q hv (b i) (hb i)
+    have := budget_lt_euclid q hv (b i) (hb i)
     simpa [LongTails.Theorems.AbcNoiseLowerBound.budget] using this
   have hbeq : b = fun _ => b 0 := funext fun i => congrArg b (Subsingleton.elim i 0)
   obtain ⟨h, O, hadm, hfail⟩ := LongTails.Theorems.AbcNoiseLowerBound.result (euclidParams q)

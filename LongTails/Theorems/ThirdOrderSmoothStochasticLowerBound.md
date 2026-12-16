@@ -44,7 +44,7 @@ The techniques are established ones: a probabilistic zero-chain with a masked or
   The regime is nonempty: for any positive L₁, L₂, L₃, ε and any σ ≥ 0, take Δ = 2⁷⁰ε/M and d large. σ = 0 is allowed and then the bound is the noiseless ⌊ΔM/(2¹⁷⁴ε)⌋.
 
   Two consequences of these thresholds should be read with the theorem.
-  - **Where the budget is positive.** The stated budget is at least 1 only when Δ·M·(1 + σ²/ε²)/ε ≥ 2¹⁷⁴. On the part of the valid set below this level the budget is 0 and the theorem only says that an algorithm making no oracle call fails. The threshold 2⁷⁰ in `valid` is what the proof needs; it was not raised to 2¹⁷⁴ because the statement is stronger with the larger valid set.
+  - **When the bound exceeds one call.** The lower bound is at least 2 exactly when Δ·M·(1 + σ²/ε²)/ε ≥ 2¹⁷⁴. On the part of the valid set below this level the lower bound is 1 and the theorem says that an algorithm making no oracle call fails. The threshold 2⁷⁰ in `valid` is what the proof needs; it was not raised to 2¹⁷⁴ because the statement is stronger with the larger valid set.
   - **Size of the dimension.** Since Δ·M/ε ≥ 2⁷⁰, the dimension condition forces d ≥ 2¹⁴⁰·(2⁷⁰)⁴ = 2⁴²⁰ for every valid parameter choice. The result is a high-dimensional worst-case statement.
 
 ## The hard instance

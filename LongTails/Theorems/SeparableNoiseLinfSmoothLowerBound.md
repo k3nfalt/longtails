@@ -21,10 +21,10 @@ The criterion is ℓ1-stationarity in expectation, `E‖∇f(x̂)‖₁ ≤ ε`.
 `result : NonConvergence spec budget` holds with
 
 \[
-\texttt{budget} = \Big\lfloor \frac{L\Delta\,(1+S^2/\varepsilon^2)}{2^{60}\,\varepsilon^2}\Big\rfloor .
+\texttt{budget} = \Big\lfloor \frac{L\Delta\,(1+S^2/\varepsilon^2)}{2^{60}\,\varepsilon^2}\Big\rfloor + 1 .
 \]
 
-It applies to every randomized algorithm, every valid parameter, and every call count `b ≤ budget` (including `b = 0`). The valid regime is
+It applies to every randomized algorithm, every valid parameter, and every call count `b < budget` (including `b = 0`). The valid regime is
 
 \[
 2^{30}\varepsilon^2\le L\Delta,\qquad 2^{168}\Big(1+\tfrac{L\Delta(1+S^2/\varepsilon^2)}{\varepsilon^2}\Big)^{16}\le d .

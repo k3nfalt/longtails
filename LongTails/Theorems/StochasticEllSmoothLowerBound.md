@@ -25,17 +25,17 @@ every hard instance is literally an admissible instance of the upper-bound class
   budget, one condition covers PR #244's dimension requirement and the counting over queries.
 
 These are the restrictions of PR #244's deterministic lower bound, with the dimension enlarged to account for the
-stochastic budget. The regime is nonempty: take `ℓ(u) = L₀ + L_ρu^ρ`, `ε` small, and `d` large. The budget is
-nonzero, so the statement is non-vacuous, only when `(2−ρ)T̄·max{1,(σ/(2¹³ε))^{p/(p−1)}} ≥ 2³²`. At the smallest
-valid value `(2−ρ)T̄ = 2²⁸` with small noise the budget is `0`.
+stochastic budget. The regime is nonempty: take `ℓ(u) = L₀ + L_ρu^ρ`, `ε` small, and `d` large. The lower bound
+exceeds one call exactly when `(2−ρ)T̄·max{1,(σ/(2¹³ε))^{p/(p−1)}} ≥ 2³²`. At the smallest
+valid value `(2−ρ)T̄ = 2²⁸` with small noise the lower bound is `1`.
 
 ## Result
 
-For every valid parameter, every randomized algorithm, and every budget `b ≤ budget` (including `b = 0`), there is an
+For every valid parameter, every randomized algorithm, and every budget `b < budget` (including `b = 0`), there is an
 admissible instance on which the algorithm fails, that is, `E‖∇f(x̂)‖ > ε`. The budget is
 
 ```
-⌊(2 − ρ) · T̄ · max{1, (σ/(2¹³ε))^(p/(p−1))} / 2³²⌋,   T̄ = Δℓ(ε)/ε².
+⌊(2 − ρ) · T̄ · max{1, (σ/(2¹³ε))^(p/(p−1))} / 2³²⌋ + 1,   T̄ = Δℓ(ε)/ε².
 ```
 
 The hard instance depends on the algorithm and the budget, through a counting argument over embeddings, but not on
@@ -72,7 +72,7 @@ the realized seed.
      new chain coordinates can be revealed only by coin successes. Here `level` counts coin successes, PR #185's
      `level`.
    - PR #185's `bounded_prefix_bad_count` shows that at most `1/8` of embeddings are hit by the queries.
-   - With `N ≤ budget`, the expected number of coin successes is at most `(2−ρ)T̄/2³²`, so at least `15/16` of seeds
+   - With `N < budget`, the expected number of coin successes is at most `(2−ρ)T̄/2³²`, so at least `15/16` of seeds
      have fewer than `n/2` successes.
    - On such seeds, for good embeddings, the output is unfinished and `‖∇f(x̂)‖ ≥ 4ε`.
    - Averaging over embeddings gives an embedding with `E‖∇f(x̂)‖ ≥ 4ε·(7/8)(15/16) > ε`.

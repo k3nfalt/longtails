@@ -33,10 +33,10 @@ Write `r := (1 − m)ε²` for the effective squared accuracy.
 `result : NonConvergence spec budget` with
 
 ```
-budget = ⌊ L Δ (1 + M + σ²/r) / (2^60 r) ⌋,       r = (1 − m) ε².
+budget = ⌊ L Δ (1 + M + σ²/r) / (2^60 r) ⌋ + 1,       r = (1 − m) ε².
 ```
 
-Fix any randomized algorithm, with any internal randomness, adaptive queries and output rule, and any call count `b ≤ budget`, including `b = 0`. Then there is an admissible objective and oracle on which `E‖∇f(x̂)‖ > ε`. The instance depends on the algorithm and on `b`, but not on the realized seeds.
+Fix any randomized algorithm, with any internal randomness, adaptive queries and output rule, and any call count `b < budget`, including `b = 0`. Then there is an admissible objective and oracle on which `E‖∇f(x̂)‖ > ε`. The instance depends on the algorithm and on `b`, but not on the realized seeds.
 
 The [lower-bound setup](../Setups/HighDimensionalBiasedNoiseNonconvex.lean) works in `E = ℝ^{d+1}` with `Ω = ℝ`. It adds two conditions to `valid`:
 
@@ -52,7 +52,7 @@ The first is the usual nontrivial-accuracy condition. The second is a polynomial
 ⌈16 L Δ (1 + M + σ²/r) / r⌉ + 1
 ```
 
-calls on the general class. Since `x ≤ ⌊x⌋ + 1`, on the valid set the upper budget is at most `2^64 · (budget + 1) + 2`. So the class complexity is
+calls on the general class. Since `x ≤ ⌊x⌋ + 1`, on the valid set the upper budget is at most `2^64 · budget + 2`. So the class complexity is
 
 ```
 Θ( (L Δ / ((1 − m) ε²)) · (1 + M + σ² / ((1 − m) ε²)) )
