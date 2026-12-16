@@ -58,6 +58,7 @@ run_cmd do
       ("online", toJson entry.online),
       ("lower", toJson entry.lower),
       ("timed", toJson entry.timed),
+      ("private", toJson entry.privateConv),
       ("bound_type", toJson boundType.pretty)]
   (← IO.getStdout).putStrLn (Json.arr rows).compress
 """
@@ -92,6 +93,9 @@ def generate(rows, work):
         elif row["online"]:
             convergence = "OnlineConvergence"
             bound_type = row["bound_type"]
+        elif row["private"]:
+            convergence = "PrivateConvergence"
+            bound_type = f"(let S := {row['setup']}; S.Params → Fin S.numOracles → ℕ)"
         else:
             convergence = "NonConvergence" if row["lower"] else "Convergence"
             bound_type = f"(let S := {row['setup']}; S.Params → Fin S.numOracles → ℕ)"
