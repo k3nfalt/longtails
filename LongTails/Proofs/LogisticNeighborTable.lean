@@ -1,4 +1,5 @@
 import LongTails.Proofs.LogisticTargetComplexity
+import LongTails.Proofs.SeparableLogisticDimension
 import LongTails.Theorems.LogisticTargetLossSimple
 import LongTails.Theorems.LogisticTargetLossSimpleLowerBound
 
@@ -9,9 +10,11 @@ open LongTails.Proofs.LogisticTargetLoss (optimal bracket)
 namespace LongTails.Proofs.LogisticNeighbor
 
 lemma table {p : Params} (hp : spec.valid p) :
-    LogisticTargetLossSimpleLowerBound.budget p (0 : Fin 1) + 1 ≤ optimal p ∧
-      optimal p ≤ LogisticTargetLossSimple.budget p (0 : Fin 1) :=
-  bracket LogisticTargetLossSimpleLowerBound.result LogisticTargetLossSimple.result hp
+    let q : LongTails.Setups.SeparableLogisticLoss.Params := ⟨p.n, p.n, p.ε, p.γ, p.R⟩
+    LogisticTargetLossSimpleLowerBound.budget q (0 : Fin 1) + 1 ≤ optimal p ∧
+      optimal p ≤ LogisticTargetLossSimple.budget q (0 : Fin 1) :=
+  bracket (SeparableLogisticDimension.square_lower LogisticTargetLossSimpleLowerBound.result)
+    (SeparableLogisticDimension.square_upper LogisticTargetLossSimple.result) hp
 
 lemma row_four {p : Params} (hp : spec.valid p) (fine : (p.n : ℝ) < 1/sqrt p.ε)
     (hn : 2^91*log (1/sqrt p.ε) ≤ (p.n : ℝ))
