@@ -61,11 +61,11 @@ lemma profile_budget {c n ε H : ℝ} (hc : 1 ≤ c) (hn : 1 ≤ n) (T : ℕ) :
       exact (min_le_right _ _).trans (min_le_right _ _)
   · rw [ite_eq_right hw]; exact (min_le_right _ _).trans (min_le_right _ _)
 
-lemma stopped_later {p : LongTails.Setups.SeparableLogisticLossGD.Params}
-    (D : LongTails.Setups.SeparableLogisticLossGD.Data p) (η : ℝ) {j k : ℕ}
-    (hj : j ≤ k) (hh : LongTails.Setups.SeparableLogisticLossGD.loss D
+lemma stopped_later {p : LongTails.Proofs.SeparableLogisticSquare.Params}
+    (D : LongTails.Proofs.SeparableLogisticSquare.Data p) (η : ℝ) {j k : ℕ}
+    (hj : j ≤ k) (hh : LongTails.Proofs.SeparableLogisticSquare.loss D
       ((SeparableLogisticExecution.stoppedStep D η)^[j] 0) ≤ p.ε) :
-    LongTails.Setups.SeparableLogisticLossGD.loss D
+    LongTails.Proofs.SeparableLogisticSquare.loss D
       ((SeparableLogisticExecution.stoppedStep D η)^[k] 0) ≤ p.ε := by
   obtain ⟨r,rfl⟩ := Nat.exists_eq_add_of_le hj
   rw [Nat.add_comm,Function.iterate_add_apply]

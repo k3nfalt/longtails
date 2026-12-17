@@ -250,7 +250,7 @@ lemma read_seed (u : A J) (hu : ‖u‖=1) (f : Bool → Bool → ℝ) (r : ℝ)
 
 end LongTails.Proofs.SeparableLogisticExtremeMargin.Layer
 namespace LongTails.Proofs.SeparableLogisticExtremeMargin.Empirical
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticGroupedData
 open LongTails.Proofs.SeparableLogisticInstances LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticStable
@@ -315,7 +315,7 @@ open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticExtremeMargin.DoubleCounts LongTails.Proofs.SeparableLogisticExtremeMargin.Layer
 open LongTails.Proofs.SeparableLogisticPriority
 open LongTails.Proofs.SeparableLogisticStable
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open scoped RealInnerProductSpace
 variable {k : ℕ} {J : Type*} [Fintype J] {p : Params}
 

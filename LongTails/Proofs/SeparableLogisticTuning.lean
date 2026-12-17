@@ -5,7 +5,7 @@ import LongTails.Proofs.SeparableLogisticCriticalExecution
 import LongTails.Proofs.SeparableLogisticInitialAccuracy
 import LongTails.Proofs.SeparableLogisticUpperExecution
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Algorithms.SeparableLogisticLossGD
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticNormalization

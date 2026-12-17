@@ -1,6 +1,6 @@
 import LongTails.Proofs.SeparableLogisticTuning
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Algorithms.SeparableLogisticLossGD
 open LongTails.Proofs.SeparableLogisticNormalization
 open LongTails.Proofs.SeparableLogisticUpperExecution

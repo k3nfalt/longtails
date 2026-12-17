@@ -3,7 +3,7 @@ import LongTails.Proofs.SeparableLogisticRelayPadding
 
 namespace LongTails.Proofs.SeparableLogisticThermalCold
 
-open LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution Real
+open LongTails.Proofs.SeparableLogisticSquare SeparableLogisticExecution Real
 
 set_option exponentiation.threshold 1024 in
 lemma hard {p:Params} (rp:0<p.R) (gp:0<p.γ) (ep:0<p.ε) (hn:4≤(p.n:ℕ))

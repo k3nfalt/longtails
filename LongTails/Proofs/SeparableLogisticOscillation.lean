@@ -1,4 +1,4 @@
-import LongTails.Setups.SeparableLogisticLossGD
+import LongTails.Proofs.SeparableLogisticSquare
 import LongTails.Proofs.TunedSeparatorOscillation
 
 namespace LongTails.Proofs.SeparableLogisticOscillation

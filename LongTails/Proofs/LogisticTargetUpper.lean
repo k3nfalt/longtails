@@ -4,7 +4,7 @@ import LongTails.Proofs.SeparableLogisticBinomialHitting
 import LongTails.Proofs.SeparableLogisticFiniteHorizon
 import LongTails.Proofs.SeparableLogisticUpperExecution
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Algorithms.SeparableLogisticLossGD
 open LongTails.Proofs.SeparableLogisticExecution
 

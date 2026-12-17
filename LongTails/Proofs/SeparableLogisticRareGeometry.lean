@@ -1,6 +1,6 @@
 import LongTails.Proofs.SeparableLogisticInstances
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticInstances
 open scoped RealInnerProductSpace
 

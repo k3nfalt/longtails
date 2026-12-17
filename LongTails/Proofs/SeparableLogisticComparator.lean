@@ -1,7 +1,7 @@
 import LongTails.Proofs.SeparableLogisticExecution
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open scoped RealInnerProductSpace
 
 namespace LongTails.Proofs.SeparableLogisticComparator

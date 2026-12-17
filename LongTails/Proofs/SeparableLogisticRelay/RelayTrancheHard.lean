@@ -1,7 +1,7 @@
 import LongTails.Proofs.SeparableLogisticRelay.RelayCycleRepeat
 import LongTails.Proofs.SeparableLogisticRelay.RelayTrancheScale
 namespace LogisticUniformCollision.Param.Route
-open Replay _root_.LogisticUniformCollision.Balanced Warm Set LogisticUniformRelay LongTails.Proofs LongTails.Setups.SeparableLogisticLossGD
+open Replay _root_.LogisticUniformCollision.Balanced Warm Set LogisticUniformRelay LongTails.Proofs LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 lemma hard {p:Params} (n:(p.n:ℕ)=3) (R:0<p.R) (gp:0<p.γ) (ep:0<p.ε) {B c H η:ℝ}
     (cg:c=(p.R/p.γ)^2) (scale:p.ε*H^2=1) (fine:2^120≤H) (temp:H≤B) (b:10^50≤B) (lg:220≤Real.log B)

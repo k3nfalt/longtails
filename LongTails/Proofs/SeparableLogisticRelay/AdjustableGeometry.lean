@@ -1,7 +1,7 @@
 import LongTails.Proofs.SeparableLogisticRelay.AdjustableTune
 import LongTails.Proofs.SeparableLogisticRelay.CollisionGeometry
 namespace LogisticUniformCollision.Adjustable
-open Param LongTails.Proofs LongTails.Setups.SeparableLogisticLossGD Real Set
+open Param LongTails.Proofs LongTails.Proofs.SeparableLogisticSquare Real Set
 lemma data {p:Params} (n:(p.n:ℕ)=3) {c k δ g:ℝ} (big:100≤c*δ) (dp:0<δ) (du:δ≤1/1000)
     (kr:k∈Icc (5/4:ℝ) (13/10)) (rp:0<p.R) (gp:0<g) (rg:p.R*g=p.γ) (cg:c*g^2=1):
     let f:=axes c k δ

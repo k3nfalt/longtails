@@ -6,7 +6,7 @@ noncomputable section
 namespace LongTails.Proofs.LogisticNeighbor
 
 open scoped RealInnerProductSpace
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open SeparableLogisticExecution SeparableLogisticGroupedData SeparableLogisticStable
 
 variable {p q : Params} {J : ℕ} {η : ℝ}

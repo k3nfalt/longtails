@@ -3,7 +3,7 @@ import LongTails.Proofs.LogisticNeighborDistance
 import LongTails.Proofs.SeparableLogisticCriticalGeometry
 import LongTails.Proofs.LogisticMissCounting
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticTrajectory
 open LongTails.Proofs.SeparableLogisticCriticalGeometry

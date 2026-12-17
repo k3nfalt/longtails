@@ -2,7 +2,7 @@ import LongTails.Proofs.SeparableLogisticExecution
 
 namespace LongTails.Proofs.SeparableLogisticThermalAccuracy
 
-open LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution
+open LongTails.Proofs.SeparableLogisticSquare SeparableLogisticExecution
 
 lemma lower {p:Params} {e η:ℝ} (weaker:p.ε≤e) (t:ℕ) (D:Instance {p with ε:=e})
     (fail:e<loss D.val ((stoppedStep D.val η)^[t] 0)):

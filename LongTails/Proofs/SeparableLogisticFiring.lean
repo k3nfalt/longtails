@@ -1,4 +1,4 @@
-import LongTails.Setups.SeparableLogisticLossGD
+import LongTails.Proofs.SeparableLogisticSquare
 import Mathlib.Tactic
 
 namespace LongTails.Proofs.SeparableLogisticFiring

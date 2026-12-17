@@ -1,6 +1,6 @@
 import LongTails.Proofs.SeparableLogisticTwoTypes
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticPlane
 open LongTails.Proofs.SeparableLogisticTwoTypes
 open LongTails.Proofs.SeparableLogisticNormalization

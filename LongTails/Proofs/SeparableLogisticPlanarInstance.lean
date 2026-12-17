@@ -4,7 +4,7 @@ import LongTails.Proofs.SeparableLogisticActiveData
 
 namespace LongTails.Proofs.SeparableLogisticPlanarInstance
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticRareGeometry
 open LongTails.Proofs.SeparableLogisticPlane
 open LongTails.Proofs.SeparableLogisticPlanePath

@@ -3,7 +3,7 @@ import LongTails.Proofs.SeparableLogisticRelayJoin
 
 namespace LongTails.Proofs.SeparableLogisticPaddedProfile
 
-open LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution
+open LongTails.Proofs.SeparableLogisticSquare SeparableLogisticExecution
 
 noncomputable def size (c ε H L : ℝ) :=
   min (min c (1/ε)) (min (Real.sqrt (c*H)) (max ((c/(ε*L))^(1/3:ℝ)) (c/L)))

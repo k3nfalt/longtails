@@ -4,7 +4,7 @@ import LongTails.Proofs.SeparableLogisticHotPadding
 
 namespace LongTails.Proofs.SeparableLogisticClippedDelay
 
-open LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution
+open LongTails.Proofs.SeparableLogisticSquare SeparableLogisticExecution
 open SeparableLogisticClippedCore
 
 lemma cost {c L X ε B g : ℝ} (hc : 4≤c) (large : 19000≤L) (ep : 0<ε)

@@ -4,7 +4,7 @@ import LongTails.Proofs.SeparableLogisticHighMargin.HighPositiveHard
 import LongTails.Proofs.SeparableLogisticVariablePadding
 
 open Real
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 
 namespace LongTails.Proofs.LogisticTargetLoss

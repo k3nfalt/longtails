@@ -1,7 +1,7 @@
 import LongTails.Proofs.SeparableLogisticSimplexWitness
 import LongTails.Proofs.SeparableLogisticShadowScale
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticFiring
 open LongTails.Proofs.SeparableLogisticSchedule
 open LongTails.Proofs.SeparableLogisticSimplexWitness

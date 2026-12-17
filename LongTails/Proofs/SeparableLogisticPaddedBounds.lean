@@ -4,7 +4,7 @@ import LongTails.Proofs.SeparableLogisticFiniteBudget
 
 namespace LongTails.Proofs.SeparableLogisticPaddedBounds
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticSimplexFrame
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticInstances

@@ -4,12 +4,12 @@ import LongTails.Theorems.LogisticTargetLoss
 import LongTails.Theorems.LogisticTargetLossLowerBound
 
 open Real OracleTemplate
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 
 namespace LongTails.Proofs.LogisticTargetLoss
 
 lemma table {p : Params} (hp : spec.valid p) :
-    let q : LongTails.Setups.SeparableLogisticLoss.Params := ⟨p.n, p.n, p.ε, p.γ, p.R⟩
+    let q : LongTails.Setups.SeparableLogisticLossGD.Params := ⟨p.n, p.n, p.ε, p.γ, p.R⟩
     OracleTemplate.LogisticTargetLossLowerBound.budget q (0 : Fin 1) ≤ optimal p ∧
       optimal p ≤ OracleTemplate.LogisticTargetLoss.budget q (0 : Fin 1) :=
   bracket

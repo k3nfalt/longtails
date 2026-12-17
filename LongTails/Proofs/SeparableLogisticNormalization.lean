@@ -1,6 +1,6 @@
 import LongTails.Proofs.SeparableLogisticTrajectory
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticComparator
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticTrajectory

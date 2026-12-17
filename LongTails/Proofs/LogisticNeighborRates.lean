@@ -5,7 +5,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 
 namespace LongTails.Proofs.LogisticNeighbor
 
-open Real SeparableLogisticExecution LongTails.Setups.SeparableLogisticLossGD
+open Real SeparableLogisticExecution LongTails.Proofs.SeparableLogisticSquare
 open LogisticTargetLoss (instance_exists precision)
 
 variable {p : Params} {η : ℝ}

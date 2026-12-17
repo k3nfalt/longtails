@@ -2,7 +2,7 @@ import LongTails.Proofs.SeparableLogisticPairRuns.Instance
 
 namespace LongTails.Proofs.SeparableLogisticPairRuns
 
-open Real Set LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution
+open Real Set LongTails.Proofs.SeparableLogisticSquare SeparableLogisticExecution
 
 structure Scale (H l u S : ℝ) : Prop where
   u_ge : 10^20 ≤ u

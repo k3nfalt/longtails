@@ -2,7 +2,7 @@ import LongTails.Proofs.SeparableLogisticHighMargin.HighPositiveShooting
 import LongTails.Proofs.SeparableLogisticRelay.AdjustableColdJoin
 import LongTails.Proofs.SeparableLogisticRelay.RelayContactLoss
 namespace LogisticUniformCollision.HighBox
-open Real Set Adjustable Param Replay LongTails.Setups.SeparableLogisticLossGD LongTails.Proofs.SeparableLogisticExecution LongTails.Proofs.SeparableLogisticMixedData LongTails.Proofs.SeparableLogisticBlockShooting
+open Real Set Adjustable Param Replay LongTails.Proofs.SeparableLogisticSquare LongTails.Proofs.SeparableLogisticExecution LongTails.Proofs.SeparableLogisticMixedData LongTails.Proofs.SeparableLogisticBlockShooting
 set_option exponentiation.threshold 1024 in
 lemma high_scale {p:Params} (n:(p.n:ℕ)=3) {H B c η:ℝ} (large:(10:ℝ)^200≤H) (price:H^2≤10^45*c)
     (hot:c≤10^28*B) (rp:0<p.R) (gp:0<p.γ) (cg:c=(p.R/p.γ)^2) (step:3*B=η*p.R^2)

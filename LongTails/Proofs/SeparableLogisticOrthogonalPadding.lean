@@ -3,7 +3,7 @@ import LongTails.Proofs.SeparableLogisticAccuracyRange
 
 namespace LongTails.Proofs.SeparableLogisticOrthogonalPadding
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticSimplexFrame
 open LongTails.Proofs.SeparableLogisticReplication
 open LongTails.Proofs.SeparableLogisticInstances

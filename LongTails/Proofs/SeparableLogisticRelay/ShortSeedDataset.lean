@@ -2,7 +2,7 @@ import LongTails.Proofs.SeparableLogisticRelay.ShortSeedGeometry
 
 namespace LogisticUniformCollision.ShortSeed
 
-open Param Real Set LongTails.Proofs LongTails.Setups.SeparableLogisticLossGD
+open Param Real Set LongTails.Proofs LongTails.Proofs.SeparableLogisticSquare
 
 lemma dataset {p:Params} (hn:(p.n:ℕ)=3) {N c δ B x g:ℝ} (large:10^8≤N) (dp:0<δ) (thin:1000*N*δ≤1)
     (bp:2048*N≤B) (site:|x|≤16) (bound:10^8≤c*δ)

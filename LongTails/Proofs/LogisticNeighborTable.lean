@@ -4,13 +4,13 @@ import LongTails.Theorems.LogisticTargetLossSimple
 import LongTails.Theorems.LogisticTargetLossSimpleLowerBound
 
 open Real OracleTemplate
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.LogisticTargetLoss (optimal bracket)
 
 namespace LongTails.Proofs.LogisticNeighbor
 
 lemma table {p : Params} (hp : spec.valid p) :
-    let q : LongTails.Setups.SeparableLogisticLoss.Params := ⟨p.n, p.n, p.ε, p.γ, p.R⟩
+    let q : LongTails.Setups.SeparableLogisticLossGD.Params := ⟨p.n, p.n, p.ε, p.γ, p.R⟩
     LogisticTargetLossSimpleLowerBound.budget q (0 : Fin 1) + 1 ≤ optimal p ∧
       optimal p ≤ LogisticTargetLossSimple.budget q (0 : Fin 1) :=
   bracket (SeparableLogisticDimension.square_lower LogisticTargetLossSimpleLowerBound.result)

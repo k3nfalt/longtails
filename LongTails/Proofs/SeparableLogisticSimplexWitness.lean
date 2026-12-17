@@ -2,7 +2,7 @@ import LongTails.Proofs.SeparableLogisticHelperMargin
 import LongTails.Proofs.SeparableLogisticSimplexFrame
 import LongTails.Proofs.SeparableLogisticActiveData
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticFiring
 open LongTails.Proofs.SeparableLogisticReversePath
 open LongTails.Proofs.SeparableLogisticSchedule

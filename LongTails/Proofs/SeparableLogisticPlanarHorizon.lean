@@ -4,7 +4,7 @@ import LongTails.Proofs.SeparableLogisticWeightedHorizon
 
 namespace LongTails.Proofs.SeparableLogisticPlanarHorizon
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticPlanarScales
 open LongTails.Proofs.SeparableLogisticPlanarInstance

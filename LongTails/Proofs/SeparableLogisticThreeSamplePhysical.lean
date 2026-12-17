@@ -5,7 +5,7 @@ import LongTails.Proofs.SeparableLogisticNormalization
 
 namespace LongTails.Proofs.SeparableLogisticThreeSamplePhysical
 
-open LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution
+open LongTails.Proofs.SeparableLogisticSquare SeparableLogisticExecution
 open SeparableLogisticMixedEpoch SeparableLogisticMixedWalk SeparableLogisticMixedRows
 open SeparableLogisticMixedData SeparableLogisticTrajectory
 open scoped RealInnerProductSpace

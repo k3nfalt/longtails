@@ -9,11 +9,12 @@ namespace LongTails.Setups.SeparableLogisticLossGD
 
 structure Params where
   n : ℕ+
+  d : ℕ+
   ε : ℝ
   γ : ℝ
   R : ℝ
 
-abbrev Point (p : Params) := EuclideanSpace ℝ (Fin p.n)
+abbrev Point (p : Params) := EuclideanSpace ℝ (Fin p.d)
 
 structure Data (p : Params) where
   x : Fin p.n → Point p
@@ -55,7 +56,7 @@ noncomputable def spec : Setup where
   Query := Point
   Reply p := Point p × Bool
   Output := Point
-  valid p := 5 ≤ (p.n : ℕ) ∧ 64 ≤ (p.R / p.γ)^2 ∧
+  valid p := 5 ≤ (p.n : ℕ) ∧ (p.n : ℕ) ≤ p.d ∧ 64 ≤ (p.R / p.γ)^2 ∧
     0 < p.ε ∧ p.ε < Real.log 2 ∧ 0 < p.γ ∧ p.γ ≤ p.R
   admissible _ D O :=
     ∀ history q seed, O.answer history q seed = answer D.val q.2

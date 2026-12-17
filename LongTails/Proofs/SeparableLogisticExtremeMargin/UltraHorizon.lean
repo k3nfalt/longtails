@@ -299,7 +299,7 @@ end LongTails.Proofs.SeparableLogisticExtremeMargin.Ultra
 namespace LongTails.Proofs.SeparableLogisticExtremeMargin.Ultra
 open LongTails.Proofs LongTails.Proofs.SeparableLogisticPriority LongTails.Proofs.SeparableLogisticControlledTrace
 open LongTails.Proofs.SeparableLogisticStable LongTails.Proofs.SeparableLogisticExecution
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExtremeMargin.RowCoordinates
 set_option exponentiation.threshold 8192
 

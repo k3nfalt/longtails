@@ -1,6 +1,6 @@
 import LongTails.Proofs.SeparableLogisticAngles
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticAngles
 open LongTails.Proofs.SeparableLogisticComparator
 open scoped RealInnerProductSpace

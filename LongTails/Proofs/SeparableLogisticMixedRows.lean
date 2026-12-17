@@ -4,7 +4,7 @@ import LongTails.Proofs.SeparableLogisticInstances
 namespace LongTails.Proofs.SeparableLogisticMixedRows
 
 open SeparableLogisticMixedEpoch
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open scoped RealInnerProductSpace
 
 abbrev Space := EuclideanSpace ℝ (Fin 3)

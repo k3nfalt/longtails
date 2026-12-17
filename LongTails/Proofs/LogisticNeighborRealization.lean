@@ -6,7 +6,7 @@ noncomputable section
 namespace LongTails.Proofs.LogisticNeighbor
 
 open scoped RealInnerProductSpace
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open SeparableLogisticExecution SeparableLogisticIncidence
 
 lemma realize {d : ℕ} {p : Params} (C : Chain d) {J : ℕ}

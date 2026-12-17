@@ -4,7 +4,7 @@ import LongTails.Proofs.SeparableLogisticRelay.ShortSeedDataset
 
 namespace LogisticUniformCollision.ShortSeed
 
-open Param Replay Real LongTails.Proofs LongTails.Setups.SeparableLogisticLossGD
+open Param Replay Real LongTails.Proofs LongTails.Proofs.SeparableLogisticSquare
 open SeparableLogisticExecution
 
 lemma hard {p:Params} (hn:(p.n:ℕ)=3) (rp:0<p.R) (gp:0<p.γ) (ep:0<p.ε)

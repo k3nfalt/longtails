@@ -7,7 +7,7 @@ noncomputable section
 
 namespace LongTails.Proofs.LogisticNeighbor
 
-open Real SeparableLogisticExecution LongTails.Setups.SeparableLogisticLossGD
+open Real SeparableLogisticExecution LongTails.Proofs.SeparableLogisticSquare
 
 variable {p : Params}
 
