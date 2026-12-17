@@ -1,4 +1,5 @@
 import LongTails.Proofs.LogisticTargetComplexity
+import LongTails.Proofs.SeparableLogisticDimension
 import LongTails.Theorems.LogisticTargetLoss
 import LongTails.Theorems.LogisticTargetLossLowerBound
 import LongTails.Theorems.LogisticTargetLossRefined
@@ -10,16 +11,21 @@ open LongTails.Setups.SeparableLogisticLossGD
 namespace LongTails.Proofs.LogisticTargetLoss
 
 lemma table {p : Params} (hp : spec.valid p) :
-    OracleTemplate.LogisticTargetLossLowerBound.budget p (0 : Fin 1) ≤ optimal p ∧
-      optimal p ≤ OracleTemplate.LogisticTargetLoss.budget p (0 : Fin 1) :=
-  bracket OracleTemplate.LogisticTargetLossLowerBound.result OracleTemplate.LogisticTargetLoss.result
-    hp
+    let q : LongTails.Setups.SeparableLogisticLoss.Params := ⟨p.n, p.n, p.ε, p.γ, p.R⟩
+    OracleTemplate.LogisticTargetLossLowerBound.budget q (0 : Fin 1) ≤ optimal p ∧
+      optimal p ≤ OracleTemplate.LogisticTargetLoss.budget q (0 : Fin 1) :=
+  bracket
+    (SeparableLogisticDimension.square_lower OracleTemplate.LogisticTargetLossLowerBound.result)
+    (SeparableLogisticDimension.square_upper OracleTemplate.LogisticTargetLoss.result) hp
 
 lemma refined_table {p : Params} (hp : spec.valid p) :
-    OracleTemplate.LogisticTargetLossRefinedLowerBound.budget p (0 : Fin 1) + 1 ≤ optimal p ∧
-      optimal p ≤ OracleTemplate.LogisticTargetLossRefined.budget p (0 : Fin 1) :=
-  bracket OracleTemplate.LogisticTargetLossRefinedLowerBound.result OracleTemplate.LogisticTargetLossRefined.result
-    hp
+    let q : LongTails.Setups.SeparableLogisticLoss.Params := ⟨p.n, p.n, p.ε, p.γ, p.R⟩
+    OracleTemplate.LogisticTargetLossRefinedLowerBound.budget q (0 : Fin 1) + 1 ≤ optimal p ∧
+      optimal p ≤ OracleTemplate.LogisticTargetLossRefined.budget q (0 : Fin 1) :=
+  bracket
+    (SeparableLogisticDimension.square_lower
+      OracleTemplate.LogisticTargetLossRefinedLowerBound.result)
+    (SeparableLogisticDimension.square_upper OracleTemplate.LogisticTargetLossRefined.result) hp
 
 lemma accuracy_boundary {p : Params} (ep : 0 < p.ε) :
     1/sqrt p.ε ≤ (p.n : ℝ) ↔ 1/(p.n : ℝ)^2 ≤ p.ε := by
@@ -105,11 +111,11 @@ lemma fine_counts {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.
       (hit (sampleRate p) _ (fun J => (fine_hits hp fine J).2.2)))
 
 lemma combined_lower {p : Params} (hp : spec.valid p) :
-    max (LogisticTargetLossLowerBound.budget p (0 : Fin 1))
-      (LogisticTargetLossRefinedLowerBound.budget p (0 : Fin 1)) + 1 ≤ optimal p := by
-  have old := (table hp).1
-  have new := (refined_table hp).1
-  omega
+    let q : LongTails.Setups.SeparableLogisticLoss.Params := ⟨p.n, p.n, p.ε, p.γ, p.R⟩
+    max (LogisticTargetLossLowerBound.budget q (0 : Fin 1))
+      (LogisticTargetLossRefinedLowerBound.budget q (0 : Fin 1)) + 1 ≤ optimal p :=
+  Nat.succ_le_of_lt (max_lt (Nat.lt_of_succ_le (table hp).1)
+    (Nat.lt_of_succ_le (refined_table hp).1))
 
 lemma middle_constants {p : Params} (hp : spec.valid p)
     (fine : (p.n:ℝ) < 1/sqrt p.ε) (hn : (2:ℝ)^91*log (1/sqrt p.ε) ≤ (p.n:ℝ))
