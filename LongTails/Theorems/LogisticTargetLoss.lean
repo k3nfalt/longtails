@@ -1,4 +1,5 @@
-import LongTails.Setups.SeparableLogisticLossGD
+import LongTails.Setups.SeparableLogisticLoss
+import LongTails.Proofs.SeparableLogisticDimension
 import LongTails.Proofs.LogisticTargetCounting
 
 open LongTails.Proofs.LogisticTargetLoss
@@ -7,7 +8,7 @@ open LongTails.Setups.SeparableLogisticLossGD
 namespace OracleTemplate.LogisticTargetLoss
 
 noncomputable def budget :
-    (let S := LongTails.Setups.SeparableLogisticLossGD.spec; S.Params → Fin S.numOracles → ℕ) := fun p _ =>
+    (let S := LongTails.Setups.SeparableLogisticLoss.spec; S.Params → Fin S.numOracles → ℕ) := fun p _ =>
   let κ := (p.R / p.γ)^2
   let H := 1/Real.sqrt p.ε
   let L := Real.log H
@@ -30,7 +31,7 @@ noncomputable def budget :
   else if κ < H then samples
   else large
 
-theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
+theorem result : Convergence LongTails.Setups.SeparableLogisticLoss.spec budget := by
   let η (p : Params) : ℝ :=
     let κ := (p.R / p.γ)^2
     let H := 1/Real.sqrt p.ε
@@ -42,7 +43,7 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
     else if κ ≤ (p.n : ℝ) then LongTails.Algorithms.SeparableLogisticBinomialRate.rate p
     else if κ < H then LongTails.Algorithms.LogisticTargetLoss.sampleStep p
     else LongTails.Algorithms.SeparableLogisticLossGD.standardRate p
-  apply upper (fun p => budget p (0 : Fin 1)) η
+  apply LongTails.Proofs.SeparableLogisticDimension.upper (fun p => budget p (0 : Fin 1)) η (fun _ => rfl)
   intro p hp I
   have ⟨n5, hc, ep, eu, gp, _⟩ := hp
   have rp := (LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I gp).1
