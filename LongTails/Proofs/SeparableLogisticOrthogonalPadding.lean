@@ -1,5 +1,5 @@
 import LongTails.Proofs.SeparableLogisticReplication
-import LongTails.Setups.SeparableLogisticLossGD
+import LongTails.Proofs.SeparableLogisticSquare
 import LongTails.Proofs.SeparableLogisticCoverage
 import LongTails.Proofs.SeparableLogisticFeasibleTimes
 import LongTails.Proofs.SeparableLogisticNormalization
@@ -10,7 +10,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 
 namespace LongTails.Proofs.SeparableLogisticOrthogonalPadding
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticSimplexFrame
 open LongTails.Proofs.SeparableLogisticReplication
 open LongTails.Proofs.SeparableLogisticInstances

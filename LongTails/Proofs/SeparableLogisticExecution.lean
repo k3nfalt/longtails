@@ -1,8 +1,8 @@
-import LongTails.Setups.SeparableLogisticLossGD
+import LongTails.Proofs.SeparableLogisticSquare
 import LongTails.Proofs.Execution
 
 open MeasureTheory OracleTemplate
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 
 namespace LongTails.Proofs.SeparableLogisticExecution
 

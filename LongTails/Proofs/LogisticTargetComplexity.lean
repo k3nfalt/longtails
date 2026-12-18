@@ -1,7 +1,7 @@
 import LongTails.Proofs.LogisticTargetExecution
 
 open OracleTemplate MeasureTheory
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticLowerExecution
 

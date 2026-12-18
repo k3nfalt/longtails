@@ -1,7 +1,7 @@
 import LongTails.Proofs.SeparableLogisticStableDescent
 import LongTails.Proofs.SeparableLogisticEntrance
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticStable
 open LongTails.Proofs.SeparableLogisticStableDescent

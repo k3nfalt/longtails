@@ -2,7 +2,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import LongTails.Proofs.SeparableLogisticMultiplicities
 import LongTails.Proofs.SeparableLogisticRareExecution
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticRareGeometry
 open LongTails.Proofs.SeparableLogisticRareExecution
 open LongTails.Proofs.SeparableLogisticRareHorizon

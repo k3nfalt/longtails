@@ -3,7 +3,7 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 
 namespace LongTails.Proofs.SeparableLogisticRowSpan
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open scoped RealInnerProductSpace
 
 variable {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [Fintype ι]

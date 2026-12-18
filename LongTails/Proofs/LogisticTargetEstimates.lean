@@ -2,7 +2,7 @@ import LongTails.Proofs.LogisticTargetMisses
 import LongTails.Proofs.LogisticTargetExponential
 
 open Real
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 
 open LongTails.Proofs.LogisticTargetLoss
 open LongTails.Proofs.SeparableLogisticExecution

@@ -2,15 +2,15 @@ import LongTails.Proofs.SeparableLogisticPaddedBounds
 
 namespace LongTails.Proofs.SeparableLogisticVariablePadding
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open SeparableLogisticOrthogonalPadding SeparableLogisticSimplexFrame SeparableLogisticReplication
 open SeparableLogisticExecution SeparableLogisticPaddedBounds
 
 lemma radius {p q : Params} (D : Instance p) (e : Fin p.n ↪ Fin q.n) (b : Fin q.n) {k r : ℕ}
     (f : Fin p.n × Fin k ⊕ Fin r ≃ Fin q.n) (hk : 0<k) (pos : 0<q.R) (le : q.R≤p.R) :
-    LongTails.Setups.SeparableLogisticLossGD.radius (dataset D.val e b f)=p.R := by
+    LongTails.Proofs.SeparableLogisticSquare.radius (dataset D.val e b f)=p.R := by
   obtain ⟨i,eq⟩ := exists_eq_ciSup_of_finite (f:=fun j => ‖D.val.x j‖)
-  change ‖D.val.x i‖=LongTails.Setups.SeparableLogisticLossGD.radius D.val at eq
+  change ‖D.val.x i‖=LongTails.Proofs.SeparableLogisticSquare.radius D.val at eq
   have same (j) : ‖signed D.val j‖=‖D.val.x j‖ := by unfold signed;split <;> simp
   refine SeparableLogisticInstances.radius_of_witness _ ?_ (f (.inl (i,⟨0,hk⟩))) ?_
   · intro j

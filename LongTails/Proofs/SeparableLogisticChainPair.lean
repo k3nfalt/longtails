@@ -1,7 +1,7 @@
 import LongTails.Proofs.SeparableLogisticReferenceChain
 import LongTails.Proofs.SeparableLogisticCriticalGeometry
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticCriticalGeometry
 open LongTails.Proofs.SeparableLogisticReferenceChain
 open LongTails.Proofs.SeparableLogisticTrajectory

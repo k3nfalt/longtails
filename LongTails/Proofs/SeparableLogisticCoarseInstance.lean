@@ -1,6 +1,6 @@
 import LongTails.Proofs.SeparableLogisticPlaneHorizon
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticPlaneHorizon
 open LongTails.Proofs.SeparableLogisticPlanePath
 open LongTails.Proofs.SeparableLogisticPlane

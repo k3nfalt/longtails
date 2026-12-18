@@ -6,7 +6,7 @@ import Mathlib.Analysis.Complex.Exponential
 
 namespace LongTails.Proofs.SeparableLogisticGroupedData
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticInstances
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticStable
@@ -87,7 +87,7 @@ end LongTails.Proofs.SeparableLogisticGroupedData
 
 namespace LongTails.Proofs.SeparableLogisticWeightedWitness
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticPriority
 open LongTails.Proofs.SeparableLogisticControlledTrace
 open LongTails.Proofs.SeparableLogisticCutEvolution

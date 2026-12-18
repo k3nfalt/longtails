@@ -1,5 +1,5 @@
 import LongTails.Proofs.SeparableLogisticPaddedExecution
-import LongTails.Setups.SeparableLogisticLossGD
+import LongTails.Proofs.SeparableLogisticSquare
 import LongTails.Proofs.SeparableLogisticPlanarShooting
 import LongTails.Proofs.SeparableLogisticPlanePath
 import LongTails.Proofs.SeparableLogisticActiveData
@@ -15,7 +15,7 @@ import LongTails.Proofs.SeparableLogisticNormalization
 
 namespace LongTails.Proofs.SeparableLogisticPaddedBounds
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticSimplexFrame
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticInstances

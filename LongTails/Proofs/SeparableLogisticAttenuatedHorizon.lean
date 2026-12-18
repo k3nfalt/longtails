@@ -10,7 +10,7 @@ open SeparableLogisticActiveLift SeparableLogisticEndpointMap SeparableLogisticF
 open SeparableLogisticPackedCounts SeparableLogisticReplayRange SeparableLogisticReservoirRoom
 open SeparableLogisticHorizonScales SeparableLogisticExecution
 open SeparableLogisticReservoirTrace (start_energy linear_accuracy)
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open scoped RealInnerProductSpace
 
 set_option exponentiation.threshold 5000

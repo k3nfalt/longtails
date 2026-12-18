@@ -6,12 +6,12 @@ import LongTails.Theorems.LogisticTargetLossRefined
 import LongTails.Theorems.LogisticTargetLossRefinedLowerBound
 
 open Real OracleTemplate
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 
 namespace LongTails.Proofs.LogisticTargetLoss
 
 lemma table {p : Params} (hp : spec.valid p) :
-    let q : LongTails.Setups.SeparableLogisticLoss.Params := ⟨p.n, p.n, p.ε, p.γ, p.R⟩
+    let q : LongTails.Setups.SeparableLogisticLossGD.Params := ⟨p.n, p.n, p.ε, p.γ, p.R⟩
     OracleTemplate.LogisticTargetLossLowerBound.budget q (0 : Fin 1) ≤ optimal p ∧
       optimal p ≤ OracleTemplate.LogisticTargetLoss.budget q (0 : Fin 1) :=
   bracket
@@ -19,7 +19,7 @@ lemma table {p : Params} (hp : spec.valid p) :
     (SeparableLogisticDimension.square_upper OracleTemplate.LogisticTargetLoss.result) hp
 
 lemma refined_table {p : Params} (hp : spec.valid p) :
-    let q : LongTails.Setups.SeparableLogisticLoss.Params := ⟨p.n, p.n, p.ε, p.γ, p.R⟩
+    let q : LongTails.Setups.SeparableLogisticLossGD.Params := ⟨p.n, p.n, p.ε, p.γ, p.R⟩
     OracleTemplate.LogisticTargetLossRefinedLowerBound.budget q (0 : Fin 1) + 1 ≤ optimal p ∧
       optimal p ≤ OracleTemplate.LogisticTargetLossRefined.budget q (0 : Fin 1) :=
   bracket
@@ -111,7 +111,7 @@ lemma fine_counts {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.
       (hit (sampleRate p) _ (fun J => (fine_hits hp fine J).2.2)))
 
 lemma combined_lower {p : Params} (hp : spec.valid p) :
-    let q : LongTails.Setups.SeparableLogisticLoss.Params := ⟨p.n, p.n, p.ε, p.γ, p.R⟩
+    let q : LongTails.Setups.SeparableLogisticLossGD.Params := ⟨p.n, p.n, p.ε, p.γ, p.R⟩
     max (LogisticTargetLossLowerBound.budget q (0 : Fin 1))
       (LogisticTargetLossRefinedLowerBound.budget q (0 : Fin 1)) + 1 ≤ optimal p :=
   Nat.succ_le_of_lt (max_lt (Nat.lt_of_succ_le (table hp).1)

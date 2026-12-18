@@ -1,7 +1,7 @@
 import LongTails.Proofs.SeparableLogisticComparator
 
 open scoped RealInnerProductSpace
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 
 namespace LongTails.Proofs.SeparableLogisticMass
 

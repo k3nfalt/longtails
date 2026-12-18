@@ -2,7 +2,7 @@ import LongTails.Proofs.SeparableLogisticPlane
 import LongTails.Proofs.SeparableLogisticExecution
 import LongTails.Proofs.SeparableLogisticStable
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticRareGeometry
 open LongTails.Proofs.SeparableLogisticPlane
 open LongTails.Proofs.SeparableLogisticExecution

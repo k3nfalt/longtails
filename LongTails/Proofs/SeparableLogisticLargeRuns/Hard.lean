@@ -3,7 +3,7 @@ import LongTails.Proofs.SeparableLogisticThreeRows
 
 namespace LongTails.Proofs.SeparableLogisticLargeRuns
 
-open Real Set LongTails.Setups.SeparableLogisticLossGD
+open Real Set LongTails.Proofs.SeparableLogisticSquare
 open SeparableLogisticExecution SeparableLogisticPairRuns SeparableLogisticThreeRows
 
 namespace Par
