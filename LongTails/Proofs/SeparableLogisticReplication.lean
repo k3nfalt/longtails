@@ -1,7 +1,7 @@
 import LongTails.Proofs.SeparableLogisticSimplexFrame
 import LongTails.Proofs.SeparableLogisticInstances
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticSimplexFrame
 open LongTails.Proofs.SeparableLogisticComparator
 open LongTails.Proofs.SeparableLogisticExecution

@@ -2,7 +2,7 @@ import LongTails.Proofs.SeparableLogisticOrthogonalPadding
 
 namespace LongTails.Proofs.SeparableLogisticPaddedExecution
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticSimplexFrame
 open LongTails.Proofs.SeparableLogisticReplication

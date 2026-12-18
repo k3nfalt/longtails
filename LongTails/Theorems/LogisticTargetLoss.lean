@@ -1,14 +1,14 @@
-import LongTails.Setups.SeparableLogisticLoss
+import LongTails.Setups.SeparableLogisticLossGD
 import LongTails.Proofs.SeparableLogisticDimension
 import LongTails.Proofs.LogisticTargetCounting
 
 open LongTails.Proofs.LogisticTargetLoss
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 
 namespace OracleTemplate.LogisticTargetLoss
 
 noncomputable def budget :
-    (let S := LongTails.Setups.SeparableLogisticLoss.spec; S.Params → Fin S.numOracles → ℕ) := fun p _ =>
+    (let S := LongTails.Setups.SeparableLogisticLossGD.spec; S.Params → Fin S.numOracles → ℕ) := fun p _ =>
   let κ := (p.R / p.γ)^2
   let H := 1/Real.sqrt p.ε
   let L := Real.log H
@@ -31,7 +31,7 @@ noncomputable def budget :
   else if κ < H then samples
   else large
 
-theorem result : Convergence LongTails.Setups.SeparableLogisticLoss.spec budget := by
+theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
   let η (p : Params) : ℝ :=
     let κ := (p.R / p.γ)^2
     let H := 1/Real.sqrt p.ε

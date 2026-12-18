@@ -3,7 +3,7 @@ import LongTails.Proofs.SeparableLogisticLowerExecution
 import LongTails.Proofs.SeparableLogisticPaddedBounds
 
 open OracleTemplate MeasureTheory
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticLowerExecution
 

@@ -5,7 +5,7 @@ import LongTails.Proofs.SeparableLogisticPairRuns.Scalar
 namespace LongTails.Proofs.SeparableLogisticThreeRows
 
 open Real Set SeparableLogisticInstances SeparableLogisticExecution SeparableLogisticTrajectory
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open scoped RealInnerProductSpace
 
 lemma sigmoid_eq (x : ℝ) : Real.sigmoid (-x) = SeparableLogisticPairRuns.wt x := by
