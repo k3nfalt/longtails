@@ -1,8 +1,7 @@
-import LongTails.Proofs.LogisticTargetLower
-import LongTails.Proofs.SeparableLogisticFineProfile
+import LongTails.Proofs.LogisticTargetExponential
 
 open Real
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 
 namespace LongTails.Proofs.LogisticTargetLoss
@@ -15,7 +14,7 @@ lemma cubic_hard {p : Params} (hp : spec.valid p)
     (ht : t ≤ ⌊(p.R/p.γ)^2*(1/sqrt p.ε)/(2^18000*exp (3*2^42))⌋₊) :
     ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   obtain ⟨I⟩ := instance_exists hp
-  obtain ⟨n5, hc, ep, eu, gp, _⟩ := hp
+  obtain ⟨n5, hc, ep, _, gp, margin_le_radius⟩ := hp
   let H := 1/sqrt p.ε
   let L := log H
   let c := (p.R/p.γ)^2
@@ -25,12 +24,10 @@ lemma cubic_hard {p : Params} (hp : spec.valid p)
   change max (2^91*L) (L^3) ≤ c at gate
   obtain ⟨cap,cube⟩ := max_le_iff.mp gate
   have l1 : 1 ≤ L := (precision ep n5 fine).1
-  have rp := (SeparableLogisticNormalization.rows_scaled I gp).1
+  have rp := gp.trans_le margin_le_radius
   have gg : 0 < g := div_pos gp rp
   have inv : c*g^2 = 1 := by dsimp [c,g]; field_simp
   have eqc : 1/g^2 = c := (div_eq_iff (sq_pos_of_pos gg).ne').mpr inv.symm
-  have g1 : g ≤ 1 := by nlinarith only [inv,gg,sq_nonneg (g-1),
-    mul_le_mul_of_nonneg_right (show 64 ≤ c from hc) (sq_nonneg g)]
   have hq : (1+L)^3 ≤ (2*L)^3 := pow_le_pow_left₀ (by linarith) (by linarith) 3
   have hx : g*(1+L)*sqrt (1+L) ≤ 4 := by
     apply (sq_le_sq₀ (by positivity) (by norm_num)).mp
@@ -40,22 +37,15 @@ lemma cubic_hard {p : Params} (hp : spec.valid p)
   have discount : 3*max 0 (2^40*g*(1+L)*sqrt (1+L)-4) ≤ 3*2^42 := by
     apply mul_le_mul_of_nonneg_left (max_le (by norm_num) _) (by norm_num)
     linarith only [hx]
-  have hlog : log c/H ≤ 1 := by
-    apply (div_le_one (by dsimp [H]; positivity)).mpr
-    exact (log_le_sub_one_of_pos (by change 64 ≤ c at hc; linarith)).trans (by change c < H at ch; linarith)
-  apply SeparableLogisticFineProfile.at_scale I gg g1 rp
-    (show p.R*g = p.γ by dsimp [g]; field_simp) hη ep eu
+  apply SeparableLogisticFineProfile.at_smaller_scale I gg rp
+    (show p.R*g = p.γ by dsimp [g]; field_simp) hη (show 0 < H by dsimp [H]; positivity)
     (show p.ε*H^2 = 1 by dsimp [H]; rw [div_pow,one_pow,sq_sqrt ep.le]; field_simp)
-    fine.le (by change 128*(1+L) ≤ _; linarith only [l1,hn])
-    (by rw [eqc]; change 81*2^78*(1+L) ≤ c; linarith only [l1,cap]) t
+    (le_refl H) fine.le (by change 128*(1+L) ≤ _; linarith only [l1,hn])
+    (by rw [eqc]; change 81*2^78*(1+L) ≤ c; linarith only [l1,cap])
+    (by rw [eqc]; exact ch.le) t
   apply ht.trans (Nat.floor_mono _)
-  change c*H/(2^18000*exp (3*2^42)) ≤ H/(2^18000*g^2*exp _*max 1 (log (1/g^2)/H))
-  rw [eqc,max_eq_left hlog,mul_one]
-  have fac : H/(2^18000*g^2*exp (3*max 0 (2^40*g*(1+L)*sqrt (1+L)-4))) =
-      c*H/(2^18000*exp (3*max 0 (2^40*g*(1+L)*sqrt (1+L)-4))) := by
-    rw [←eqc]; ring
-  rw [show SeparableLogisticAttenuatedHorizon.distance H g = 2^40*g*(1+L)*sqrt (1+L) from rfl,fac]
-  apply div_le_div_of_nonneg_left (by dsimp [c,H]; positivity) (by positivity)
+  simp only [eqc, SeparableLogisticAttenuatedHorizon.distance]
+  apply div_le_div_of_nonneg_left (by positivity) (by positivity)
   exact mul_le_mul_of_nonneg_left (exp_le_exp.mpr discount) (by positivity)
 
 end LongTails.Proofs.LogisticTargetLoss

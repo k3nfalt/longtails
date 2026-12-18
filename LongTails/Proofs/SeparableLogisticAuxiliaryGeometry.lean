@@ -18,13 +18,6 @@ noncomputable def mean (F : Model k) := ∑ i : Site k,F.π i.1 • rowVec F i
 lemma evaluation (F : Model k) (c : Site k → ℝ) (a : ℝ) (i : Site k) : ⟪cal F c a,rowVec F i⟫=c i :=
   prescribed _ _ F.hs (fun _i => F.hp _) _ _ i
 
-lemma cal_sub (F : Model k) (c d : Site k → ℝ) (a b : ℝ) :
-    cal F c a-cal F d b=cal F (fun i => c i-d i) (a-b) := by
-  ext j
-  rcases j with i|j
-  · change Real.sqrt (F.π i.1/F.s)*c i-Real.sqrt (F.π i.1/F.s)*d i=Real.sqrt (F.π i.1/F.s)*(c i-d i); ring
-  · rcases j with j|u <;> simp [cal,calibrator]
-
 lemma last (F : Model k) (c : Site k → ℝ) (a : ℝ) : ⟪perp F,cal F c a⟫=a := by
   change (∑ j,cal F c a j*perp F j)=_
   rw [Fintype.sum_sum_type,Fintype.sum_sum_type]
@@ -81,30 +74,23 @@ lemma geom (F : Model k) (hnorm : (∑ i : Site k,F.π i.1)=1) :
 lemma separator_helper (F : Model k) (hnorm : (∑ i : Site k,F.π i.1)=1) (c : Site k → ℝ)
     (hc : ‖cal F c 0‖ ≤ 1/16) : 1/3 ≤ ⟪separator F,cal F c (1/2)⟫ ∧ ‖cal F c (1/2)‖ ≤ 1 ∧
       1/4 ≤ ‖cal F c (1/2)‖^2 := by
-  have hd : cal F c (1/2)-(1/2:ℝ) • perp F=cal F c 0 := by
-    ext j
-    rcases j with i|j
-    · simp [cal,calibrator,perp]
-    · rcases j with j|u <;> simp [cal,calibrator,perp]
-  have he := geom F hnorm
-  have hinner := abs_real_inner_le_norm (separator F) (cal F c 0)
-  rw [he.2.2.2.1,one_mul] at hinner
-  have hs : ⟪separator F,perp F⟫=Real.sqrt 3/2 := by
-    rw [separator,inner_add_left,real_inner_smul_left,real_inner_smul_left,he.2.2.1,
-      real_inner_self_eq_norm_sq,he.2.1]; ring
-  have hh := congrArg (fun v => ⟪separator F,v⟫) hd
-  change ⟪separator F,cal F c (1/2)-(1/2:ℝ) • perp F⟫=⟪separator F,cal F c 0⟫ at hh
-  rw [inner_sub_right,real_inner_smul_right,hs] at hh
-  have h3 : (5/3:ℝ) ≤ Real.sqrt 3 := by nlinarith [Real.sq_sqrt (by norm_num : (0:ℝ) ≤3),Real.sqrt_nonneg 3]
-  constructor
-  · linarith only [hh,(abs_le.mp hinner).1,h3,hc]
-  · have eq' : cal F c (1/2)=cal F c 0+(1/2:ℝ) • perp F := (sub_eq_iff_eq_add.mp hd)
-    have hh' := norm_add_le (cal F c 0) ((1/2:ℝ) • perp F)
-    rw [← eq',norm_smul,Real.norm_eq_abs,he.2.1] at hh'
-    have hb := abs_real_inner_le_norm (perp F) (cal F c (1/2))
-    rw [last,he.2.1,one_mul] at hb
-    norm_num at hh' hb
-    constructor <;> nlinarith only [hh',hb,hc,sq_nonneg (‖cal F c (1/2)‖-1/2)]
+  have inner_mean (a : ℝ) : ⟪mean F,cal F c a⟫=∑ i : Site k,F.π i.1*c i := by
+    rw [mean,sum_inner]
+    exact Finset.sum_congr rfl (fun i _ => by rw [real_inner_smul_left,real_inner_comm,evaluation])
+  have score (a : ℝ) : ⟪separator F,cal F c a⟫ =
+      ((1/2)/Real.sqrt F.s)*(∑ i : Site k,F.π i.1*c i)+(Real.sqrt 3/2)*a := by
+    rw [separator,inner_add_left,real_inner_smul_left,real_inner_smul_left,inner_mean,last]
+  have norm_sq (a : ℝ) : ‖cal F c a‖^2=(∑ i : Site k,F.π i.1*(c i)^2)/F.s+a^2 :=
+    length_calibrator (fun i : Site k => F.π i.1) F.hs (fun i => (F.hp i.1).le) c a
+  have shift : ‖cal F c (1/2)‖^2=‖cal F c 0‖^2+1/4 := by rw [norm_sq,norm_sq]; ring
+  have projection := abs_real_inner_le_norm (separator F) (cal F c 0)
+  rw [(geom F hnorm).2.2.2.1,one_mul,score] at projection
+  refine ⟨?_,?_,?_⟩
+  · rw [score]
+    have h3 : (5/3:ℝ) ≤ Real.sqrt 3 := by nlinarith [Real.sq_sqrt (by norm_num : (0:ℝ) ≤3),Real.sqrt_nonneg 3]
+    linarith only [(abs_le.mp (projection.trans hc)).1,h3]
+  · nlinarith only [shift,pow_le_pow_left₀ (norm_nonneg _) hc 2,norm_nonneg (cal F c (1/2))]
+  · linarith only [shift,sq_nonneg ‖cal F c 0‖]
 
 end LongTails.Proofs.SeparableLogisticAuxSpace
 
@@ -186,20 +172,6 @@ lemma ranges {F : Model k} (B : Batch F) (p : Site k → ℝ) (hp : ∀ i,|p i| 
     nlinarith only [h₁,mul_le_mul_of_nonneg_left B.small B.hg.le,mul_le_mul_of_nonneg_left B.hν B.hg.le,
       mul_nonneg B.hμ (sq_nonneg B.g),mul_nonneg B.hα (sq_nonneg B.g)]
 
-lemma lipschitz {F : Model k} (B : Batch F) (p q : Site k → ℝ) {D : ℝ} (hD : 0 ≤ D)
-    (hd : ∀ i,|p i-q i| ≤ D) : ‖helper B p-helper B q‖ ≤ 4*D/(B.h*B.g) := by
-  have hn : 0 < B.ν := by linarith [B.hν]
-  rw [helper,helper,cal_sub,sub_self]
-  have h (i : Site k) : |coord B p i-coord B q i| ≤ 2*D/(B.h*B.ν) := by
-    have he : coord B p i-coord B q i=2*(p i-q i)/(B.h*B.ν) := by dsimp only [coord]; ring
-    rw [he,abs_div,abs_mul,abs_of_pos (mul_pos B.hh hn)]
-    norm_num; exact div_le_div_of_nonneg_right (by linarith only [hd i]) (mul_pos B.hh hn).le
-  have hh := diameter F B.norm (by positivity [B.hh]) _ h
-  rw [root B] at hh
-  apply hh.trans
-  rw [div_div,div_le_div_iff₀ (by positivity [B.hh,B.hg]) (mul_pos B.hh B.hg)]
-  nlinarith only [mul_le_mul_of_nonneg_right B.hν (mul_nonneg hD (mul_pos B.hh B.hg).le)]
-
 lemma geometry {F : Model k} (B : Batch F) (p : Site k → ℝ) (hp : ∀ i,|p i| ≤ 1/8) :
     (∀ j,‖aux B p j‖ ≤ 1) ∧ 1/4 ≤ ‖helper B p‖^2 ∧ 1/3 ≤ ⟪separator F,helper B p⟫ ∧
       ∀ i : Site k,⟪first B p,rowVec F i⟫=B.target i+p i := by
@@ -245,33 +217,6 @@ lemma inner_anchor (B : Batch F) (i : Site k) : ⟪rowVec F i,anchor B⟫=B.g^2 
 
 lemma inner_helper (B : Batch F) (p : Site k → ℝ) (i : Site k) : ⟪rowVec F i,helper B p⟫=coord B p i := by
   rw [real_inner_comm]; exact evaluation F _ _ _
-
-lemma first_norm (B : Batch F) (p : Site k → ℝ) (hp : ∀ i,|p i| ≤ 1/8) : ‖first B p‖ ≤ B.h := by
-  have hg := geometry B p hp
-  have hm := (geom F B.norm).1
-  have hμ : ‖mean F‖ ≤ 1 := by nlinarith only [hm,(bounds B).2.2.2.2,norm_nonneg (mean F)]
-  have hh : ‖helper B p‖ ≤ 1 := hg.1 true
-  have ha : ‖anchor B‖ ≤ 1 := hg.1 false
-  rw [first,norm_smul,Real.norm_eq_abs,abs_of_nonneg (by linarith [B.hh] : 0 ≤ B.h/2)]
-  have hz := norm_add_le (B.μ • mean F+B.ν • helper B p) (B.α • anchor B)
-  have hz' := norm_add_le (B.μ • mean F) (B.ν • helper B p)
-  simp only [norm_smul,Real.norm_eq_abs,abs_of_nonneg B.hμ,abs_of_nonneg (bounds B).2.2.2.1,abs_of_nonneg B.hα] at hz hz'
-  have hnorm : ‖B.μ • mean F+B.ν • helper B p+B.α • anchor B‖ ≤ 1 := by
-    linarith only [hz,hz',B.sum,mul_le_mul_of_nonneg_left hμ B.hμ,
-      mul_le_mul_of_nonneg_left hh (bounds B).2.2.2.1,mul_le_mul_of_nonneg_left ha B.hα]
-  linarith only [mul_le_mul_of_nonneg_left hnorm (by linarith [B.hh] : 0 ≤ B.h/2),B.hh]
-
-lemma first_difference (B : Batch F) (p q : Site k → ℝ) {D : ℝ} (hD : 0 ≤ D)
-    (hd : ∀ i,|p i-q i| ≤ D) : ‖first B p-first B q‖ ≤ 2*D/B.g := by
-  have hh := lipschitz B p q hD hd
-  have he : first B p-first B q=(B.h/2) • (B.ν • (helper B p-helper B q)) := by
-    dsimp only [first]; simp only [smul_sub,smul_add]; abel
-  rw [he,norm_smul,norm_smul,Real.norm_eq_abs,Real.norm_eq_abs,
-    abs_of_nonneg (by linarith [B.hh] : 0 ≤ B.h/2),abs_of_nonneg (bounds B).2.2.2.1]
-  have h₁ := mul_le_mul_of_nonneg_right (bounds B).2.1 (norm_nonneg (helper B p-helper B q))
-  have h₂ := mul_le_mul_of_nonneg_left (show B.ν*‖helper B p-helper B q‖ ≤ 4*D/(B.h*B.g) by linarith only [hh,h₁])
-    (by linarith [B.hh] : 0 ≤ B.h/2)
-  exact h₂.trans_eq (by field_simp [B.hg.ne',B.hh.ne']; ring)
 
 lemma initial_scores (B : Batch F) (p : Site k → ℝ) (hp : ∀ i,|p i| ≤ 1/8) :
     B.h/64 ≤ ⟪first B p,helper B p⟫ ∧ B.h*B.g/24 ≤ ⟪first B p,anchor B⟫ := by

@@ -1,7 +1,7 @@
 import LongTails.Proofs.SeparableLogisticRareGeometry
 import LongTails.Proofs.SeparableLogisticRareHorizon
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticRareGeometry
 open LongTails.Proofs.SeparableLogisticRareDynamics
 open LongTails.Proofs.SeparableLogisticExecution

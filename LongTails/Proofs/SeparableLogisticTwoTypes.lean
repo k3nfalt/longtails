@@ -1,8 +1,8 @@
 import LongTails.Proofs.SeparableLogisticActiveData
 import LongTails.Proofs.SeparableLogisticPlane
-import LongTails.Proofs.SeparableLogisticRareScalar
+import LongTails.Proofs.SeparableLogisticModerate
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticInstances
 open LongTails.Proofs.SeparableLogisticPlane
 open LongTails.Proofs.SeparableLogisticActiveData

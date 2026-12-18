@@ -1,11 +1,30 @@
 import LongTails.Proofs.LogisticTargetExecution
-import LongTails.Proofs.SeparableLogisticPracticalLower
+import LongTails.Proofs.SeparableLogisticLowerExecution
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 open Real
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 
 namespace LongTails.Proofs.LogisticTargetLoss
+
+lemma logs {ε : ℝ} (hp : 0 < ε) (he : ε < log 2) : 1 ≤ log (2/ε) ∧ ε < 1 := by
+  have h₀ : ε < 7/10 := he.trans (by linarith only [log_two_lt_d9])
+  have h₁ : exp 1 < 11/4 := by linarith only [exp_one_lt_d9]
+  constructor
+  · rw [le_log_iff_exp_le (by positivity), le_div_iff₀ hp]
+    nlinarith only [mul_le_mul_of_nonneg_right h₁.le hp.le, h₀]
+  · linarith
+
+lemma bounded_size {n ε : ℝ} (he : 0 < ε) (hh : n ≤ 512 ∨ 1/512 ≤ ε) :
+    min n (log (2/ε)/ε) ≤ 8192 := by
+  rcases hh with h | h
+  · exact (min_le_left _ _).trans (h.trans (by norm_num))
+  apply (min_le_right _ _).trans ((div_le_iff₀ he).mpr _)
+  have hz : 2/ε ≤ (2:ℝ)^10 := (div_le_iff₀ he).mpr (by linarith only [h])
+  have H := log_le_log (by positivity) hz
+  rw [log_pow] at H
+  linarith only [H, h, log_two_lt_d9]
 
 lemma practical {p : Params} (hp : spec.valid p)
     {η : ℝ} (hη : 0 < η) (t : ℕ) :
@@ -14,34 +33,40 @@ lemma practical {p : Params} (hp : spec.valid p)
     let M := min (p.n : ℝ) (log (2/p.ε)/p.ε)
     t ≤ ⌊κ*Δ*M/2^42⌋₊ →
       ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
-  obtain ⟨I⟩ := instance_exists hp
-  obtain ⟨n5, hc, ep, eu, gp, _⟩ := hp
-  have rp := (SeparableLogisticNormalization.rows_scaled I gp).1
+  obtain ⟨n5, hc, ep, eu, gp, gR⟩ := hp
+  have rp := gp.trans_le gR
   intro κ Δ M ht
-  have cp : 0 < κ := sq_pos_of_pos (div_pos rp gp)
-  have hn : 1 ≤ (p.n : ℝ) := by exact_mod_cast p.n.pos
+  change 64 ≤ κ at hc
   have d0 : 0 ≤ Δ := sub_nonneg.mpr eu.le
+  have d1 : Δ ≤ 1 := by dsimp only [Δ]; linarith only [log_two_lt_d9, ep]
   have mp : 0 ≤ M := le_min (by positivity)
-    (div_nonneg (zero_le_one.trans (SeparableLogisticPracticalScale.logs ep eu).1) ep.le)
-  let β := SeparableLogisticPracticalScale.angular κ
-  have b : 1/2 ≤ β := by
-    apply le_trans _ (le_max_right _ _)
-    have h : 2/κ ≤ 1/2 := (div_le_iff₀ cp).mpr (by change 64 ≤ κ at hc; linarith)
-    linarith
-  have hm := (SeparableLogisticPracticalScale.sample_bounds hn cp ep eu).2.2
-  have hm' : M/2 ≤ SeparableLogisticPracticalScale.samples p.n κ p.ε := by
-    change β*M ≤ _ at hm
-    linarith only [hm, mul_le_mul_of_nonneg_right b mp]
-  apply SeparableLogisticPracticalLower.hard I rp gp ep eu (by omega) hη t
-  apply ht.trans (Nat.floor_mono _)
-  change κ*Δ*M/2^42 ≤ max 0 (κ-2)*Δ*_ / 2^40
-  have hκ : κ/2 ≤ max 0 (κ-2) := by
-    apply le_trans _ (le_max_right ..)
-    change 64 ≤ κ at hc
-    linarith
-  have h := mul_le_mul (mul_le_mul_of_nonneg_right hκ d0) hm'
-    (by linarith only [mp]) (mul_nonneg (le_max_left ..) d0)
-  linarith only [h]
+    (div_nonneg (zero_le_one.trans (logs ep eu).1) ep.le)
+  have hr : p.γ/p.R ≤ 1/8 := by
+    have h : 8 ≤ p.R/p.γ := le_of_sq_le_sq (by linarith only [hc]) (div_pos rp gp).le
+    have h := (le_div_iff₀ gp).mp h
+    exact (div_le_iff₀ rp).mpr (by linarith only [h])
+  by_cases rare : 512 ≤ (p.n : ℕ) ∧ p.ε ≤ 1/512
+  · obtain ⟨D, hD⟩ := SeparableLogisticHardInstance.exists_hard p rare.1 ep rare.2 rp gp hr
+    refine ⟨D, hD η hη t ?_⟩
+    have h : t ≤ ⌊κ*M/2^35⌋₊ := ht.trans (Nat.floor_mono (by
+      have h := mul_le_mul_of_nonneg_right d1 (mul_nonneg (sq_nonneg (p.R/p.γ)) mp)
+      change Δ*(κ*M) ≤ 1*(κ*M) at h
+      have h0 : 0 ≤ κ*M := mul_nonneg (sq_nonneg _) mp
+      nlinarith only [h, h0]))
+    have h := h.trans (SeparableLogisticLowerExecution.profile_floor (by positivity) ep rare.2 rp gp)
+    have hL : 0 ≤ log (1/(16*p.ε)) := log_nonneg (by
+      rw [le_div_iff₀ (by positivity)]; linarith only [rare.2])
+    exact (Nat.cast_le.mpr h).trans (Nat.floor_le
+      (div_nonneg (le_min (by positivity) (div_nonneg hL ep.le)) (by positivity)))
+  have hM : M ≤ 8192 := bounded_size ep (by
+    by_cases hs : 512 ≤ (p.n : ℕ)
+    · exact Or.inr (le_of_not_ge fun h => rare ⟨hs, h⟩)
+    · exact Or.inl (by exact_mod_cast (le_of_not_ge hs)))
+  have kd : 0 ≤ κ*Δ := mul_nonneg (sq_nonneg _) d0
+  apply SeparableLogisticCoarseInstance.exists_coarse p (by omega) gp rp hr eu ep η hη t
+  apply ((Nat.cast_le.mpr ht).trans (Nat.floor_le (by positivity))).trans
+  change κ*Δ*M/2^42 ≤ Δ*κ/1048576
+  nlinarith only [mul_le_mul_of_nonneg_left hM kd, kd]
 
 lemma precision {p : Params} (ep : 0 < p.ε) (n5 : 5 ≤ (p.n : ℕ))
     (fine : (p.n : ℝ) < 1/sqrt p.ε) :

@@ -1,12 +1,11 @@
 import LongTails.Proofs.SeparableLogisticTwoTypes
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticPlane
 open LongTails.Proofs.SeparableLogisticTwoTypes
 open LongTails.Proofs.SeparableLogisticNormalization
 open LongTails.Proofs.SeparableLogisticActiveData
 open LongTails.Proofs.SeparableLogisticModerate
-open LongTails.Proofs.SeparableLogisticRareScalar
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticFiring
 open scoped RealInnerProductSpace
@@ -19,9 +18,6 @@ def rareFails (p : Params) (k T : ℕ) (g b s B : ℝ) : Prop :=
   let Z := B*(k*c+d)/2
   let q := LongTails.Proofs.SeparableLogisticTwoTypes.coeff B (B*(k+c)/2) Z c d k
   ∀ t < T, (p.n : ℝ)*p.ε < Real.log (1+Real.exp (-(Z+c*(q t).1+d*(q t).2)))
-
-def hardPair (p : Params) (k T : ℕ) (g B : ℝ) : Prop :=
-  ∃ b s : ℝ, 0 < b ∧ 0 < s ∧ s ≤ b ∧ g^2+b^2=1 ∧ g^2-b*s≤0 ∧ rareFails p k T g b s B
 
 lemma rawFailure {p : Params} {k : ℕ} (index : (Fin k ⊕ Unit) ≃ Fin p.n)
     (e : Fin 2 ↪ Fin p.n) {g b s B ρ : ℝ} (hunit : g^2+b^2=1)
@@ -61,7 +57,6 @@ lemma rawFailure {p : Params} {k : ℕ} (index : (Fin k ⊕ Unit) ≃ Fin p.n)
       rw [lt_div_iff₀ (by exact_mod_cast p.n.pos : (0:ℝ)<p.n),mul_comm p.ε]
       exact hscore t (by omega)
 
-
 lemma of_term {p : Params} {k : ℕ} (hk : 0 < k) (hn : k+1=(p.n : ℕ))
     {g b s B : ℝ} (hg : 0 < g) (hb : 0 < b) (hs : 0 < s) (hs' : s ≤ b)
     (hunit : g^2+b^2=1) (hR : 0 < p.R) (hγ : p.R*g=p.γ)
@@ -82,12 +77,5 @@ lemma of_term {p : Params} {k : ℕ} (hk : 0 < k) (hn : k+1=(p.n : ℕ))
   change p.ε < loss D ((stoppedStep D _)^[j] 0)
   rw [stopped_of_miss D _ j (fun t h => raw t (h.le.trans hj))]
   exact raw j hj
-
-lemma realizePair {p : Params} {k T : ℕ} {g B : ℝ} (hk : 0 < k)
-    (hn : k+1=(p.n : ℕ)) (hg : 0<g) (hR : 0<p.R) (hγ : p.R*g=p.γ) (he : p.ε<Real.log 2)
-    (pair : hardPair p k T g B) :
-    ∃ I : Instance p, ∀ j ≤ T, p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
-  obtain ⟨b,s,hb,hs,sb,unit,_,risk⟩ := pair
-  exact of_term hk hn hg hb hs sb unit hR hγ he T risk
 
 end LongTails.Proofs.SeparableLogisticTwoTypeHorizon
