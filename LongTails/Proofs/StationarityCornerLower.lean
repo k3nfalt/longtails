@@ -65,7 +65,7 @@ lemma lower :
       let V := q.L * q.Δ
       let ℓ := Real.log (1 / (4 * q.δ))
       ⌊max ((V * (1 + q.σ ^ 2 / q.ε ^ 2) + q.σ ^ 2 * ℓ) / (2 ^ 54 * q.ε ^ 2))
-        (Real.sqrt V * ℓ / (128 * q.ε * Real.log (1 + V / q.σ ^ 2)))⌋₊) := by
+        (Real.sqrt V * ℓ / (128 * q.ε * Real.log (1 + V / q.σ ^ 2)))⌋₊ + 1) := by
   intro q hv A hA b hb
   let V := q.L * q.Δ
   let ℓ := Real.log (1 / (4 * q.δ))
@@ -75,8 +75,8 @@ lemma lower :
   · apply HighProbabilityLowerAssembly.nonConvergence q hv A hA b
     intro i
     rw [Subsingleton.elim i 0]
-    exact hc
-  have hn := hb 0
+    exact Nat.lt_succ_of_le hc
+  have hn := Nat.le_of_lt_succ (hb 0)
   change b 0 ≤ ⌊max C (Real.sqrt V * ℓ / (128 * q.ε * a))⌋₊ at hn
   rw [max_eq_right (show C ≤ Real.sqrt V * ℓ / (128 * q.ε * a) by
     by_contra! h; rw [max_eq_left h.le] at hn; exact hc hn)] at hn
