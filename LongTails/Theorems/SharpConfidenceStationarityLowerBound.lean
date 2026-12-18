@@ -12,7 +12,7 @@ noncomputable def budget :
   let V := q.L * q.Δ
   let ℓ := Real.log (1 / (4 * q.δ))
   ⌊max ((V * (1 + q.σ ^ 2 / q.ε ^ 2) + q.σ ^ 2 * ℓ) / (2 ^ 54 * q.ε ^ 2))
-    (Real.sqrt V * ℓ / (128 * q.ε * Real.log (1 + V / q.σ ^ 2)))⌋₊
+    (Real.sqrt V * ℓ / (128 * q.ε * Real.log (1 + V / q.σ ^ 2)))⌋₊ + 1
 
 theorem result :
     NonConvergence LongTails.Setups.HighDimensionalHighProbabilityStationarity.spec budget :=
