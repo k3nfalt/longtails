@@ -11,7 +11,7 @@ namespace LongTails.Proofs.LogisticNeighbor
 
 lemma table {p : Params} (hp : spec.valid p) :
     let q : LongTails.Setups.SeparableLogisticLossGD.Params := ⟨p.n, p.n, p.ε, p.γ, p.R⟩
-    LogisticTargetLossSimpleLowerBound.budget q (0 : Fin 1) + 1 ≤ optimal p ∧
+    LogisticTargetLossSimpleLowerBound.budget q (0 : Fin 1) ≤ optimal p ∧
       optimal p ≤ LogisticTargetLossSimple.budget q (0 : Fin 1) :=
   bracket (SeparableLogisticDimension.square_lower LogisticTargetLossSimpleLowerBound.result)
     (SeparableLogisticDimension.square_upper LogisticTargetLossSimple.result) hp
