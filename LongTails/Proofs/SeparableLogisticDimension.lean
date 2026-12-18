@@ -344,11 +344,11 @@ lemma upper (U : SeparableLogisticLossGD.Params → ℕ) (η : Sq → ℝ)
 lemma lower (B : SeparableLogisticLossGD.Params → ℕ)
     (hB : ∀ p : SeparableLogisticLossGD.Params, B p = B ⟨p.n, p.n, p.ε, p.γ, p.R⟩)
     (miss : ∀ q, SeparableLogisticSquare.spec.valid q → ∀ η : ℝ, 0 < η →
-      ∀ j ≤ B ⟨q.n, q.n, q.ε, q.γ, q.R⟩, ∃ I : SeparableLogisticSquare.Instance q,
+      ∀ j < B ⟨q.n, q.n, q.ε, q.γ, q.R⟩, ∃ I : SeparableLogisticSquare.Instance q,
         q.ε < SeparableLogisticSquare.loss I.val ((SeparableLogisticExecution.stoppedStep I.val η)^[j] 0)) :
     NonConvergence SeparableLogisticLossGD.spec (fun p _ => B p) := by
   rintro p hp _ ⟨η, hη, rfl⟩ b hb
-  obtain ⟨I, hI⟩ := miss _ (valid_square hp) η hη (b (0 : Fin 1)) ((hb (0 : Fin 1)).trans (hB p).le)
+  obtain ⟨I, hI⟩ := miss _ (valid_square hp) η hη (b (0 : Fin 1)) ((hb (0 : Fin 1)).trans_le (hB p).le)
   obtain ⟨_, hnd, _, _, _, hγ, _⟩ := hp
   obtain ⟨D', Φ, hm, hr, h1, h2⟩ := padded hγ hnd I.val I.2.1 I.2.2
   refine ⟨⟨D', hm, hr⟩, exactOracle ⟨D', hm, hr⟩, fun _ _ _ => rfl, misses ⟨D', hm, hr⟩ η b ?_⟩
