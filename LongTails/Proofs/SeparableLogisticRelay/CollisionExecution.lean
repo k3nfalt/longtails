@@ -4,7 +4,7 @@ namespace LogisticUniformCollision
 namespace Physical
 open Replay Param LongTails.Proofs
 open SeparableLogisticMixedWalk SeparableLogisticMixedRows SeparableLogisticMixedData SeparableLogisticExecution
-open SeparableLogisticTrajectory LongTails.Setups.SeparableLogisticLossGD
+open SeparableLogisticTrajectory LongTails.Proofs.SeparableLogisticSquare
 open scoped RealInnerProductSpace
 def zero:State:=⟨0,0,0⟩
 lemma first (B:ℝ) (f:Frame):realStep B f zero=State.start f :=by

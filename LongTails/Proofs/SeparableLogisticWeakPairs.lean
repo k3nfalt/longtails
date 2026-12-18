@@ -43,7 +43,7 @@ lemma acute_step (x : ι → E) {B θ m κ : ℝ} (t : ℕ) (hx : ∀ i, ‖x i�
   simp only [real_inner_smul_left] at hscore
   nlinarith only [hsum,hscore,hfeas i,hsize,htau,mul_le_mul_of_nonneg_left h₀ hk.le,mul_pos hk hm]
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticCriticalGeometry
 
 omit [DecidableEq ι] in

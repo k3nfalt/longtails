@@ -15,7 +15,7 @@ lemma active_pair {B:ℝ} {f:Frame} {w:State} (a:0≤f.a) (A:ℝ) (cap:U f w B�
   · refine ⟨1,?_⟩;rw [(pair f w B).2];exact site _ (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr a) (le_of_not_ge raw))
 end LogisticUniformCollision.Balanced
 namespace LogisticUniformCollision.Physical
-open Replay Param LongTails.Setups.SeparableLogisticLossGD LongTails.Proofs LongTails.Proofs.SeparableLogisticMixedData
+open Replay Param LongTails.Proofs.SeparableLogisticSquare LongTails.Proofs LongTails.Proofs.SeparableLogisticMixedData
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticMixedRows
 lemma pulse_misses {p:Params} (hn:(p.n:ℕ)=3) (f:Frame) (B η:ℝ) (R:0<p.R) (h:3*B=η*p.R^2)

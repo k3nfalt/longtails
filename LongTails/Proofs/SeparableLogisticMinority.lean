@@ -1,7 +1,7 @@
 import LongTails.Proofs.SeparableLogisticPlane
 import LongTails.Proofs.SeparableLogisticHardInstance
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticInstances
 open LongTails.Proofs.SeparableLogisticRareGeometry
 open LongTails.Proofs.SeparableLogisticRareDynamics

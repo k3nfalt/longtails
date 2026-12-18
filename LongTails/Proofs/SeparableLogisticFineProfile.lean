@@ -3,7 +3,7 @@ import LongTails.Proofs.SeparableLogisticExtremeMargin.UltraHorizon
 import LongTails.Proofs.SeparableLogisticWideHorizon
 import LongTails.Proofs.SeparableLogisticLowerExecution
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 
 namespace LongTails.Proofs.SeparableLogisticFineProfile

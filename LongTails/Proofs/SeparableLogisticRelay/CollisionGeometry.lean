@@ -3,7 +3,7 @@ import LongTails.Proofs.SeparableLogisticMixedData
 namespace LogisticUniformCollision
 namespace Param
 open LongTails.Proofs
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 def lift (f:Frame):SeparableLogisticMixedEpoch.Frame:=⟨f.a,f.b,f.k,f.s⟩
 def point (f:Frame) (w:State):SeparableLogisticMixedEpoch.State:=⟨w.first,(1+f.a)*w.E,w.h⟩
 lemma read (f:Frame) (w:State): (lift f).score₂ (point f w)=w.second f ∧ (lift f).score₃ (point f w)=w.third f :=by

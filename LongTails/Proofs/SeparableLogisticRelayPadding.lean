@@ -3,7 +3,7 @@ import LongTails.Proofs.SeparableLogisticVariablePadding
 
 namespace LongTails.Proofs.SeparableLogisticRelayPadding
 
-open LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution
+open LongTails.Proofs.SeparableLogisticSquare SeparableLogisticExecution
 
 set_option exponentiation.threshold 1024 in
 lemma cold_of_room {p : Params} (rp : 0<p.R) (gp : 0<p.γ) (ep : 0<p.ε) (hn : 4≤(p.n:ℕ))

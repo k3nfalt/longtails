@@ -6,7 +6,7 @@ import LongTails.Proofs.SeparableLogisticTrajectoryPerturbation
 namespace LongTails.Proofs.SeparableLogisticTimerOutcome
 
 open scoped RealInnerProductSpace
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticTimerFrame
 open LongTails.Proofs.SeparableLogisticTimerGroups
 open LongTails.Proofs.SeparableLogisticTimerCharges
@@ -368,7 +368,7 @@ end LongTails.Proofs.SeparableLogisticTimerCalibrationRoom
 namespace LongTails.Proofs.SeparableLogisticTimerShadow
 
 open scoped RealInnerProductSpace
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticTimerFrame
 open LongTails.Proofs.SeparableLogisticTimerGroups
 open LongTails.Proofs.SeparableLogisticTimerCharges

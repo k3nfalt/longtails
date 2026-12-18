@@ -1,6 +1,6 @@
 import LongTails.Proofs.SeparableLogisticChainCount
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticCriticalGeometry
 open LongTails.Proofs.SeparableLogisticBinomialCount
 open LongTails.Proofs.SeparableLogisticChainRoot

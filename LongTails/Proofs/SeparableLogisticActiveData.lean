@@ -2,7 +2,7 @@ import LongTails.Proofs.SeparableLogisticSimplexPath
 import LongTails.Proofs.SeparableLogisticInstances
 import LongTails.Proofs.SeparableLogisticNormalization
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticNormalization
 open LongTails.Proofs.SeparableLogisticInstances

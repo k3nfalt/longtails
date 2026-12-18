@@ -4,7 +4,7 @@ import LongTails.Proofs.SeparableLogisticAngularScale
 import LongTails.Proofs.SeparableLogisticCriticalGeometry
 import LongTails.Proofs.SeparableLogisticNormalization
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticCriticalGeometry
 open LongTails.Proofs.SeparableLogisticCriticalPath

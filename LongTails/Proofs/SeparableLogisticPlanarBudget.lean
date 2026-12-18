@@ -3,7 +3,7 @@ import LongTails.Proofs.SeparableLogisticCoarseInstance
 
 namespace LongTails.Proofs.SeparableLogisticPlanarBudget
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 
 lemma hard {p : Params} (P : Instance p) (hn : (p.n:ℕ)=2) (hR : 0 < p.R)

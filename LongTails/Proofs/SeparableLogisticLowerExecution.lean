@@ -1,12 +1,12 @@
 import LongTails.Proofs.SeparableLogisticNormalization
 import LongTails.TemplateLowerBound
-import LongTails.Setups.SeparableLogisticLossGD
+import LongTails.Proofs.SeparableLogisticSquare
 import LongTails.Proofs.SeparableLogisticHardInstance
 import LongTails.Proofs.SeparableLogisticCoarseInstance
 import LongTails.Proofs.SeparableLogisticCriticalLower
 
 open MeasureTheory OracleTemplate
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticHardInstance
 open LongTails.Proofs.SeparableLogisticExecution
 

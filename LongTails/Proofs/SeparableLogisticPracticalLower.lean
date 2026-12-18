@@ -4,7 +4,7 @@ import LongTails.Proofs.SeparableLogisticMinority
 
 namespace LongTails.Proofs.SeparableLogisticPracticalLower
 
-open LongTails.Setups.SeparableLogisticLossGD SeparableLogisticPracticalScale SeparableLogisticExecution SeparableLogisticLowerExecution
+open LongTails.Proofs.SeparableLogisticSquare SeparableLogisticPracticalScale SeparableLogisticExecution SeparableLogisticLowerExecution
 
 lemma bounded_size {n c ε : ℝ} (hn : 1≤n) (hc : 0<c) (he : 0<ε) (he' : ε<Real.log 2)
     (hh : n≤512 ∨ 1/512≤ε) : samples n c ε≤8192 := by

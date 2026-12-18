@@ -1,7 +1,7 @@
 import LongTails.Proofs.SeparableLogisticComparator
 import Mathlib.Analysis.Complex.ExponentialBounds
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticComparator
 open scoped RealInnerProductSpace

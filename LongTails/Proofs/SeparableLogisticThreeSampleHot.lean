@@ -7,7 +7,7 @@ import LongTails.Proofs.SeparableLogisticThreeSamplePhysical
 
 namespace LongTails.Proofs.SeparableLogisticThreeSampleHot
 
-open LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution
+open LongTails.Proofs.SeparableLogisticSquare SeparableLogisticExecution
 open SeparableLogisticMixedEpoch SeparableLogisticShiftedShape SeparableLogisticMixedStages
 open SeparableLogisticShiftedCalibration SeparableLogisticMixedPivots SeparableLogisticMixedRows
 open SeparableLogisticShiftedScale (frame)

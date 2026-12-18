@@ -4,7 +4,7 @@ import LongTails.Proofs.SeparableLogisticReplication
 namespace LongTails.Proofs.SeparableLogisticMixedData
 
 open SeparableLogisticMixedEpoch SeparableLogisticMixedRows SeparableLogisticInstances
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open scoped RealInnerProductSpace
 
 noncomputable def centre (f : Frame) : Space := ∑ i,bary f i • row f i

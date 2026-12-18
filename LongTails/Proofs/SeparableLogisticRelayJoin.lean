@@ -3,7 +3,7 @@ import LongTails.Proofs.SeparableLogisticHotPadding
 
 namespace LongTails.Proofs.SeparableLogisticRelayJoin
 
-open LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution
+open LongTails.Proofs.SeparableLogisticSquare SeparableLogisticExecution
 
 lemma hard {p : Params} (I : Instance p) (rp : 0<p.R) (gp : 0<p.γ) (ep : 0<p.ε)
     (eu : p.ε<Real.log 2) (hn : 4≤(p.n:ℕ)) {c H η : ℝ} (norm : c=(p.R/p.γ)^2)

@@ -2,7 +2,7 @@ import LongTails.Proofs.SeparableLogisticModerateBridge
 
 namespace LongTails.Proofs.SeparableLogisticThreeSampleModerate
 
-open LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution
+open LongTails.Proofs.SeparableLogisticSquare SeparableLogisticExecution
 
 lemma logL {L : ℝ} (large : 16384≤L) : Real.log L ≤ L/64 := by
   have lp : 0<L := by linarith only [large]

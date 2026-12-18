@@ -413,7 +413,7 @@ end LongTails.Proofs.SeparableLogisticTimerMask
 namespace LongTails.Proofs.SeparableLogisticTimerHorizon
 
 open scoped RealInnerProductSpace
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticTimerFrame
 open LongTails.Proofs.SeparableLogisticTimerInstance

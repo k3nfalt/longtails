@@ -1,7 +1,7 @@
 import LongTails.Proofs.SeparableLogisticFiniteWitness
 import Mathlib.Data.List.FinRange
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticSchedule
 open LongTails.Proofs.SeparableLogisticFiniteWitness

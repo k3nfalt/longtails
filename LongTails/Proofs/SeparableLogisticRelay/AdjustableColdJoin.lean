@@ -1,7 +1,7 @@
 import LongTails.Proofs.SeparableLogisticRelay.RelayCoarseTemperature
 import LongTails.Proofs.SeparableLogisticThermalAccuracy
 namespace LogisticUniformCollision.Adjustable
-open Real LongTails.Proofs LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution
+open Real LongTails.Proofs LongTails.Proofs.SeparableLogisticSquare SeparableLogisticExecution
 set_option exponentiation.threshold 1024 in
 lemma cold_data {p:Params} (n:(p.n:ℕ)=3) {c H B η:ℝ} (rp:0<p.R) (gp:0<p.γ) (ep:0<p.ε) (hp:0<H) (cg:c=(p.R/p.γ)^2)
     (size:(2:ℝ)^640≤H) (hc:H≤c) (bc:10^28*B≤c) (bp:0<B) (rate:3*B=η*p.R^2) (scale:p.ε*H^2=1)

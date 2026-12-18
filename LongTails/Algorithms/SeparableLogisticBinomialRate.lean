@@ -1,9 +1,9 @@
-import LongTails.Setups.SeparableLogisticLossGD
+import LongTails.Proofs.SeparableLogisticSquare
 import Mathlib.Data.Nat.Choose.Sum
 
 namespace LongTails.Algorithms.SeparableLogisticBinomialRate
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 
 noncomputable def count (p : Params) : ℕ :=
   let n := (p.n:ℝ)

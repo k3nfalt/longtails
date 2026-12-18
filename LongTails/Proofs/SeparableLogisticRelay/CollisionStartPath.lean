@@ -3,7 +3,7 @@ import LongTails.Proofs.SeparableLogisticRelay.CollisionTime
 namespace LogisticUniformCollision
 namespace Param
 open Replay Set LongTails.Proofs.SeparableLogisticPlanarShooting LongTails.Proofs
-open LongTails.Setups.SeparableLogisticLossGD LongTails.Proofs.SeparableLogisticExecution
+open LongTails.Proofs.SeparableLogisticSquare LongTails.Proofs.SeparableLogisticExecution
 lemma terminal {B c:ℝ} (large:10^50≤B) (cp:10^25*B≤c):
     let J:=rounds B
     let f:=fun x:ℝ=>frame (V J) c (clip x)
@@ -37,7 +37,7 @@ lemma actual {p:Params} (hn:(p.n:ℕ)=3) {B c g h:ℝ} (large:10^50≤B) (cp:10^
     let f:=fun x:ℝ=>frame (V J) c (clip x)
     let D:=fun x:ℝ=>SeparableLogisticMixedData.observations hn (lift (f x))
     span (fun x=>((run B (f x) (J+1)).X (f x) B+8)/16)
-      (fun x=>x∈Icc (-μ) μ ∧ LongTails.Setups.SeparableLogisticLossGD.margin (D x)=p.γ ∧ radius (D x)=p.R ∧
+      (fun x=>x∈Icc (-μ) μ ∧ LongTails.Proofs.SeparableLogisticSquare.margin (D x)=p.γ ∧ radius (D x)=p.R ∧
         ∀ t≤1+time (J+1),p.ε<loss (D x) ((stoppedStep (D x) h)^[t] 0)) :=by
   intro J f D
   obtain ⟨l,r,ord,ends,past⟩:=terminal large cp

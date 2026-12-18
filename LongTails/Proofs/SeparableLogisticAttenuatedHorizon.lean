@@ -5,7 +5,7 @@ namespace LongTails.Proofs.SeparableLogisticAttenuatedHorizon
 
 open SeparableLogisticPriority SeparableLogisticGeometricSites SeparableLogisticControlledTrace
 open SeparableLogisticCutEvolution SeparableLogisticReservoirRoom SeparableLogisticHorizonScales
-open LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution
+open LongTails.Proofs.SeparableLogisticSquare SeparableLogisticExecution
 
 set_option exponentiation.threshold 2048
 

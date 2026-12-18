@@ -3,7 +3,7 @@ import LongTails.Proofs.SeparableLogisticVariablePadding
 
 namespace LongTails.Proofs.SeparableLogisticThermalMiddle
 
-open LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution Real
+open LongTails.Proofs.SeparableLogisticSquare SeparableLogisticExecution Real
 
 lemma hard {p:Params} (rp:0<p.R) (gp:0<p.γ) (ep:0<p.ε) (hn:4≤(p.n:ℕ))
     {c H η:ℝ} (room:c≤(p.R/p.γ)^2) (scale:p.ε*H^2=1) (hb:10^122≤H)

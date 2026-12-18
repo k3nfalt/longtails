@@ -19,7 +19,7 @@ open LongTails.Proofs.SeparableLogisticFullOrbit
 open LongTails.Proofs.SeparableLogisticPackedCounts
 open LongTails.Proofs.SeparableLogisticReplayRange
 open LongTails.Proofs.SeparableLogisticExecution
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open scoped RealInnerProductSpace
 
 set_option exponentiation.threshold 2048
@@ -168,7 +168,7 @@ end LongTails.Proofs.SeparableLogisticReservoirTrace
 
 namespace LongTails.Proofs.SeparableLogisticShortStep
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticTwoTypes
 open LongTails.Proofs.SeparableLogisticTwoTypeHorizon
@@ -328,7 +328,7 @@ open LongTails.Proofs.SeparableLogisticCutEvolution
 open LongTails.Proofs.SeparableLogisticReservoirRoom
 open LongTails.Proofs.SeparableLogisticHorizonScales
 open LongTails.Proofs.SeparableLogisticExecution
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 
 set_option exponentiation.threshold 2048
 

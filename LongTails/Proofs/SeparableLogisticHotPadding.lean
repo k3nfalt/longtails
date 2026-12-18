@@ -3,7 +3,7 @@ import LongTails.Proofs.SeparableLogisticVariablePadding
 
 namespace LongTails.Proofs.SeparableLogisticHotPadding
 
-open LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution
+open LongTails.Proofs.SeparableLogisticSquare SeparableLogisticExecution
 
 lemma hard {p : Params} (rp : 0<p.R) (gp : 0<p.γ) (ep : 0<p.ε) (small : p.ε<1)
     (hn : 4≤(p.n:ℕ)) {X η : ℝ} (xp : 0<X) (xc : X≤(p.R/p.γ)^2) (xε : X≤1/p.ε)

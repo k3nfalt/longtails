@@ -1,17 +1,20 @@
 import LongTails.Proofs.LogisticTargetComplexity
+import LongTails.Proofs.SeparableLogisticDimension
 import LongTails.Theorems.LogisticTargetLoss
 import LongTails.Theorems.LogisticTargetLossLowerBound
 
 open Real OracleTemplate
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 
 namespace LongTails.Proofs.LogisticTargetLoss
 
 lemma table {p : Params} (hp : spec.valid p) :
-    OracleTemplate.LogisticTargetLossLowerBound.budget p (0 : Fin 1) ≤ optimal p ∧
-      optimal p ≤ OracleTemplate.LogisticTargetLoss.budget p (0 : Fin 1) :=
-  bracket OracleTemplate.LogisticTargetLossLowerBound.result OracleTemplate.LogisticTargetLoss.result
-    hp
+    let q : LongTails.Setups.SeparableLogisticLossGD.Params := ⟨p.n, p.n, p.ε, p.γ, p.R⟩
+    OracleTemplate.LogisticTargetLossLowerBound.budget q (0 : Fin 1) ≤ optimal p ∧
+      optimal p ≤ OracleTemplate.LogisticTargetLoss.budget q (0 : Fin 1) :=
+  bracket
+    (SeparableLogisticDimension.square_lower OracleTemplate.LogisticTargetLossLowerBound.result)
+    (SeparableLogisticDimension.square_upper OracleTemplate.LogisticTargetLoss.result) hp
 
 lemma accuracy_boundary {p : Params} (ep : 0 < p.ε) :
     1/sqrt p.ε ≤ (p.n : ℝ) ↔ 1/(p.n : ℝ)^2 ≤ p.ε := by

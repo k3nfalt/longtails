@@ -4,7 +4,7 @@ import LongTails.Proofs.SeparableLogisticThermalAccuracy
 
 namespace LongTails.Proofs.SeparableLogisticThermalProfile
 
-open LongTails.Setups.SeparableLogisticLossGD SeparableLogisticExecution Real
+open LongTails.Proofs.SeparableLogisticSquare SeparableLogisticExecution Real
 
 lemma hard {p:Params} (I:Instance p) (rp:0<p.R) (gp:0<p.γ) (ep:0<p.ε) (eu:p.ε<log 2)
     (hn:4≤(p.n:ℕ)) {η:ℝ} (hp:0<η) (T:ℕ)

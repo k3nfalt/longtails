@@ -1,6 +1,6 @@
 import LongTails.Proofs.SeparableLogisticModerateScale
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticModerateHorizon
 open LongTails.Proofs.SeparableLogisticModerateScale

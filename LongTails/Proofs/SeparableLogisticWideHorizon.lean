@@ -20,7 +20,7 @@ open LongTails.Proofs.SeparableLogisticFullOrbit
 open LongTails.Proofs.SeparableLogisticPackedCounts
 open LongTails.Proofs.SeparableLogisticReplayRange
 open LongTails.Proofs.SeparableLogisticExecution
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open scoped RealInnerProductSpace
 
 open LongTails.Proofs.SeparableLogisticReservoirTrace (start_energy)
@@ -148,7 +148,7 @@ open LongTails.Proofs.SeparableLogisticCutEvolution
 open LongTails.Proofs.SeparableLogisticReservoirRoom
 open LongTails.Proofs.SeparableLogisticHorizonScales
 open LongTails.Proofs.SeparableLogisticExecution
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 
 open LongTails.Proofs.SeparableLogisticFractionalPower
 
@@ -252,7 +252,7 @@ end LongTails.Proofs.SeparableLogisticWideHorizon
 namespace LongTails.Proofs.SeparableLogisticWideHorizon
 
 open LongTails.Proofs.SeparableLogisticExecution
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 
 lemma first {p : Params} {H g η : ℝ} (I : Instance p) (hg : 0 < g)
     (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hη : 0 < η) (hε : 0 < p.ε) (he : p.ε < Real.log 2)
