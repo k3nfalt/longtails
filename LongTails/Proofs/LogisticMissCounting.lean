@@ -287,23 +287,39 @@ lemma count_size {Q a : ℝ} {K d : ℕ} (ha : 0 ≤ a) (haQ : a+2 ≤ Q)
   linarith only [sum,bound,haQ,Nat.ceil_lt_add_one ha,
     mul_le_mul_of_nonneg_right hQ (show 0 ≤ Q*Q^d by positivity)]
 
-lemma choose_sum (K d : ℕ) : ∑ i ∈ Finset.range (d+1), K.choose i ≤ (K+1)^d := by
-  rw [add_pow]
+lemma choose_sum (K d : ℕ) :
+    (∑ i ∈ Finset.range (d+1), K.choose i) * d.factorial ≤ (K+d)^d := by
+  rw [Finset.sum_mul, add_pow]
   apply Finset.sum_le_sum
   intro i hi
-  rw [one_pow, mul_one]
-  exact (Nat.choose_le_pow K i).trans
-    (Nat.le_mul_of_pos_right _ (Nat.choose_pos (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi))))
+  have hid : i ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+  have f : i.factorial * d.descFactorial (d-i) = d.factorial := by
+    have h := Nat.factorial_mul_descFactorial (Nat.sub_le d i)
+    rwa [Nat.sub_sub_self hid] at h
+  calc K.choose i * d.factorial = (i.factorial * K.choose i) * d.descFactorial (d-i) := by
+        rw [← f]; ring
+    _ = K.descFactorial i * d.descFactorial (d-i) := by
+        rw [Nat.descFactorial_eq_factorial_mul_choose K i]
+    _ ≤ K^i * d^(d-i) := Nat.mul_le_mul (Nat.descFactorial_le_pow _ _) (Nat.descFactorial_le_pow _ _)
+    _ ≤ K^i * d^(d-i) * d.choose i := Nat.le_mul_of_pos_right _ (Nat.choose_pos hid)
 
-lemma count_add {a : ℝ} {K d : ℕ} (ha : 0 ≤ a) (hK : 1 ≤ K) (hd : 1 ≤ d) :
-    ((⌈a⌉₊ + (∑ i ∈ Finset.range (d+1), K.choose i) + 1 : ℕ) : ℝ) ≤ a + ((K:ℝ)+1)^(d+1) := by
-  have s : ((∑ i ∈ Finset.range (d+1), K.choose i : ℕ) : ℝ) ≤ ((K:ℝ)+1)^d := by
+lemma count_add {a : ℝ} {K d : ℕ} (ha : 0 ≤ a) (hd : 1 ≤ d) :
+    ((⌈a⌉₊ + (∑ i ∈ Finset.range (d+1), K.choose i) + 1 : ℕ) : ℝ) ≤
+      a + 2 + (Real.exp 1*(K+d)/d)^d := by
+  have dp : (0:ℝ) < d := by exact_mod_cast hd
+  have fp : (0:ℝ) < d.factorial := by exact_mod_cast d.factorial_pos
+  have m : ((∑ i ∈ Finset.range (d+1), K.choose i : ℕ) : ℝ) * d.factorial ≤ ((K:ℝ)+d)^d := by
     exact_mod_cast choose_sum K d
-  have k1 : (1:ℝ) ≤ K := by exact_mod_cast hK
-  have two : (2:ℝ) ≤ ((K:ℝ)+1)^d :=
-    (show (2:ℝ) ≤ (K:ℝ)+1 by linarith).trans (le_self_pow₀ (by linarith) (by omega))
-  rw [Nat.cast_add, Nat.cast_add, Nat.cast_one, pow_succ]
-  linarith only [Nat.ceil_lt_add_one ha, s, two,
-    mul_le_mul_of_nonneg_left k1 (show (0:ℝ) ≤ ((K:ℝ)+1)^d by positivity)]
+  have st : (d:ℝ)^d ≤ Real.exp d * d.factorial :=
+    (div_le_iff₀ fp).mp (Real.pow_div_factorial_le_exp _ dp.le d)
+  have e : Real.exp 1 ^ d = Real.exp d := by rw [← Real.exp_nat_mul, mul_one]
+  have key : ((∑ i ∈ Finset.range (d+1), K.choose i : ℕ) : ℝ) ≤ (Real.exp 1*(K+d)/d)^d := by
+    rw [div_pow, mul_pow, e, le_div_iff₀ (by positivity)]
+    calc _ ≤ ((∑ i ∈ Finset.range (d+1), K.choose i : ℕ) : ℝ) * (Real.exp d * d.factorial) :=
+          mul_le_mul_of_nonneg_left st (by positivity)
+      _ = Real.exp d * (((∑ i ∈ Finset.range (d+1), K.choose i : ℕ) : ℝ) * d.factorial) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left m (by positivity)
+  rw [Nat.cast_add, Nat.cast_add, Nat.cast_one]
+  linarith only [Nat.ceil_lt_add_one ha, key]
 
 end LongTails.Proofs.LogisticMissCounting
