@@ -1,12 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
-
 if (( $# > 1 )) || [[ $# == 1 && $1 != --update-codex ]]; then
     printf 'Usage: %s [--update-codex]\n' "$0" >&2
     exit 2
 fi
+
+installer_dir=$(mktemp -d)
+trap 'rm -rf -- "$installer_dir"' EXIT
+
+install_codex() {
+    curl --fail --silent --show-error --location \
+        'https://github.com/openai/codex/releases/latest/download/install.sh' \
+        --output "$installer_dir/codex-install.sh"
+    CODEX_NON_INTERACTIVE=1 CODEX_INSTALLER_USE_RELEASES_OPENAI_COM=0 \
+        sh "$installer_dir/codex-install.sh"
+}
+
+if [[ ${1:-} == --update-codex ]]; then
+    export PATH="$HOME/.local/bin:$PATH"
+    install_codex
+    exit 0
+fi
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 packages=()
 command -v cc >/dev/null && command -v make >/dev/null || packages+=(build-essential)
@@ -27,8 +44,6 @@ if (( ${#packages[@]} )); then
     apt-get install -y "${packages[@]}"
 fi
 
-installer_dir=$(mktemp -d)
-trap 'rm -rf -- "$installer_dir"' EXIT
 elan_bin="${ELAN_HOME:-$HOME/.elan}/bin"
 if [[ ! -x "$elan_bin/elan" ]]; then
     if [[ "$(uname -s):$(uname -m)" != Linux:x86_64 ]]; then
@@ -114,12 +129,8 @@ if [[ "$(ruff --version 2>/dev/null || true)" != "ruff $ruff_version" ]]; then
 fi
 ruff --version
 
-if [[ ${1:-} == --update-codex ]] || ! command -v codex >/dev/null; then
-    curl --fail --silent --show-error --location \
-        'https://github.com/openai/codex/releases/latest/download/install.sh' \
-        --output "$installer_dir/codex-install.sh"
-    CODEX_NON_INTERACTIVE=1 CODEX_INSTALLER_USE_RELEASES_OPENAI_COM=0 \
-        sh "$installer_dir/codex-install.sh"
+if ! command -v codex >/dev/null; then
+    install_codex
 fi
 codex --version
 
