@@ -33,6 +33,18 @@ lemma quality {p : Params} (ep : 0 < p.ε) (n5 : 5 ≤ (p.n : ℕ)) (fine : (p.n
   · have root := sqrt_pos.mpr ep
     rw [div_eq_mul_one_div, inv, log_mul (by positivity) (by positivity), log_pow, Nat.cast_ofNat]
 
+lemma four_log {c : ℝ} (hc : 64 ≤ c) : log (4*c) ≤ c/8 := by
+  have cp : 0 < c := by linarith
+  have l2 : log 2 < 7/10 := by linarith only [log_two_lt_d9]
+  have h := log_le_sub_one_of_pos (show 0 < c/16 by positivity)
+  have h16 : log (16:ℝ) = 4*log 2 := by
+    rw [show (16:ℝ) = 2^4 by norm_num, Real.log_pow (2:ℝ) 4]; push_cast; ring
+  have h4 : log (4:ℝ) = 2*log 2 := by
+    rw [show (4:ℝ) = 2^2 by norm_num, Real.log_pow (2:ℝ) 2]; push_cast; ring
+  have hd : log (c/16) = log c - log 16 := log_div cp.ne' (by norm_num)
+  have hm : log (4*c) = log 4 + log c := log_mul (by norm_num) cp.ne'
+  linarith only [h, h16, h4, hd, hm, l2, hc]
+
 lemma rank_count {p : Params} (ep : 0 < p.ε) (n5 : 5 ≤ (p.n : ℕ))
     (fine : (p.n : ℝ) < 1/sqrt p.ε) (hc : 64 ≤ (p.R/p.γ)^2) :
     let c := (p.R/p.γ)^2
@@ -49,18 +61,9 @@ lemma rank_count {p : Params} (ep : 0 < p.ε) (n5 : 5 ≤ (p.n : ℕ))
   have cd : c < d := by dsimp only [d]; push_cast; exact Nat.lt_floor_add_one c
   have dc : (d : ℝ) ≤ c+1 := by
     dsimp only [d]; push_cast; linarith only [Nat.floor_le cp.le]
-  have l2 : log 2 < 7/10 := by linarith only [log_two_lt_d9]
   have g2 : 9/13 < log 2 := by linarith only [log_two_gt_d9]
   have e1 : Real.exp 1 < 68/25 := by linarith only [exp_one_lt_d9]
-  have l4c : log (4*c) ≤ c/8 := by
-    have h := log_le_sub_one_of_pos (show 0 < c/16 by positivity)
-    have h16 : log (16:ℝ) = 4*log 2 := by
-      rw [show (16:ℝ) = 2^4 by norm_num, Real.log_pow (2:ℝ) 4]; push_cast; ring
-    have h4 : log (4:ℝ) = 2*log 2 := by
-      rw [show (4:ℝ) = 2^2 by norm_num, Real.log_pow (2:ℝ) 2]; push_cast; ring
-    have hd : log (c/16) = log c - log 16 := log_div cp.ne' (by norm_num)
-    have hm : log (4*c) = log 4 + log c := log_mul (by norm_num) cp.ne'
-    linarith only [h, h16, h4, hd, hm, l2, hc]
+  have l4c : log (4*c) ≤ c/8 := four_log hc
   have base : Real.exp 1*(K+d)/d ≤ 4+8*L/c := by
     have nn : 0 ≤ log (4*c)+2*L := by linarith only [zc, l1]
     have q : log (4*c/p.ε)/log 2 ≤ 13/9*(log (4*c)+2*L) := by
@@ -90,14 +93,20 @@ lemma sample_count {p : Params} (ep : 0 < p.ε) (n5 : 5 ≤ (p.n : ℕ))
     (fine : (p.n : ℝ) < 1/sqrt p.ε) (hc : 64 ≤ (p.R/p.γ)^2) :
     let c := (p.R/p.γ)^2
     let L := log (1/sqrt p.ε)
-    (sampleCount p : ℝ) ≤ 5*(p.n : ℝ)*c + (3+22*c*(L+log c)/(p.n : ℝ))^(p.n : ℕ) := by
+    (sampleCount p : ℝ) ≤
+      5*(p.n : ℝ)*c + c^2*(3+22*c*(L+log c)/((p.n : ℝ)-2))^((p.n : ℕ)-2) := by
   intro c L
   obtain ⟨l1, -, -, big, -, ld, zc, -⟩ := quality ep n5 fine hc
   change 64 ≤ c at hc
   change 1 ≤ L at l1
   change log (4*c/p.ε) = log (4*c)+2*L at ld
   have cp : 0 < c := by linarith
-  have np : (0:ℝ) < (p.n : ℝ) := by exact_mod_cast p.n.pos
+  set d := (p.n : ℕ)-2 with hd
+  have dn : (d : ℝ) = (p.n : ℝ)-2 := by
+    rw [hd, Nat.cast_sub (show 2 ≤ (p.n : ℕ) by omega)]; push_cast; ring
+  have dp : (0:ℝ) < d := by
+    rw [dn]; have : (5:ℝ) ≤ (p.n : ℕ) := by exact_mod_cast n5
+    linarith
   have lc1 : 1 ≤ log c := by
     rw [← log_exp 1]; exact log_le_log (exp_pos 1) (by linarith only [exp_one_lt_d9, hc])
   have l4 : log (4*c) = log 4 + log c := log_mul (by norm_num) cp.ne'
@@ -122,19 +131,34 @@ lemma sample_count {p : Params} (ep : 0 < p.ε) (n5 : 5 ≤ (p.n : ℕ))
       mul_le_mul_of_nonneg_right (show 1 ≤ c by linarith) (show 0 ≤ log c by linarith),
       mul_le_mul_of_nonneg_right hc (show 0 ≤ L by linarith),
       mul_le_mul_of_nonneg_left lc1 cp.le, hc, l1]
-  have base : Real.exp 1*(K+(p.n : ℕ))/((p.n : ℕ) : ℝ) ≤ 3+22*c*(L+log c)/(p.n : ℝ) := by
+  have slope : 1 ≤ (2*c+1)*log (1+1/(2*c)) := by
+    have base : 1+1/(2*c) = (2*c+1)/(2*c) := by field_simp
+    have h := one_sub_inv_le_log_of_pos (show 0 < 1+1/(2*c) by positivity)
+    apply le_trans _ (mul_le_mul_of_nonneg_left h (show 0 ≤ 2*c+1 by positivity))
+    rw [base]; field_simp; ring_nf; rfl
+  have lb : 0 < log (1+1/(2*c)) := log_pos (by linarith only [show 0 < 1/(2*c) by positivity])
+  let J := ⌊log (4*c)/log (1+1/(2*c))⌋₊+1
+  have jB : 2*(J : ℝ) ≤ c^2 := by
+    have f := Nat.floor_le (div_nonneg zc lb.le)
+    have co : log (4*c)/log (1+1/(2*c)) ≤ log (4*c)*(2*c+1) := by
+      apply (div_le_iff₀ lb).mpr
+      nlinarith only [zc, mul_le_mul_of_nonneg_left slope zc]
+    have q := four_log hc
+    dsimp only [J]; push_cast
+    nlinarith only [f, co, q, mul_le_mul_of_nonneg_right q (show 0 ≤ 2*c+1 by linarith), hc]
+  have base : Real.exp 1*(K+d)/d ≤ 3+22*c*(L+log c)/((p.n : ℝ)-2) := by
+    rw [← dn]
     have e1 : Real.exp 1 < 68/25 := by linarith only [exp_one_lt_d9]
-    have hE := mul_le_mul_of_nonneg_right e1.le
-      (show (0:ℝ) ≤ K+((p.n : ℕ) : ℝ) by positivity)
+    have hE := mul_le_mul_of_nonneg_right e1.le (show (0:ℝ) ≤ K+d by positivity)
     have cl : 0 ≤ c*(L+log c) := by nlinarith only [cp, l1, lc1]
-    rw [div_le_iff₀ (by exact_mod_cast p.n.pos), add_mul, div_mul_cancel₀ _ np.ne']
-    nlinarith only [hE, kB, cl]
-  have major : (sampleCount p : ℝ) ≤ 4*(p.n : ℝ)*c + 2 +
-      (Real.exp 1*(K+(p.n : ℕ))/((p.n : ℕ) : ℝ))^(p.n : ℕ) :=
-    LogisticMissCounting.count_add (by nlinarith only [big]) (by omega)
-  have e : (Real.exp 1*(K+(p.n : ℕ))/((p.n : ℕ) : ℝ))^(p.n : ℕ) ≤
-      (3+22*c*(L+log c)/(p.n : ℝ))^(p.n : ℕ) := pow_le_pow_left₀ (by positivity) base _
-  linarith only [major, e, big]
+    rw [div_le_iff₀ dp, add_mul, div_mul_cancel₀ _ dp.ne']
+    nlinarith only [hE, kB, cl, dp]
+  have major : (sampleCount p : ℝ) ≤ 4*(p.n : ℝ)*c + 3 + 2*J*(Real.exp 1*(K+d)/d)^d :=
+    LogisticMissCounting.layer_add (by nlinarith only [big]) (by omega)
+  have e : (Real.exp 1*(K+d)/d)^d ≤ (3+22*c*(L+log c)/((p.n : ℝ)-2))^d :=
+    pow_le_pow_left₀ (by positivity) base _
+  have m := mul_le_mul jB e (by positivity) (by positivity)
+  linarith only [major, m, big]
 
 lemma middle_count {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     (gate : 2^91*log (1/sqrt p.ε) ≤ (p.R/p.γ)^2)

@@ -22,14 +22,14 @@ noncomputable def budget :
   let middle := ⌊Real.exp (2*L)⌋₊
   let cubic := ⌈2144*κ*H⌉₊
   let large := ⌈2144*κ*H⌉₊
-  let samples := ⌊5*(p.n : ℝ)*κ + (3+22*κ*(L+Real.log κ)/(p.n : ℝ))^(p.n : ℕ)⌋₊
+  let samples := ⌊5*(p.n : ℝ)*κ + κ^2*(3+22*κ*(L+Real.log κ)/((p.n : ℝ)-2))^((p.n : ℕ)-2)⌋₊
   if H ≤ (p.n : ℝ) then low
   else if G ≤ (p.n : ℝ) then
-    if κ < G then rank
+    if κ < G then min rank samples
     else if κ < min (L^3) H then middle
     else if κ < H then cubic
     else large
-  else if κ ≤ (p.n : ℝ) then rank
+  else if κ ≤ (p.n : ℝ) then min rank samples
   else if κ < H then samples
   else large
 
@@ -40,9 +40,9 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
     let G := 2^91*Real.log H
     if H ≤ (p.n : ℝ) then LongTails.Algorithms.LogisticTargetLoss.lowStep p
     else if G ≤ (p.n : ℝ) then
-      if κ < G then rankStep p
+      if κ < G then (if rankCount p ≤ sampleCount p then rankStep p else sampleRate p)
       else H/p.R^2
-    else if κ ≤ (p.n : ℝ) then rankStep p
+    else if κ ≤ (p.n : ℝ) then (if rankCount p ≤ sampleCount p then rankStep p else sampleRate p)
     else if κ < H then sampleRate p
     else H/p.R^2
   apply LongTails.Proofs.SeparableLogisticDimension.upper (fun p => budget p (0 : Fin 1)) η (fun _ => rfl)
@@ -52,14 +52,20 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
   · simpa only [budget, η, ite_eq_left coarse] using coarse_hit p hp coarse I
   have fine := lt_of_not_ge coarse
   obtain ⟨scalar, rank, samples⟩ := fine_hits hp fine I
-  have rankBound := later I.val _ (Nat.le_floor (rank_count ep n5 fine hc)) rank.2
-  have sampleBound := later I.val _ (Nat.le_floor (sample_count ep n5 fine hc)) samples.2
+  have rc := Nat.le_floor (rank_count ep n5 fine hc)
+  have sc := Nat.le_floor (sample_count ep n5 fine hc)
+  have sampleBound := later I.val _ sc samples.2
+  have bothRank (h : rankCount p ≤ sampleCount p) :=
+    later I.val _ (le_min rc (h.trans sc)) rank.2
+  have bothSample (h : ¬ rankCount p ≤ sampleCount p) :=
+    later I.val _ (le_min ((le_of_not_ge h).trans rc) sc) samples.2
   have middle (gate : 2^91*Real.log (1/Real.sqrt p.ε) ≤ (p.R/p.γ)^2)
       (band : (p.R/p.γ)^2 < min ((Real.log (1/Real.sqrt p.ε))^3) (1/Real.sqrt p.ε)) :=
     later I.val _ (middle_count hp fine gate (lt_min_iff.mp band).1) scalar.2
   simp only [budget, η, ite_eq_right coarse, ite_self]
   split_ifs <;> first
-    | exact ⟨rank.1, rankBound⟩
+    | exact ⟨rank.1, bothRank (by assumption)⟩
+    | exact ⟨samples.1, bothSample (by assumption)⟩
     | exact scalar
     | exact ⟨samples.1, sampleBound⟩
     | exact ⟨scalar.1, middle (le_of_not_gt (by assumption)) (by assumption)⟩
