@@ -143,14 +143,16 @@ lemma rank_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt
   have cp : 0 < c := by have h : 64 ≤ c := hp.2.1; linarith
   have l1 : 1 ≤ L := (precision hp.2.2.1 hp.1 fine).1
   have bounds : ⌊exp (c/2^99)/2⌋₊ + 1 ≤ optimal p ∧
-      optimal p ≤ ⌊5*n*c + (4+8*L/c)^(c+1)⌋₊ := by
+      optimal p ≤ min ⌊5*n*c + (4+8*L/c)^(c+1)⌋₊
+        ⌊5*n*c + c^2*(3+22*c*(L+log c)/(n-2))^((p.n : ℕ)-2)⌋₊ := by
     have h := refined_table hp
     by_cases hn : (2:ℝ)^91*log (1/sqrt p.ε) ≤ (p.n:ℝ)
     · simpa only [OracleTemplate.LogisticTargetLossRefinedLowerBound.budget, OracleTemplate.LogisticTargetLossRefined.budget,
         ite_eq_right fine.not_ge, ite_eq_left hn, ite_eq_left kg] using h
     · simpa only [OracleTemplate.LogisticTargetLossRefinedLowerBound.budget, OracleTemplate.LogisticTargetLossRefined.budget,
         ite_eq_right fine.not_ge, ite_eq_right hn, ite_eq_left kn] using h
-  exact ⟨floor_bound _ bounds.1, (Nat.cast_le.mpr bounds.2).trans (Nat.floor_le (by positivity))⟩
+  exact ⟨floor_bound _ bounds.1, (Nat.cast_le.mpr (bounds.2.trans (min_le_left _ _))).trans
+    (Nat.floor_le (by positivity))⟩
 
 lemma sample_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     (hn : (p.n:ℝ) < (2:ℝ)^91*log (1/sqrt p.ε)) (nk : (p.n:ℝ) < (p.R/p.γ)^2) (kh : (p.R/p.γ)^2 < 1/sqrt p.ε) :
@@ -158,7 +160,7 @@ lemma sample_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sq
     let n : ℝ := p.n
     let L := log (1/sqrt p.ε)
     exp (n/2^99)/2 ≤ (optimal p:ℝ) ∧
-      (optimal p:ℝ) ≤ 5*n*c + (3+22*c*(L+log c)/n)^(p.n : ℕ) := by
+      (optimal p:ℝ) ≤ 5*n*c + c^2*(3+22*c*(L+log c)/(n-2))^((p.n : ℕ)-2) := by
   intro c n L
   obtain ⟨lo,hi⟩ := refined_table hp
   simp only [OracleTemplate.LogisticTargetLossRefinedLowerBound.budget, OracleTemplate.LogisticTargetLossRefined.budget,
@@ -167,6 +169,9 @@ lemma sample_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sq
   have nc : 0 < n := by dsimp only [n]; exact_mod_cast p.n.pos
   have cp : 0 < c := by have h : 64 ≤ c := hp.2.1; linarith
   have lc : 0 ≤ log c := log_nonneg (by have h : 64 ≤ c := hp.2.1; linarith)
+  have n2 : 0 < n-2 := by
+    have h : (5:ℝ) ≤ n := by dsimp only [n]; exact_mod_cast hp.1
+    linarith
   exact ⟨floor_bound _ lo, (Nat.cast_le.mpr hi).trans (Nat.floor_le (by positivity))⟩
 
 lemma linear_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)

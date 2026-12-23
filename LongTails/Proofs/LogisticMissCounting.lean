@@ -78,6 +78,121 @@ lemma split_count (x : ι → E) {B c m : ℝ} (hB : 0 < B) (hc : 0 < c) (hc' : 
   change F+1 ≤ F at h
   omega
 
+lemma layer_count (x : ι → E) {B c m : ℝ} (hB : 0 < B) (hc : 0 < c) (hc' : c ≤ 1) (hm : 0 < m)
+    {N K J d : ℕ} (hmass : ∀ t < N, m ≤ ∑ i, weight x B t i)
+    (top : total x B N < (1+c)^K*m)
+    (root : total x B N < (1+c)^J*∑ i, weight x B 0 i)
+    (P : ℕ → ℕ → ℕ → Prop)
+    (start : ∀ a z, a ≤ z → z ≤ N → feasible x B a → P a z d)
+    (left : ∀ a b z r, a ≤ b → b ≤ z → P a z r → P a b r)
+    (right : ∀ a b z r, a < b → b ≤ z → z ≤ N → feasible x B a → feasible x B b →
+      m ≤ total x B b - total x B a →
+      total x B z - total x B b < c*(total x B b - total x B a) →
+      P a z r → ∃ q, r = q+1 ∧ P b z q)
+    (term : ∀ a t z r, r ≤ 1 → a ≤ t → t+1 < z → z ≤ N → feasible x B t → P a z r → False) :
+    (N:ℝ) ≤ 2*total x B N + (J*(2*volume K (d-2))+1 : ℕ) := by
+  by_contra! large
+  let V := 2*volume K (d-2)
+  let F := J*V+1
+  obtain ⟨σ,hσ,hN,good⟩ := SeparableLogisticFeasibleTimes.selected x hB.le N F large
+  let S := fun i => total x B (σ i)
+  have mono : Monotone S := fun i j hij => total_mono x B (hσ.monotone hij)
+  have gap {i j : ℕ} (h : i < j) (hj : j ≤ F) : m ≤ S j-S i := by
+    have lt := hσ h
+    have step := total_mono x B (Nat.succ_le_of_lt lt)
+    rw [total_succ] at step
+    dsimp only [S]
+    linarith only [step, hmass _ (lt.trans_le ((hσ.monotone hj).trans hN))]
+  have count (k r s l : ℕ) (hend : s+l ≤ F) (p : P (σ s) (σ (s+l)) r)
+      (span : S (s+l)-S s < (1+c)^k*m) : l+1 ≤ 2*volume k (r-1) := by
+    induction k generalizing r s l with
+    | zero =>
+      rw [pow_zero,one_mul] at span
+      have : l = 0 := by
+        by_contra! nz
+        exact span.not_ge (gap (by omega) hend)
+      subst l
+      have := positive 0 (r-1)
+      omega
+    | succ k ih =>
+      by_cases low : r ≤ 1
+      · have : l ≤ 1 := by
+          by_contra! two
+          exact term (σ s) (σ s) (σ (s+l)) r low le_rfl
+            ((Nat.succ_le_of_lt (hσ (show s < s+1 by omega))).trans_lt (hσ (show s+1 < s+l by omega)))
+            ((hσ.monotone hend).trans hN) (good s (by omega)) p
+        have := positive (k+1) (r-1)
+        omega
+      let A := (1+c)^k*m
+      have pos : 0 < A := by unfold A; positivity
+      rw [pow_succ,mul_right_comm] at span
+      change S (s+l)-S s < A*(1+c) at span
+      obtain ⟨j, hj⟩ : ∃ j, r-1 = j+1 := ⟨r-2, by omega⟩
+      by_cases cut : A ≤ S (s+l)-S s
+      · obtain ⟨i,hi,lo,up⟩ := crossing S s l pos cut
+        have hb : s+(i+1) ≤ s+l := by omega
+        have small : S (s+l)-S (s+(i+1)) < c*(S (s+(i+1))-S s) := by
+          linarith only [span,up,mul_le_mul_of_nonneg_left up hc.le]
+        obtain ⟨q,rfl,next⟩ := right _ _ _ r (hσ (show s < s+(i+1) by omega))
+          (hσ.monotone hb) ((hσ.monotone hend).trans hN) (good _ (by omega)) (good _ (by omega))
+          (gap (by omega) (hb.trans hend)) small p
+        have h₁ := ih (q+1) s i (by omega)
+          (left _ _ _ _ (hσ.monotone (by omega)) (hσ.monotone (by omega)) p) lo
+        have h₂ := ih q (s+(i+1)) (l-(i+1)) (by omega)
+          (by rw [show s+(i+1)+(l-(i+1)) = s+l by omega]; exact next)
+          (by rw [show s+(i+1)+(l-(i+1)) = s+l by omega]; change _ < A
+              linarith only [span,up,mul_le_mul_of_nonneg_left hc' pos.le])
+        rw [hj] at h₁ ⊢
+        rw [show q-1 = j by omega] at h₂
+        rw [pascal]; omega
+      · have h := ih r s l hend p (lt_of_not_ge cut)
+        rw [hj] at h ⊢
+        rw [pascal]; omega
+  have zero : total x B 0 = 0 := by simp [total, coeff]
+  have feas : feasible x B 0 := fun i => by simp [point]
+  have base (s : ℕ) (hs : 1 ≤ s) (hsF : s ≤ F) : ∑ i, weight x B 0 i ≤ S s := by
+    have h := total_mono x B (show 1 ≤ σ s from (Nat.zero_le _).trans_lt (hσ (show 0 < s by omega)))
+    rw [total_succ, zero, zero_add] at h
+    exact h
+  have mass0 (s : ℕ) (hs : 1 ≤ s) (hsF : s ≤ F) : m ≤ S s :=
+    (hmass 0 ((Nat.zero_le _).trans_lt ((hσ (show 0 < s by omega)).trans_le
+      ((hσ.monotone hsF).trans hN)))).trans (base s hs hsF)
+  have last : S F < (1+c)^K*m := (total_mono x B hN).trans_lt top
+  have piece (s l : ℕ) (hs : 1 ≤ s) (hend : s+l ≤ F) (small : S (s+l) - S s < c*S s) :
+      l+1 ≤ V := by
+    have hz := (hσ.monotone hend).trans hN
+    obtain ⟨q, hq, pq⟩ := right 0 (σ s) (σ (s+l)) d ((Nat.zero_le _).trans_lt (hσ (show 0 < s by omega)))
+      (hσ.monotone (by omega)) hz feas (good s (by omega))
+      (by rw [zero, sub_zero]; exact mass0 s hs (by omega))
+      (by rw [zero, sub_zero]; exact small) (start 0 _ (Nat.zero_le _) hz feas)
+    have nn : 0 ≤ S s := (hm.le).trans (mass0 s hs (by omega))
+    have h := count K q s l hend pq (by linarith only [last, mono (show s+l ≤ F from hend), nn])
+    rw [show q-1 = d-2 by omega] at h
+    exact h
+  have layers (j s : ℕ) (hs : 1 ≤ s) (hsF : s ≤ F) (lim : S F < (1+c)^j*S s) :
+      F - s + 1 ≤ j*V := by
+    induction j generalizing s with
+    | zero =>
+      rw [pow_zero, one_mul] at lim
+      exact absurd (mono hsF) (not_le.mpr lim)
+    | succ j ih =>
+      have pos : 0 < c*S s := mul_pos hc (hm.trans_le (mass0 s hs hsF))
+      by_cases cut : c*S s ≤ S (s+(F-s)) - S s
+      · obtain ⟨i,hi,lo,up⟩ := crossing S s (F-s) pos cut
+        have h₁ := piece s i hs (by omega) lo
+        have h₂ := ih (s+(i+1)) (by omega) (by omega) (by
+          calc S F < (1+c)^(j+1)*S s := lim
+            _ = (1+c)^j*((1+c)*S s) := by ring
+            _ ≤ (1+c)^j*S (s+(i+1)) :=
+              mul_le_mul_of_nonneg_left (by linarith only [up]) (by positivity))
+        rw [Nat.succ_mul]; omega
+      · have h := piece s (F-s) hs (by omega) (lt_of_not_ge cut)
+        rw [Nat.succ_mul]; omega
+  have h := layers J 1 le_rfl (by omega)
+    (by linarith only [(total_mono x B hN).trans_lt root,
+      mul_le_mul_of_nonneg_left (base 1 le_rfl (by omega)) (show (0:ℝ) ≤ (1+c)^J by positivity)])
+  omega
+
 lemma interval_energy (x : ι → E) {B : ℝ} (hB : 0 < B) (hx : ∀ i, ‖x i‖ ≤ 1) {a b : ℕ}
     (hab : a ≤ b) :
     ‖point x B b‖^2-‖point x B a‖^2 ≤
@@ -240,30 +355,111 @@ private lemma high_row (x : ι → E) {B θ g m : ℝ} (u : E)
 
 lemma row_count [DecidableEq ι] (x : ι → E) {B θ g m : ℝ} (u : E)
     (hx : ∀ i, ‖x i‖ ≤ 1) (hu : ‖u‖ = 1) (hs : ∀ i, g ≤ ⟪u, x i⟫)
-    (hg : 0 < g) (hg' : g^2/2 ≤ 1) (hB : 0 < B) (hθ : 0 < θ) (hm : 0 < m) {K N : ℕ}
+    (hg : 0 < g) (hg' : g^2/2 ≤ 1) (hB : 0 < B) (hθ : 0 < θ) (hm : 0 < m) {K J N : ℕ}
     (hmass : ∀ t < N, m ≤ ∑ i, weight x B t i)
     (cap : 1/(B*θ) ≤ g^2*m/4)
     (rest : total x B N*((Fintype.card ι : ℝ)*N*θ) ≤ g^2*m^2/4)
-    (top : total x B N < (1+g^2/2)^K*m) :
-    (N:ℝ) ≤ 2*total x B N + volume K (Fintype.card ι) := by
+    (top : total x B N < (1+g^2/2)^K*m)
+    (root : total x B N < (1+g^2/2)^J*∑ i, weight x B 0 i) :
+    (N:ℝ) ≤ 2*total x B N + (J*(2*volume K (Fintype.card ι-2))+1 : ℕ) := by
   let P := fun (a z r : ℕ) => ∃ A : Finset ι, A.card ≤ r ∧
     ∀ t, a ≤ t → t < z → touch x B θ t ⊆ A
-  apply split_count x hB (by positivity) hg' hm hmass top P
+  apply layer_count x hB (by positivity) hg' hm hmass top root P
   · exact fun _ _ _ _ _ => ⟨Finset.univ,by simp,fun _ _ _ => Finset.subset_univ _⟩
   · rintro a b z r _ hb ⟨A,hA,h⟩
     exact ⟨A,hA,fun t ht ht' => h t ht (ht'.trans_le hb)⟩
-  rintro a b z r hab hb hz good _ low small ⟨A,hA,h⟩
-  obtain ⟨i,t,hat,htb,ht,high⟩ := high_row x u hx hu hs hg hθ hm rest hab (hb.trans hz) good low
-  have hi := h t hat (htb.trans_le hb) (Finset.mem_filter.mpr ⟨Finset.mem_univ i,ht⟩)
-  have skip (s : ℕ) (hbs : b ≤ s) (hsz : s < z) (hs : i ∈ touch x B θ s) : False := by
-    have score := margin_touched x hB hθ s i (Finset.mem_filter.mp hs).2
-    have move := (abs_le.mp (margin_move x B hx hbs i)).1
-    linarith only [high,small,move,score,cap,total_mono x B hsz.le,
-      mul_le_mul_of_nonneg_left low (sq_nonneg g)]
-  have pos := Finset.card_pos.mpr (show A.Nonempty from ⟨i,hi⟩)
-  refine ⟨r-1,by omega,A.erase i,by rw [Finset.card_erase_of_mem hi]; omega,?_⟩
-  intro t ht ht' j hj
-  exact Finset.mem_erase.mpr ⟨fun eq => skip t ht ht' (eq ▸ hj),h t (hab.le.trans ht) ht' hj⟩
+  · rintro a b z r hab hb hz good _ low small ⟨A,hA,h⟩
+    obtain ⟨i,t,hat,htb,ht,high⟩ := high_row x u hx hu hs hg hθ hm rest hab (hb.trans hz) good low
+    have hi := h t hat (htb.trans_le hb) (Finset.mem_filter.mpr ⟨Finset.mem_univ i,ht⟩)
+    have skip (s : ℕ) (hbs : b ≤ s) (hsz : s < z) (hs : i ∈ touch x B θ s) : False := by
+      have score := margin_touched x hB hθ s i (Finset.mem_filter.mp hs).2
+      have move := (abs_le.mp (margin_move x B hx hbs i)).1
+      linarith only [high,small,move,score,cap,total_mono x B hsz.le,
+        mul_le_mul_of_nonneg_left low (sq_nonneg g)]
+    have pos := Finset.card_pos.mpr (show A.Nonempty from ⟨i,hi⟩)
+    refine ⟨r-1,by omega,A.erase i,by rw [Finset.card_erase_of_mem hi]; omega,?_⟩
+    intro t ht ht' j hj
+    exact Finset.mem_erase.mpr ⟨fun eq => skip t ht ht' (eq ▸ hj),h t (hab.le.trans ht) ht' hj⟩
+  rintro a t z r hr hat htz hz good ⟨A,hA,h⟩
+  let n := (Fintype.card ι : ℝ)
+  have hN : 1 ≤ (N : ℝ) := by exact_mod_cast (show 1 ≤ N by omega)
+  have big : m ≤ total x B N := by
+    have h1 := total_mono x B (show 1 ≤ N by omega)
+    have z0 : total x B 0 = 0 := by simp [total, coeff]
+    rw [total_succ, z0, zero_add] at h1
+    exact (hmass 0 (by omega)).trans h1
+  have tiny : n*θ ≤ g^2*m/4 := by
+    have h1 : m*(n*θ) ≤ total x B N*(n*N*θ) :=
+      mul_le_mul big (by nlinarith only [hN, show 0 ≤ n*θ by positivity]) (by positivity)
+        (hm.le.trans big)
+    have h2 := h1.trans rest
+    rw [show g^2*m^2/4 = m*(g^2*m/4) by ring] at h2
+    exact le_of_mul_le_mul_left h2 hm
+  have flat (s : ℕ) (hs : ∀ k, weight x B s k < θ) : ∑ k, weight x B s k ≤ n*θ := by
+    calc _ ≤ ∑ _k : ι, θ := Finset.sum_le_sum fun k _ => (hs k).le
+      _ = n*θ := by simp [n]
+  have g1 (k : ι) : g ≤ 1 := (hs k).trans ((real_inner_le_norm _ _).trans (by
+    rw [hu, one_mul]; exact hx k))
+  have ex : ∃ i, θ ≤ weight x B t i := by
+    by_contra! none
+    have f := flat t none
+    have g1' : g^2 ≤ 1 := by
+      obtain ⟨k⟩ : Nonempty ι := by
+        by_contra! e
+        have z : ∑ k, weight x B t k = 0 := by simp
+        linarith only [hmass t (by omega), z, hm]
+      have := g1 k; nlinarith only [this, hg]
+    linarith only [hmass t (by omega), f, tiny, mul_le_mul_of_nonneg_right g1' hm.le, hm]
+  obtain ⟨i, hi⟩ := ex
+  have g1' : g^2 ≤ 1 := by have := g1 i; nlinarith only [this, hg]
+  have iA : i ∈ A := h t hat (by omega) (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩)
+  have only (s : ℕ) (has : a ≤ s) (hsz : s < z) (k : ι) (hk : k ≠ i) : weight x B s k < θ := by
+    by_contra! hk'
+    have kA := h s has hsz (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk'⟩)
+    exact hk (Finset.card_le_one.mp (hA.trans hr) k kA i iA)
+  have rest_t : ∑ k ∈ Finset.univ.erase i, weight x B t k ≤ n*θ :=
+    calc _ ≤ ∑ _k ∈ Finset.univ.erase i, θ :=
+          Finset.sum_le_sum fun k hk => (only t hat (by omega) k (Finset.ne_of_mem_erase hk)).le
+      _ ≤ ∑ _k : ι, θ := Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _)
+          fun _ _ _ => hθ.le
+      _ = n*θ := by simp [n]
+  have split := Finset.add_sum_erase Finset.univ (fun k => weight x B t k) (Finset.mem_univ i)
+  have wi : m - n*θ ≤ weight x B t i := by linarith only [hmass t (by omega), split, rest_t]
+  have norm_i : g^2 ≤ ⟪x i, x i⟫ := by
+    rw [real_inner_self_eq_norm_sq]
+    exact pow_le_pow_left₀ hg.le ((hs i).trans ((real_inner_le_norm _ _).trans (by
+      rw [hu, one_mul]))) 2
+  have cross : -(∑ k ∈ Finset.univ.erase i, weight x B t k) ≤
+      ∑ k ∈ Finset.univ.erase i, weight x B t k * ⟪x k, x i⟫ := by
+    rw [← Finset.sum_neg_distrib]
+    apply Finset.sum_le_sum
+    intro k _
+    have lo : -1 ≤ ⟪x k, x i⟫ := by
+      have := abs_real_inner_le_norm (x k) (x i)
+      nlinarith only [abs_le.mp (this.trans ((mul_le_mul (hx k) (hx i) (norm_nonneg _) zero_le_one).trans_eq (one_mul 1))),
+        Real.sigmoid_nonneg (-(B * ⟪point x B t, x k⟫))]
+    have wn : 0 ≤ weight x B t k := Real.sigmoid_nonneg _
+    nlinarith only [lo, wn]
+  have e : ⟪point x B (t+1), x i⟫ = ⟪point x B t, x i⟫ + ∑ k, weight x B t k * ⟪x k, x i⟫ := by
+    change ⟪point x B t + ∑ k, weight x B t k • x k, x i⟫ = _
+    rw [inner_add_left, sum_inner]
+    simp only [real_inner_smul_left]
+  have split' := Finset.add_sum_erase Finset.univ (fun k => weight x B t k * ⟪x k, x i⟫)
+    (Finset.mem_univ i)
+  have wn : 0 ≤ weight x B t i := Real.sigmoid_nonneg _
+  have score : g^2*m/4 < ⟪point x B (t+1), x i⟫ := by
+    have prod : (m - n*θ)*g^2 ≤ weight x B t i * ⟪x i, x i⟫ :=
+      mul_le_mul wi norm_i (sq_nonneg g) wn
+    have hnθ : 0 ≤ n*θ := by positivity
+    have b1 : n*θ*g^2 ≤ n*θ := by nlinarith only [mul_le_mul_of_nonneg_left g1' hnθ]
+    have b2 : 0 < g^2*m := by positivity
+    linarith only [e, split', prod, cross, rest_t, good i, tiny, b1, b2]
+  have off : weight x B (t+1) i < θ := by
+    by_contra! on
+    have := margin_touched x hB hθ (t+1) i on
+    linarith only [this, cap, score]
+  have f := flat (t+1) fun k => if hk : k = i then hk ▸ off else only (t+1) (by omega) htz k hk
+  linarith only [hmass (t+1) (by omega), f, tiny, mul_le_mul_of_nonneg_right g1' hm.le, hm]
 
 lemma count_size {Q a : ℝ} {K d : ℕ} (ha : 0 ≤ a) (haQ : a+2 ≤ Q)
     (hK : (K:ℝ) ≤ Q) (hd : (d:ℝ)+1 ≤ Q) :
@@ -321,5 +517,25 @@ lemma count_add {a : ℝ} {K d : ℕ} (ha : 0 ≤ a) (hd : 1 ≤ d) :
       _ ≤ _ := mul_le_mul_of_nonneg_left m (by positivity)
   rw [Nat.cast_add, Nat.cast_add, Nat.cast_one]
   linarith only [Nat.ceil_lt_add_one ha, key]
+
+lemma layer_add {a : ℝ} {K J d : ℕ} (ha : 0 ≤ a) (hd : 1 ≤ d) :
+    ((⌈a⌉₊ + J*(2*∑ i ∈ Finset.range (d+1), K.choose i) + 2 : ℕ) : ℝ) ≤
+      a + 3 + 2*J*(Real.exp 1*(K+d)/d)^d := by
+  have dp : (0:ℝ) < d := by exact_mod_cast hd
+  have fp : (0:ℝ) < d.factorial := by exact_mod_cast d.factorial_pos
+  have m : ((∑ i ∈ Finset.range (d+1), K.choose i : ℕ) : ℝ) * d.factorial ≤ ((K:ℝ)+d)^d := by
+    exact_mod_cast choose_sum K d
+  have st : (d:ℝ)^d ≤ Real.exp d * d.factorial :=
+    (div_le_iff₀ fp).mp (Real.pow_div_factorial_le_exp _ dp.le d)
+  have e : Real.exp 1 ^ d = Real.exp d := by rw [← Real.exp_nat_mul, mul_one]
+  have key : ((∑ i ∈ Finset.range (d+1), K.choose i : ℕ) : ℝ) ≤ (Real.exp 1*(K+d)/d)^d := by
+    rw [div_pow, mul_pow, e, le_div_iff₀ (by positivity)]
+    calc _ ≤ ((∑ i ∈ Finset.range (d+1), K.choose i : ℕ) : ℝ) * (Real.exp d * d.factorial) :=
+          mul_le_mul_of_nonneg_left st (by positivity)
+      _ = Real.exp d * (((∑ i ∈ Finset.range (d+1), K.choose i : ℕ) : ℝ) * d.factorial) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left m (by positivity)
+  have two := mul_le_mul_of_nonneg_left key (show (0:ℝ) ≤ 2*J by positivity)
+  rw [Nat.cast_add, Nat.cast_add, Nat.cast_mul, Nat.cast_mul, Nat.cast_ofNat]
+  linarith only [Nat.ceil_lt_add_one ha, two]
 
 end LongTails.Proofs.LogisticMissCounting

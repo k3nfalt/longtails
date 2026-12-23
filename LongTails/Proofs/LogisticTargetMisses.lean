@@ -25,7 +25,8 @@ noncomputable def rankStep (p : Params) : ℝ :=
 noncomputable def sampleCount (p : Params) : ℕ :=
   let κ := (p.R/p.γ)^2
   let K := ⌊Real.log (4*κ/p.ε)/Real.log (1+1/(2*κ))⌋₊+1
-  ⌈4*p.n*κ⌉₊+(∑ i ∈ Finset.range ((p.n : ℕ)+1), K.choose i)+1
+  let J := ⌊Real.log (4*κ)/Real.log (1+1/(2*κ))⌋₊+1
+  ⌈4*p.n*κ⌉₊+J*(2*∑ i ∈ Finset.range ((p.n : ℕ)-2+1), K.choose i)+2
 
 noncomputable def sampleRate (p : Params) : ℝ :=
   256*((p.R/p.γ)^2)^3*sampleCount p/p.ε^3/p.R^2
@@ -174,9 +175,10 @@ lemma sample_hit (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (hu : p.ε <
   let h := 256*κ^3*N/p.ε^3
   let B := h/p.n
   let K := ⌊Real.log (4*κ/p.ε)/Real.log (1+1/(2*κ))⌋₊+1
-  let V := volume K (p.n:ℕ)
+  let J := ⌊Real.log (4*κ)/Real.log (1+1/(2*κ))⌋₊+1
+  let V := volume K ((p.n:ℕ)-2)
   let θ := m^2/(8*κ^2*p.n^2*N)
-  have hN : N = ⌈4*(p.n : ℝ)*κ⌉₊+V+1 := rfl
+  have hN : N = ⌈4*(p.n : ℝ)*κ⌉₊+J*(2*V)+2 := rfl
   have hN1 : (1:ℝ) ≤ N := by exact_mod_cast (show 1 ≤ N by omega)
   have hm : 0 < m := by positivity
   have hp : 0 < h := by positivity
@@ -216,10 +218,23 @@ lemma sample_hit (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (hu : p.ε <
     have le := one_div_le_one_div_of_le zero_lt_one hκ
     change 1/κ ≤ _ at le
     linarith
-  have small := row_count x u hx hu₁ hs hg rate hB hθ hm hmass cap rest (htotal.trans_lt top)
+  have w0 : ∑ i, weight x B 0 i = (p.n : ℝ)/2 := by
+    rw [Finset.sum_congr rfl fun i _ => show weight x B 0 i = 2⁻¹ by
+      simp [weight, point, Real.sigmoid_zero]]
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    ring
+  have root : total x B N < (1+(p.γ/p.R)^2/2)^J*∑ i, weight x B 0 i := by
+    have h := lt_growth (show 0 < 4*κ by positivity) (show 1 < 1+1/(2*κ) by
+      linarith only [show 0 < 1/(2*κ) by positivity])
+    rw [w0, hg2, show 1/κ/2 = 1/(2*κ) by field_simp]
+    calc total x B N ≤ 2*p.n*κ := htotal
+      _ = 4*κ*((p.n : ℝ)/2) := by ring
+      _ < _ := mul_lt_mul_of_pos_right h (by positivity)
+  have small := row_count x u hx hu₁ hs hg rate hB hθ hm hmass cap rest (htotal.trans_lt top) root
   rw [Fintype.card_fin] at small
-  change (N:ℝ) ≤ 2*total x B N + V at small
-  have e : (N : ℝ) = ⌈4*(p.n : ℝ)*κ⌉₊+V+1 := by exact_mod_cast hN
+  change (N:ℝ) ≤ 2*total x B N + ((J*(2*V)+1 : ℕ) : ℝ) at small
+  have e : (N : ℝ) = ⌈4*(p.n : ℝ)*κ⌉₊+J*(2*V)+2 := by exact_mod_cast hN
+  push_cast at small
   linarith only [small,htotal,e,Nat.le_ceil (4*(p.n : ℝ)*κ)]
 
 end LongTails.Proofs.LogisticTargetMisses
