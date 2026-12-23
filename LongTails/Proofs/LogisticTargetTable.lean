@@ -129,11 +129,6 @@ lemma middle_constants {p : Params} (hp : spec.valid p)
   refine ⟨(Nat.lt_floor_add_one _).le.trans (by exact_mod_cast lo), (Nat.cast_le.mpr hi).trans ?_⟩
   exact Nat.floor_le (exp_pos _).le
 
-lemma log_size {n c L : ℝ} (hn : 0 < n) (hc : 0 < c) (hL : 0 ≤ L) :
-    log (512*n*c*(1+L)) = 9*log 2 + log n + log c + log (1+L) := by
-  rw [log_mul (by positivity) (by positivity),log_mul (by positivity) hc.ne',
-    log_mul (by norm_num) hn.ne',show (512:ℝ)=2^9 by norm_num,log_pow,Nat.cast_ofNat]
-
 private lemma floor_bound (x : ℝ) {k : ℕ} (h : ⌊x⌋₊+1 ≤ k) : x ≤ (k:ℝ) :=
   (Nat.lt_floor_add_one x).le.trans (by exact_mod_cast h)
 
@@ -142,22 +137,20 @@ lemma rank_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt
     let c := (p.R/p.γ)^2
     let n : ℝ := p.n
     let L := log (1/sqrt p.ε)
-    exp (c/2^99)/2 ≤ (optimal p:ℝ) ∧
-      (optimal p:ℝ) ≤ exp ((c+4)*(9*log 2+log n+log c+log (1+L))) := by
+    exp (c/2^99)/2 ≤ (optimal p:ℝ) ∧ (optimal p:ℝ) ≤ 4*n*c + (8*(c+L))^(c+2) := by
   intro c n L
-  have l1 : 1 ≤ L := (precision hp.2.2.1 hp.1 fine).1
   have nc : 0 < n := by dsimp only [n]; exact_mod_cast p.n.pos
   have cp : 0 < c := by have h : 64 ≤ c := hp.2.1; linarith
+  have l1 : 1 ≤ L := (precision hp.2.2.1 hp.1 fine).1
   have bounds : ⌊exp (c/2^99)/2⌋₊ + 1 ≤ optimal p ∧
-      optimal p ≤ ⌊exp ((c+4)*log (512*n*c*(1+L)))⌋₊ := by
+      optimal p ≤ ⌊4*n*c + (8*(c+L))^(c+2)⌋₊ := by
     have h := refined_table hp
     by_cases hn : (2:ℝ)^91*log (1/sqrt p.ε) ≤ (p.n:ℝ)
     · simpa only [OracleTemplate.LogisticTargetLossRefinedLowerBound.budget, OracleTemplate.LogisticTargetLossRefined.budget,
         ite_eq_right fine.not_ge, ite_eq_left hn, ite_eq_left kg] using h
     · simpa only [OracleTemplate.LogisticTargetLossRefinedLowerBound.budget, OracleTemplate.LogisticTargetLossRefined.budget,
         ite_eq_right fine.not_ge, ite_eq_right hn, ite_eq_left kn] using h
-  rw [← log_size nc cp (by linarith)]
-  exact ⟨floor_bound _ bounds.1, (Nat.cast_le.mpr bounds.2).trans (Nat.floor_le (exp_pos _).le)⟩
+  exact ⟨floor_bound _ bounds.1, (Nat.cast_le.mpr bounds.2).trans (Nat.floor_le (by positivity))⟩
 
 lemma sample_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     (hn : (p.n:ℝ) < (2:ℝ)^91*log (1/sqrt p.ε)) (nk : (p.n:ℝ) < (p.R/p.γ)^2) (kh : (p.R/p.γ)^2 < 1/sqrt p.ε) :
@@ -165,7 +158,7 @@ lemma sample_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sq
     let n : ℝ := p.n
     let L := log (1/sqrt p.ε)
     exp (n/2^99)/2 ≤ (optimal p:ℝ) ∧
-      (optimal p:ℝ) ≤ exp ((2*n+4)*(9*log 2+log n+log c+log (1+L))) := by
+      (optimal p:ℝ) ≤ 4*n*c + (8*c*(L+log c))^((p.n : ℕ)+1) := by
   intro c n L
   obtain ⟨lo,hi⟩ := refined_table hp
   simp only [OracleTemplate.LogisticTargetLossRefinedLowerBound.budget, OracleTemplate.LogisticTargetLossRefined.budget,
@@ -173,8 +166,8 @@ lemma sample_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sq
   have l1 : 1 ≤ L := (precision hp.2.2.1 hp.1 fine).1
   have nc : 0 < n := by dsimp only [n]; exact_mod_cast p.n.pos
   have cp : 0 < c := by have h : 64 ≤ c := hp.2.1; linarith
-  rw [← log_size nc cp (by linarith)]
-  exact ⟨floor_bound _ lo, (Nat.cast_le.mpr hi).trans (Nat.floor_le (exp_pos _).le)⟩
+  have lc : 0 ≤ log c := log_nonneg (by have h : 64 ≤ c := hp.2.1; linarith)
+  exact ⟨floor_bound _ lo, (Nat.cast_le.mpr hi).trans (Nat.floor_le (by positivity))⟩
 
 lemma linear_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     (h : 1/sqrt p.ε ≤ (p.R/p.γ)^2 ∨

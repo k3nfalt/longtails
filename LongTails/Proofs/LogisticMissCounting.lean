@@ -287,4 +287,23 @@ lemma count_size {Q a : ℝ} {K d : ℕ} (ha : 0 ≤ a) (haQ : a+2 ≤ Q)
   linarith only [sum,bound,haQ,Nat.ceil_lt_add_one ha,
     mul_le_mul_of_nonneg_right hQ (show 0 ≤ Q*Q^d by positivity)]
 
+lemma choose_sum (K d : ℕ) : ∑ i ∈ Finset.range (d+1), K.choose i ≤ (K+1)^d := by
+  rw [add_pow]
+  apply Finset.sum_le_sum
+  intro i hi
+  rw [one_pow, mul_one]
+  exact (Nat.choose_le_pow K i).trans
+    (Nat.le_mul_of_pos_right _ (Nat.choose_pos (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi))))
+
+lemma count_add {a : ℝ} {K d : ℕ} (ha : 0 ≤ a) (hK : 1 ≤ K) (hd : 1 ≤ d) :
+    ((⌈a⌉₊ + (∑ i ∈ Finset.range (d+1), K.choose i) + 1 : ℕ) : ℝ) ≤ a + ((K:ℝ)+1)^(d+1) := by
+  have s : ((∑ i ∈ Finset.range (d+1), K.choose i : ℕ) : ℝ) ≤ ((K:ℝ)+1)^d := by
+    exact_mod_cast choose_sum K d
+  have k1 : (1:ℝ) ≤ K := by exact_mod_cast hK
+  have two : (2:ℝ) ≤ ((K:ℝ)+1)^d :=
+    (show (2:ℝ) ≤ (K:ℝ)+1 by linarith).trans (le_self_pow₀ (by linarith) (by omega))
+  rw [Nat.cast_add, Nat.cast_add, Nat.cast_one, pow_succ]
+  linarith only [Nat.ceil_lt_add_one ha, s, two,
+    mul_le_mul_of_nonneg_left k1 (show (0:ℝ) ≤ ((K:ℝ)+1)^d by positivity)]
+
 end LongTails.Proofs.LogisticMissCounting

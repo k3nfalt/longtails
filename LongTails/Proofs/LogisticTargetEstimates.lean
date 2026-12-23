@@ -36,60 +36,51 @@ lemma quality {p : Params} (ep : 0 < p.ε) (n5 : 5 ≤ (p.n : ℕ)) (fine : (p.n
 lemma rank_count {p : Params} (ep : 0 < p.ε) (n5 : 5 ≤ (p.n : ℕ))
     (fine : (p.n : ℝ) < 1/sqrt p.ε) (hc : 64 ≤ (p.R/p.γ)^2) :
     let c := (p.R/p.γ)^2
-    let B := 512*(p.n : ℝ)*c*(1+log (1/sqrt p.ε))
-    (rankCount p : ℝ) ≤ exp ((c+4)*log B) := by
-  intro c B
-  obtain ⟨l1, bb, bl, big, cn, ld, zc, lc⟩ := quality ep n5 fine hc
-  let L := log (1/sqrt p.ε)
+    let L := log (1/sqrt p.ε)
+    (rankCount p : ℝ) ≤ 4*(p.n : ℝ)*c + (8*(c+L))^(c+2) := by
+  intro c L
+  obtain ⟨l1, -, -, big, -, ld, zc, lc⟩ := quality ep n5 fine hc
   change 64 ≤ c at hc
   change 1 ≤ L at l1
-  change 512*(p.n*c) ≤ B at bb
-  change 512*(1+L) ≤ B at bl
-  change c ≤ p.n*c at cn
-  change 320 ≤ p.n*c at big
   change log (4*c/p.ε) = log (4*c)+2*L at ld
-  have b4 : 4 ≤ B := by linarith
-  have b1 : 1 ≤ B := by linarith
   let d := ⌊c⌋₊+1
   let K := ⌊log (4*c/p.ε)/log 2⌋₊+1
-  have dc : (d : ℝ) ≤ c+1 := by dsimp only [d]; push_cast; linarith only [Nat.floor_le (show 0 ≤ c by linarith)]
-  have kB : (K : ℝ) ≤ B := by
+  have dc : ((d+1 : ℕ) : ℝ) ≤ c+2 := by
+    dsimp only [d]; push_cast; linarith only [Nat.floor_le (show 0 ≤ c by linarith)]
+  have kB : (K : ℝ)+1 ≤ 8*(c+L) := by
     have log2 : 1/2 ≤ log 2 := by linarith only [log_two_gt_d9]
-    have f := Nat.floor_le (div_nonneg (by rw [ld]; linarith only [zc, l1] : 0 ≤ log (4*c/p.ε)) (by positivity : 0 ≤ log 2))
+    have f := Nat.floor_le (div_nonneg (by rw [ld]; linarith only [zc, l1] : 0 ≤ log (4*c/p.ε))
+      (by positivity : 0 ≤ log 2))
     have h : log (4*c/p.ε)/log 2 ≤ 8*c+4*L := (div_le_iff₀ (by positivity)).mpr (by
       rw [ld]
       nlinarith only [lc, mul_le_mul_of_nonneg_right log2 (show 0 ≤ 8*c+4*L by linarith)])
     dsimp only [K]; push_cast
-    linarith only [f, h, bb, bl, hc, cn]
-  have major : (rankCount p : ℝ) ≤ B^(d+2) :=
-    LogisticMissCounting.count_size (a := 4*p.n*c) (by nlinarith only [big])
-      (by linarith only [big,bb]) kB (by linarith only [dc, hc, cn, bb])
-  apply major.trans
-  rw [← rpow_natCast, rpow_def_of_pos (by linarith : 0 < B), mul_comm]
-  apply exp_le_exp.mpr
-  push_cast
-  exact mul_le_mul_of_nonneg_right (by linarith only [dc]) (log_nonneg b1)
+    linarith only [f, h, l1]
+  have major : (rankCount p : ℝ) ≤ 4*(p.n : ℝ)*c + ((K:ℝ)+1)^(d+1) :=
+    LogisticMissCounting.count_add (by nlinarith only [big]) (Nat.le_add_left 1 _) (Nat.le_add_left 1 _)
+  have e : ((K:ℝ)+1)^(d+1) ≤ (8*(c+L))^(((d+1 : ℕ)) : ℝ) := by
+    rw [rpow_natCast]; exact pow_le_pow_left₀ (by positivity) kB (d+1)
+  have m := rpow_le_rpow_of_exponent_le (show 1 ≤ 8*(c+L) by linarith) dc
+  linarith only [major, e, m]
 
 lemma sample_count {p : Params} (ep : 0 < p.ε) (n5 : 5 ≤ (p.n : ℕ))
     (fine : (p.n : ℝ) < 1/sqrt p.ε) (hc : 64 ≤ (p.R/p.γ)^2) :
     let c := (p.R/p.γ)^2
-    let B := 512*(p.n : ℝ)*c*(1+log (1/sqrt p.ε))
-    (sampleCount p : ℝ) ≤ exp ((2*(p.n : ℝ)+4)*log B) := by
-  intro c B
-  obtain ⟨l1, bb, bl, big, cn, ld, zc, lc⟩ := quality ep n5 fine hc
-  let L := log (1/sqrt p.ε)
+    let L := log (1/sqrt p.ε)
+    (sampleCount p : ℝ) ≤ 4*(p.n : ℝ)*c + (8*c*(L+log c))^((p.n : ℕ)+1) := by
+  intro c L
+  obtain ⟨l1, -, -, big, -, ld, zc, -⟩ := quality ep n5 fine hc
   change 64 ≤ c at hc
   change 1 ≤ L at l1
-  change 512*(p.n*c) ≤ B at bb
-  change 512*(1+L) ≤ B at bl
-  change c ≤ p.n*c at cn
-  change 320 ≤ p.n*c at big
   change log (4*c/p.ε) = log (4*c)+2*L at ld
-  have b4 : 4 ≤ B := by linarith
-  have b1 : 1 ≤ B := by linarith
   have cp : 0 < c := by linarith
+  have lc1 : 1 ≤ log c := by
+    rw [← log_exp 1]; exact log_le_log (exp_pos 1) (by linarith only [exp_one_lt_d9, hc])
+  have l4 : log (4*c) = log 4 + log c := log_mul (by norm_num) cp.ne'
+  have log4 : log 4 < 2 := by
+    rw [show (4:ℝ) = 2^2 by norm_num, log_pow]; push_cast; linarith only [log_two_lt_d9]
   let K := ⌊log (4*c/p.ε)/log (1+1/(2*c))⌋₊+1
-  have kB : (K : ℝ) ≤ B^2 := by
+  have kB : (K : ℝ)+1 ≤ 8*c*(L+log c) := by
     have base : 1+1/(2*c) = (2*c+1)/(2*c) := by field_simp
     have slope : 1 ≤ (2*c+1)*log (1+1/(2*c)) := by
       have h := one_sub_inv_le_log_of_pos (show 0 < 1+1/(2*c) by positivity)
@@ -97,26 +88,19 @@ lemma sample_count {p : Params} (ep : 0 < p.ε) (n5 : 5 ≤ (p.n : ℕ))
       rw [base]; field_simp; ring_nf; rfl
     have lb : 0 < log (1+1/(2*c)) := log_pos (by linarith only [show 0 < 1/(2*c) by positivity])
     have nonneg : 0 ≤ log (4*c/p.ε) := by rw [ld]; linarith only [zc, l1]
-    have la : log (4*c/p.ε) ≤ B/2 := by rw [ld]; linarith only [lc, bb, bl, cn, hc]
-    have co : log (4*c/p.ε)/log (1+1/(2*c)) ≤ B/2*(2*c+1) := by
+    have co : log (4*c/p.ε)/log (1+1/(2*c)) ≤ (log 4+log c+2*L)*(2*c+1) := by
       apply (div_le_iff₀ lb).mpr
-      nlinarith only [la, mul_le_mul_of_nonneg_left slope (show 0 ≤ B by linarith)]
+      rw [← l4, ← ld]
+      nlinarith only [nonneg, mul_le_mul_of_nonneg_left slope nonneg]
     have f := Nat.floor_le (div_nonneg nonneg lb.le)
-    have h : 2*c+1 ≤ B := by linarith only [bb, cn, hc]
     dsimp only [K]; push_cast
-    nlinarith only [f, co, mul_le_mul_of_nonneg_left h (show 0 ≤ B by linarith), b4, sq_nonneg (B-1)]
-  have nq : (p.n:ℝ)+1 ≤ B := by
-    have n1 : 1 ≤ (p.n:ℝ) := by exact_mod_cast p.n.pos
-    nlinarith only [bb,hc,n1]
-  have main : (sampleCount p : ℝ) ≤ B^(2*(p.n : ℕ)+4) := by
-    rw [show 2*(p.n : ℕ)+4 = 2*((p.n : ℕ)+2) by omega,pow_mul]
-    have sq : B ≤ B^2 := le_self_pow₀ b1 (by decide)
-    exact LogisticMissCounting.count_size (a := 4*p.n*c) (by nlinarith only [big])
-      (by linarith only [big,bb,sq]) kB (nq.trans sq)
-  apply main.trans
-  rw [← rpow_natCast, rpow_def_of_pos (by linarith : 0 < B), mul_comm]
-  apply le_of_eq
-  push_cast; rfl
+    nlinarith only [f, co, mul_le_mul_of_nonneg_right log4.le (show 0 ≤ 2*c+1 by linarith),
+      mul_le_mul_of_nonneg_right (show 1 ≤ c by linarith) (show 0 ≤ log c by linarith),
+      mul_le_mul_of_nonneg_right hc (show 0 ≤ L by linarith),
+      mul_le_mul_of_nonneg_left lc1 cp.le, hc, l1]
+  have major : (sampleCount p : ℝ) ≤ 4*(p.n : ℝ)*c + ((K:ℝ)+1)^((p.n : ℕ)+1) :=
+    LogisticMissCounting.count_add (by nlinarith only [big]) (Nat.le_add_left 1 _) (by omega)
+  exact major.trans (by gcongr)
 
 lemma middle_count {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     (gate : 2^91*log (1/sqrt p.ε) ≤ (p.R/p.γ)^2)
