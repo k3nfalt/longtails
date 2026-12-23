@@ -137,13 +137,13 @@ lemma rank_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt
     let c := (p.R/p.γ)^2
     let n : ℝ := p.n
     let L := log (1/sqrt p.ε)
-    exp (c/2^99)/2 ≤ (optimal p:ℝ) ∧ (optimal p:ℝ) ≤ 4*n*c + (8*(c+L))^(c+2) := by
+    exp (c/2^99)/2 ≤ (optimal p:ℝ) ∧ (optimal p:ℝ) ≤ 5*n*c + (4+8*L/c)^(c+1) := by
   intro c n L
   have nc : 0 < n := by dsimp only [n]; exact_mod_cast p.n.pos
   have cp : 0 < c := by have h : 64 ≤ c := hp.2.1; linarith
   have l1 : 1 ≤ L := (precision hp.2.2.1 hp.1 fine).1
   have bounds : ⌊exp (c/2^99)/2⌋₊ + 1 ≤ optimal p ∧
-      optimal p ≤ ⌊4*n*c + (8*(c+L))^(c+2)⌋₊ := by
+      optimal p ≤ ⌊5*n*c + (4+8*L/c)^(c+1)⌋₊ := by
     have h := refined_table hp
     by_cases hn : (2:ℝ)^91*log (1/sqrt p.ε) ≤ (p.n:ℝ)
     · simpa only [OracleTemplate.LogisticTargetLossRefinedLowerBound.budget, OracleTemplate.LogisticTargetLossRefined.budget,
@@ -158,7 +158,7 @@ lemma sample_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sq
     let n : ℝ := p.n
     let L := log (1/sqrt p.ε)
     exp (n/2^99)/2 ≤ (optimal p:ℝ) ∧
-      (optimal p:ℝ) ≤ 4*n*c + (8*c*(L+log c))^((p.n : ℕ)+1) := by
+      (optimal p:ℝ) ≤ 5*n*c + (3+22*c*(L+log c)/n)^(p.n : ℕ) := by
   intro c n L
   obtain ⟨lo,hi⟩ := refined_table hp
   simp only [OracleTemplate.LogisticTargetLossRefinedLowerBound.budget, OracleTemplate.LogisticTargetLossRefined.budget,

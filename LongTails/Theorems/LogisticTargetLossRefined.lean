@@ -18,11 +18,11 @@ noncomputable def budget :
   let Δ := Real.log 2 - p.ε
   let M := min (p.n : ℝ) (Real.log (2/p.ε)/p.ε)
   let low := ⌈2^17*κ*Δ*M⌉₊
-  let rank := ⌊4*(p.n : ℝ)*κ + (8*(κ+L))^(κ+2)⌋₊
+  let rank := ⌊5*(p.n : ℝ)*κ + (4+8*L/κ)^(κ+1)⌋₊
   let middle := ⌊Real.exp (2*L)⌋₊
   let cubic := ⌈2144*κ*H⌉₊
   let large := ⌈2144*κ*H⌉₊
-  let samples := ⌊4*(p.n : ℝ)*κ + (8*κ*(L+Real.log κ))^((p.n : ℕ)+1)⌋₊
+  let samples := ⌊5*(p.n : ℝ)*κ + (3+22*κ*(L+Real.log κ)/(p.n : ℝ))^(p.n : ℕ)⌋₊
   if H ≤ (p.n : ℝ) then low
   else if G ≤ (p.n : ℝ) then
     if κ < G then rank
