@@ -117,20 +117,4 @@ lemma trace_at {k : ℝ} (hk : 8192 ≤ k) (H y : ℕ → ℝ) (T : ℕ) (hy : y
     3/16 ≤ |y T| :=
   three_steps hk H y T (by rw [hy]; norm_num) hH hs
 
-lemma common_failure {k : ℝ} (hk : 8192 ≤ k) (H y : ℕ → ℝ) (t : ℕ)
-    (h₀ : H 0 = 0) (hy : y 0 = 0) (hH : ∀ j ≤ t, |H j| ≤ 1/32)
-    (hs : ∀ j, y (j+1) = next k (H j) (y j)) :
-    k*(H t + 2*y t) ≤ 0 ∨ k*(H t - y t) ≤ 0 := by
-  cases t with
-  | zero => simp [h₀, hy]
-  | succ t =>
-    have hm := trace_at hk (fun j => H (j+1)) (fun j => y (j+1)) t
-      (by norm_num [hs 0, h₀, hy, next]) (fun j hj => hH _ (by omega)) (fun j _ => hs _)
-    have hu := (abs_le.mp (hH (t+1) le_rfl)).2
-    rcases le_total 0 (y (t+1)) with h | h
-    · rw [abs_of_nonneg h] at hm
-      exact Or.inr (mul_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith))
-    · rw [abs_of_nonpos h] at hm
-      exact Or.inl (mul_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith))
-
 end LongTails.Proofs.TunedSeparatorOscillation

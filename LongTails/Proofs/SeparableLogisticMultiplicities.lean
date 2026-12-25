@@ -4,15 +4,15 @@ open LongTails.Proofs.SeparableLogisticRareGeometry
 
 namespace LongTails.Proofs.SeparableLogisticMultiplicities
 
-lemma choose_counts (n : ℕ) {ε L : ℝ} (hn : 512 ≤ n) (hε : 0 < ε) (hL : 1 ≤ L)
+lemma choose_counts (n : ℕ) {ε L : ℝ} (hn : 5 ≤ n) (hε : 0 < ε) (hL : 1 ≤ L)
     (hsmall : ε ≤ 1/512) :
     ∃ k r : ℕ, 0 < k ∧ 0 < r ∧ k+k+r=n ∧
       let α := (r : ℝ)/n
       let m := (k : ℝ)/n
-      1/3 ≤ m ∧ m ≤ 1/2 ∧ α ≤ 1/64 ∧ 4*ε ≤ α*L ∧ α ≤ 4*ε/L + 2/n := by
+      1/3 ≤ m ∧ 4*ε ≤ α*L ∧ α ≤ 4*ε/L + 2/n := by
   let d := 4*ε/L
   let k := ⌊(1-d)*n/2⌋₊
-  have hn' : (512:ℝ) ≤ n := by exact_mod_cast hn
+  have hn' : (5:ℝ) ≤ n := by exact_mod_cast hn
   have hp : 0 < (n : ℝ) := by linarith
   have hLp : 0 < L := by linarith
   have hd : 0 < d := div_pos (by positivity) hLp
@@ -37,13 +37,15 @@ lemma choose_counts (n : ℕ) {ε L : ℝ} (hn : 512 ≤ n) (hε : 0 < ε) (hL :
   have hα : (r : ℝ)/n ≤ d+2/n := by
     field_simp [hp.ne']
     nlinarith
-  have hα' : (r : ℝ)/n ≤ 1/64 := by
-    have htwo : 2/(n : ℝ) ≤ 1/256 := by rw [div_le_iff₀ hp]; linarith
-    linarith
+  have common : 1/3 ≤ (k : ℝ)/n := by
+    have count : n ≤ 3*k := by
+      by_contra! h
+      have cap : 3*(k:ℝ)+1 ≤ n := by exact_mod_cast h
+      linarith only [cap,hhi,hn',mul_le_mul_of_nonneg_right hd' hp.le]
+    rw [le_div_iff₀ hp]
+    linarith only [show (n:ℝ) ≤ 3*k by exact_mod_cast count]
   have hl : d ≤ (r : ℝ)/n := by rw [le_div_iff₀ hp]; linarith
-  have hmass : 2*((k : ℝ)/n)+(r : ℝ)/n=1 := by field_simp; linarith
-  refine ⟨by linarith, by nlinarith [div_pos hr hp], hα', ?_, hα⟩
-  exact (div_le_iff₀ hLp).mp hl
+  exact ⟨common, (div_le_iff₀ hLp).mp hl, hα⟩
 
 lemma budget_mass {ε L g α : ℝ} (n t : ℕ) (hε : 0 < ε) (hL : 0 < L)
     (hn : 0 < (n : ℝ)) (hg : 0 < g) (hα : 0 ≤ α)

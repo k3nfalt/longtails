@@ -53,7 +53,6 @@ lemma hard_instance (p : Params) (hd : 3 ≤ (p.d : ℕ)) (hn : 128 ≤ (p.n : �
   have hsum' : (k : ℝ)+k+r = p.n := by exact_mod_cast hsum
   have hr2 : (r : ℝ) ≤ 2 := by exact_mod_cast hr'
   have hm : 1/3 ≤ m := by dsimp [m]; rw [le_div_iff₀ hn₀]; linarith
-  have hm' : m ≤ 1/2 := by dsimp [m]; rw [div_le_iff₀ hn₀]; linarith [Nat.cast_nonneg r (α := ℝ)]
   have hα : 0 < α := div_pos (by exact_mod_cast hr) hn₀
   have hα' : α ≤ 1/64 := by dsimp [α]; rw [div_le_iff₀ hn₀]; linarith
   have hαn : α * p.n ≤ 2 := by simpa [α,hn₀.ne'] using hr2
@@ -94,25 +93,15 @@ lemma hard_instance (p : Params) (hd : 3 ≤ (p.d : ℕ)) (hn : 128 ≤ (p.n : �
         have ee : 8*s*(2*(Real.log (p.n/32)/(16*s))) = Real.log (p.n/32) := by field_simp; ring
         rw [ee] at HH
         linarith
-    have fail := fails hg hc (by linarith : 1/4 ≤ m) hm' hα hα' hs₀ j hg'
+    have fail := fails hc (by linarith : 1/4 ≤ m) hα hα' hs₀ j hg'
     intro sep
     change Separates (data index _ _ _) ((step (data index _ _ _) η)^[j] 0) at sep
     rw [path_eq index e p.R g η j hc'] at sep
-    have hx := sep (index (.inl ⟨0,hk⟩))
-    have hy := sep (index (.inr (.inl ⟨0,hk⟩)))
     have hz := sep (index (.inr (.inr ⟨0,hr⟩)))
-    rw [data_at] at hx hy hz
-    obtain ⟨h₁,h₂,h₃⟩ := scores e p.R g m η (path g c m α s j) hc'
-    change 0 < ⟪weights e p.R g m η (path g c m α s j), first e p.R g⟫ at hx
-    change 0 < ⟪weights e p.R g m η (path g c m α s j), second e p.R g⟫ at hy
+    rw [data_at] at hz
     change 0 < ⟪weights e p.R g m η (path g c m α s j), rare e p.R g⟫ at hz
-    rw [h₁] at hx
-    rw [h₂] at hy
-    rw [h₃] at hz
-    rcases fail with (hh|hh)|hh
-    · exact hh.not_gt hx
-    · exact hh.not_gt hy
-    · exact hh.not_gt hz
+    rw [(scores e p.R g m η (path g c m α s j) hc').2.2] at hz
+    exact fail.not_gt hz
   change ¬ Separates D ((TunedSeparatorGDUpper.step η D)^[t] 0)
   rw [frozen_agrees D η t (fun j hj => hmiss j hj.le)]
   exact hmiss t le_rfl

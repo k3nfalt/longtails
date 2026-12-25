@@ -4,7 +4,8 @@ import LongTails.Proofs.SeparableLogisticRareExecution
 open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticRareGeometry
-open LongTails.Proofs.SeparableLogisticRareDynamics
+open LongTails.Proofs.TunedSeparatorDynamics
+open LongTails.Proofs.SeparableLogisticRareHorizon
 open LongTails.Proofs.SeparableLogisticRareExecution
 
 namespace LongTails.Proofs.SeparableLogisticCoarseInstance
@@ -17,7 +18,11 @@ lemma oscillating_loss {g c m α h : ℝ} (hm : 1/3 ≤ m) (hm' : m ≤ 1/2)
   have hc0 : 0 < c := by linarith
   let s := path g c m α h
   have hb (j : ℕ) (hj : j ≤ t) : |axial g c (s j)| ≤ 1/32 := by
-    have hx : |(s j).x| ≤ 2*j := (path_bounds hm0 hm' ha (by linarith) j).1
+    have hx : |(s j).x| ≤ 2*j := by
+      obtain ⟨h₁,h₂⟩ := prefix_bounds (g := g) (c := c) (η := h) hm0 ha (le_refl j)
+      rw [abs_le]
+      exact ⟨(neg_le_neg (mul_le_mul_of_nonneg_right (by linarith : α ≤ 2)
+        (Nat.cast_nonneg j))).trans h₁,h₂.trans (common_le hm0 hm' j)⟩
     rw [axial,abs_div,abs_of_pos hc0,abs_mul,abs_of_nonneg (show 0 ≤ 2*g^2 by positivity),
       div_le_iff₀ hc0]
     have hxt := hx.trans (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr hj) (by norm_num))
@@ -27,24 +32,9 @@ lemma oscillating_loss {g c m α h : ℝ} (hm : 1/3 ≤ m) (hm' : m ≤ 1/2)
     norm_num [risk,softplus,firstScore,secondScore,rareScore,path,axial]
     linear_combination -(Real.log 2)*hs
   | succ t =>
-    have amp : 3/16 ≤ |(s (t+1)).y| := by
-      apply SeparableLogisticOscillation.trace_at hk
-        (fun j => axial g c (s (j+1))) (fun j => (s (j+1)).y) t
-      · norm_num [s,path,advance,axial]
-      · exact fun j hj => hb _ (by omega)
-      · intro j _
-        unfold s; rw [path_succ _ _ _ _ _ (j+1)]; rfl
     let v := s (t+1)
-    have bound : axial g c v ≤ 1/32 := (abs_le.mp (hb _ le_rfl)).2
-    have drop : firstScore g c h v ≤ -1024 ∨ secondScore g c h v ≤ -1024 := by
-      change 3/16 ≤ |v.y| at amp
-      rcases le_abs.mp amp with hp | hn
-      · right; unfold secondScore
-        nlinarith only [hk,mul_le_mul_of_nonneg_left (show axial g c v-v.y ≤ -(1/8) by linarith)
-          (show 0 ≤ h*c by linarith)]
-      · left; unfold firstScore
-        nlinarith only [hk,mul_le_mul_of_nonneg_left (show axial g c v+2*v.y ≤ -(1/8) by linarith)
-          (show 0 ≤ h*c by linarith)]
+    have drop : firstScore g c h v ≤ -1024 ∨ secondScore g c h v ≤ -1024 :=
+      common_drop hk t hb
     have one (x : ℝ) (hx : x ≤ -1024) : Real.log 2 ≤ m*softplus x := by
       have h := mul_le_mul_of_nonneg_left (show 1024 ≤ softplus x by linarith [neg_le_softplus x]) hm0
       linarith [Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)]

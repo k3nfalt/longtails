@@ -49,11 +49,8 @@ lemma small_at {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g)
   have hHp := hn'.trans hnH
   have hp : 0 < H := by linarith only [hHp]
   have h128 : 128 ≤ H := by linarith only [Real.log_nonneg hHp,hn,hnH]
-  have hl : 3 ≤ Real.log H := (Real.le_log_iff_exp_le hp).mpr (by
-    have hh := pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_three.le 3
-    rw [← Real.exp_nat_mul] at hh
-    norm_num at hh; linarith only [hh,h128])
-  have hn512 : 512 ≤ (p.n:ℕ) := by exact_mod_cast (show 512 ≤ (p.n:ℝ) by linarith only [hn,hl])
+  have hn5 : 5 ≤ (p.n:ℕ) := by
+    exact_mod_cast (show 5 ≤ (p.n:ℝ) by linarith only [hn,Real.log_nonneg hHp])
   have he512 : p.ε ≤ 1/512 := by
     nlinarith only [hscale,mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by norm_num : (0:ℝ)≤128) h128 2) hε.le]
   by_cases hg' : g ≤ 1/8
@@ -62,7 +59,7 @@ lemma small_at {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g)
       ((Real.exp_one_lt_three.le).trans ((le_div_iff₀ (by positivity)).mpr (by linarith only [he512])))
     have hs : 1 ≤ min (p.n:ℝ) (Real.log (1/(16*p.ε))/p.ε) :=
       le_min hn' ((le_div_iff₀ hε).mpr (by linarith only [hlog,he512]))
-    obtain ⟨D,hD⟩ := SeparableLogisticHardInstance.exists_hard p hn512 hε he512 hR
+    obtain ⟨D,hD⟩ := SeparableLogisticHardInstance.exists_hard p hn5 hε he512 hR
       (hγ ▸ mul_pos hR hg) (hratio ▸ hg')
     refine ⟨D,hD η hη t (((Nat.cast_le.mpr ht).trans (Nat.floor_le (by positivity))).trans ?_)⟩
     rw [hratio]
