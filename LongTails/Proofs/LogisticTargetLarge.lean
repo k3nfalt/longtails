@@ -1,5 +1,5 @@
 import LongTails.Proofs.LogisticTargetLower
-import LongTails.Proofs.SeparableLogisticWeightedHorizon
+import LongTails.Proofs.SeparableLogisticModerateHorizon
 import LongTails.Proofs.SeparableLogisticThreeRows
 import LongTails.Proofs.SeparableLogisticVariablePadding
 
@@ -15,10 +15,8 @@ lemma large_scale {p : Params} (hp : spec.valid p)
     {η : ℝ} (hη : 0 < η) (t : ℕ)
     (ht : t ≤ ⌊(p.R/p.γ)^2*(1/sqrt p.ε)/2^720⌋₊) :
     ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
-  have ⟨n5, hc, ep, eu, gp, _⟩ := hp
-  have rp : 0 < p.R := by
-    obtain ⟨I⟩ := instance_exists hp
-    exact (SeparableLogisticNormalization.rows_scaled I gp).1
+  have ⟨n5, hc, ep, eu, gp, hR⟩ := hp
+  have rp := gp.trans_le hR
   set H := 1/sqrt p.ε with hH
   set c := (p.R/p.γ)^2 with hcdef
   have H0 : 0 < H := by positivity
@@ -45,6 +43,19 @@ lemma large_scale {p : Params} (hp : spec.valid p)
   push Not at small
   have scale : p.ε*H^2 = 1 := by
     rw [hH, div_pow, one_pow, sq_sqrt ep.le]; field_simp
+  by_cases short : η*p.R^2 ≤ H
+  · let g := p.γ/p.R
+    have g0 : 0 < g := div_pos gp rp
+    have cg : c*g^2 = 1 := by unfold g c; field_simp
+    have g8 : g ≤ 1/8 := by
+      change 64 ≤ c at hc
+      nlinarith only [cg, mul_le_mul_of_nonneg_right hc (sq_nonneg g)]
+    obtain ⟨D, fail⟩ := SeparableLogisticShortStep.at_scale g0 g8 rp
+      (by unfold g; field_simp : p.R*g=p.γ) hη (by linarith : 5 ≤ H)
+      (by omega) fine.le ep scale short
+    refine ⟨D, fail t (Nat.le_floor (pay.trans ?_))⟩
+    rw [le_div_iff₀ (by positivity),show c*H/2^720*(4096*g^2)=c*g^2*(4096/2^720)*H by ring,cg]
+    exact mul_le_of_le_one_left H0.le (by norm_num)
   have cbig : (10:ℝ)^201 ≤ c := small.le.trans large
   apply SeparableLogisticVariablePadding.realize 3 (by decide) (by change 3 < (p.n : ℕ); omega)
     rp gp ep (c-1) (by linarith) (by linarith) η hη t
@@ -84,33 +95,12 @@ lemma large_scale {p : Params} (hp : spec.valid p)
       c*H*10^74 ≤ 4*((c-1)*A)*10^74 := mul_le_mul_of_nonneg_right g (by positivity)
       _ = (c-1)*A*(4*10^74) := by ring
       _ < _ := mul_lt_mul_of_pos_left (by norm_num) z
-  have B0 : 0 < B := by positivity
-  by_cases short : 10^28*B < A
-  · have g2 : (1/sqrt (c-1))^2 = 1/(c-1) := by rw [div_pow, one_pow, sq_sqrt C0.le]
-    have g0 : 0 < 1/sqrt (c-1) := one_div_pos.mpr (sqrt_pos.mpr C0)
-    have g8 : 1/sqrt (c-1) ≤ 1/8 :=
-      one_div_le_one_div_of_le (by norm_num) (le_sqrt_of_sq_le (by linarith))
-    have qe : 0 < q.ε := mul_pos (by norm_num) ep
-    have tiny : q.ε ≤ 1/100 := by
-      have : (100:ℝ) ≤ A^2 := by nlinarith
-      nlinarith
-    have q3 : (q.n:ℝ) = 3 := rfl
-    obtain ⟨D, fail⟩ := SeparableLogisticShortStep.hard (p := q) le_rfl g0 g8 rp
-      (by change p.R*(1/sqrt (c-1)) = p.R/sqrt (c-1); ring) B0 qe
-      (by rw [q3]; linarith) t (by
-        rw [q3, g2]
-        calc
-          3*q.ε*(t:ℝ)*(B*(1/(c-1))) ≤ 3*q.ε*((c-1)*A/10^74)*(A/10^28*(1/(c-1))) := by
-            have : B ≤ A/10^28 := by rw [le_div_iff₀ (by positivity)]; linarith
-            gcongr
-          _ = 3*(q.ε*A^2)/10^102 := by field_simp
-          _ ≤ 1/4096 := by rw [risk]; norm_num)
-    have e : B*(q.n:ℝ)/q.R^2 = α := by
-      rw [q3]; change α*p.R^2/3*3/p.R^2 = α; field_simp
-    rw [e] at fail
-    exact ⟨D, fail t le_rfl⟩
+  have big : A ≤ 10^28*B := by
+    have h := mul_le_mul_of_nonneg_right hα (sq_nonneg p.R)
+    dsimp only [B]
+    linarith only [A2,short,h,A0]
   obtain ⟨D, fail⟩ := SeparableLogisticPairRuns.three_rows (p := q) rfl rp qg cond risk.le
-    (by linarith) Ac (not_lt.mp short) rate
+    (by linarith) Ac big rate
   exact ⟨D, fail t time⟩
 
 lemma large_hard {p : Params} (hp : spec.valid p)
