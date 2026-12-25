@@ -1,0 +1,36 @@
+# Novelty assessment: CorruptedStochasticStationarityLowerBound
+
+[`result`](../../LongTails/Theorems/CorruptedStochasticStationarityLowerBound.lean) proves a `NonConvergence` statement for the [endpoint setup](../../LongTails/Setups/EndpointStochasticStationarity.lean) (base [setup](../../LongTails/Setups/CorruptedStochasticStationarity.lean), [assembly](../../LongTails/Proofs/CorruptionClippedLower.lean)): for every randomized algorithm making unrestricted gradient-only queries and every call count below the budget, some L-smooth f with f(x₀) − inf f ≤ Δ and some oracle that is *either* unbiased with variance ≤ σ² and never corrupted, *or* noiseless with at most k arbitrarily replaced replies, gives E‖∇f(output)‖ > ε (or a non-integrable/non-measurable output). No solving algorithm is involved; the paired method is in the [upper theorem](../../LongTails/Theorems/CorruptedStochasticStationarityUpperBound.lean).
+
+**Necessary budget.** With L the gradient-Lipschitz constant, Δ the initial gap, σ² the variance bound, k the replacement cap and ε the expected-gradient-norm tolerance,
+
+  N ≥ c · ( LΔ/ε² + LΔσ²/ε⁴ + k√(LΔ)/ε + kσ²/ε² ), c = 2⁻⁵⁶,
+
+valid only for LΔ/ε² ≥ 2²⁶ and d ≥ 2⁴⁰(1 + (LΔ/ε²)(1 + σ²/ε²))⁴. The Lean proof is a three-way case split: each term comes from its own hard instance, and the instance is fixed before the algorithm's seed is drawn. The paired upper bound is O(1 + the same expression) in every dimension, so the gap is a universal constant (about 2⁹⁹) in this regime; nothing is proved for small d or LΔ/ε² < 2²⁶.
+
+| Previous result (source and theorem) | Previous complexity → This result | Complexity improvement | Setup / assumptions improved | Adaptivity / output improved | Extra assumptions / tradeoffs |
+|---|---|---|---|---|---|
+| Arjevani–Carmon–Duchi–Foster–Srebro–Woodworth, [arXiv 1912.02365v2](https://arxiv.org/abs/1912.02365v2) (Math. Program. 2023), Thm 3, with Carmon et al. [1710.11606](https://arxiv.org/abs/1710.11606) Thm 2; repository form [`AbcNoiseLowerBound.result`](../../LongTails/Theorems/AbcNoiseLowerBound.lean) at A=B=0. **Special case k = 0.** | Ω(LΔ/ε² + LΔσ²/ε⁴) → Ω(LΔ/ε² + LΔσ²/ε⁴ + k√(LΔ)/ε + kσ²/ε²) | Larger necessary budget when k > (√(LΔ)/ε)(1 + σ²/ε²) or k > (LΔ/ε²)(1 + ε²/σ²). Example: σ²/ε² = LΔ/ε² = T, k = T^{3/2} gives T^{5/2} against T². | Clean oracle → clean-or-corrupted union; nested (k = 0 is the old class). | None | The clean term is imported, not reproved; quartic dimension requirement. |
+| Repository [`CorruptedFirstOrderLowerBound.result`](../../LongTails/Theorems/CorruptedFirstOrderLowerBound.lean) (commit `dc759af6`, 2026-11-19). **Different oracle: value and gradient returned together, σ = 0.** | Ω(k + LΔ/ε²) → at σ = 0: Ω(LΔ/ε² + k√(LΔ)/ε) | Not comparable: with loss values in each reply, O(LΔ/ε² + k) calls suffice ([`CorruptedFirstOrderDescent.result`](../../LongTails/Theorems/CorruptedFirstOrderDescent.lean)), so k√(LΔ)/ε cannot hold there. For gradient-only access the per-corruption cost rises from 1 to √(LΔ)/ε. | Incomparable oracle models; noise added here. | Earlier result: failure probability > 1/4; here: expected norm. | Gradient-only access is weaker information, which is what makes the larger bound true. |
+| Karimireddy–He–Jaggi, ICML 2021, [arXiv 2012.10333](https://arxiv.org/abs/2012.10333), Thm II (floor Ω(δσ²/μ), strongly convex, δ-fraction Byzantine workers); Diakonikolas–Kane survey [1911.05911](https://arxiv.org/abs/1911.05911) §1.3 (mean error Ω(σ√η) under bounded covariance). **Fraction models, not a call-count theorem.** | Substituting η = k/N in σ√(k/N) ≲ ε predicts N ≳ kσ²/ε² → the same term, now proved for a hard cap k and adaptive queries | None in order: the kσ²/ε² term is the expected one. | Per-round fraction → pathwise cap on a sequential transcript (incomparable). | None | The substitution is heuristic; the Lean proof supplies the coupling and a Markov bound on the number of rare replies. |
+
+**Reduction check and ancestry.** The bound is a maximum of three single-mechanism bounds, so it follows by composition once each piece exists. (i) The clean term is Arjevani et al. via the repository chain. (ii) kσ²/ε² is the classical two-world argument: a noiseless oracle forges the rare informative reply of a noisy one; Theorem II above reportedly uses exactly this noiseless-plus-faults versus noisy pairing (proof details seen only through a summary), which is why the "either/or" endpoint class costs nothing extra. (iii) k√(LΔ)/ε takes the √(LΔ)/ε hidden-interval family of Chewi–Bubeck–Salim ([2209.07513v2](https://arxiv.org/abs/2209.07513v2), §2.1, Thm 2.3, verified) and lets the oracle return the common reply until k lies are spent, so each candidate interval must be visited k + 1 times. I found no prior statement of (iii); it is a short extension, not a new technique.
+
+**Search coverage.** On 2026-12-25 (UTC) I searched arXiv and proceedings for corrupted/Byzantine/contaminated gradient oracles, robust mean estimation, and corruption-robust online optimization. Unverified: Arjevani Thm 3 was not re-read this session; Chang et al., "Gradient descent: Robustness to adversarial corruption", and Alistarh–Allen-Zhu–Li (NeurIPS 2018) lower-bound statements were inaccessible; Zhang–Cutkosky ([2506.12781](https://arxiv.org/abs/2506.12781)) was read at abstract level (online convex regret). The companion note credits the k√(LΔ)/ε obstruction to PRs 347/348/352, which are not in this checkout (introduced here by commit `68df31fc`, 2026-12-25); if they predate it, that term is not new to this theorem. The note's hidden-versus-disclosed gap is a corollary of the pair, not part of the Lean statement, and the note omits the Byzantine precedent for (ii).
+
+## Conclusion
+
+**It is a complete, matching converse for a meaningful corruption-plus-noise model, but it is assembled from known lower-bound constructions.**
+
+The strongest prior lower bound that applies is the clean stochastic one of Arjevani et al. This theorem adds two corruption terms:
+
+  before: Ω(LΔ/ε² + LΔσ²/ε⁴)  after: Ω(LΔ/ε² + LΔσ²/ε⁴ + k√(LΔ)/ε + kσ²/ε²).
+
+The gain is polynomial when corruptions are plentiful, for instance T^{5/2} against T² at σ²/ε² = LΔ/ε² = T and k = T^{3/2}; for k below (√(LΔ)/ε)(1 + σ²/ε²) and (LΔ/ε²)(1 + ε²/σ²) nothing changes. Unlike a one-term partial bound, every term of the paired upper bound is matched, though only for LΔ/ε² ≥ 2²⁶ in polynomially high dimension.
+
+What is established is the comparison; priority is less clear. I found no paper stating this bound, but the kσ²/ε² term is what robust mean estimation and Byzantine lower bounds predict, and the endpoint ("noisy or faulty, not both") formulation is how those arguments already work. The k√(LΔ)/ε term is the least anticipated piece, and its priority depends on unmerged repository PRs I could not inspect.
+
+The claim that survives is: the first formal tight lower bound, up to universal constants, for expected stationarity with gradient-only access under variance-σ² noise and k arbitrary replacements. The difficult part of that characterization is the matching algorithm, not this theorem.
+
+**Verdict: LIMITED OR INCREMENTAL NOVELTY**
+**Confidence: medium**
