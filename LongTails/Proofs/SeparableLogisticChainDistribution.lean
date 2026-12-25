@@ -160,72 +160,6 @@ lemma path (F : Model k) (v : Site k → ℝ) (i j : Site k) {z : ℝ} (hz : 0 <
 
 end LongTails.Proofs.SeparableLogisticConductance
 
-namespace LongTails.Proofs.SeparableLogisticMacroPartition
-
-open LongTails.Proofs.SeparableLogisticMacroCharge
-
-lemma charge_moment (φ : Moment) (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (level : ℕ → ℕ) (root : ℕ → Prop)
-    [DecidablePred root] (T i : ℕ) (C d b : ℝ) (hC : 1 ≤ C) (hd : 0 ≤ d) (hb : 0 ≤ b)
-    (hstart : 0 < T → root 0) (hrelay : ∀ t,t+1 < T → ¬root (t+1) → level (t+1)=level t+1)
-    (hr : ∀ t,0 ≤ r t) (hp : ∀ t,0 ≤ P i t)
-    (hroot : ∀ t < T,root t → ∀ l,level t < l → P l t ≤ C)
-    (hup : ∀ t < T,∀ l, level t < l → P l (t+1) ≤ P l t+d*(1+r t))
-    (hcap : ∀ t < T,r t ≤ 4*P (level t) t)
-    (hdec : ∀ t < T,i ≤ level t → P i (t+1)+(if i=level t then b*r t else 0) ≤ P i t) :
-    φ.value (P i T)+(∑ t ∈ Finset.range T,if i=level t then b*φ.value (r t)/4 else 0) ≤
-      φ.value (P i 0)+∑ t ∈ Finset.range T,if root t ∧ level t < i then
-        φ.value ((C+d*(1+r t))*(1+5*d)^(i-level t)) else 0 := by
-  let cost (t : ℕ) := if i=level t then b*φ.value (r t)/4 else 0
-  let fee (t : ℕ) := if root t ∧ level t < i then φ.value ((C+d*(1+r t))*(1+5*d)^(i-level t)) else 0
-  have claim (n : ℕ) (hn : n ≤ T) : φ.value (P i n)+(∑ t ∈ Finset.range n,cost t) ≤ φ.value (P i 0)+∑ t ∈ Finset.range n,fee t := by
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      by_cases hzero : n=0
-      · subst n; simp
-      let S := (Finset.range n).filter root
-      have hs : S.Nonempty := ⟨0,Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),hstart (by omega)⟩⟩
-      let t := S.max' hs
-      have hts := Finset.mem_filter.mp (Finset.max'_mem S hs)
-      have htn : t < n := Finset.mem_range.mp hts.1
-      have htr : root t := hts.2
-      have hno (j : ℕ) (hj : t < j) (hn' : j < n) : ¬root j := by
-        intro hh
-        have hmem : j ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hn',hh⟩
-        exact (not_le_of_gt hj) (Finset.le_max' S j hmem)
-      let m := n-t
-      have hm : t+m=n := by dsimp only [m]; omega
-      have hlevel (u : ℕ) (hu : u < m) : level (t+u)=level t+u := by
-        induction u with
-        | zero => simp
-        | succ j hj =>
-          rw [← Nat.add_assoc,hrelay (t+j) (by omega) (hno _ (by omega) (by omega)),hj (by omega),Nat.add_assoc]
-      have h := φ.account (fun l u => P l (t+u)) (fun u => r (t+u)) (level t) m i
-        hC hd hb (fun u => hr _) (fun u => hp _) (by simpa using hroot t (by omega) htr)
-        (by
-          intro u hu l hl
-          simpa only [← Nat.add_assoc] using hup (t+u) (by omega) l ((hlevel u hu).symm ▸ hl))
-        (by
-          intro u hu; rw [← hlevel u hu]; exact hcap _ (by omega))
-        (by
-          intro u hu hl; rw [← hlevel u hu] at hl ⊢
-          simpa only [← Nat.add_assoc] using hdec (t+u) (by omega) hl)
-      have hsum : (∑ u ∈ Finset.range m,cost (t+u))=(∑ u ∈ Finset.range m,if i=level t+u then b*φ.value (r (t+u))/4 else 0) :=
-        Finset.sum_congr rfl (fun u hu => by dsimp only [cost]; rw [hlevel u (Finset.mem_range.mp hu)])
-      have hfee : (if level t < i then φ.value ((C+d*(1+r t))*(1+5*d)^(i-level t)) else 0) ≤
-          ∑ u ∈ Finset.range m,fee (t+u) := by
-        have hz : 0 ∈ Finset.range m := Finset.mem_range.mpr (by omega)
-        have hx := Finset.single_le_sum (f := fun u => fee (t+u)) (fun j _ => by
-          dsimp only [fee]; split
-          · apply φ.nonneg; positivity [hC,hr (t+j)]
-          · exact le_rfl) hz
-        simpa only [Nat.add_zero,fee,htr,true_and] using hx
-      simp only [hm,Nat.add_zero] at h
-      rw [← hm,Finset.sum_range_add,Finset.sum_range_add,hm,hsum]
-      linarith only [h,ih t htn (by omega),hfee]
-  exact claim T le_rfl
-
-end LongTails.Proofs.SeparableLogisticMacroPartition
-
 namespace LongTails.Proofs.SeparableLogisticTraceMoments
 
 open LongTails.Proofs.SeparableLogisticPriority
@@ -243,9 +177,6 @@ noncomputable def load (F : Model k) (x : ℕ → Node F) (t : ℕ) :=
   mass F (x (t+1)) (active x t)/F.w (active x t).1
 
 def root (F : Model k) (x : ℕ → Node F) (t : ℕ) := regular F.w (x t).Y (active x t)
-
-noncomputable def extended (F : Model k) (x : ℕ → Node F) (j t : ℕ) :=
-  if h : j < k+1 then potential F.π F.w (x t).Y ⟨j,h⟩ else 0
 
 lemma mass_pos (F : Model k) (v : Node F) (i : Site k) : 0 < mass F v i :=
   mul_pos (F.positive i) (Real.sigmoid_pos _)

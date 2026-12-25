@@ -1,153 +1,4 @@
-import LongTails.Proofs.SeparableLogisticAttenuatedDuration
-
-namespace LongTails.Proofs.SeparableLogisticFractionalPower
-
-noncomputable def mom (x : ℝ) := x*Real.sqrt x
-
-lemma nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ mom x := mul_nonneg hx (Real.sqrt_nonneg x)
-lemma mono {x y : ℝ} (hx : 0 ≤ x) (h : x ≤ y) : mom x ≤ mom y :=
-  mul_le_mul h (Real.sqrt_le_sqrt h) (Real.sqrt_nonneg x) (hx.trans h)
-lemma weighted {x : ℝ} (y : ℝ) (hx : 0 ≤ x) : mom (x*y)=mom x*mom y := by
-  dsimp only [mom]; rw [Real.sqrt_mul hx]; ring
-lemma nth {x : ℝ} (hx : 0 ≤ x) (k : ℕ) : mom (x^k)=(mom x)^k := by
-  induction k with
-  | zero => simp [mom]
-  | succ k ih => rw [pow_succ,weighted x (pow_nonneg hx k),ih,pow_succ]
-lemma add_one {x : ℝ} (hx : 0 ≤ x) : mom (1+x) ≤ 2*(1+mom x) := by
-  have hs := Real.sqrt_nonneg x
-  have hq := Real.sq_sqrt hx
-  have hr : Real.sqrt (1+x) ≤ 1+Real.sqrt x :=
-    (Real.sqrt_le_left (by positivity)).mpr (by nlinarith only [hs,hq])
-  have hu := mul_le_mul_of_nonneg_left hr (by linarith : 0 ≤ 1+x)
-  dsimp only [mom]
-  nlinarith only [hu,hq,mul_nonneg (sq_nonneg (Real.sqrt x-1)) (by linarith : 0 ≤ Real.sqrt x+1)]
-
-lemma inside {P Q b r : ℝ} (hQ : 0 ≤ Q) (hb : 0 ≤ b) (hr : 0 ≤ r)
-    (hdec : Q+b*r ≤ P) (hamp : r ≤ 4*P) : mom Q+b*mom r/4 ≤ mom P := by
-  have hbr := mul_nonneg hb hr
-  have hPQ : Q ≤ P := by linarith only [hdec,hbr]
-  have h₁ := mul_le_mul_of_nonneg_right hdec (Real.sqrt_nonneg P)
-  have h₂ : Real.sqrt r ≤ 2*Real.sqrt P := (Real.sqrt_le_left (by positivity)).mpr (by
-    rw [mul_pow,Real.sq_sqrt (hQ.trans hPQ)]; linarith only [hamp])
-  have h₃ := mul_le_mul_of_nonneg_left h₂ hbr
-  have h₄ := mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hPQ) hQ
-  dsimp only [mom]
-  nlinarith only [h₁,h₃,h₄,mul_nonneg hbr (Real.sqrt_nonneg r)]
-
-lemma truncate {r θ K : ℝ} (hr : 0 ≤ r) (hθ : 0 ≤ θ) (hK : 0 < K) (big : K ≤ Real.sqrt θ) :
-    r ≤ θ+mom r/K := by
-  by_cases h : r ≤ θ
-  · linarith only [h,div_nonneg (nonneg hr) hK.le]
-  · have z := mul_le_mul_of_nonneg_left (big.trans (Real.sqrt_le_sqrt (le_of_not_ge h))) hr
-    have : r ≤ mom r/K := (le_div_iff₀ hK).mpr z
-    linarith only [this,hθ]
-
-end LongTails.Proofs.SeparableLogisticFractionalPower
-
-namespace LongTails.Proofs.SeparableLogisticFractionalMacro
-
-open LongTails.Proofs.SeparableLogisticFractionalPower
-open LongTails.Proofs.SeparableLogisticMacroCharge (Moment)
-
-private noncomputable def fractional : Moment where
-  value := mom
-  nonneg := SeparableLogisticFractionalPower.nonneg
-  mono := SeparableLogisticFractionalPower.mono
-  spend := SeparableLogisticFractionalPower.inside
-
-lemma charge (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (level : ℕ → ℕ) (root : ℕ → Prop)
-    [DecidablePred root] (T i : ℕ) (C d b : ℝ) (hC : 1 ≤ C) (hd : 0 ≤ d) (hb : 0 ≤ b)
-    (hstart : 0 < T → root 0) (hrelay : ∀ t,t+1 < T → ¬root (t+1) → level (t+1)=level t+1)
-    (hr : ∀ t,0 ≤ r t) (hp : ∀ t,0 ≤ P i t)
-    (hroot : ∀ t < T,root t → ∀ l,level t < l → P l t ≤ C)
-    (hup : ∀ t < T,∀ l, level t < l → P l (t+1) ≤ P l t+d*(1+r t))
-    (hcap : ∀ t < T,r t ≤ 4*P (level t) t)
-    (hdec : ∀ t < T,i ≤ level t → P i (t+1)+(if i=level t then b*r t else 0) ≤ P i t) :
-    mom (P i T)+(∑ t ∈ Finset.range T,if i=level t then b*mom (r t)/4 else 0) ≤
-      mom (P i 0)+∑ t ∈ Finset.range T,if root t ∧ level t < i then
-        mom ((C+d*(1+r t))*(1+5*d)^(i-level t)) else 0 :=
-  SeparableLogisticMacroPartition.charge_moment fractional P r level root T i C d b hC hd hb
-    hstart hrelay hr hp hroot hup hcap hdec
-
-end LongTails.Proofs.SeparableLogisticFractionalMacro
-
-namespace LongTails.Proofs.SeparableLogisticFractionalTrace
-
-open LongTails.Proofs.SeparableLogisticFractionalPower
-open LongTails.Proofs.SeparableLogisticTraceMoments
-
-open LongTails.Proofs.SeparableLogisticPriority
-open LongTails.Proofs.SeparableLogisticWarmState
-open LongTails.Proofs.SeparableLogisticControlledTrace
-open LongTails.Proofs.SeparableLogisticCutEvolution
-open LongTails.Proofs.SeparableLogisticLevelCut
-open LongTails.Proofs.SeparableLogisticGeometricSites
-
-variable {k : ℕ}
-
-lemma charge (F : Model k) (x : ℕ → Node F) (T : ℕ) (l : Fin (k+1)) (hl : 0 < l.val)
-    (hstart : 0 < T → root F x 0) (hm : ∀ t < T,Move F (x t) (x (t+1))) :
-    letI : DecidablePred (root F x) := Classical.decPred _
-    (∑ t ∈ Finset.range T,if l=(active x t).1 then F.b/128*mom (load F x t)/4 else 0) ≤
-      mom (potential F.π F.w (x 0).Y l)+∑ t ∈ Finset.range T,if root F x t ∧ (active x t).1 < l then
-        mom ((96+96*F.b*(1+load F x t))*(1+5*(96*F.b))^(l.val-(active x t).1.val)) else 0 := by
-  classical
-  let L := fun t => (active x t).1.val
-  let P := extended F x
-  have hP (j : Fin (k+1)) (t : ℕ) : P j.val t=potential F.π F.w (x t).Y j := by simp [P,extended,j.isLt]
-  have hpos (t : ℕ) : 0 ≤ P l.val t := by
-    rw [hP,potential]
-    exact div_nonneg (terminal_cap F.env (x t).state F.π (fun i => (F.hp i).le) (l,false)).2
-      (mul_nonneg (F.hp l).le (F.wp l).le)
-  have hload (t : ℕ) : 0 ≤ load F x t := div_nonneg (mass_pos F _ _).le (F.wp _).le
-  have hs := SeparableLogisticFractionalMacro.charge P (load F x) L (root F x) T l.val 96 (96*F.b)
-    (F.b/128) (by norm_num) (by linarith [F.hb]) (by linarith [F.hb]) hstart (by
-      intro t ht hn
-      cases (hm (t+1) ht).chosen with
-      | ready hr _ => exact False.elim (hn hr)
-      | relay hh _ => exact hh) hload hpos (by
-      intro t ht hr j hj
-      by_cases hj' : j < k+1
-      · let u : Fin (k+1) := ⟨j,hj'⟩
-        change P u.val t ≤ _; rw [hP,potential,div_le_iff₀ (mul_pos (F.hp u) (F.wp u))]
-        have hh := (regular_cap u F.π F.w (x t).Y (active x t) hr hj (fun i => (F.hp i).le)).trans
-          (weight_total u (by linarith [F.hM]) F.π (fun i => (F.hp i).le) F.ratio)
-        simpa only [mul_assoc] using hh
-      · simp [P,extended,hj']) (by
-      intro t ht j hlt
-      by_cases hj : j < k+1
-      · let u : Fin (k+1) := ⟨j,hj⟩
-        change P u.val (t+1) ≤ P u.val t+_
-        rw [hP,hP,(hm t ht).update]
-        exact export_outside F.toFrame _ _ (active x t) u hlt (fun i => (mass_pos F _ i).le) (hm t ht).cold
-      · simp only [P,extended,dite_eq_right hj,zero_add]
-        exact mul_nonneg (by linarith [F.hb]) (by linarith [hload t])) (by
-      intro t ht
-      let a := active x t
-      change mass F _ a/F.w a.1 ≤ 4*P a.1.val t
-      rw [hP,potential,mul_div_assoc',div_le_div_iff₀ (F.wp a.1) (mul_pos (F.hp a.1) (F.wp a.1))]
-      have hh := (terminal_cap F.env (x t).state F.π (fun i => (F.hp i).le) a).1
-      have ha : mass F _ a ≤ 2*(x t).Y a := (hm t ht).upper
-      have hn := mul_le_mul_of_nonneg_left ha (F.hp a.1).le
-      nlinarith only [mul_le_mul_of_nonneg_right hh (F.wp a.1).le,mul_le_mul_of_nonneg_right hn (F.wp a.1).le]) (by
-      intro t ht hlt
-      let a := active x t
-      have m := hm t ht
-      have hmin : F.b*F.w a.1/8 ≤ mass F (x (t+1)) a := by
-        have hh : F.b*F.w a.1/4 ≤ (x t).Y a := amplitude F.env (x t).state m.chosen
-        linarith only [hh,m.lower]
-      rw [hP,hP,m.update]
-      have hd := export_inside F.toFrame (mass F (x (t+1))) (x t).Y a l hlt hl
-        (fun i => (mass_pos F _ i).le) m.cold hmin
-      simpa only [load,Fin.val_inj,L,a] using hd)
-  have hsum : (∑ t ∈ Finset.range T,if l=(active x t).1 then F.b/128*mom (load F x t)/4 else 0)=
-      ∑ t ∈ Finset.range T,if l.val=L t then F.b/128*mom (load F x t)/4 else 0 := by
-    dsimp only [L]; simp only [Fin.val_inj]
-  rw [hsum]
-  have hle := (le_add_of_nonneg_left (nonneg (hpos T))).trans hs
-  simpa only [hP,L,Fin.lt_def] using hle
-
-end LongTails.Proofs.SeparableLogisticFractionalTrace
+import LongTails.Proofs.SeparableLogisticCutBudget
 
 namespace LongTails.Proofs.SeparableLogisticLevelSum
 
@@ -158,42 +9,9 @@ open SeparableLogisticGeometricSites SeparableLogisticInitialCharge SeparableLog
 
 variable {k : ℕ}
 
-lemma tail_sum (l n : ℕ) :
-    (∑ i ∈ Finset.range n,if l < i then (2/3:ℝ)^(i-l) else 0)=
-      if l < n then 2-2*(2/3:ℝ)^(n-1-l) else 0 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ,ih]
-    rcases lt_trichotomy l n with h|h|h
-    · rw [ite_eq_left h,ite_eq_left h,ite_eq_left (by omega),show n+1-1-l=n-1-l+1 by omega,
-        show n-l=n-1-l+1 by omega,pow_succ]
-      ring
-    · subst h; simp
-    · rw [ite_eq_right (by omega),ite_eq_right (by omega),ite_eq_right (by omega),add_zero]
-
-lemma half_sum (n : ℕ) : (∑ i ∈ Finset.range n,(1/2:ℝ)^i) ≤ 2 := by
-  have h := geom_sum_eq (by norm_num : (1/2:ℝ) ≠ 1) n
-  rw [h,div_le_iff_of_neg (by norm_num)]
-  linarith only [show 0 ≤ (1/2:ℝ)^n by positivity]
-
-lemma charge {b r : ℝ} (hb : 0 < b) (hb' : b ≤ 1) (hr : 1/2 ≤ r) :
-    mom (96+96*b*(1+r)) ≤ 2^13*(2*r+mom b*mom r) := by
-  have hr₀ : 0 ≤ r := by linarith
-  have hh : 96+96*b*(1+r) ≤ 192*(1+b*r) := by nlinarith only [hb',mul_nonneg hb.le hr₀]
-  have h₁ := mono (by positivity) hh
-  rw [weighted _ (by norm_num)] at h₁
-  have h₂ := add_one (mul_nonneg hb.le hr₀)
-  rw [weighted _ hb.le] at h₂
-  have c : mom 192 ≤ 2^12 := by
-    have : Real.sqrt 192 ≤ 14 := (Real.sqrt_le_left (by norm_num)).mpr (by norm_num)
-    dsimp only [mom]; linarith only [this]
-  have h₃ := mul_le_mul c h₂ (nonneg (by positivity)) (by positivity)
-  linarith only [h₁,h₃,hr]
-
 lemma leaf (F : Model k) (x : ℕ → Node F) (T : ℕ) {N : ℝ} (total_eq : (∑ i,total F x T i)=N)
     (hN : F.w 0 ≤ N) (hb : F.b ≤ 1/2^48) (hB : Real.sqrt F.B ≤ 2^11*4^k)
-    (hm : ∀ t < T,Move F (x t) (x (t+1))) (hstart : 0 < T → root F x 0)
+    (hm : ∀ t < T,Move F (x t) (x (t+1))) (hstart : (x 0).p.1 = 0)
     (hinit : ∀ j : Fin (k+1),0 < j.val → potential F.π F.w (x 0).Y j ≤ 96) :
     (∑ t ∈ hits x T (Fin.last k),mom (load F x t)) ≤ 2^26/F.b*(N/F.M) := by
   classical
@@ -201,7 +19,6 @@ lemma leaf (F : Model k) (x : ℕ → Node F) (T : ℕ) {N : ℝ} (total_eq : (�
   let r := load F x
   let v := fun t => (1/2:ℝ)^l t
   let c := F.b/512
-  let A := 1+5*(96*F.b)
   let U := (1/2:ℝ)^k*(N/F.M)
   let S := ∑ t ∈ Finset.range T,v t*mom (r t)
   have hM : 0 < F.M := by linarith [F.hM]
@@ -211,11 +28,6 @@ lemma leaf (F : Model k) (x : ℕ → Node F) (T : ℕ) {N : ℝ} (total_eq : (�
   have hv (t) : 0 < v t := by positivity
   have hr (t) : 0 ≤ r t := div_nonneg (mass_pos F _ _).le (F.wp _).le
   have hl (t) : l t ≤ k := Nat.le_of_lt_succ (active x t).1.isLt
-  have hA : 1 ≤ A := by dsimp only [A]; linarith
-  have momA : mom A ≤ 4/3 := by
-    have h : A ≤ 101/100 := by dsimp only [A]; norm_num at hb ⊢; linarith
-    have hs : Real.sqrt A ≤ A := (Real.sqrt_le_left (by linarith)).mpr (by nlinarith only [hA])
-    dsimp only [mom]; nlinarith only [h,hs,hA]
   have big : 1 ≤ U := by
     have h : F.M*8^k ≤ N := by simpa [Frame.w,size] using hN
     have p : (1/2:ℝ)^k*8^k=4^k := by rw [← mul_pow]; norm_num
@@ -275,117 +87,20 @@ lemma leaf (F : Model k) (x : ℕ → Node F) (T : ℕ) {N : ℝ} (total_eq : (�
       _ = 2^12*U := by
         have e : (4:ℝ)^k=(1/2:ℝ)^k*8^k := by rw [← mul_pow]; norm_num
         dsimp only [U]; rw [e]; field_simp
-  let fee := fun (t i : ℕ) => if root F x t ∧ l t < i then mom ((96+96*F.b*(1+r t))*A^(i-l t)) else 0
-  have level (i : ℕ) (hi : i ∈ Finset.range (k+1)) :
-      (1/2:ℝ)^i*(∑ t ∈ Finset.range T,if i=l t ∧ 0 < i then c*mom (r t) else 0) ≤
-        (1/2:ℝ)^i*(2^10+∑ t ∈ Finset.range T,fee t i) := by
-    apply mul_le_mul_of_nonneg_left _ (by positivity)
-    have fee_nonneg : 0 ≤ ∑ t ∈ Finset.range T,fee t i := Finset.sum_nonneg fun t _ => by
-      dsimp only [fee]; split
-      · exact nonneg (by have := hr t; positivity)
-      · exact le_rfl
-    by_cases hp : 0 < i
-    · let j : Fin (k+1) := ⟨i,Finset.mem_range.mp hi⟩
-      have h := SeparableLogisticFractionalTrace.charge F x T j hp hstart hm
-      have hpot : 0 ≤ potential F.π F.w (x 0).Y j := div_nonneg
-        (terminal_cap F.env (x 0).state F.π (fun i => (F.hp i).le) (j,false)).2
-        (mul_nonneg (F.hp _).le (F.wp _).le)
-      have start : mom (potential F.π F.w (x 0).Y j) ≤ 2^10 := by
-        have s : Real.sqrt 96 ≤ 10 := (Real.sqrt_le_left (by norm_num)).mpr (by norm_num)
-        apply (mono hpot (hinit j hp)).trans
-        dsimp only [mom]; linarith only [s]
-      refine le_trans (le_of_eq ?_) (h.trans (add_le_add start (le_of_eq ?_)))
-      · apply Finset.sum_congr rfl; intro t _
-        have e : (j=(active x t).1) ↔ i=l t := Fin.ext_iff
-        simp only [e,hp,and_true]
-        split <;> [(dsimp only [c,r]; ring); rfl]
-      · apply Finset.sum_congr rfl; intro t _
-        have e : ((active x t).1 < j) ↔ l t < i := Fin.lt_def
-        simp only [e,fee]
-        rfl
-    · have zero : (∑ t ∈ Finset.range T,if i=l t ∧ 0 < i then c*mom (r t) else 0)=0 :=
-        Finset.sum_eq_zero fun t _ => ite_eq_right (fun h => hp h.2)
-      rw [zero]; linarith only [fee_nonneg]
-  have all := Finset.sum_le_sum level
-  have left : c*(S-∑ t ∈ Finset.range T,if l t=0 then mom (r t) else 0) ≤
-      ∑ i ∈ Finset.range (k+1),(1/2:ℝ)^i*
-        (∑ t ∈ Finset.range T,if i=l t ∧ 0 < i then c*mom (r t) else 0) := by
-    simp_rw [Finset.mul_sum]
-    rw [Finset.sum_comm,← Finset.sum_sub_distrib,Finset.mul_sum]
-    apply Finset.sum_le_sum; intro t _
-    have mem : l t ∈ Finset.range (k+1) := Finset.mem_range.mpr (Nat.lt_succ_of_le (hl t))
-    by_cases h : l t=0
-    · rw [ite_eq_left h]
-      have e : v t=1 := by dsimp only [v]; rw [h,pow_zero]
-      rw [e,one_mul,sub_self,mul_zero]
-      exact Finset.sum_nonneg fun i _ => mul_nonneg (by positivity) (by
-        split
-        · exact mul_nonneg hc.le (nonneg (hr t))
-        · exact le_rfl)
-    · rw [ite_eq_right h,sub_zero]
-      refine le_trans (le_of_eq ?_) (Finset.single_le_sum (f := fun i => (1/2:ℝ)^i*
-        if i=l t ∧ 0 < i then c*mom (r t) else 0) (fun i _ => mul_nonneg (by positivity) (by
-          split
-          · exact mul_nonneg hc.le (nonneg (hr t))
-          · exact le_rfl)) mem)
-      simp only [true_and,Nat.pos_of_ne_zero h,ite_true]
-      dsimp only [v]; ring
-  have right : (∑ i ∈ Finset.range (k+1),(1/2:ℝ)^i*(2^10+∑ t ∈ Finset.range T,fee t i)) ≤
-      2^11+(2^15*∑ t ∈ Finset.range T,v t*r t)+2^14*mom F.b*S := by
-    rw [show 2^11+(2^15*∑ t ∈ Finset.range T,v t*r t)+2^14*mom F.b*S=
-      2^11+∑ t ∈ Finset.range T,(2^15*(v t*r t)+2^14*mom F.b*(v t*mom (r t))) by
-        rw [Finset.sum_add_distrib,← Finset.mul_sum,← Finset.mul_sum,add_assoc]]
-    have swap : (∑ i ∈ Finset.range (k+1),(1/2:ℝ)^i*(2^10+∑ t ∈ Finset.range T,fee t i))=
-        (∑ i ∈ Finset.range (k+1),(1/2:ℝ)^i)*2^10+
-          ∑ t ∈ Finset.range T,∑ i ∈ Finset.range (k+1),(1/2:ℝ)^i*fee t i := by
-      simp_rw [mul_add,Finset.sum_add_distrib,← Finset.sum_mul,Finset.mul_sum]
-      rw [Finset.sum_comm]
-    rw [swap]
-    apply add_le_add (by linarith only [half_sum (k+1)])
-    apply Finset.sum_le_sum; intro t ht
-    have hr' := hr t
-    have nn : 0 ≤ mom F.b*mom (r t) := mul_nonneg (nonneg hb₀.le) (nonneg hr')
-    by_cases hroot : root F x t
-    · have hV := charge hb₀ (by norm_num at hb; linarith) (root_load F x t (hm t (Finset.mem_range.mp ht)) hroot)
-      change mom (96+96*F.b*(1+r t)) ≤ 2^13*(2*r t+mom F.b*mom (r t)) at hV
-      have hV₀ : 0 ≤ mom (96+96*F.b*(1+r t)) := nonneg (by positivity)
-      have point (i : ℕ) : (1/2:ℝ)^i*fee t i ≤
-          v t*mom (96+96*F.b*(1+r t))*(if l t < i then (2/3:ℝ)^(i-l t) else 0) := by
-        dsimp only [fee]
-        by_cases h : l t < i
-        · rw [ite_eq_left ⟨hroot,h⟩,ite_eq_left h,weighted _ (by positivity),nth (by linarith)]
-          have e : (1/2:ℝ)^i=v t*(1/2:ℝ)^(i-l t) := by
-            dsimp only [v]; rw [← pow_add,Nat.add_sub_of_le h.le]
-          have p : (1/2:ℝ)^(i-l t)*(mom A)^(i-l t) ≤ (2/3:ℝ)^(i-l t) := by
-            rw [← mul_pow]
-            exact pow_le_pow_left₀ (mul_nonneg (by norm_num) (nonneg (by linarith))) (by linarith only [momA]) _
-          rw [e]
-          linarith only [mul_le_mul_of_nonneg_left p (mul_nonneg (hv t).le hV₀)]
-        · simp [h]
-      have s := Finset.sum_le_sum (s := Finset.range (k+1)) fun i _ => point i
-      rw [← Finset.mul_sum,tail_sum,ite_eq_left (Nat.lt_succ_of_le (hl t))] at s
-      apply s.trans
-      have q : 2-2*(2/3:ℝ)^(k+1-1-l t) ≤ 2 := by linarith only [show 0 ≤ (2/3:ℝ)^(k+1-1-l t) by positivity]
-      have a := mul_le_mul_of_nonneg_left q (mul_nonneg (hv t).le hV₀)
-      have b := mul_le_mul_of_nonneg_left hV (hv t).le
-      linarith only [a,b]
-    · have z : (∑ i ∈ Finset.range (k+1),(1/2:ℝ)^i*fee t i)=0 :=
-        Finset.sum_eq_zero fun i _ => by simp [fee,hroot]
-      rw [z]
-      have := hv t
-      have := nonneg hb₀.le
-      have := nonneg hr'
-      positivity
-  have small : 2^14*mom F.b ≤ c/2 := by
-    have s : Real.sqrt F.b ≤ 1/2^24 := (Real.sqrt_le_left (by norm_num)).mpr (hb.trans (by norm_num))
-    dsimp only [mom,c]
-    nlinarith only [mul_le_mul_of_nonneg_left s hb₀.le]
-  have S₀ : 0 ≤ S := Finset.sum_nonneg fun t _ => mul_nonneg (hv t).le (nonneg (hr t))
-  have chain := left.trans (all.trans right)
+  have chain : c/2*S - 2^15*(∑ t ∈ Finset.range T,v t*r t) -
+      c*(∑ t ∈ Finset.range T,if l t=0 then mom (r t) else 0) ≤ 2^11 := by
+    apply le_trans _ (account F x T hm hb hstart hinit)
+    unfold S
+    rw [Finset.mul_sum,Finset.mul_sum,Finset.mul_sum,← Finset.sum_sub_distrib,← Finset.sum_sub_distrib]
+    apply le_of_eq
+    apply Finset.sum_congr rfl
+    intro t _
+    dsimp only [cost,v,l,r,c]
+    ring
   have bound : c/2*S ≤ 2^16*U := by
     have c₁ : c ≤ 1 := by dsimp only [c]; norm_num at hb; linarith
-    nlinarith only [chain,mul_le_mul_of_nonneg_right small S₀,mul_le_mul_of_nonneg_left top hc.le,
-      mul_le_mul_of_nonneg_right c₁ (show 0 ≤ 2^12*U by linarith),first,big]
+    linarith only [chain,mul_le_mul_of_nonneg_left top hc.le,
+      mul_le_mul_of_nonneg_right c₁ (show 0 ≤ 2^12*U by linarith only [big]),first,big]
   have last : (1/2:ℝ)^k*(∑ t ∈ hits x T (Fin.last k),mom (load F x t)) ≤ S := by
     rw [Finset.mul_sum]
     refine le_trans (le_of_eq ?_) (Finset.sum_le_sum_of_subset_of_nonneg
@@ -461,11 +176,7 @@ lemma duration (F : Model k) (D z X : ℝ) (hD : 0 ≤ D) (hB : 96+D/F.w 0 ≤ F
   have he : 1 ≤ E := Real.one_le_exp hX
   let N := ∑ i,total F x T i
   have hN : 0 ≤ N := Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun t _ => (mass_pos F _ i).le
-  have hstart (hh : 0 < T) : root F x 0 := by
-    have h := (hm 0 hh).chosen
-    rw [hx] at h
-    change regular F.w (x 0).Y (active x 0); rw [hY]
-    exact first_regular F D _ h
+  have hstart : (x 0).p.1 = 0 := by rw [hx]; rfl
   obtain ⟨hlo,hocc⟩ := SeparableLogisticAttenuatedDuration.distribution F x T D z X hD hY wh hm halt
     hz hπ hnorm hX hR hshift
   change F.π 0*D/2 ≤ F.s*N at hlo
