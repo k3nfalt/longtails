@@ -47,18 +47,11 @@ lemma propagate (C B d : ℝ) (w : Fin (k+1) → ℝ) (Y : Site k → ℝ)
 lemma capacity {M τ h B d : ℝ} (j : ℕ) (hh : 0 < h) (ht : 0 ≤ τ)
     (hB : 0 ≤ B) (hd : 0 ≤ d) (hd' : 1+5*d ≤ 2)
     (hsmall : 256*B*τ ≤ M) :
-    4*(B*(1+5*d)^j)*(h*τ*(1/8:ℝ)^j) ≤ (h*M/(j+1:ℝ)^2)/2 := by
+    4*(B*(1+5*d)^j)*(h*τ*(1/8:ℝ)^j) ≤ (h*M/4^j)/2 := by
   have ha : 0 ≤ 1+5*d := by linarith
-  have hn : (j:ℝ)+1 ≤ (2:ℝ)^j := by
-    induction j with
-    | zero => norm_num
-    | succ j ih =>
-      rw [Nat.cast_succ,pow_succ]; nlinarith [one_le_pow₀ (by norm_num : (1:ℝ)≤2) (n := j)]
-  have hsq := pow_le_pow_left₀ (by positivity : 0 ≤ (j:ℝ)+1) hn 2
-  have z : (1+5*d)^j*(1/8:ℝ)^j*((j:ℝ)+1)^2 ≤ 1 := calc
-    _ ≤ (2:ℝ)^j*(1/8:ℝ)^j*(2^j)^2 :=
-      mul_le_mul (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ ha hd' j) (by positivity)) hsq (by positivity) (by positivity)
-    _ = 1 := by rw [← pow_mul,show j*2=2*j by omega,pow_mul,← mul_pow,← mul_pow]; norm_num
+  have z : (1+5*d)^j*(1/8:ℝ)^j*4^j ≤ 1 := by
+    rw [← mul_pow,← mul_pow]
+    exact pow_le_one₀ (by positivity) (by linarith)
   rw [le_div_iff₀ (by norm_num),le_div_iff₀ (by positivity)]
   nlinarith only [mul_le_mul_of_nonneg_left z (mul_nonneg (mul_nonneg hh.le ht) hB),
     mul_le_mul_of_nonneg_left hsmall hh.le,mul_nonneg (mul_nonneg hh.le ht) hB]

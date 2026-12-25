@@ -275,7 +275,7 @@ lemma terminal_cap (f : Environment k) {Y : Site k → ℝ} {p : Site k} {r : �
     exact ⟨by linarith only [hh,hbound],Finset.sum_nonneg fun j _ => hn j⟩
 
 lemma weight_total (l : Fin (k+1)) {M : ℝ} (hM : 0 < M) (π : Fin (k+1) → ℝ)
-    (hp : ∀ i,0 ≤ π i) (hr : ∀ i j : Fin (k+1),π j ≤ 2*((sep i j:ℕ)+1:ℝ)^2*π i) :
+    (hp : ∀ i,0 ≤ π i) (hr : ∀ i j : Fin (k+1),π j ≤ 2*4^(sep i j)*π i) :
     (∑ i ∈ tail l,π i.1*size M i.1) ≤ 96*π l*size M l := by
   have hwp := hM.trans_le (minimum_size hM.le l)
   rw [total]
@@ -314,7 +314,7 @@ variable {k : ℕ}
 lemma all_decay (l : Fin (k+1)) : (∑ i : Site k,decay l i.1) ≤ 96 := by
   have h : (∑ j : Fin (k+1),decay l j) ≤ 48 := by
     simpa using weighted k (fun _ => (1:ℝ)) (fun _ => by norm_num) (fun i j => by
-      nlinarith [sq_nonneg ((sep i j:ℕ):ℝ),Nat.cast_nonneg (sep i j) (α := ℝ)]) l
+      linarith [one_le_pow₀ (by norm_num : (1:ℝ) ≤ 4) (n := sep i j)]) l
   rw [Fintype.sum_prod_type]
   simp only [Fintype.sum_bool,Finset.sum_add_distrib]
   linarith
@@ -387,7 +387,7 @@ structure Frame (k : ℕ) where
   b : ℝ
   π : Fin (k+1) → ℝ
   hp : ∀ i,0 < π i
-  ratio : ∀ i j : Fin (k+1),π j ≤ 2*((sep i j:ℕ)+1:ℝ)^2*π i
+  ratio : ∀ i j : Fin (k+1),π j ≤ 2*4^(sep i j)*π i
   hb : 0 < b
   small : b ≤ 1/512
   hM : 10 ≤ M

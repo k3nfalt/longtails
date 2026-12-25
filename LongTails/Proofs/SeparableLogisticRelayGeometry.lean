@@ -3,41 +3,34 @@ import Mathlib.Tactic
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Analysis.InnerProductSpace.PiL2
 
-namespace LongTails.Proofs.SeparableLogisticLevelMoments
-
-lemma kernel (t : ℕ) : (∑ j ∈ Finset.range t,((j:ℝ)+1)^2*(1/2:ℝ)^j) ≤ 12 := by
-  let f := fun j : ℕ => (2*(j:ℝ)^2+8*(j:ℝ)+12)*(1/2:ℝ)^j
-  have hf (j : ℕ) : ((j:ℝ)+1)^2*(1/2:ℝ)^j=f j-f (j+1) := by dsimp only [f]; rw [Nat.cast_succ,pow_succ]; ring
-  simp_rw [hf]; rw [Finset.sum_range_sub']
-  have ht : 0 ≤ f t := by dsimp [f]; positivity
-  have hzero : f 0=12 := by norm_num [f]
-  linarith
-
-end LongTails.Proofs.SeparableLogisticLevelMoments
-
 namespace LongTails.Proofs.SeparableLogisticLevelWeights
 
-noncomputable def tailWeight (i : ℕ) : ℝ := 1/((i : ℝ)+1)^2
+lemma geometric_sum (n : ℕ) : (∑ j ∈ Finset.range n,(1/2:ℝ)^j) ≤ 2 := by
+  rw [geom_sum_eq (by norm_num : (1/2:ℝ) ≠ 1)]
+  rw [div_le_iff_of_neg (by norm_num)]
+  linarith [show 0 ≤ (1/2:ℝ)^n by positivity]
 
-lemma reciprocal_sum (n : ℕ) : (∑ i ∈ Finset.range n,tailWeight i) ≤ 2 := by
-  let f := fun i : ℕ => (2:ℝ)/((i:ℝ)+1)
-  have h (i : ℕ) : tailWeight i ≤ f i-f (i+1) := by
-    have hp : 0 < (i:ℝ)+1 := by positivity
-    dsimp only [tailWeight,f]; rw [Nat.cast_succ]
-    field_simp
-    nlinarith [Nat.cast_nonneg i (α := ℝ)]
-  have hh := Finset.sum_le_sum (s := Finset.range n) (fun i _ => h i)
-  rw [Finset.sum_range_sub',show f 0=2 by norm_num [f]] at hh
-  linarith [show 0 ≤ f n by dsimp only [f]; positivity]
+noncomputable def tailWeight (i : ℕ) : ℝ := 1/(4:ℝ)^i
+
+lemma tail_sum (n : ℕ) : (∑ i ∈ Finset.range n,tailWeight i) ≤ 2 := by
+  apply le_trans _ (geometric_sum n)
+  apply Finset.sum_le_sum
+  intro i _
+  rw [tailWeight,one_div,← inv_pow]
+  exact pow_le_pow_left₀ (by norm_num) (by norm_num) _
 
 noncomputable def density (k : ℕ) (i : Fin (k+1)) : ℝ := tailWeight i.val+tailWeight (k-i.val)+1/(k+1:ℝ)
 
 lemma minimum (k : ℕ) (i : Fin (k+1)) : 1/(k+1:ℝ) ≤ density k i := by
-  dsimp only [density,tailWeight]; linarith [show (0:ℝ) ≤ 1/((i:ℝ)+1)^2 by positivity,show (0:ℝ) ≤ 1/(((k-i.val:ℕ):ℝ)+1)^2 by positivity]
+  exact le_add_of_nonneg_left (by unfold tailWeight; positivity)
+
+lemma first_term (k : ℕ) (i : Fin (k+1)) : tailWeight i.val ≤ density k i :=
+  (le_add_of_nonneg_right (by unfold tailWeight; positivity)).trans
+    (le_add_of_nonneg_right (by positivity))
 
 lemma integrable (k : ℕ) : (∑ i,density k i) ≤ 5 := by
   have ha : (∑ i : Fin (k+1),tailWeight i.val) ≤ 2 := by
-    rw [Fin.sum_univ_eq_sum_range]; simpa using reciprocal_sum (k+1)
+    rw [Fin.sum_univ_eq_sum_range]; simpa using tail_sum (k+1)
   have hb : (∑ i : Fin (k+1),tailWeight (k-i.val))=(∑ i : Fin (k+1),tailWeight i.val) := by
     rw [← Equiv.sum_comp (Fin.revPerm (n := k+1)) (fun i => tailWeight i.val)]
     apply Finset.sum_congr rfl; intro i _; congr 1; change k-i.val=k+1-(i.val+1); omega
@@ -45,20 +38,17 @@ lemma integrable (k : ℕ) : (∑ i,density k i) ≤ 5 := by
   rw [mul_one_div,div_self (by positivity : (k:ℝ)+1 ≠ 0)]
   linarith
 
-lemma compare {i j d : ℕ} (hij : j ≤ i+d) : tailWeight i ≤ ((d:ℝ)+1)^2*tailWeight j := by
-  have h : (j:ℝ) ≤ (i:ℝ)+(d:ℝ) := by exact_mod_cast hij
-  have h₁ : (j:ℝ)+1 ≤ ((i:ℝ)+1)*((d:ℝ)+1) := by nlinarith [mul_nonneg (Nat.cast_nonneg i (α := ℝ)) (Nat.cast_nonneg d)]
-  have h₂ := pow_le_pow_left₀ (by positivity) h₁ 2
+lemma compare {i j d : ℕ} (hij : j ≤ i+d) : tailWeight i ≤ 4^d*tailWeight j := by
   unfold tailWeight
-  rw [mul_one_div,div_le_div_iff₀ (by positivity) (by positivity)]
-  nlinarith only [h₂]
+  rw [mul_one_div,div_le_div_iff₀ (by positivity) (by positivity),one_mul,mul_comm _ (4^i),← pow_add]
+  exact pow_le_pow_right₀ (by norm_num) hij
 
 lemma ratio (k : ℕ) (i j : Fin (k+1)) (d : ℕ) (h₁ : i.val ≤ j.val+d) (h₂ : j.val ≤ i.val+d) :
-    density k i ≤ ((d:ℝ)+1)^2*density k j := by
+    density k i ≤ 4^d*density k j := by
   have h₃ : k-j.val ≤ k-i.val+d := by omega
-  have h₄ : 1 ≤ ((d:ℝ)+1)^2 := by nlinarith [Nat.cast_nonneg d (α := ℝ),sq_nonneg (d:ℝ)]
-  dsimp only [density]
-  nlinarith only [compare h₂,compare h₃,mul_le_mul_of_nonneg_right h₄ (by positivity : 0 ≤ 1/(k+1:ℝ))]
+  simp only [density,mul_add]
+  exact add_le_add (add_le_add (compare h₂) (compare h₃))
+    (le_mul_of_one_le_left (by positivity) (one_le_pow₀ (by norm_num)))
 
 noncomputable def copies (k N : ℕ) (i : Fin (k+1)) := ⌈N*density k i⌉₊
 
@@ -76,7 +66,7 @@ end LongTails.Proofs.SeparableLogisticLevelWeights
 
 namespace LongTails.Proofs.SeparableLogisticDistanceKernel
 
-open LongTails.Proofs.SeparableLogisticLevelMoments
+open LongTails.Proofs.SeparableLogisticLevelWeights
 
 def sep (i j : ℕ) := (i-j)+(j-i)
 
@@ -112,22 +102,21 @@ noncomputable def decay (i j : ℕ) : ℝ := (1/8:ℝ)^(sep i j)
 lemma decay_symm (i j : ℕ) : decay i j=decay j i := by simp only [decay,sep,add_comm]
 
 lemma weighted (k : ℕ) (π : Fin (k+1) → ℝ) (hp : ∀ i,0 ≤ π i)
-    (hπ : ∀ i j : Fin (k+1),π j ≤ 2*((sep i j:ℕ)+1:ℝ)^2*π i) (i : Fin (k+1)) :
+    (hπ : ∀ i j : Fin (k+1),π j ≤ 2*4^(sep i j)*π i) (i : Fin (k+1)) :
     (∑ j,π j*decay i j) ≤ 48*π i := by
-  let f := fun d : ℕ => ((d:ℝ)+1)^2*(1/2:ℝ)^d
-  have hf (d : ℕ) : 0 ≤ f d := by dsimp only [f]; positivity
-  have hh := radial k i f hf
+  let f := fun d : ℕ => (1/2:ℝ)^d
   have h (j : Fin (k+1)) : π j*decay i j ≤ f (sep i j)*(2*π i) := by
-    have hd : decay i j ≤ (1/2:ℝ)^(sep i j) := pow_le_pow_left₀ (by norm_num) (by norm_num) _
-    have hb := mul_le_mul (hπ i j) hd (by dsimp [decay]; positivity)
-      (mul_nonneg (by positivity) (hp i))
-    dsimp only [f]; linarith only [hb]
+    calc
+      _ ≤ 2*4^(sep i j)*π i*decay i j :=
+        mul_le_mul_of_nonneg_right (hπ i j) (by unfold decay; positivity)
+      _ = (4^(sep i j)*decay i j)*(2*π i) := by ring
+      _ = _ := by rw [decay,← mul_pow]; norm_num [f]
   have hsum := Finset.sum_le_sum (s := Finset.univ) fun j _ => h j
   rw [← Finset.sum_mul] at hsum
-  have hk := kernel (k+1)
-  change (∑ d ∈ Finset.range (k+1), f d) ≤ 12 at hk
-  have hr := mul_le_mul_of_nonneg_right (show (∑ j : Fin (k+1),f (sep i j)) ≤ 24 by linarith) (by linarith [hp i] : 0 ≤ 2*π i)
-  linarith only [hsum,hr]
+  have hh := radial k i f (fun d => by dsimp only [f]; positivity)
+  have hk : (∑ d ∈ Finset.range (k+1),f d) ≤ 2 := geometric_sum (k+1)
+  have hr : (∑ j : Fin (k+1),f (sep i j)) ≤ 4 := by linarith
+  nlinarith only [hsum,mul_le_mul_of_nonneg_right hr (hp i),hp i]
 
 end LongTails.Proofs.SeparableLogisticDistanceKernel
 
