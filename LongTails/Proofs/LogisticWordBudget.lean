@@ -89,7 +89,6 @@ lemma plan_hard {J : ℕ} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
       (m < (p.n:ℕ) ∧ 16*(p.n:ℝ)^2 ≤ (p.R/p.γ)^2))
     {η : ℝ} (hη : 0 < η) (t : ℕ) (ht : t ≤ J) :
     ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
-  obtain ⟨I⟩ := instance_exists hp
   have ⟨n5,hc,ep,eu,gp,gR⟩ := hp
   let H := 1/sqrt p.ε
   let c := (p.R/p.γ)^2
@@ -114,13 +113,12 @@ lemma plan_hard {J : ℕ} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     · have g8 : g ≤ 1/8 := by
         rw [← eq] at hc
         nlinarith [(le_div_iff₀ (sq_pos_of_pos gg)).mp hc]
-      obtain ⟨D,hD⟩ := SeparableLogisticShortStep.below I gg g8 rp hγ hη
-        (by nlinarith : 16 ≤ H) (by omega) fine.le ep eu scale le_rfl early
+      obtain ⟨D,hD⟩ := SeparableLogisticShortStep.at_scale gg g8 rp hγ hη
+        (by nlinarith : 5 ≤ H) (by omega) fine.le ep scale early
       refine ⟨D,hD t (Nat.le_floor (ta.trans ?_))⟩
       rw [le_div_iff₀ (by positivity)]
       have q : 4096*A ≤ H := by nlinarith
-      nlinarith only [mul_le_mul_of_nonneg_right (mul_le_mul q
-        (show g^2 ≤ 1 by nlinarith) (sq_nonneg _) H0.le) H0.le]
+      nlinarith only [mul_le_mul_of_nonneg_left (show g^2 ≤ 1 by nlinarith) ap.le,q]
     have b : A^40 ≤ η*p.R^2/(p.n:ℝ) := by
       rw [le_div_iff₀ np]
       calc

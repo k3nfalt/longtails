@@ -95,9 +95,9 @@ lemma large_scale {p : Params} (hp : spec.valid p)
       have : (100:ℝ) ≤ A^2 := by nlinarith
       nlinarith
     have q3 : (q.n:ℝ) = 3 := rfl
-    obtain ⟨D, fail⟩ := SeparableLogisticShortStep.hard (p := q) (k := 2) (by decide) rfl g0 g8 rp
+    obtain ⟨D, fail⟩ := SeparableLogisticShortStep.hard (p := q) le_rfl g0 g8 rp
       (by change p.R*(1/sqrt (c-1)) = p.R/sqrt (c-1); ring) B0 qe
-      (by linarith [log_two_gt_d9]) (by rw [q3]; linarith) t (by
+      (by rw [q3]; linarith) t (by
         rw [q3, g2]
         calc
           3*q.ε*(t:ℝ)*(B*(1/(c-1))) ≤ 3*q.ε*((c-1)*A/10^74)*(A/10^28*(1/(c-1))) := by
