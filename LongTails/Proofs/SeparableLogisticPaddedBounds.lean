@@ -1,7 +1,6 @@
 import LongTails.Proofs.SeparableLogisticPaddedExecution
 import LongTails.Proofs.SeparableLogisticSquare
 import LongTails.Proofs.SeparableLogisticPlanarShooting
-import LongTails.Proofs.SeparableLogisticPlanePath
 import LongTails.Proofs.SeparableLogisticActiveData
 import LongTails.Proofs.SeparableLogisticWeightedHorizon
 import LongTails.Proofs.SeparableLogisticCoarseInstance
