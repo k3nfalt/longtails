@@ -73,4 +73,36 @@ lemma path_eq {p : Params} {k r : ℕ} (index : Groups k r ≃ Fin p.n)
     rw [Function.iterate_succ_apply', ih, path_succ]
     exact step_weights index e R g η _ hc
 
+lemma sample (p : Params) {k r : ℕ} (hk : 0 < k) (hr : 0 < r) (count : k+k+r=p.n)
+    (hR : 0 < p.R) (hγ : 0 < p.γ) (hg : p.γ/p.R ≤ 1/8) (hm : 1/3 ≤ (k:ℝ)/p.n) :
+    let g := p.γ/p.R
+    let m := (k:ℝ)/p.n
+    let α := (r:ℝ)/p.n
+    let c := m*slope g^2
+    1/16 ≤ c ∧ ∃ D : Instance p, ∀ (η : ℝ) (t : ℕ),
+      (∀ j ≤ t, p.ε < risk g c m α (η*p.R^2) (path g c m α (η*p.R^2) j)) →
+        p.ε < loss D.val ((stoppedStep D.val η)^[t] 0) := by
+  intro g m α c
+  have g0 : 0 < g := div_pos hγ hR
+  have hq : (3:ℝ)/16 ≤ slope g^2 := by
+    nlinarith only [slope_sq g0.le hg,pow_le_pow_left₀ g0.le hg 2]
+  have hc : 1/16 ≤ c := (by norm_num : (1:ℝ)/16 ≤ 1/3*(3/16)).trans
+    (mul_le_mul hm hq (by norm_num) (by positivity))
+  let e : Fin 3 ↪ Fin p.n := Fin.castLEEmb (by omega)
+  let index : Groups k r ≃ Fin p.n := Fintype.equivOfCardEq (by simp [Groups]; omega)
+  let D : Data p := data index (first e p.R g) (second e p.R g) (rare e p.R g)
+  have marginD : margin D = p.γ := by
+    rw [show margin D = p.R*g from rare_margin index hk hr e hR.le g0.le]
+    unfold g; field_simp
+  refine ⟨hc,⟨D,marginD,rare_radius index hk e hR g0.le hg⟩,?_⟩
+  intro η t miss
+  have hc' : ((k:ℝ)/p.n)*slope g^2 ≠ 0 := (by linarith : 0 < c).ne'
+  have hf (j : ℕ) (hj : j ≤ t) : p.ε < loss D ((step D η)^[j] 0) := by
+    unfold D
+    rw [path_eq index e p.R g η j hc',loss_weights index e p.R g η _ hc']
+    exact miss j hj
+  change p.ε < loss D ((stoppedStep D η)^[t] 0)
+  rw [stopped_of_miss D η t (fun j hj => hf j hj.le)]
+  exact hf t le_rfl
+
 end LongTails.Proofs.SeparableLogisticRareExecution

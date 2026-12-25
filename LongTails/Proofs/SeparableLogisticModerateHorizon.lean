@@ -9,10 +9,59 @@ open scoped RealInnerProductSpace
 
 namespace LongTails.Proofs.SeparableLogisticShortStep
 
+lemma initial_gap {p : Params} {m r : ℕ} (index : Groups m r ≃ Fin p.n) (e : Fin 3 ↪ Fin p.n)
+    {g t b B : ℝ} (hg : 0 < g) (ht : g ≤ t) (hu : t ≤ 3*g) (hR : 0 < p.R) (hB : 0 < B)
+    (hr : 0 < (r:ℝ)) (j : ℕ)
+    (gap : 5*(j:ℝ)*(B*(p.n:ℝ))*g^2 < Real.log 2-p.ε) :
+    let D := balanced index e g t b
+    let w := fun i : ℕ => (step D (B*(p.n:ℝ)/p.R^2))^[i] 0
+    (∀ i, ⟪w i,arm e g t b⟫ = ⟪w i,arm e g t (-b)⟫) → p.ε < loss D (w j) := by
+  intro D w eq
+  have hn : 2*(m:ℝ) + r = (p.n:ℝ) := by
+    have h := Fintype.card_congr index
+    simp only [Groups,Fintype.card_sum,Fintype.card_fin] at h
+    exact_mod_cast (show 2*m+r = (p.n:ℕ) by omega)
+  have mul (x z : ℝ) (hx : x ≤ 10*g^2) : x*Real.sigmoid z ≤ 10*g^2 :=
+    (mul_le_mul_of_nonneg_right hx (Real.sigmoid_nonneg z)).trans
+      (mul_le_of_le_one_right (by positivity) (Real.sigmoid_le_one z))
+  have score (s a : ℝ) (lo : -g ≤ s) (hi : s ≤ t) :
+      ⟪w j,arm e g s a⟫ ≤ j*(B*p.n)*(10*g^2) := by
+    have h₁ : g^2+t*s ≤ 10*g^2 := by
+      nlinarith only [mul_le_mul_of_nonneg_left hi (hg.le.trans ht),
+        pow_le_pow_left₀ (hg.le.trans ht) hu 2]
+    have h₂ : g^2-g*s ≤ 10*g^2 := by nlinarith [mul_le_mul_of_nonneg_left lo hg.le]
+    clear gap
+    induction j with
+    | zero => simp [w]
+    | succ j ih =>
+      rw [Nat.cast_succ,show w (j+1) = step D (B*(p.n:ℝ)/p.R^2) (w j) from
+        Function.iterate_succ_apply' _ _ _,score_update index e hR hr (eq j) s a]
+      rw [mul_assoc (2*(m:ℝ)/r) (g^2+t*s)]
+      calc
+        _ ≤ j*(B*p.n)*(10*g^2)+B*r*((2*m/r)*(10*g^2)+10*g^2) :=
+          add_le_add ih (mul_le_mul_of_nonneg_left (add_le_add
+            (mul_le_mul_of_nonneg_left (mul _ _ h₁) (by positivity)) (mul _ _ h₂)) (by positivity))
+        _ = _ := by rw [← hn]; field_simp
+  rw [loss,lt_div_iff₀ (by positivity)]
+  have one (i : Fin p.n) : p.ε < Real.log (1+Real.exp (-⟪w j,signed D i⟫)) := by
+    have h : ⟪w j,signed D i⟫ ≤ j*(B*p.n)*(10*g^2) := by
+      obtain ⟨k,rfl⟩ := index.surjective i
+      unfold D balanced; rw [signed_at]
+      rcases k with k | k | k
+      · exact score t b (by linarith) le_rfl
+      · exact score t (-b) (by linarith) le_rfl
+      · exact score (-g) 0 le_rfl (by linarith)
+    have tan := SeparableLogisticComparator.softplus_tangent 0 ⟪w j,signed D i⟫
+    norm_num [Real.sigmoid] at tan
+    linarith only [h,gap,tan]
+  simpa only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,mul_comm p.ε]
+    using Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty (fun i _ => one i)
+
 lemma hard {p : Params} (hn : 3 ≤ (p.n : ℕ)) {g B : ℝ}
     (hg : 0 < g) (hg' : g ≤ 1/8) (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hB : 0 < B)
-    (hε : 0 < p.ε) (hnε : (p.n:ℝ)*p.ε ≤ 1/5) (T : ℕ)
-    (hbudget : ((p.n:ℝ)*p.ε)*(T:ℝ)*(B*g^2) ≤ 1/4096) :
+    (hε : 0 < p.ε) (T : ℕ)
+    (horizon : ((p.n:ℝ)*p.ε ≤ 1/5 ∧ ((p.n:ℝ)*p.ε)*(T:ℝ)*(B*g^2) ≤ 1/4096) ∨
+      5*(T:ℝ)*(B*(p.n:ℝ))*g^2 < Real.log 2-p.ε) :
     ∃ I : Instance p, ∀ j ≤ T,p.ε < loss I.val ((stoppedStep I.val (B*(p.n:ℝ)/p.R^2))^[j] 0) := by
   classical
   let m := ((p.n:ℕ)-1)/2
@@ -53,6 +102,10 @@ lemma hard {p : Params} (hn : 3 ≤ (p.n : ℕ)) {g B : ℝ}
       rw [show w (j+1) = step D η (w j) from Function.iterate_succ_apply' _ _ _]
       exact (scores index e (B := B) hR rp (eq j)).2)
   have miss (j : ℕ) (hj : j ≤ T) : p.ε < loss D (w j) := by
+    rcases horizon with ⟨hnε,hbudget⟩ | gap
+    case inr =>
+      apply initial_gap index e hg ht ht' hR hB rp j _ eq
+      exact lt_of_le_of_lt (by gcongr) gap
     apply lt_of_lt_of_le _ (SeparableLogisticActiveData.row_loss D (w j) (index (.inr (.inr ⟨0,hr⟩))))
     rw [lt_div_iff₀ (by positivity),mul_comm,show signed D _ = arm e g (-g) 0 from
       signed_at index _ _ _ (.inr (.inr ⟨0,hr⟩))]
@@ -82,9 +135,9 @@ lemma at_scale {p : Params} {g H η : ℝ} (hg : 0 < g) (hg' : g ≤ 1/8)
   have hs : (p.n:ℝ)*p.ε ≤ 1/5 := by
     have h : 5*(p.n:ℝ) ≤ H*H := mul_le_mul hH hnH (by positivity) hp.le
     linarith only [mul_le_mul_of_nonneg_right h hε.le,hscale]
-  obtain ⟨I,hI⟩ := hard hn hg hg' hR hγ hB hε hs T (by
+  obtain ⟨I,hI⟩ := hard hn hg hg' hR hγ hB hε T (Or.inl ⟨hs,by
     have h := mul_le_mul hT (hB'.le.trans hstep) (by positivity) hp.le
-    linarith only [mul_le_mul_of_nonneg_right h hε.le,hscale])
+    linarith only [mul_le_mul_of_nonneg_right h hε.le,hscale]⟩)
   have heq : B*(p.n:ℝ)/p.R^2=η := by rw [hB']; field_simp
   exact ⟨I,by simpa only [heq] using hI⟩
 
