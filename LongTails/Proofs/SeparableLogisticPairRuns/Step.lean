@@ -1,158 +1,170 @@
-import LongTails.Proofs.SeparableLogisticPairRuns.Scalar
+import LongTails.Proofs.SeparableLogisticPairRuns.Orbit
 
 namespace LongTails.Proofs.SeparableLogisticPairRuns
 
 open Real Set
 
-structure Scores where
-  u : ℝ
-  y : ℝ
-  W : ℝ
+namespace Plan
 
-structure Model where
-  B : ℝ
-  β : ℝ
-  M : ℝ
-  a : ℝ
-  b : ℝ
-  θ : ℝ
-  shape : Shape a b θ
-  B_pos : 0 < B
-  β_pos : 0 < β
-  M_big : 10^5 ≤ M
+variable (F : Plan)
 
-namespace Model
+noncomputable def ν := 1 / F.B^2
+noncomputable def L := log F.H / F.B
 
-variable (F : Model) (w : Scores)
+lemma B_big : 10^170 ≤ F.B := by linarith only [F.step, F.big]
+lemma ν0 : 0 < F.ν := div_pos (by norm_num) (pow_pos F.B0 2)
 
-def k : ℝ := 3 - F.θ
-def A : ℝ := 7 - F.θ
-def D : ℝ := w.W - F.A * w.y
-noncomputable def p : ℝ := wt (w.y + w.u)
-noncomputable def q : ℝ := wt (w.y - F.a * w.u)
-noncomputable def r : ℝ := wt (w.y + F.D w - F.b * w.u)
-noncomputable def next : Scores :=
-  ⟨w.u + F.B * (p w - F.q w - F.θ * F.r w), w.y + F.β * (F.q w - F.k * F.r w),
-    w.W + F.M * F.β * F.r w⟩
-noncomputable def Ψ : ℝ := w.W - 4/100 * F.M * w.y
+lemma steep : F.B * F.ν ≤ 1/10^20 := by
+  have := F.B0
+  unfold ν
+  field_simp
+  linarith only [F.B_big]
 
-structure Lift : Prop where
-  W_nonneg : 0 ≤ w.W
-  floor : 0 ≤ w.y + F.k / F.M * w.W
+lemma ν_le : F.ν ≤ 1/10^20 :=
+  (le_mul_of_one_le_left F.ν0.le (by linarith only [F.B_big])).trans F.steep
 
-variable {F w}
+lemma log_big : 400 ≤ log F.H := by
+  have h := log_le_log (by positivity) F.big
+  rw [log_pow] at h
+  have : exp 2 ≤ 10 := by
+    rw [show (2:ℝ) = 1+1 by norm_num, exp_add]
+    nlinarith only [exp_one_lt_d9, exp_pos 1]
+  have t := log_le_log (exp_pos _) this
+  rw [log_exp] at t
+  norm_num at h
+  linarith only [t, h]
 
-lemma k_mem : F.k ∈ Icc (232/100 : ℝ) (235/100) := by
-  unfold k; constructor <;> linarith [F.shape.θ_mem.1, F.shape.θ_mem.2]
+lemma L0 : 0 < F.L := div_pos (by linarith only [F.log_big]) F.B0
 
-lemma A_mem : F.A ∈ Icc (632/100 : ℝ) (635/100) := by
-  unfold A; constructor <;> linarith [F.shape.θ_mem.1, F.shape.θ_mem.2]
+lemma log_small {x : ℝ} (h : 10^170 ≤ x) : log x ≤ x / 10^60 := by
+  have xp : 0 < x := by linarith
+  have q : 10^80 ≤ √x := le_sqrt_of_sq_le (by linarith)
+  have g := log_le_sub_one_of_pos (sqrt_pos.mpr xp)
+  rw [log_sqrt xp.le] at g
+  nlinarith only [q, g, sq_sqrt xp.le]
 
-lemma q_mem : F.q w ∈ Ioo (0 : ℝ) 1 := ⟨wt_pos _, wt_lt_one _⟩
-lemma r_mem : F.r w ∈ Ioo (0 : ℝ) 1 := ⟨wt_pos _, wt_lt_one _⟩
-lemma p_mem : p w ∈ Ioo (0 : ℝ) 1 := ⟨wt_pos _, wt_lt_one _⟩
+lemma L_le : F.L ≤ 1/10^20 := by
+  rw [L, div_le_iff₀ F.B0]
+  linarith only [F.step, log_small (x := F.H) (by linarith only [F.big]), F.B0]
 
-lemma M_pos : 0 < F.M := by linarith [F.M_big]
+lemma small : 3/F.H^2 < 1/10^10 := by
+  rw [div_lt_iff₀ (pow_pos F.H0 2)]
+  nlinarith only [F.big]
 
-lemma Lift.next (h : F.Lift w) : F.Lift (F.next w) := by
-  have m := F.M_pos
-  have r0 := (F.r_mem (w := w)).1
-  have q0 := (F.q_mem (w := w)).1
+lemma sat : exp (-(F.B * (1/100))) ≤ F.ν := by
+  rw [exp_neg, ν, ← one_div]
+  apply one_div_le_one_div_of_le (pow_pos F.B0 2)
+  rw [← log_le_iff_le_exp (pow_pos F.B0 2), log_pow]
+  norm_num
+  linarith only [log_small F.B_big, F.B0]
+
+lemma cold {x b : ℝ} (h : b ≤ x) (e : exp (-(F.B*b)) ≤ F.ν) : wt (F.B*x) ≤ F.ν :=
+  (wt_le_exp _).trans ((exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_left h F.B0.le))).trans e)
+
+lemma hot {x b : ℝ} (h : x ≤ -b) (e : exp (-(F.B*b)) ≤ F.ν) : 1 - F.ν ≤ wt (F.B*x) := by
+  have := F.cold (x := -x) (by linarith only [h] : b ≤ -x) e
+  rw [mul_neg, ← wt_compl] at this
+  linarith only [this]
+
+noncomputable abbrev next (a : ℝ) (w : State) := (F.frame a).next F.B w
+
+variable {a : ℝ} {w : State}
+
+lemma next_v : (F.next a w).v = w.v + w.q F.B - a*(w.p F.B a + w.r F.B a) := rfl
+lemma next_y : (F.next a w).y = w.y + F.d*(w.p F.B a - 2*w.r F.B a) := rfl
+lemma next_z : (F.next a w).z = w.z + F.S a*w.r F.B a := rfl
+
+lemma height (ha : a ∈ Range) (w : State) :
+    w.z ≤ (F.next a w).z ∧ (F.next a w).z ≤ w.z + F.S a := by
+  rw [next_z]
+  exact ⟨le_add_of_nonneg_right (mul_nonneg (F.S_pos ha).le (wt_pos _).le),
+    add_le_add_right (mul_le_of_le_one_right (F.S_pos ha).le (wt_lt_one _).le) _⟩
+
+lemma drift (a : ℝ) (w : State) :
+    w.y - 2*F.d ≤ (F.next a w).y ∧ (F.next a w).y ≤ w.y + F.d := by
+  have p : 0 < w.p F.B a := wt_pos _
+  have P : w.p F.B a < 1 := wt_lt_one _
+  have r : 0 < w.r F.B a := wt_pos _
+  have R : w.r F.B a < 1 := wt_lt_one _
+  rw [next_y]
+  constructor <;> nlinarith only [p, P, r, R, F.d0]
+
+structure High (w : State) : Prop where
+  v : w.v ∈ Icc (25/100 : ℝ) (45/100)
+  y : |w.y| ≤ 2/1000
+  z : w.z ≤ 2/1000
+
+lemma high_scores (ha : a ∈ Range) (h : High w) :
+    1/100 ≤ w.v ∧ w.x a ≤ -(1/100) ∧ w.u a ≤ -(1/100) := by
+  have av := mul_le_mul ha.1 h.v.1 (by norm_num) (by linarith only [ha.1])
+  unfold State.x State.u
+  obtain ⟨l, u⟩ := abs_le.mp h.y
+  exact ⟨by linarith only [h.v.1], by linarith only [u, av], by linarith only [h.z, l, av]⟩
+
+lemma high_weights (ha : a ∈ Range) (h : High w) :
+    w.q F.B ≤ F.ν ∧ 1-F.ν ≤ w.p F.B a ∧ 1-F.ν ≤ w.r F.B a := by
+  obtain ⟨v,x,u⟩ := high_scores ha h
+  exact ⟨F.cold v F.sat, F.hot x F.sat, F.hot u F.sat⟩
+
+lemma high_live (ha : a ∈ Range) (h : High w) : F.Live a w :=
+  Or.inr (F.small.trans_le (by linarith only [(F.high_weights ha h).2.1, F.ν_le]))
+
+lemma drop (ha : a ∈ Range) (h : High w) :
+    |(F.next a w).v - (w.v-2*a)| ≤ 2*F.ν ∧ |(F.next a w).y - (w.y-F.d)| ≤ 3*F.d*F.ν ∧
+    w.z + F.S a/2 ≤ (F.next a w).z := by
+  obtain ⟨q,p,r⟩ := F.high_weights ha h
+  have Q : 0 < w.q F.B := wt_pos _
+  have P : w.p F.B a < 1 := wt_lt_one _
+  have R : w.r F.B a < 1 := wt_lt_one _
+  have A : 0 < a := by linarith only [ha.1]
+  rw [next_v, next_y, next_z]
+  refine ⟨abs_le.mpr ⟨?_,?_⟩, abs_le.mpr ⟨?_,?_⟩, ?_⟩
+  · nlinarith only [Q,P,R,F.ν0,A]
+  · nlinarith only [q,p,r,A,ha.2,F.ν0]
+  · nlinarith only [F.d0,p,R,F.ν0]
+  · nlinarith only [F.d0,P,r,F.ν0]
+  · nlinarith only [F.S_pos ha, show 1/2 ≤ w.r F.B a by linarith only [r, F.ν_le]]
+
+lemma first (a : ℝ) : F.orb 1 a = ⟨1/2-a,-F.d/2,F.S a/2⟩ := by
+  simp [orb, frame, Frame.orbit, Frame.next, State.q, State.p, State.r, State.x, State.u, wt]
   constructor
-  · have := mul_pos (mul_pos m F.β_pos) r0
-    change 0 ≤ w.W + F.M * F.β * F.r w
-    linarith [h.W_nonneg]
-  · have e : (F.next w).y + F.k / F.M * (F.next w).W =
-        w.y + F.k / F.M * w.W + F.β * F.q w := by
-      change w.y + F.β * (F.q w - F.k * F.r w) + F.k / F.M * (w.W + F.M * F.β * F.r w) = _
-      field_simp
-      ring
-    rw [e]
-    linarith [h.floor, mul_pos F.β_pos q0]
+  · ring
+  constructor <;> ring
 
-lemma Lift.y_lower (h : F.Lift w) (hD : 0 ≤ F.D w) : -(1/100) * F.D w ≤ w.y := by
-  have m := F.M_pos
-  have f := mul_nonneg m.le h.floor
-  have e : F.M * (w.y + F.k / F.M * w.W) = F.M * w.y + F.k * w.W := by field_simp
-  rw [e] at f
-  have d : w.W = F.D w + F.A * w.y := by unfold D; ring
-  rw [d] at f
-  by_contra! bad
-  have yM := mul_lt_mul_of_pos_left bad m
-  have DM := mul_le_mul_of_nonneg_right F.M_big hD
-  have kD := mul_le_mul_of_nonneg_right F.k_mem.2 hD
-  have kA := mul_nonneg (by linarith [F.k_mem.1] : 0 ≤ F.k) (by linarith [F.A_mem.1] : 0 ≤ F.A)
-  have kAy := mul_nonpos_of_nonneg_of_nonpos kA (by linarith : w.y ≤ 0)
-  linarith
+lemma first_high (ha : a ∈ Range) : High (F.orb 1 a) := by
+  rw [first]
+  refine ⟨⟨?_, ?_⟩, abs_le.mpr ⟨?_, ?_⟩, ?_⟩ <;> dsimp <;>
+    linarith only [ha.1,ha.2,F.d0,F.thin,F.S_le ha]
 
-lemma Lift.mate (h : F.Lift w) (hD : 0 ≤ F.D w) : 0 ≤ F.D w + 2 * w.y := by
-  linarith [h.y_lower hD]
+lemma start (ha : a ∈ Range) :
+    F.Past 2 a ∧ |(F.orb 2 a).v - (1/2-3*a)| ≤ 2*F.ν ∧
+      |(F.orb 2 a).y + 3*F.d/2| ≤ 3*F.d*F.ν ∧ (F.orb 2 a).z ∈ Icc 0 (2*F.S a) := by
+  have high := F.first_high ha
+  refine ⟨?_, ?_⟩
+  · intro i hi
+    rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl
+    · left
+      change 3/F.H^2 < wt (F.B * 0)
+      simp only [wt, mul_zero, exp_zero]
+      linarith only [F.small]
+    · exact F.high_live ha high
+  · obtain ⟨v,y,z⟩ := F.drop ha high
+    have u := (F.height ha (F.orb 1 a)).2
+    rw [show F.orb 2 a = F.next a (F.orb 1 a) from F.orb_succ 1 a]
+    have one : (F.orb 1 a).v = 1/2-a ∧ (F.orb 1 a).y = -F.d/2 ∧ (F.orb 1 a).z = F.S a/2 :=
+      by rw [F.first]; exact ⟨rfl, rfl, rfl⟩
+    exact ⟨by rw [show 1/2-3*a = (F.orb 1 a).v - 2*a by rw [one.1]; ring]; exact v,
+      by rw [show (F.next a (F.orb 1 a)).y + 3*F.d/2 =
+        (F.next a (F.orb 1 a)).y - ((F.orb 1 a).y - F.d) by rw [one.2.1]; ring]; exact y,
+      by linarith only [z, one.2.2, F.S_pos ha], by linarith only [u, one.2.2, F.S_pos ha]⟩
 
-structure Calm (F : Model) (w : Scores) : Prop where
-  lift : F.Lift w
-  D_ge : 5 ≤ F.D w
-  W_ge : F.M * F.β ≤ w.W
+lemma start_cross {l r : ℝ} (hl : -(9/1000) ≤ l) (lr : l ≤ r) (hr : r ≤ 9/1000) :
+    ∃ x y, Icc x y ⊆ Range ∧ Crossing (fun a => (F.orb 2 a).v) x y l r := by
+  apply trim (by norm_num) (F.orb_cont 2).1 lr
+  have v := abs_le.mp (F.start (a := 16/100) (by constructor <;> norm_num)).2.1
+  have w := abs_le.mp (F.start (a := 17/100) (by constructor <;> norm_num)).2.1
+  exact Or.inr ⟨by linarith only [hr,v.1,F.ν_le], by linarith only [hl,w.2,F.ν_le]⟩
 
-lemma Calm.r_le (h : F.Calm w) (hu : |w.u| ≤ 1) : F.r w ≤ 3/100 * F.q w :=
-  ratio_upper F.shape hu h.D_ge (h.lift.y_lower (by linarith [h.D_ge]))
+end Plan
 
-lemma D_next : F.D (F.next w) = F.D w + F.β * ((F.M + F.k * F.A) * F.r w - F.A * F.q w) := by
-  unfold D next
-  ring
-
-lemma Calm.next (h : F.Calm w) (hu : |w.u| ≤ 1) : F.Calm (F.next w) := by
-  have m := F.M_pos
-  have r0 := (F.r_mem (w := w)).1
-  have q0 := (F.q_mem (w := w)).1
-  have q1 := (F.q_mem (w := w)).2
-  have b := F.β_pos
-  have W' : w.W ≤ (F.next w).W := by
-    change w.W ≤ w.W + F.M * F.β * F.r w
-    linarith [mul_pos (mul_pos m b) r0]
-  refine ⟨h.lift.next, ?_, h.W_ge.trans W'⟩
-  rw [D_next]
-  have kA := mul_nonneg (by linarith [F.k_mem.1] : 0 ≤ F.k) (by linarith [F.A_mem.1] : 0 ≤ F.A)
-  by_cases low : F.D w ≤ 6
-  · have ratio : F.q w ≤ 1000 * F.r w := ratio_lower F.shape hu low
-    have gain : 0 ≤ (F.M + F.k * F.A) * F.r w - F.A * F.q w := by
-      nlinarith [F.M_big, F.A_mem.2, mul_nonneg kA r0.le]
-    nlinarith [h.D_ge, mul_nonneg b.le gain]
-  · obtain ⟨lo, hi⟩ := abs_le.mp hu
-    have yq : w.y * F.q w ≤ 2 := by
-      have e := mul_wt_le (w.y - F.a * w.u)
-      change (w.y - F.a * w.u) * F.q w ≤ 1 at e
-      have au : F.a * w.u ≤ 1 := by nlinarith [F.shape.a_mem.1, F.shape.a_mem.2]
-      nlinarith
-    have cost : F.M * (F.β * F.q w) ≤ F.D w + 2 * F.A := by
-      have d : w.W = F.D w + F.A * w.y := by unfold D; ring
-      have t := mul_le_mul_of_nonneg_right h.W_ge q0.le
-      rw [d] at t
-      nlinarith [F.A_mem.1, h.D_ge]
-    have cut : F.A * (F.β * F.q w) ≤ F.D w - 5 := by
-      have x := mul_pos b q0
-      nlinarith [F.M_big, F.A_mem.1, F.A_mem.2, h.D_ge]
-    nlinarith [mul_nonneg b.le (mul_nonneg kA r0.le), mul_nonneg b.le (mul_nonneg m.le r0.le)]
-
-lemma Calm.y_step (h : F.Calm w) (hu : |w.u| ≤ 1) :
-    8/10 * (F.β * F.q w) ≤ (F.next w).y - w.y ∧ (F.next w).y - w.y ≤ F.β * F.q w := by
-  have r1 := h.r_le hu
-  have r0 := (F.r_mem (w := w)).1
-  have q0 := (F.q_mem (w := w)).1
-  have e : (F.next w).y - w.y = F.β * (F.q w - F.k * F.r w) := by unfold Model.next; ring
-  rw [e]
-  have kr : F.k * F.r w ≤ 2/10 * F.q w := by nlinarith [F.k_mem.1, F.k_mem.2]
-  have kr0 := mul_nonneg (by linarith [F.k_mem.1] : 0 ≤ F.k) r0.le
-  constructor <;> nlinarith [F.β_pos]
-
-lemma Calm.Ψ_step (h : F.Calm w) (hu : |w.u| ≤ 1) : F.Ψ (F.next w) ≤ F.Ψ w := by
-  have r1 := h.r_le hu
-  have s := (h.y_step hu).1
-  have m := mul_pos F.M_pos F.β_pos
-  have W' : (F.next w).W = w.W + F.M * F.β * F.r w := rfl
-  unfold Ψ
-  rw [W']
-  nlinarith [mul_le_mul_of_nonneg_left r1 m.le, mul_le_mul_of_nonneg_left s F.M_pos.le,
-    mul_pos m (F.q_mem (w := w)).1]
-
-end Model
 end LongTails.Proofs.SeparableLogisticPairRuns

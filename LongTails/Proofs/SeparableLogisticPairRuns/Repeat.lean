@@ -1,287 +1,143 @@
-import LongTails.Proofs.SeparableLogisticPairRuns.Warm
+import LongTails.Proofs.SeparableLogisticPairRuns.Reset
 
-namespace LongTails.Proofs.SeparableLogisticPairRuns.Plan
+namespace LongTails.Proofs.SeparableLogisticPairRuns
 
 open Real Set
 
-variable {P : Plan}
+namespace Medium
 
-lemma wt_large {x : ℝ} (h : x ≤ 0) : 40/100 ≤ wt x := by
+variable {F : Plan} {a : ℝ} {w : State} {j : ℕ}
+
+variable {i t : ℕ} {l r : ℝ}
+
+lemma wt_two : wt 2 ≤ 1/5 := by
   unfold wt
-  rw [le_div_iff₀ (by positivity)]
-  linarith [exp_le_one_iff.mpr h]
+  apply one_div_le_one_div_of_le (by norm_num)
+  rw [show (2:ℝ) = 1+1 by norm_num,exp_add]
+  nlinarith only [exp_one_gt_d9]
 
-lemma wt_small {x : ℝ} (h : 2 ≤ x) : wt x ≤ 27/100 := by
-  have q := quadratic_le_exp_of_nonneg (by linarith : 0 ≤ x)
-  unfold wt
-  rw [div_le_iff₀ (by positivity)]
-  nlinarith
+lemma forward (ha : a ∈ Range) (e : w.v = -2/F.B) : 4/10 ≤ (F.next a w).v := by
+  have q : 4/5 ≤ w.q F.B := by
+    rw [State.q,e,mul_div_cancel₀ _ F.B0.ne',← wt_compl]
+    linarith only [wt_two]
+  have k : -2/F.B ≥ -(1/100) := by
+    rw [ge_iff_le,le_div_iff₀ F.B0]
+    linarith only [F.B_big]
+  have p : w.p F.B a + w.r F.B a ≤ 2 := by
+    linarith only [show w.p F.B a < 1 from wt_lt_one _,show w.r F.B a < 1 from wt_lt_one _]
+  rw [Plan.next_v]
+  linarith only [k,e,q,mul_le_mul_of_nonneg_left p (by linarith only [ha.1] : 0 ≤ a),ha.2]
 
-lemma choose_weight {t n : ℕ} {l r : ℝ} (S : Stage P t n P.N l r) :
-    ∃ l' r', Icc l' r' ⊆ Icc l r ∧
-      Crossing (fun θ => wt ((P.orb (t + P.J) θ).y - (1 - P.δ) * (P.orb (t + P.J) θ).u))
-        l' r' (27/100) (40/100) ∧
-      ∀ θ, ∀ h : θ ∈ Range, θ ∈ Icc l' r' →
-        P.Near h P.J (P.orb t θ) (P.orb (t + P.J) θ) ∧ |(P.orb (t + P.J) θ).u| ≤ 2^P.J ∧
-        ∀ k < t + P.J, P.Alive (P.orb k θ) := by
-  obtain ⟨l₁, r₁, s₁, C, H, A⟩ := S.widen le_rfl
-  have wide := P.log_top_le
-  have top1 : 0 < P.top := by linarith [P.top_large]
-  have L0 : 0 ≤ log P.top := log_nonneg (by linarith [P.top_large])
-  have δ1 := P.δ_le
-  have ybound : ∀ θ, ∀ h : θ ∈ Range, θ ∈ Icc l₁ r₁ →
-      |(P.orb (t + P.J) θ).y| ≤ log P.top + 1 := by
-    intro θ h m
-    have e := ((H θ h m).top_le (S.good θ h (s₁ m)) le_rfl).2
-    rw [← le_log_iff_exp_le (by linarith), log_mul (by norm_num) top1.ne'] at e
-    linarith [log_two_lt_d9]
-  have lm : l₁ ∈ Icc l₁ r₁ := ⟨le_rfl, C.order⟩
-  have rm : r₁ ∈ Icc l₁ r₁ := ⟨C.order, le_rfl⟩
-  have up {θ : ℝ} (m : θ ∈ Icc l₁ r₁) (e : (P.orb (t + P.J) θ).u = 2^P.J) :
-      40/100 ≤ wt ((P.orb (t + P.J) θ).y - (1 - P.δ) * (P.orb (t + P.J) θ).u) := by
-    apply wt_large
-    have y := (abs_le.mp (ybound θ (S.sub (s₁ m)) m)).2
-    rw [e]
-    nlinarith
-  have down {θ : ℝ} (m : θ ∈ Icc l₁ r₁) (e : (P.orb (t + P.J) θ).u = -2^P.J) :
-      wt ((P.orb (t + P.J) θ).y - (1 - P.δ) * (P.orb (t + P.J) θ).u) ≤ 27/100 := by
-    apply wt_small
-    have y := (abs_le.mp (ybound θ (S.sub (s₁ m)) m)).1
-    rw [e]
-    nlinarith
-  have cont := P.orb_continuous (t + P.J)
-  have hu := cont.1
-  have hy := cont.2.1
-  obtain ⟨l₂, r₂, s₂, C₂⟩ := trim (α := 27/100) (β := 40/100) C.order
-    (by fun_prop : Continuous (fun θ =>
-      wt ((P.orb (t + P.J) θ).y - (1 - P.δ) * (P.orb (t + P.J) θ).u))).continuousOn
-    (by norm_num) (by
-      rcases C.ends with ⟨a, b⟩ | ⟨a, b⟩
-      · exact Or.inl ⟨down lm a, up rm b⟩
-      · exact Or.inr ⟨up lm a, down rm b⟩)
-  exact ⟨l₂, r₂, s₂.trans s₁, C₂, fun θ h m =>
-    ⟨H θ h (s₂ m), abs_of_cross C (s₂ m), A θ (s₂ m)⟩⟩
+lemma backward (ha : a ∈ Range) (e : w.v = 100*F.L) (y : w.y ≤ 2*F.L) :
+    (F.next a w).v ≤ -(1/10) := by
+  have v : F.B*w.v ≥ 100 := by linarith only [congrArg (fun x => F.B*x) e,F.L_eq,F.log_big]
+  have av := mul_le_mul_of_nonneg_right ha.1 (show 0 ≤ w.v by linarith only [e,F.L0])
+  have x : 100 ≤ -(F.B*w.x a) := by
+    unfold State.x
+    linarith only [mul_le_mul_of_nonneg_left (by linarith only [av,e,y] :
+      w.y-a*w.v ≤ -14*F.L) F.B0.le,F.L_eq,F.log_big]
+  have p : 99/100 ≤ w.p F.B a := by
+    unfold State.p
+    have m := wt_anti x
+    rw [← wt_compl] at m
+    linarith only [m,mul_wt_le 100]
+  have q : w.q F.B ≤ 1/100 := by unfold State.q; linarith only [wt_anti v,mul_wt_le 100]
+  have r : 0 < w.r F.B a := wt_pos _
+  rw [Plan.next_v]
+  have g := mul_le_mul ha.1 (le_add_of_le_of_nonneg p r.le) (by norm_num) (by linarith only [ha.1])
+  linarith only [g,e,F.L_le,q]
 
-lemma orb_four {θ : ℝ} (h : θ ∈ Range) (t : ℕ) :
-    P.orb (t + 4) θ = (P.model h).next ((P.model h).next ((P.model h).next
-      ((P.model h).next (P.orb t θ)))) := by
-  rw [show t + 4 = t + 1 + 1 + 1 + 1 by ring, orb_next h, orb_next h, orb_next h, orb_next h]
+lemma restore (G : Medium F) (ha : a ∈ Range) (v : w.v ∈ F.I)
+    (low : -(1/1000) ≤ w.y) (h : F.Bound F.P a w) (z : w.z ≤ 1/1000)
+    (jump : (F.next a w).v ∈ Icc (30/100 : ℝ) (38/100)) :
+    Plan.High (F.next a w) ∧ F.Bound 0 a (F.next a (F.next a w)) := by
+  have y := (G.cap ha v h le_rfl).1
+  have W := gap_le ha v low y
+  obtain ⟨lo,hi⟩ := F.drift a w
+  have H : Plan.High (F.next a w) := by
+    refine ⟨⟨by linarith only [jump.1], by linarith only [jump.2]⟩,
+      abs_le.mpr ⟨?_,?_⟩,(F.height ha w).2.trans ?_⟩
+    · linarith only [lo,low,F.thin]
+    · linarith only [hi,y,F.L_le,F.thin]
+    · linarith only [z,F.S_le ha]
+  refine ⟨H,simple ?_⟩
+  have ret := (abs_le.mp (F.drop ha H).2.1).2
+  have n := mul_le_mul_of_nonneg_left F.ν_le F.d0.le
+  rcases le_total w.y (F.A a) with u | u
+  · have err : 3*F.d*F.ν ≤ (2/10)/F.B := by
+      rw [le_div_iff₀ F.B0]
+      linarith only [mul_le_mul_of_nonneg_left F.steep F.d0.le,F.thin]
+    linarith only [ret,hi,u,err]
+  · have q : 29/100 ≤ w.q F.B := by
+      have e := jump.1
+      rw [Plan.next_v] at e
+      have r : 0 < w.p F.B a + w.r F.B a := add_pos (wt_pos _) (wt_pos _)
+      linarith only [e,mul_pos (by linarith only [ha.1] : 0 < a) r,v.2,F.L_le]
+    have V : F.B*w.v ≤ 2 := by
+      by_contra! bad
+      exact (not_lt_of_ge ((wt_anti bad.le).trans wt_two)) (by
+        change _ < w.q F.B; linarith only [q])
+    have X : 10 ≤ F.B*w.x a := by
+      unfold State.x
+      have A := mul_le_mul_of_nonneg_left V (show 0 ≤ a by linarith only [ha.1])
+      have e : 0 < log F.M := by linarith only [F.log_M,F.log_big]
+      linarith only [A,F.log_M,F.log_big,F.A_eq a,ha.2, mul_le_mul_of_nonneg_right u F.B0.le,
+        mul_pos (by linarith only [ha.1] : 0 < a) e]
+    have p : w.p F.B a ≤ 1/10 := by unfold State.p; linarith only [wt_anti X,mul_wt_le 10]
+    have r : 0 < w.r F.B a := wt_pos _
+    have b : w.y ≤ F.A a+(2/10)/F.B + 3*F.d/100 := by
+      unfold Plan.Bound Plan.Φ at h
+      linarith only [h,(F.summands (le_refl F.P)).1,mul_le_mul_of_nonneg_left W F.d0.le,F.d0]
+    have y0 : (F.next a w).y ≤ w.y+F.d/10 := by
+      rw [Plan.next_y]
+      nlinarith only [p,r,F.d0]
+    linarith only [ret,y0,b,n,F.d0]
 
-lemma Climb.return {t n : ℕ} {l r : ℝ} (S : Stage P t n P.N l r) (hn : n ≤ P.L) :
-    ∃ l' r', Stage P (t + P.J + 4) (n + 1) 0 l' r' := by
-  obtain ⟨l₁, r₁, s₁, C, H⟩ := choose_weight S
-  have big := P.B_large
-  have R := fun θ (h : θ ∈ Range) (m : θ ∈ Icc l₁ r₁) =>
-    return_moves (S.good θ h (s₁ m)) (H θ h m).1 hn (H θ h m).2.1 (C.inside θ m)
-  have lm : l₁ ∈ Icc l₁ r₁ := ⟨le_rfl, C.order⟩
-  have rm : r₁ ∈ Icc l₁ r₁ := ⟨C.order, le_rfl⟩
-  have up {θ : ℝ} (m : θ ∈ Icc l₁ r₁)
-      (e : wt ((P.orb (t + P.J) θ).y - (1 - P.δ) * (P.orb (t + P.J) θ).u) = 27/100) :
-      1 ≤ (P.orb (t + P.J + 4) θ).u := by
-    have h := S.sub (s₁ m)
-    have u := (abs_le.mp (R θ h m).1).1
-    rw [← orb_four h] at u
-    change _ ≤ (P.orb (t + P.J + 4) θ).u - P.B * (1 - θ - wt ((P.orb (t + P.J) θ).y - (1 - P.δ) * (P.orb (t + P.J) θ).u)) at u
-    rw [e] at u
-    nlinarith [h.2]
-  have down {θ : ℝ} (m : θ ∈ Icc l₁ r₁)
-      (e : wt ((P.orb (t + P.J) θ).y - (1 - P.δ) * (P.orb (t + P.J) θ).u) = 40/100) :
-      (P.orb (t + P.J + 4) θ).u ≤ -1 := by
-    have h := S.sub (s₁ m)
-    have u := (abs_le.mp (R θ h m).1).2
-    rw [← orb_four h] at u
-    change (P.orb (t + P.J + 4) θ).u - P.B * (1 - θ - wt ((P.orb (t + P.J) θ).y - (1 - P.δ) * (P.orb (t + P.J) θ).u)) ≤ _ at u
-    rw [e] at u
-    nlinarith [h.1]
-  obtain ⟨l₂, r₂, s₂, C₂⟩ := trim (α := -1) (β := 1) C.order
-    (P.orb_continuous (t + P.J + 4)).1.continuousOn (by norm_num) (by
-      rcases C.ends with ⟨a, b⟩ | ⟨a, b⟩
-      · exact Or.inr ⟨up lm a, down rm b⟩
-      · exact Or.inl ⟨down lm a, up rm b⟩)
-  refine ⟨l₂, r₂, s₂.trans (s₁.trans S.sub), C₂, fun θ h m => ?_, fun θ m i hi => ?_⟩
-  · obtain ⟨_, y0, y1, W0, W1, _⟩ := R θ h (s₂ m)
-    rw [orb_four h]
-    exact (S.good θ h (s₁ (s₂ m))).renew (H θ h (s₂ m)).1.lift.next.next.next.next y0 y1 W0 W1
-  · have h := S.sub (s₁ (s₂ m))
-    obtain ⟨_, _, _, _, _, a0, a1, a2, a3⟩ := R θ h (s₂ m)
-    by_cases early : i < t + P.J
-    · exact (H θ h (s₂ m)).2.2 i early
-    obtain rfl | rfl | rfl | rfl : i = t + P.J ∨ i = t + P.J + 1 ∨ i = t + P.J + 1 + 1 ∨
-        i = t + P.J + 1 + 1 + 1 := by omega
-    · exact a0
-    · rw [orb_next h]; exact a1
-    · rw [orb_next h, orb_next h]; exact a2
-    · rw [orb_next h, orb_next h, orb_next h]; exact a3
+noncomputable def capZ (F : Plan) (i j : ℕ) (a : ℝ) :=
+  100*F.L+(3+4*(i:ℝ)+(j:ℝ)/F.H)*F.S a
 
-lemma start_point {θ : ℝ} (h : θ ∈ Range) :
-    (P.Warm h 0 (P.orb 4 θ) ∧ P.M θ * P.β ≤ (P.model h).D (P.orb 4 θ) ∧
-      (P.orb 4 θ).y ≤ 0 ∧ (P.model h).Ψ (P.orb 4 θ) ≤ 2 * (P.M θ * P.β)) ∧ |(P.orb 4 θ).u - P.B * (1 - 3/2 * θ)| ≤ P.B / 1000 ∧
-      ∀ i < 4, P.Alive (P.orb i θ) := by
-  have b := P.B_pos
-  have β0 := P.β_pos
-  have S := sharp (P := P) h
-  set F := P.model h with hF
-  have m : 0 < P.M θ * P.β := mul_pos F.M_pos β0
-  have half : wt 0 = 1/2 := by unfold wt; norm_num
-  have zero : P.orb 0 θ = ⟨0, 0, 0⟩ := rfl
-  have one : P.orb 1 θ = ⟨-(θ/2) * P.B, P.β * (θ - 2) / 2, P.M θ * P.β / 2⟩ := by
-    have step := P.orb_succ 0 θ
-    rw [zero] at step
-    refine step.trans ?_
-    simp only [raw, mul_zero, sub_zero, add_zero, half]
-    congr 1 <;> ring
-  have u1 : (P.orb 1 θ).u = -(θ/2) * P.B := by rw [one]
-  have y1 : (P.orb 1 θ).y = P.β * (θ - 2) / 2 := by rw [one]
-  have W1 : (P.orb 1 θ).W = P.M θ * P.β / 2 := by rw [one]
-  have tilt : P.β ≤ P.B / 10^4 := S.tilt
-  have lift : P.M θ * P.β ≤ P.B / 1000 := S.lift
-  have t1 := mul_le_mul_of_nonneg_left h.1 β0.le
-  have t2 := mul_le_mul_of_nonneg_left h.2 β0.le
-  have hu : |(P.orb 1 θ).u + θ/2 * F.B| ≤ F.B / 1000 := by
-    rw [u1]
-    change |_ + θ/2 * P.B| ≤ P.B / 1000
-    rw [show -(θ/2) * P.B + θ/2 * P.B = 0 by ring, abs_zero]
-    positivity
-  have hy : |(P.orb 1 θ).y| ≤ F.B / 2000 := by
-    rw [y1]
-    change _ ≤ P.B / 2000
-    rw [abs_le]; constructor <;> linarith
-  have R := F.reset S (ρ := θ/2) ⟨by linarith [h.1], by linarith [h.2]⟩ hu hy
-    (by rw [W1]; positivity) (by rw [W1]; change _ ≤ 25/100 * P.B; linarith)
-  rw [← orb_next h, ← orb_next h, ← orb_next h] at R
-  change |(P.orb 4 θ).u - _| ≤ _ ∧ |(P.orb 4 θ).y - _| ≤ _ ∧ _ ≤ (P.orb 4 θ).W ∧
-    (P.orb 4 θ).W ≤ _ ∧ _ at R
-  obtain ⟨Au, Ay, Wl, Wu, a1, a2, a3⟩ := R
-  have e1 : exp (-(F.B / 10)) ≤ 1/10^6 := S.tail
-  generalize exp (-(F.B / 10)) = e at *
-  have eB : 9 * e * F.B ≤ P.B / 10^5 := by
-    have := mul_le_mul_of_nonneg_right e1 b.le
-    change 9 * e * P.B ≤ _; linarith
-  have eβ : 9 * e * F.β ≤ P.β / 10^5 := by
-    have := mul_le_mul_of_nonneg_right e1 β0.le
-    change 9 * e * P.β ≤ _; linarith
-  have eM : e * (P.M θ * P.β) ≤ 1/10^6 * (P.M θ * P.β) := mul_le_mul_of_nonneg_right e1 m.le
-  obtain ⟨Al, Ar⟩ := abs_le.mp (Au.trans eB)
-  obtain ⟨Bl, Br⟩ := abs_le.mp (Ay.trans eβ)
-  have Fθ : F.B * (1 - F.θ) = P.B - P.B * θ := by change P.B * (1 - θ) = _; ring
-  have Fk : F.β * (1 - F.k) = P.β * θ - 2 * P.β := by
-    change P.β * (1 - (3 - θ)) = _; ring
-  rw [Fθ, u1] at Al Ar
-  rw [Fk, y1] at Bl Br
-  change _ + (1 - e) * (P.M θ * P.β) ≤ _ at Wl
-  change _ ≤ _ + (1 + 2 * e) * (P.M θ * P.β) at Wu
-  rw [W1] at Wl Wu
-  have ylow : -(21/10) * P.β ≤ (P.orb 4 θ).y := by linarith
-  have yhigh : (P.orb 4 θ).y ≤ 0 := by linarith
-  have lev := P.level_le
-  have D1 : P.M θ * P.β ≤ F.D (P.orb 4 θ) := by
-    change _ ≤ (P.orb 4 θ).W - (7 - θ) * (P.orb 4 θ).y
-    have := mul_nonpos_of_nonneg_of_nonpos (by linarith [h.2] : 0 ≤ 7 - θ) yhigh
-    linarith
-  refine ⟨⟨⟨?_, ?_, ?_, ?_, ?_⟩, D1, yhigh, ?_⟩, ?_, ?_⟩
-  · have base : F.Lift (P.orb 0 θ) := ⟨le_rfl, by rw [zero]; simp⟩
-    have := base.next.next.next.next
-    rwa [← orb_four h] at this
-  · linarith
-  · push_cast; linarith
-  · push_cast; rw [abs_le]; constructor <;> linarith
-  · refine (min_le_right _ _).trans (le_trans ?_ D1)
-    push_cast; linarith
-  · have y := mul_le_mul_of_nonneg_left ylow (by have := F.M_pos; change 0 < P.M θ at this; positivity :
-      0 ≤ 4/100 * P.M θ)
-    change (P.orb 4 θ).W - 4/100 * P.M θ * (P.orb 4 θ).y ≤ _
-    linarith
-  · rw [abs_le]; constructor <;> linarith
-  · intro i hi
-    obtain rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
-    · refine Or.inl ?_
-      rw [zero]
-      simp only [add_zero, half]
-      linarith
-    · exact Or.inl (show P.level ≤ Model.p (P.orb 1 θ) by linarith)
-    · exact Or.inr (show P.level ≤ F.q (P.orb 2 θ) by linarith)
-    · exact Or.inl (show P.level ≤ Model.p (P.orb 3 θ) by linarith)
+lemma capZ_le (ha : a ∈ Range) (ii : i ≤ F.N) (jj : j ≤ F.P) :
+    capZ F i j a ≤ 1/1000 := by
+  have h : (j:ℝ)/F.H ≤ 1 := by
+    rw [div_le_iff₀ F.H0]
+    linarith only [(Nat.cast_le.mpr jj).trans F.P_le,F.H0]
+  unfold capZ
+  linarith only [F.Z_le ha,F.S_le ha,F.L_le,mul_le_mul_of_nonneg_right h (F.S_pos ha).le,
+    mul_le_mul_of_nonneg_right (Nat.cast_le.mpr ii : (i:ℝ) ≤ F.N) (F.S_pos ha).le]
 
-lemma Warm.pot {θ : ℝ} {h : θ ∈ Range} {i : ℕ} {w : Scores} (H : P.Warm h i w) :
-    (P.model h).Ψ w ≤ P.M θ * P.β * (212/100 + 112/100 * i) := by
-  have m := (P.model h).M_pos
-  change 0 < P.M θ at m
-  have y := mul_le_mul_of_nonneg_left (abs_le.mp H.y_le).1 (by positivity : 0 ≤ 4/100 * P.M θ)
-  change w.W - 4/100 * P.M θ * w.y ≤ _
-  linarith [H.W_le]
+lemma capZ_step (ha : a ∈ Range) (y : w.y ≤ 2*F.L) (v : w.v ∈ F.I)
+    (z : w.z ≤ capZ F i j a) : (F.next a w).z ≤ capZ F i (j+1) a := by
+  unfold capZ at z ⊢
+  push_cast
+  rcases le_total w.z (100*F.L) with small | big
+  · have s := F.S_pos ha
+    have p := div_nonneg (show 0 ≤ (j:ℝ)+1 by positivity) F.H0.le
+    linarith only [small,(F.height ha w).2,s,mul_nonneg p s.le,mul_nonneg (Nat.cast_nonneg i) s.le]
+  · have x : 2*log F.H ≤ F.B*w.u a := by
+      have h := mul_le_mul_of_nonneg_left v.2 (by linarith only [ha.1] : 0 ≤ a)
+      have k := mul_le_mul_of_nonneg_right ha.2 F.L0.le
+      have e : 2*F.L ≤ w.u a := by unfold State.u; linarith only [h,k,v.2,y,big,F.L0]
+      linarith only [mul_le_mul_of_nonneg_left e F.B0.le,F.L_eq]
+    have r : w.r F.B a ≤ 1/F.H := by
+      apply (wt_le_exp _).trans
+      rw [exp_neg,← one_div]
+      exact one_div_le_one_div_of_le F.H0 ((log_le_iff_le_exp F.H0).mp (by
+        linarith only [x,F.log_big]))
+    rw [Plan.next_z]
+    have g := mul_le_mul_of_nonneg_left r (F.S_pos ha).le
+    simp only [div_eq_mul_inv] at g z ⊢
+    linarith only [z,g]
 
-lemma start : ∃ t l r, Stage P t 0 0 l r := by
-  have big := P.B_large
-  have β0 := P.β_pos
-  have ε0 := P.ε_pos
-  have ε1 := P.ε_le
-  have lo : (65/100 : ℝ) ∈ Range := ⟨le_rfl, by norm_num⟩
-  have hi : (68/100 : ℝ) ∈ Range := ⟨by norm_num, le_rfl⟩
-  have a := (abs_le.mp (start_point (P := P) lo).2.1).1
-  have c := (abs_le.mp (start_point (P := P) hi).2.1).2
-  obtain ⟨l, r, s, C⟩ := trim (α := -1) (β := 1) (by norm_num : (65/100 : ℝ) ≤ 68/100)
-    (P.orb_continuous 4).1.continuousOn (by norm_num) (Or.inr ⟨by linarith, by linarith⟩)
-  have S : WarmStage P 4 0 l r := ⟨s, C, fun θ h _ => (start_point h).1.1,
-    fun θ m => (start_point (s m)).2.2⟩
-  by_cases hot : P.ε ≤ P.β
-  · refine (S.climb (fun θ h _ => ?_) (fun θ m => ?_)
-      (fun θ h m => ?_)).ready
-    · refine le_trans ?_ (start_point h).1.2.1
-      have t : 39 ≤ P.M θ * P.ε := by
-        have := (P.M_mem h).1
-        rwa [div_le_iff₀ ε0] at this
-      have : P.M θ * P.ε ≤ P.M θ * P.β := mul_le_mul_of_nonneg_left hot (P.model h).M_pos.le
-      linarith
-    · have y := (S.good θ (s m) m).y_le
-      push_cast at y
-      exact ⟨by linarith, (exp_le_one_iff.mpr (start_point (s m)).1.2.2.1).trans (by norm_num)⟩
-    · linarith [(start_point (P := P) h).1.2.2.2]
-  · push Not at hot
-    obtain ⟨i, hi⟩ : ∃ i : ℕ, i = ⌈1100 * P.ε / P.β⌉₊ := ⟨_, rfl⟩
-    have i1 : 1100 * P.ε ≤ P.β * i := by
-      have := Nat.le_ceil (1100 * P.ε / P.β)
-      rw [← hi, div_le_iff₀ β0] at this
-      linarith
-    have i2 : P.β * i ≤ 1101 * P.ε := by
-      have := (Nat.ceil_lt_add_one (by positivity : 0 ≤ 1100 * P.ε / P.β)).le
-      rw [← hi] at this
-      have t := mul_le_mul_of_nonneg_left this β0.le
-      rw [mul_add, mul_one, mul_div_cancel₀ _ β0.ne'] at t
-      linarith
-    have small : 3 * P.β * (1 + i) ≤ 1/100 := by linarith
-    obtain ⟨l', r', T⟩ := S.run small
-    refine (T.climb (fun θ h m => ?_) (fun θ m => ?_) (fun θ h m => ?_)).ready
-    · refine (le_min le_rfl ?_).trans (T.good θ h m).D_ge
-      have M0 := (P.M_mem h).1
-      rw [div_le_iff₀ ε0] at M0
-      have k := mul_le_mul_of_nonneg_left i1 (P.model h).M_pos.le
-      change P.M θ * _ ≤ P.M θ * _ at k
-      linarith
-    · have G := T.good θ (T.sub m) m
-      exact ⟨by linarith [G.y_le], (exp_le_exp.mpr (le_abs_self _)).trans (G.exp_le small)⟩
-    · have p := (T.good θ h m).pot
-      have M1 := (P.M_mem h).2
-      have m0 : 0 < P.M θ := (P.model h).M_pos
-      have e : P.M θ * P.ε ≤ 41 := by rwa [le_div_iff₀ ε0] at M1
-      have k := mul_le_mul_of_nonneg_left i2 m0.le
-      have z := mul_le_mul_of_nonneg_left hot.le m0.le
-      have := mul_pos m0 β0
-      linarith
+lemma capZ_drop (ha : a ∈ Range) (z : w.z ≤ capZ F i F.P a) :
+    (F.next a (F.next a w)).z ≤ capZ F (i+1) 0 a := by
+  have h : (F.P:ℝ)/F.H ≤ 1 := by
+    rw [div_le_iff₀ F.H0]
+    linarith only [F.P_le,F.H0]
+  unfold capZ at z ⊢
+  simp only [Nat.cast_add,Nat.cast_zero,Nat.cast_one,zero_div]
+  linarith only [z,(F.height ha w).2,(F.height ha (F.next a w)).2,
+    F.S_pos ha,mul_le_mul_of_nonneg_right h (F.S_pos ha).le]
 
-lemma cycles {n : ℕ} (hn : n ≤ P.L) : ∃ t l r, n * P.N ≤ t ∧ Stage P t n 0 l r := by
-  induction n with
-  | zero =>
-    obtain ⟨t, l, r, S⟩ := start (P := P)
-    exact ⟨t, l, r, by simp, S⟩
-  | succ n ih =>
-    obtain ⟨t, l, r, ht, S⟩ := ih (by omega)
-    obtain ⟨l₁, r₁, _, S₁⟩ := S.run P.base_cap (run_top le_rfl)
-    obtain ⟨l₂, r₂, S₂⟩ := S₁.return (by omega)
-    exact ⟨_, l₂, r₂, by rw [add_mul, one_mul]; omega, S₂⟩
+end Medium
 
-theorem alive : ∃ θ ∈ Range, ∀ i < P.L * P.N, P.Alive (P.orb i θ) := by
-  obtain ⟨t, l, r, ht, S⟩ := cycles (P := P) le_rfl
-  exact ⟨l, S.sub ⟨le_rfl, S.cross.order⟩, fun i hi =>
-    S.past l ⟨le_rfl, S.cross.order⟩ i (by omega)⟩
-
-end LongTails.Proofs.SeparableLogisticPairRuns.Plan
+end LongTails.Proofs.SeparableLogisticPairRuns

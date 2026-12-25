@@ -1,10 +1,10 @@
-import LongTails.Proofs.SeparableLogisticPairRuns.Scalar
+import LongTails.Proofs.SeparableLogisticPairRuns.Stage
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 namespace LongTails.Proofs.SeparableLogisticLargeRuns
 
-open Real Set SeparableLogisticPairRuns
+open Real Set SeparableLogisticPairRuns SeparableLogisticPairRuns.Plan
 
 lemma wt_hasDeriv (x : ℝ) : HasDerivAt wt (-(wt x * (1 - wt x))) x := by
   have d : HasDerivAt (fun y => (1 + exp y)⁻¹) (-(exp x) / (1 + exp x)^2) x :=
@@ -60,301 +60,114 @@ lemma wt_spread {m x y : ℝ} (m0 : 0 ≤ m) (hx : wt x ∈ Icc m (1 - m)) (hy :
     abs_sub_comm, abs_of_pos (by linarith)]
   exact mul_le_mul_of_nonneg_right c (by linarith)
 
-structure Par where
-  B : ℝ
-  δ : ℝ
-  μ : ℝ
-  s : ℝ
-  ν : ℝ
-  B_pos : 0 < B
-  δ_pos : 0 < δ
-  δ_le : δ ≤ 1/10^20
-  μ_pos : 0 < μ
-  μ_le : μ ≤ 1/10^20
-  s_pos : 0 < s
-  s_le : s ≤ 1/10^20
-  sat : exp (-(B * (δ / 10^4))) ≤ ν
-  steep : B * ν ≤ 1/10^20
-  tiny : ν ≤ δ^2 / 10^10
-  heat : 10^7 ≤ B * δ
-  narrow : exp (B * (δ / 10^5)) ≥ 100 / δ
+structure Large (F : Plan) : Prop where
+  scale : F.d * F.H = 10^44
+  size : F.c * log F.H ≤ 10^36*F.B
 
-structure St where
-  v : ℝ
-  Z : ℝ
-  h : ℝ
+variable {F : Plan} {a b : ℝ} {w u : State}
 
-namespace Par
+namespace Large
 
-variable (F : Par) (θ : ℝ) (w : St)
+variable (G : Large F)
 
-def x : ℝ := (2 - F.δ) * w.Z - (1 - F.δ) * w.v
-def y : ℝ := w.h - (3 - F.μ) * F.x w - (3 - F.μ - θ) * w.v
-def S : ℝ := (7 - 2 * F.μ - θ)^2 * F.s
-noncomputable def p : ℝ := wt (F.B * F.x w)
-noncomputable def q : ℝ := wt (F.B * w.v)
-noncomputable def r : ℝ := wt (F.B * F.y θ w)
-noncomputable def next : St :=
-  ⟨w.v + F.q w - (1 - F.δ) * F.p w + (θ - F.δ * (3 - F.μ)) * F.r θ w,
-    w.Z + F.δ * (F.p w - (3 - F.μ) * F.r θ w), w.h + F.S θ * F.r θ w⟩
+include G
 
-abbrev Range : Set ℝ := Icc (2/3 + 12/10 * F.δ) (2/3 + 15/10 * F.δ)
+lemma power : 10^8 * log F.H ≤ F.B*F.d := by
+  apply le_of_mul_le_mul_right _ F.H0
+  have h := mul_le_mul_of_nonneg_right F.high (by linarith only [F.log_big] : 0 ≤ log F.H)
+  rw [mul_assoc F.B, G.scale]
+  linarith only [G.size, h]
 
-variable {F θ w}
+lemma heat : 4*10^10 ≤ F.B*F.d := by linarith only [G.power, F.log_big]
 
-lemma ν_pos : 0 < F.ν := (exp_pos _).trans_le F.sat
+lemma error : F.c * F.ν ≤ 1/10^20 := by
+  have h : F.c ≤ 10^36*F.B := by nlinarith only [G.size,F.log_big,F.c0,F.B0]
+  have e : F.B * F.ν ≤ 1/10^100 := by
+    have := F.B0
+    unfold ν
+    field_simp
+    linarith only [F.B_big]
+  linarith only [mul_le_mul_of_nonneg_right h F.ν0.le, e]
 
-lemma ν_le : F.ν ≤ 1/10^50 := by
-  have a := F.δ_pos
-  have b := F.δ_le
-  have c : F.δ^2 ≤ (1/10^20)^2 := pow_le_pow_left₀ a.le b 2
-  have := F.tiny
-  norm_num at *
-  linarith
+lemma tiny : F.ν ≤ F.d / 10^20 := by
+  apply le_of_mul_le_mul_right _ F.c0
+  linarith only [F.wide, G.error]
 
-lemma ν_δ : F.ν ≤ F.δ / 10^30 := by
-  have := F.tiny
-  nlinarith [F.δ_pos, F.δ_le]
+lemma saturated : exp (-(F.B*(F.d/10^4))) ≤ F.ν := by
+  have prod := mul_pos F.B0 F.d0
+  have size : 10^5 ≤ √(F.B*F.d) := le_sqrt_of_sq_le (by linarith only [G.heat])
+  have logb := log_le_sub_one_of_pos (sqrt_pos.mpr prod)
+  rw [log_sqrt prod.le] at logb
+  have est : log F.B ≤ log (F.B*F.d) + log F.H := by
+    rw [← log_mul prod.ne' F.H0.ne']
+    apply log_le_log F.B0
+    rw [mul_assoc, G.scale]
+    linarith only [F.B0]
+  rw [exp_neg, ν, ← one_div]
+  apply one_div_le_one_div_of_le (pow_pos F.B0 2)
+  rw [← log_le_iff_le_exp (pow_pos F.B0 2), log_pow]
+  norm_num
+  nlinarith only [size, logb, est, sq_sqrt prod.le, G.power, G.heat]
 
-lemma θ_mem (h : θ ∈ F.Range) : θ ∈ Icc (66/100 : ℝ) (67/100) := by
-  have a := F.δ_pos
-  have b := F.δ_le
-  have c := h.1
-  have d := h.2
-  constructor <;> norm_num at * <;> linarith
+lemma target : 3/F.H^2 < F.d/100 := by
+  rw [div_lt_iff₀ (pow_pos F.H0 2)]
+  have h := congrArg (fun x => x * F.H) G.scale
+  change F.d*F.H*F.H = 10^44*F.H at h
+  linarith only [h, F.big]
 
-lemma S_mem (h : θ ∈ F.Range) : F.S θ ∈ Icc (39 * F.s) (41 * F.s) := by
-  obtain ⟨a, b⟩ := θ_mem h
-  have m0 := F.μ_pos
-  have m1 := F.μ_le
-  have c : 39 ≤ (7 - 2 * F.μ - θ)^2 ∧ (7 - 2 * F.μ - θ)^2 ≤ 41 := by
-    norm_num at m1
-    constructor <;> nlinarith
-  exact ⟨mul_le_mul_of_nonneg_right c.1 F.s_pos.le, mul_le_mul_of_nonneg_right c.2 F.s_pos.le⟩
+lemma cold {x : ℝ} (h : F.d/10^4 ≤ x) : wt (F.B*x) ≤ F.ν := F.cold h G.saturated
+lemma hot {x : ℝ} (h : x ≤ -(F.d/10^4)) : 1-F.ν ≤ wt (F.B*x) := F.hot h G.saturated
 
-lemma S_diff {θ' : ℝ} (h : θ ∈ F.Range) (h' : θ' ∈ F.Range) :
-    |F.S θ - F.S θ'| ≤ |θ - θ'| / 10^10 := by
-  obtain ⟨a, b⟩ := θ_mem h
-  obtain ⟨a', b'⟩ := θ_mem h'
-  have m0 := F.μ_pos
-  have m1 := F.μ_le
-  have s0 := F.s_pos
-  have s1 := F.s_le
-  have e : F.S θ - F.S θ' = -((14 - 4 * F.μ - θ - θ') * F.s) * (θ - θ') := by unfold S; ring
-  rw [e, abs_mul, abs_neg, abs_of_nonneg (mul_nonneg (by norm_num at m1; linarith) s0.le)]
-  have : (14 - 4 * F.μ - θ - θ') * F.s ≤ 1/10^10 := by
-    calc
-      _ ≤ 14 * (1/10^20) := mul_le_mul (by linarith) s1 s0.le (by norm_num)
-      _ ≤ _ := by norm_num
-  calc
-    _ ≤ 1/10^10 * |θ - θ'| := mul_le_mul_of_nonneg_right this (abs_nonneg _)
-    _ = _ := by ring
+lemma grow {x y : ℝ} (hx : wt (F.B*x) ∈ Icc (F.d/100) (1-F.d/100))
+    (hy : wt (F.B*y) ∈ Icc (F.d/100) (1-F.d/100)) :
+    10^7 * |x-y| ≤ |wt (F.B*x) - wt (F.B*y)| := by
+  apply le_trans _ (wt_spread (by linarith only [F.d0]) hx hy)
+  rw [← mul_sub, abs_mul, abs_of_pos F.B0, ← mul_assoc]
+  apply mul_le_mul_of_nonneg_right _ (abs_nonneg _)
+  have e : (1:ℝ)/2 ≤ 1 - F.d/100 := by linarith only [F.thin]
+  linarith only [mul_le_mul_of_nonneg_left e (mul_pos F.B0 F.d0).le, G.heat]
 
-lemma cold {a : ℝ} (h : F.δ / 10^4 ≤ a) : |wt (F.B * a) - 0| ≤ F.ν := by
-  rw [sub_zero, abs_of_pos (wt_pos _)]
-  exact (wt_le_exp _).trans ((exp_le_exp.mpr
-    (neg_le_neg (mul_le_mul_of_nonneg_left h F.B_pos.le))).trans F.sat)
+def Same (F : Plan) (x y : ℝ) :=
+  (F.d/10^4 ≤ x ∧ F.d/10^4 ≤ y) ∨ (x ≤ -(F.d/10^4) ∧ y ≤ -(F.d/10^4))
 
-lemma hot {a : ℝ} (h : a ≤ -(F.δ / 10^4)) : |wt (F.B * a) - 1| ≤ F.ν := by
-  have t := cold (F := F) (a := -a) (by linarith)
-  rw [sub_zero, mul_neg, ← wt_compl, abs_of_pos (by linarith [wt_lt_one (F.B * a)])] at t
-  rw [abs_sub_comm, abs_of_pos (by linarith [wt_lt_one (F.B * a)])]
-  exact t
+lemma same {x y K : ℝ} (h : Same F x y) (e : |x-y| ≤ 5*K) :
+    |wt (F.B*x)-wt (F.B*y)| ≤ K/10^10 := by
+  have g : (F.B*(F.d/10^4) ≤ F.B*x ∧ F.B*(F.d/10^4) ≤ F.B*y) ∨
+      (F.B*x ≤ -(F.B*(F.d/10^4)) ∧ F.B*y ≤ -(F.B*(F.d/10^4))) := by
+    rcases h with ⟨hx,hy⟩ | ⟨hx,hy⟩
+    · exact Or.inl ⟨mul_le_mul_of_nonneg_left hx F.B0.le, mul_le_mul_of_nonneg_left hy F.B0.le⟩
+    · rw [← mul_neg]
+      exact Or.inr ⟨mul_le_mul_of_nonneg_left hx F.B0.le, mul_le_mul_of_nonneg_left hy F.B0.le⟩
+  apply (wt_close g).trans
+  rw [← mul_sub, abs_mul, abs_of_pos F.B0, ← mul_assoc, mul_comm _ F.B]
+  have k0 : 0 ≤ K := by linarith only [e,abs_nonneg (x-y)]
+  have t := (mul_le_mul_of_nonneg_left G.saturated F.B0.le).trans F.steep
+  linarith only [mul_le_mul t e (abs_nonneg _) (by norm_num),k0]
 
-lemma same {a b : ℝ} (h : (F.δ / 10^4 ≤ a ∧ F.δ / 10^4 ≤ b) ∨
-    (a ≤ -(F.δ / 10^4) ∧ b ≤ -(F.δ / 10^4))) :
-    |wt (F.B * a) - wt (F.B * b)| ≤ 1/10^20 * |a - b| := by
-  have B0 := F.B_pos
-  have t := wt_close (e := F.B * (F.δ / 10^4)) (x := F.B * a) (y := F.B * b) (by
-    rcases h with ⟨c, d⟩ | ⟨c, d⟩
-    · exact Or.inl ⟨mul_le_mul_of_nonneg_left c B0.le, mul_le_mul_of_nonneg_left d B0.le⟩
-    · refine Or.inr ⟨?_, ?_⟩ <;> rw [← mul_neg] <;> exact mul_le_mul_of_nonneg_left ‹_› B0.le)
-  rw [← mul_sub, abs_mul, abs_of_pos B0] at t
-  calc
-    _ ≤ F.ν * (F.B * |a - b|) := t.trans (mul_le_mul_of_nonneg_right F.sat (by positivity))
-    _ = F.B * F.ν * |a - b| := by ring
-    _ ≤ _ := mul_le_mul_of_nonneg_right F.steep (abs_nonneg _)
+end Large
 
-lemma tested_small {a : ℝ} (h : wt (F.B * a) ∈ Icc (F.δ / 100) (1 - F.δ / 100)) :
-    |a| ≤ F.δ / 10^5 := by
-  have d := F.δ_pos
-  have key {b : ℝ} (hb : F.δ / 100 ≤ wt (F.B * b)) : b ≤ F.δ / 10^5 := by
-    by_contra! bad
-    have l := mul_lt_mul_of_pos_left bad F.B_pos
-    have e := exp_lt_exp.mpr l
-    have n := F.narrow
-    have u : wt (F.B * b) < F.δ / 100 := by
-      unfold wt
-      rw [div_lt_div_iff₀ (by positivity) (by norm_num)]
-      have := (div_le_iff₀ d).mp (n.le.trans e.le)
-      nlinarith
-    linarith
-  rw [abs_le]
-  refine ⟨?_, key h.1⟩
-  have := key (b := -a) (by rw [mul_neg, ← wt_compl]; linarith [h.2])
-  linarith
+lemma S_change (F : Plan) (ha : a ∈ Range) (hb : b ∈ Range) :
+    |F.S a - F.S b| ≤ 200/F.c * |a-b| := by
+  have eq {x : ℝ} (h : x ∈ Range) : F.S x * F.denom x = 9*(1+x)^2 :=
+    div_mul_cancel₀ _ (F.denom_pos h).ne'
+  have e : (F.S a - F.S b)*F.denom a = (9 + F.S b/F.d)*(2+a+b)*(a-b) := by
+    have id := eq hb
+    rw [sub_mul, eq ha]
+    unfold denom at id ⊢
+    linear_combination -id
+  have hi : F.S b / F.d ≤ 8 := by
+    rw [div_le_iff₀ F.d0]
+    apply (F.S_mem hb).2.trans
+    rw [div_le_iff₀ F.c0]
+    linarith only [F.wide]
+  have p := div_pos (F.S_pos hb) F.d0
+  apply le_of_mul_le_mul_right _ (F.denom_pos ha)
+  rw [← abs_of_pos (F.denom_pos ha), ← abs_mul, e, abs_mul, abs_mul, abs_of_pos (by linarith only [p] :
+      0 < 9+F.S b/F.d), abs_of_pos (by linarith only [ha.1,hb.1] : 0 < 2+a+b),
+    abs_of_pos (F.denom_pos ha), mul_right_comm (200/F.c)]
+  apply mul_le_mul_of_nonneg_right _ (abs_nonneg _)
+  rw [div_mul_eq_mul_div, le_div_iff₀ F.c0]
+  have k : (9+F.S b/F.d)*(2+a+b) ≤ 100 := by nlinarith only [hi,p,ha.2,hb.2]
+  linarith only [mul_le_mul_of_nonneg_right k F.c0.le,(F.denom_mem ha).1]
 
-lemma tested_spread {a b : ℝ} (ha : wt (F.B * a) ∈ Icc (F.δ / 100) (1 - F.δ / 100))
-    (hb : wt (F.B * b) ∈ Icc (F.δ / 100) (1 - F.δ / 100)) :
-    10^4 * |a - b| ≤ |wt (F.B * a) - wt (F.B * b)| := by
-  have d := F.δ_pos
-  have d1 := F.δ_le
-  have B0 := F.B_pos
-  have t := wt_spread (by positivity) ha hb
-  rw [← mul_sub, abs_mul, abs_of_pos B0] at t
-  refine le_trans ?_ t
-  have : 10^4 ≤ F.δ / 100 * (1 - F.δ / 100) * F.B := by
-    have h := F.heat
-    norm_num at d1
-    nlinarith [mul_pos B0 d]
-  calc
-    _ ≤ F.δ / 100 * (1 - F.δ / 100) * F.B * |a - b| :=
-      mul_le_mul_of_nonneg_right this (abs_nonneg _)
-    _ = _ := by ring
-
-structure Value (F : Par) (θ : ℝ) (w w' : St) (P Q R : ℝ) : Prop where
-  v : |w'.v - (w.v + Q - (1 - F.δ) * P + (θ - F.δ * (3 - F.μ)) * R)| ≤ 3 * F.ν
-  Z : |w'.Z - (w.Z + F.δ * (P - (3 - F.μ) * R))| ≤ 4 * F.δ * F.ν
-  h : |w'.h - (w.h + F.S θ * R)| ≤ F.S θ * F.ν
-
-lemma value (hθ : θ ∈ F.Range) {P Q R : ℝ} (hp : |F.p w - P| ≤ F.ν) (hq : |F.q w - Q| ≤ F.ν)
-    (hr : |F.r θ w - R| ≤ F.ν) : Value F θ w (F.next θ w) P Q R := by
-  obtain ⟨a, b⟩ := θ_mem hθ
-  have d0 := F.δ_pos
-  have d1 := F.δ_le
-  have m0 := F.μ_pos
-  have m1 := F.μ_le
-  have n0 := F.ν_pos
-  have S0 := (S_mem hθ).1
-  have s0 := F.s_pos
-  norm_num at d1 m1
-  constructor
-  · rw [show (F.next θ w).v - (w.v + Q - (1 - F.δ) * P + (θ - F.δ * (3 - F.μ)) * R) =
-      (F.q w - Q) - (1 - F.δ) * (F.p w - P) + (θ - F.δ * (3 - F.μ)) * (F.r θ w - R) by
-      unfold next; ring]
-    have c1 : |(1 - F.δ) * (F.p w - P)| ≤ F.ν := by
-      rw [abs_mul, abs_of_pos (by linarith)]
-      nlinarith [abs_nonneg (F.p w - P)]
-    have c2 : |(θ - F.δ * (3 - F.μ)) * (F.r θ w - R)| ≤ F.ν := by
-      rw [abs_mul, abs_of_pos (by nlinarith)]
-      exact (mul_le_mul (by nlinarith [mul_pos d0 m0] : _ ≤ (1:ℝ)) hr (abs_nonneg _)
-        (by norm_num)).trans_eq (one_mul _)
-    rw [abs_le] at *
-    constructor <;> linarith
-  · rw [show (F.next θ w).Z - (w.Z + F.δ * (P - (3 - F.μ) * R)) =
-      F.δ * ((F.p w - P) - (3 - F.μ) * (F.r θ w - R)) by unfold next; ring, abs_mul,
-      abs_of_pos d0, mul_comm 4, mul_assoc]
-    refine mul_le_mul_of_nonneg_left ?_ d0.le
-    have c : |(3 - F.μ) * (F.r θ w - R)| ≤ 3 * F.ν := by
-      rw [abs_mul, abs_of_pos (by linarith)]
-      nlinarith [abs_nonneg (F.r θ w - R)]
-    rw [abs_le] at *
-    constructor <;> linarith
-  · rw [show (F.next θ w).h - (w.h + F.S θ * R) = F.S θ * (F.r θ w - R) by
-      unfold next; ring, abs_mul, abs_of_nonneg (by linarith)]
-    exact mul_le_mul_of_nonneg_left hr (by linarith)
-
-structure Close (K θ θ' : ℝ) (w w' : St) : Prop where
-  v : |w.v - w'.v| ≤ K
-  Z : |w.Z - w'.Z| ≤ K
-  h : |w.h - w'.h| ≤ K
-  θ : |θ - θ'| ≤ K
-
-structure Diff (F : Par) (K θ θ' : ℝ) (w w' z z' : St) (P Q R : ℝ) : Prop where
-  v : |(z.v - z'.v) - ((w.v - w'.v) + Q - (1 - F.δ) * P + R * (θ - θ'))| ≤ K / 10^9
-  Z : |(z.Z - z'.Z) - ((w.Z - w'.Z) + F.δ * P)| ≤ F.δ * (K / 10^9)
-  h : |(z.h - z'.h) - (w.h - w'.h)| ≤ K / 10^9
-
-lemma Close.scores {K θ' : ℝ} {w' : St} (hθ : θ ∈ F.Range)
-    (C : Close K θ θ' w w') (small : |w'.v| ≤ 2) :
-    |F.x w - F.x w'| ≤ 3 * K ∧ |F.y θ w - F.y θ' w'| ≤ 15 * K := by
-  obtain ⟨a, b⟩ := θ_mem hθ
-  have d0 := F.δ_pos
-  have d1 := F.δ_le
-  have m0 := F.μ_pos
-  have m1 := F.μ_le
-  norm_num at d1 m1
-  obtain ⟨cv, cZ, ch, cθ⟩ := C
-  have K0 := (abs_nonneg _).trans cv
-  have hx : |F.x w - F.x w'| ≤ 3 * K := by
-    rw [show F.x w - F.x w' = (2 - F.δ) * (w.Z - w'.Z) - (1 - F.δ) * (w.v - w'.v) by
-      unfold x; ring]
-    have e1 : |(2 - F.δ) * (w.Z - w'.Z)| ≤ 2 * K := by
-      rw [abs_mul, abs_of_pos (by linarith)]
-      exact mul_le_mul (by linarith) cZ (abs_nonneg _) (by norm_num)
-    have e2 : |(1 - F.δ) * (w.v - w'.v)| ≤ 1 * K := by
-      rw [abs_mul, abs_of_pos (by linarith)]
-      exact mul_le_mul (by linarith) cv (abs_nonneg _) (by norm_num)
-    exact (abs_sub _ _).trans (by linarith)
-  refine ⟨hx, ?_⟩
-  rw [show F.y θ w - F.y θ' w' = (w.h - w'.h) - (3 - F.μ) * (F.x w - F.x w') -
-    (3 - F.μ - θ) * (w.v - w'.v) + (θ - θ') * w'.v by unfold y; ring]
-  have e1 : |(3 - F.μ) * (F.x w - F.x w')| ≤ 3 * (3 * K) := by
-    rw [abs_mul, abs_of_pos (by linarith)]
-    exact mul_le_mul (by linarith) hx (abs_nonneg _) (by norm_num)
-  have e2 : |(3 - F.μ - θ) * (w.v - w'.v)| ≤ 3 * K := by
-    rw [abs_mul, abs_of_pos (by linarith)]
-    exact mul_le_mul (by linarith) cv (abs_nonneg _) (by norm_num)
-  have e3 : |(θ - θ') * w'.v| ≤ K * 2 := by
-    rw [abs_mul]
-    exact mul_le_mul cθ small (abs_nonneg _) K0
-  rw [abs_le] at *
-  constructor <;> linarith
-
-lemma diff {K θ' : ℝ} {w' : St} (hθ : θ ∈ F.Range) (hθ' : θ' ∈ F.Range)
-    (C : Close K θ θ' w w') {P Q R : ℝ}
-    (hp : |F.p w - F.p w' - P| ≤ K / 10^18) (hq : |F.q w - F.q w' - Q| ≤ K / 10^18)
-    (hr : |F.r θ w - F.r θ' w'| ≤ K / 10^18) (hR : |F.r θ' w' - R| ≤ F.ν) :
-    Diff F K θ θ' w w' (F.next θ w) (F.next θ' w') P Q R := by
-  obtain ⟨a, b⟩ := θ_mem hθ
-  have d0 := F.δ_pos
-  have d1 := F.δ_le
-  have m0 := F.μ_pos
-  have m1 := F.μ_le
-  have n1 := F.ν_le
-  have K0 := (abs_nonneg _).trans C.v
-  norm_num at d1 m1 n1
-  constructor
-  · rw [show ((F.next θ w).v - (F.next θ' w').v) - ((w.v - w'.v) + Q - (1 - F.δ) * P +
-        R * (θ - θ')) = (F.q w - F.q w' - Q) - (1 - F.δ) * (F.p w - F.p w' - P) +
-        (θ - F.δ * (3 - F.μ)) * (F.r θ w - F.r θ' w') + (F.r θ' w' - R) * (θ - θ') by
-      unfold next; ring]
-    have e1 : |(1 - F.δ) * (F.p w - F.p w' - P)| ≤ 1 * (K / 10^18) := by
-      rw [abs_mul, abs_of_pos (by linarith)]
-      exact mul_le_mul (by linarith) hp (abs_nonneg _) (by norm_num)
-    have e2 : |(θ - F.δ * (3 - F.μ)) * (F.r θ w - F.r θ' w')| ≤ 1 * (K / 10^18) := by
-      rw [abs_mul, abs_of_pos (by nlinarith)]
-      exact mul_le_mul (by nlinarith [mul_pos d0 m0]) hr (abs_nonneg _) (by norm_num)
-    have e3 : |(F.r θ' w' - R) * (θ - θ')| ≤ 1/10^20 * K := by
-      rw [abs_mul]
-      exact mul_le_mul (hR.trans (by norm_num; linarith)) C.θ (abs_nonneg _) (by norm_num)
-    rw [abs_le] at *
-    constructor <;> linarith
-  · rw [show ((F.next θ w).Z - (F.next θ' w').Z) - ((w.Z - w'.Z) + F.δ * P) =
-        F.δ * ((F.p w - F.p w' - P) - (3 - F.μ) * (F.r θ w - F.r θ' w')) by
-      unfold next; ring, abs_mul, abs_of_pos d0]
-    refine mul_le_mul_of_nonneg_left ?_ d0.le
-    have e1 : |(3 - F.μ) * (F.r θ w - F.r θ' w')| ≤ 3 * (K / 10^18) := by
-      rw [abs_mul, abs_of_pos (by linarith)]
-      exact mul_le_mul (by linarith) hr (abs_nonneg _) (by norm_num)
-    rw [abs_le] at *
-    constructor <;> linarith
-  · rw [show ((F.next θ w).h - (F.next θ' w').h) - (w.h - w'.h) =
-        F.S θ * (F.r θ w - F.r θ' w') + (F.S θ - F.S θ') * F.r θ' w' by unfold next; ring]
-    have S1 := (S_mem hθ).2
-    have S0 := (S_mem hθ).1
-    have s0 := F.s_pos
-    have s1 := F.s_le
-    norm_num at s1
-    have e1 : |F.S θ * (F.r θ w - F.r θ' w')| ≤ 1 * (K / 10^18) := by
-      rw [abs_mul, abs_of_nonneg (by linarith)]
-      exact mul_le_mul (by linarith) hr (abs_nonneg _) (by norm_num)
-    have e2 : |(F.S θ - F.S θ') * F.r θ' w'| ≤ K / 10^10 * 1 := by
-      rw [abs_mul, abs_of_pos (show 0 < F.r θ' w' from wt_pos _)]
-      refine mul_le_mul ((S_diff hθ hθ').trans ?_) (wt_lt_one _).le (wt_pos _).le (by positivity)
-      exact div_le_div_of_nonneg_right C.θ (by norm_num)
-    rw [abs_le] at *
-    constructor <;> linarith
-
-end Par
 end LongTails.Proofs.SeparableLogisticLargeRuns

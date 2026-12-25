@@ -1,162 +1,138 @@
 import LongTails.Proofs.SeparableLogisticLargeRuns.Reset
-import LongTails.Proofs.SeparableLogisticPairRuns.Crossing
 
-namespace LongTails.Proofs.SeparableLogisticLargeRuns.Par
+namespace LongTails.Proofs.SeparableLogisticLargeRuns
 
-open Real Set SeparableLogisticPairRuns
+open Real Set SeparableLogisticPairRuns SeparableLogisticPairRuns.Plan
 
-variable {F : Par} {θ θ' : ℝ} {w w' : St}
+variable {F : Plan} {a b : ℝ} {w u : State}
 
-variable (F) in
-noncomputable def orb (t : ℕ) (θ : ℝ) : St := (F.next θ)^[t] ⟨0, 0, 0⟩
+def test (first : Bool) (a : ℝ) (w : State) := if first then w.x a else w.v
 
-lemma orb_succ (t : ℕ) (θ : ℝ) : F.orb (t + 1) θ = F.next θ (F.orb t θ) :=
-  Function.iterate_succ_apply' _ _ _
+noncomputable def read (F : Plan) (t : ℕ) (first : Bool) (a : ℝ) :=
+  wt (F.B * test first a (F.orb t a))
 
-@[fun_prop]
-lemma wt_cont : Continuous wt := by
-  unfold wt
-  exact continuous_const.div (continuous_const.add continuous_exp) fun x => by positivity
+lemma test_cont (F : Plan) (t : ℕ) (first : Bool) :
+    ContinuousOn (fun a => test first a (F.orb t a)) Range := by
+  obtain ⟨v,y,_⟩ := F.orb_cont t
+  cases first
+  · exact v
+  · exact y.sub (continuousOn_id.mul v)
 
-lemma orb_continuous (t : ℕ) : Continuous (fun θ => (F.orb t θ).v) ∧
-    Continuous (fun θ => (F.orb t θ).Z) ∧ Continuous (fun θ => (F.orb t θ).h) := by
-  induction t with
-  | zero => exact ⟨continuous_const, continuous_const, continuous_const⟩
-  | succ t ih =>
-    obtain ⟨hv, hZ, hh⟩ := ih
-    simp only [orb_succ, next, p, q, r, x, y, S]
-    refine ⟨?_, ?_, ?_⟩ <;> fun_prop
+structure Stage (F : Plan) (t : ℕ) (first : Bool) (l r : ℝ) : Prop where
+  sub : Icc l r ⊆ Range
+  cross : Crossing (fun a => test first a (F.orb t a)) l r (-(F.d/10^4)) (F.d/10^4)
+  past : ∀ a ∈ Icc l r, F.Past t a
+  spread : ∀ a ∈ Icc l r, ∀ b ∈ Icc l r,
+    Close (20*|test first a (F.orb t a)-test first b (F.orb t b)|) 0 a b (F.orb t a) (F.orb t b)
 
-variable (F) in
-def tested (b : Bool) (w : St) : ℝ := if b then F.x w else w.v
+structure Cut (F : Plan) (t : ℕ) (first : Bool) (l r lo hi : ℝ) : Prop where
+  sub : Icc l r ⊆ Range
+  cross : Crossing (read F t first) l r lo hi
+  past : ∀ a ∈ Icc l r, F.Past (t+1) a
+  spread : ∀ a ∈ Icc l r, ∀ b ∈ Icc l r,
+    Close (|read F t first a-read F t first b|/10^5) 0 a b (F.orb t a) (F.orb t b)
 
-lemma tested_continuous (b : Bool) (t : ℕ) : Continuous (fun θ => F.tested b (F.orb t θ)) := by
-  obtain ⟨hv, hZ, _⟩ := F.orb_continuous t
-  cases b
-  · exact hv
-  · simp only [tested, x, ↓reduceIte]; fun_prop
+variable {t m : ℕ} {l r lo hi : ℝ} {first last : Bool}
 
-def Flip (F : Par) (a b : ℝ) : Prop := (F.On a ∧ F.Off b) ∨ (F.Off a ∧ F.On b)
+lemma Stage.start (G : Large F) : ∃ l r, Stage F 2 false l r := by
+  obtain ⟨l,r,h,c⟩ := F.start_cross (l := -(F.d/10^4)) (r := F.d/10^4)
+    (by linarith only [F.thin]) (by linarith only [F.d0]) (by linarith only [F.thin])
+  exact ⟨l,r,h,c,fun _ m => (F.start (h m)).1,fun _ m _ n => Close.start G (h m) (h n)⟩
 
-structure Tight (δ θ θ' a a' : ℝ) (w w' : St) : Prop where
-  Z : |w.Z - w'.Z| ≤ 2 * δ * |a - a'|
-  h : |w.h - w'.h| ≤ |a - a'|
-  θ : |θ - θ'| ≤ |a - a'|
+lemma Stage.variation (A : Stage F t first l r) (h : a ∈ Icc l r) (k : b ∈ Icc l r) :
+    |(F.orb t a).y-(F.orb t b).y| ≤ 4*F.d/1000 := by
+  apply (A.spread _ h _ k).y.trans
+  have s := A.cross.inside a h
+  have u := A.cross.inside b k
+  rw [← le_div_iff₀' (by norm_num : (0:ℝ) < 20)]
+  exact abs_le.mpr (by constructor <;> linarith only [s.1, s.2, u.1, u.2])
 
-structure Stage (F : Par) (t : ℕ) (b : Bool) (l r : ℝ) : Prop where
-  sub : Icc l r ⊆ F.Range
-  order : l ≤ r
-  flip : Flip F (F.tested b (F.orb t l)) (F.tested b (F.orb t r))
-  tight : ∀ θ ∈ Icc l r, ∀ θ' ∈ Icc l r, Tight F.δ θ θ' (F.tested b (F.orb t θ))
-    (F.tested b (F.orb t θ')) (F.orb t θ) (F.orb t θ')
-  past : ∀ θ ∈ Icc l r, ∀ i < t, F.Alive θ (F.orb i θ)
+lemma Stage.cut (A : Stage F t first l r) (G : Large F)
+    (hlo : F.d/100 ≤ lo) (h : lo ≤ hi) (hhi : hi ≤ 1-F.d/100) :
+    ∃ l' r', Icc l' r' ⊆ Icc l r ∧ Cut F t first l' r' lo hi := by
+  have cont : ContinuousOn (read F t first) (Icc l r) :=
+    (wt_cont.comp_continuousOn (continuousOn_const.mul (test_cont F t first))).mono A.sub
+  obtain ⟨l',r',s,c⟩ := A.cross.follow cont h (Or.inr ⟨fun a _ e => by
+    unfold read
+    rw [e]
+    exact (hhi.trans (by linarith only [G.tiny,F.d0])).trans (G.hot le_rfl), fun a _ e => by
+    unfold read
+    rw [e]
+    exact (G.cold le_rfl).trans (by linarith only [G.tiny,F.d0,hlo])⟩)
+  have mem (a) (m : a ∈ Icc l' r') : read F t first a ∈ Icc (F.d/100) (1-F.d/100) :=
+    ⟨hlo.trans (c.inside _ m).1, (c.inside _ m).2.trans hhi⟩
+  refine ⟨l',r',s,s.trans A.sub,c,fun a m => (A.past _ (s m)).succ ?_,fun a m b n => ?_⟩
+  · have g := G.target.trans_le (mem a m).1
+    cases first
+    · exact Or.inl g
+    · exact Or.inr g
+  · apply (A.spread a (s m) b (s n)).mono
+    have x := G.grow (mem a m) (mem b n)
+    unfold read
+    linarith only [x, abs_nonneg (test first a (F.orb t a) - test first b (F.orb t b))]
 
-structure Cut (F : Par) (t : ℕ) (b : Bool) (α β l r : ℝ) : Prop where
-  cross : Crossing (fun θ => wt (F.B * F.tested b (F.orb t θ))) l r α β
-  small : ∀ θ ∈ Icc l r, |F.tested b (F.orb t θ)| ≤ F.δ / 10^5
-  grow : ∀ θ ∈ Icc l r, ∀ θ' ∈ Icc l r,
-    10^4 * |F.tested b (F.orb t θ) - F.tested b (F.orb t θ')| ≤
-      |wt (F.B * F.tested b (F.orb t θ)) - wt (F.B * F.tested b (F.orb t θ'))|
+def Aim (F : Plan) (rev : Bool) (lo hi x y : ℝ) : Prop :=
+  if rev then (x = lo → F.d/10^4 ≤ y) ∧ (x = hi → y ≤ -(F.d/10^4))
+  else (x = lo → y ≤ -(F.d/10^4)) ∧ (x = hi → F.d/10^4 ≤ y)
 
-lemma Stage.cut {t : ℕ} {b : Bool} {l r α β : ℝ} (A : Stage F t b l r)
-    (h0 : F.δ / 100 ≤ α) (h : α ≤ β) (h1 : β ≤ 1 - F.δ / 100) :
-    ∃ l' r', Icc l' r' ⊆ Icc l r ∧ Cut F t b α β l' r' := by
-  have n := F.ν_δ
-  have d := F.δ_pos
-  have hi {a : ℝ} (k : F.On a) : β ≤ wt (F.B * a) := by
-    linarith [(abs_le.mp (hot k)).1]
-  have lo {a : ℝ} (k : F.Off a) : wt (F.B * a) ≤ α := by
-    linarith [(abs_le.mp (cold k)).2]
-  have c := F.tested_continuous b t
-  obtain ⟨l', r', s, C⟩ := trim (α := α) (β := β) A.order
-    (by fun_prop : Continuous (fun θ => wt (F.B * F.tested b (F.orb t θ)))).continuousOn h (by
-      rcases A.flip with ⟨x, y⟩ | ⟨x, y⟩
-      · exact Or.inr ⟨hi x, lo y⟩
-      · exact Or.inl ⟨lo x, hi y⟩)
-  have win : ∀ θ ∈ Icc l' r', wt (F.B * F.tested b (F.orb t θ)) ∈
-      Icc (F.δ / 100) (1 - F.δ / 100) := fun θ m =>
-    ⟨h0.trans (C.inside θ m).1, (C.inside θ m).2.trans h1⟩
-  exact ⟨l', r', s, C, fun θ m => tested_small (win θ m),
-    fun θ m θ' m' => tested_spread (win θ m) (win θ' m')⟩
+lemma Cut.advance (C : Cut F t first l r lo hi) {rev : Bool}
+    (past : ∀ a ∈ Icc l r, F.Past m a)
+    (ends : ∀ a ∈ Icc l r, Aim F rev lo hi (read F t first a) (test last a (F.orb m a)))
+    (spread : ∀ a ∈ Icc l r, ∀ b ∈ Icc l r,
+      Close (20*|test last a (F.orb m a)-test last b (F.orb m b)|) 0 a b (F.orb m a) (F.orb m b)) :
+    ∃ l' r', Icc l' r' ⊆ Icc l r ∧ Stage F m last l' r' := by
+  obtain ⟨l',r',s,c⟩ := C.cross.follow ((test_cont F m last).mono C.sub)
+    (by linarith only [F.d0] : -(F.d/10^4) ≤ F.d/10^4) (by
+      cases rev
+      · exact Or.inl ⟨fun a h => (ends a h).1, fun a h => (ends a h).2⟩
+      · exact Or.inr ⟨fun a h => (ends a h).1, fun a h => (ends a h).2⟩)
+  exact ⟨l',r',s,s.trans C.sub,c,fun a h => past a (s h),fun a h b k => spread a (s h) b (s k)⟩
 
-lemma Stage.close {t : ℕ} {b : Bool} {l r α β l' r' : ℝ} (A : Stage F t b l r)
-    (s : Icc l' r' ⊆ Icc l r) (C : Cut F t b α β l' r') (m : θ ∈ Icc l' r') (m' : θ' ∈ Icc l' r') :
-    let D := |wt (F.B * F.tested b (F.orb t θ)) - wt (F.B * F.tested b (F.orb t θ'))|
-    Close (D / 10^3) θ θ' (F.orb t θ) (F.orb t θ') ∧
-      |(F.orb t θ).Z - (F.orb t θ').Z| ≤ F.δ * (D / 10^3) ∧
-      |(F.orb t θ).Z - (F.orb t θ').Z| ≤ F.δ^2 / 10^4 := by
-  intro D
-  have T := A.tight θ (s m) θ' (s m')
-  have g := C.grow θ m θ' m'
-  have d0 := F.δ_pos
-  have d1 := F.δ_le
-  norm_num at d1
-  have small := abs_sub (F.tested b (F.orb t θ)) (F.tested b (F.orb t θ'))
-  have s1 := C.small θ m
-  have s2 := C.small θ' m'
-  change 10^4 * _ ≤ D at g
-  obtain ⟨a, ha⟩ : ∃ a, a = |F.tested b (F.orb t θ) - F.tested b (F.orb t θ')| := ⟨_, rfl⟩
-  obtain ⟨TZ, Th, Tθ⟩ := T
-  rw [← ha] at TZ Th Tθ g small
-  have a0 : 0 ≤ a := by rw [ha]; positivity
-  have Z1 : |(F.orb t θ).Z - (F.orb t θ').Z| ≤ F.δ * (D / 10^3) := by
-    refine TZ.trans ?_
-    nlinarith
-  have Z2 : |(F.orb t θ).Z - (F.orb t θ').Z| ≤ a := by nlinarith
-  refine ⟨⟨?_, by linarith, by linarith, by linarith⟩, Z1, ?_⟩
-  · cases b
-    · change |F.tested false _ - F.tested false _| ≤ _
-      rw [← ha]; linarith
-    · have e : (1 - F.δ) * ((F.orb t θ).v - (F.orb t θ').v) =
-          (2 - F.δ) * ((F.orb t θ).Z - (F.orb t θ').Z) -
-          (F.tested true (F.orb t θ) - F.tested true (F.orb t θ')) := by
-        simp only [tested, x, ↓reduceIte]; ring
-      have e1 : |(2 - F.δ) * ((F.orb t θ).Z - (F.orb t θ').Z)| ≤ 2 * a := by
-        rw [abs_mul, abs_of_pos (by linarith)]
-        exact mul_le_mul (by linarith) Z2 (abs_nonneg _) (by norm_num)
-      have e2 : (1 - F.δ) * |(F.orb t θ).v - (F.orb t θ').v| ≤ 3 * a := by
-        rw [← abs_of_pos (by linarith : 0 < 1 - F.δ), ← abs_mul, e]
-        exact (abs_sub _ _).trans (by rw [← ha]; linarith)
-      have := abs_nonneg ((F.orb t θ).v - (F.orb t θ').v)
-      nlinarith
-  · refine TZ.trans ?_
-    nlinarith
+def Quiet (F : Plan) (hot : Bool) (a : ℝ) (w : State) :=
+  |w.v| ≤ 1 ∧ F.d/10^4 ≤ w.u a ∧ (if hot then w.x a ≤ -(F.d/10^4) else F.d/10^4 ≤ w.x a)
 
-variable (F) in
-noncomputable def ω (t : ℕ) (b : Bool) (θ : ℝ) : ℝ := wt (F.B * F.tested b (F.orb t θ))
+lemma Cut.q_move (C : Cut F t false l r lo hi) (G : Large F) {hot : Bool}
+    (quiet : ∀ x ∈ Icc l r, Quiet F hot x (F.orb t x))
+    (h : a ∈ Icc l r) (k : b ∈ Icc l r) :
+    let Q := (F.orb t a).q F.B-(F.orb t b).q F.B
+    Close (|Q|/1000) Q a b (F.orb (t+1) a) (F.orb (t+1) b) := by
+  intro Q
+  have T : Close (|Q|/10^5) 0 a b (F.orb t a) (F.orb t b) := C.spread _ h _ k
+  obtain ⟨_,z,x⟩ := quiet a h
+  obtain ⟨v',z',x'⟩ := quiet b k
+  obtain ⟨dx,_,dz⟩ := T.scores (C.sub h) v'
+  have p := G.same (by cases hot; exact Or.inl ⟨x,x'⟩; exact Or.inr ⟨x,x'⟩) dx
+  have r := G.same (Or.inl ⟨z,z'⟩) dz
+  have H := abs_nonneg Q
+  have A := T.active (C.sub h) (C.sub k) (P := 0) (Q := Q)
+    (by rw [sub_zero]; exact p.trans (by linarith))
+    (by change |Q-Q| ≤ _; rw [sub_self, abs_zero]; linarith)
+    (r.trans (by linarith)) (by simp)
+  rw [mul_zero,sub_zero] at A
+  rw [orb_succ,orb_succ]
+  exact A
 
-lemma Stage.advance {t m : ℕ} {b b' : Bool} {l r α β l' r' : ℝ} (A : Stage F t b l r)
-    (s : Icc l' r' ⊆ Icc l r) (C : Cut F t b α β l' r')
-    (turn : (∀ θ ∈ Icc l' r', (F.ω t b θ = α → F.On (F.tested b' (F.orb (t + m) θ))) ∧
-        (F.ω t b θ = β → F.Off (F.tested b' (F.orb (t + m) θ)))) ∨
-      (∀ θ ∈ Icc l' r', (F.ω t b θ = α → F.Off (F.tested b' (F.orb (t + m) θ))) ∧
-        (F.ω t b θ = β → F.On (F.tested b' (F.orb (t + m) θ)))))
-    (est : ∀ θ ∈ Icc l' r', ∀ θ' ∈ Icc l' r',
-      9/10 * |F.ω t b θ - F.ω t b θ'| ≤
-        |F.tested b' (F.orb (t + m) θ) - F.tested b' (F.orb (t + m) θ')| ∧
-      |(F.orb (t + m) θ).Z - (F.orb (t + m) θ').Z| ≤
-        11/10 * F.δ * |F.ω t b θ - F.ω t b θ'| ∧
-      |(F.orb (t + m) θ).h - (F.orb (t + m) θ').h| ≤ |F.ω t b θ - F.ω t b θ'| / 10)
-    (live : ∀ θ ∈ Icc l' r', ∀ i < m, F.Alive θ (F.orb (t + i) θ)) :
-    Stage F (t + m) b' l' r' := by
-  have lm : l' ∈ Icc l' r' := ⟨le_rfl, C.cross.order⟩
-  have rm : r' ∈ Icc l' r' := ⟨C.cross.order, le_rfl⟩
-  refine ⟨s.trans A.sub, C.cross.order, ?_, fun θ p θ' p' => ?_, fun θ p i hi => ?_⟩
-  · rcases C.cross.ends with ⟨x, y⟩ | ⟨x, y⟩ <;> rcases turn with T | T
-    · exact Or.inl ⟨(T _ lm).1 x, (T _ rm).2 y⟩
-    · exact Or.inr ⟨(T _ lm).1 x, (T _ rm).2 y⟩
-    · exact Or.inr ⟨(T _ lm).2 x, (T _ rm).1 y⟩
-    · exact Or.inl ⟨(T _ lm).2 x, (T _ rm).1 y⟩
-  · obtain ⟨e1, e2, e3⟩ := est θ p θ' p'
-    have c := (A.close s C p p').1.θ
-    change |θ - θ'| ≤ |F.ω t b θ - F.ω t b θ'| / 10^3 at c
-    have d := F.δ_pos
-    have D0 := abs_nonneg (F.ω t b θ - F.ω t b θ')
-    refine ⟨e2.trans ?_, by linarith, by linarith⟩
-    nlinarith
-  · by_cases early : i < t
-    · exact A.past θ (s p) i early
-    · have := live θ p (i - t) (by omega)
-      rwa [Nat.add_sub_cancel' (by omega)] at this
+lemma Cut.p_move (C : Cut F t true l r lo hi) (G : Large F)
+    (quiet : ∀ x ∈ Icc l r, |(F.orb t x).v| ≤ 1 ∧ F.d/10^4 ≤ (F.orb t x).u x ∧
+      F.d/10^4 ≤ (F.orb t x).v)
+    (h : a ∈ Icc l r) (k : b ∈ Icc l r) :
+    Close (20*|(F.orb (t+1) a).v-(F.orb (t+1) b).v|) 0 a b (F.orb (t+1) a) (F.orb (t+1) b) := by
+  let P := (F.orb t a).p F.B a-(F.orb t b).p F.B b
+  have T : Close (|P|/10^5) 0 a b (F.orb t a) (F.orb t b) := C.spread _ h _ k
+  obtain ⟨_,z,x⟩ := quiet a h
+  obtain ⟨v',z',x'⟩ := quiet b k
+  obtain ⟨_,dv,dz⟩ := T.scores (C.sub h) v'
+  have q := G.same (Or.inl ⟨x,x'⟩) dv
+  have r := G.same (Or.inl ⟨z,z'⟩) dz
+  have H := abs_nonneg P
+  have A := T.active (C.sub h) (C.sub k) (P := P) (Q := 0)
+    (by change |P-P| ≤ _; rw [sub_self, abs_zero]; linarith)
+    (by rw [sub_zero]; exact q.trans (by linarith)) (r.trans (by linarith)) le_rfl
+  have ha := C.sub h
+  rw [orb_succ,orb_succ]
+  apply (A.mono (show |P|/1000 ≤ |P|/100 by linarith)).grow
+  all_goals
+    rw [zero_sub, abs_neg, abs_mul, abs_of_pos (show 0 < a by linarith only [ha.1])]
+    nlinarith only [ha.1,ha.2,H]
 
-end LongTails.Proofs.SeparableLogisticLargeRuns.Par
+end LongTails.Proofs.SeparableLogisticLargeRuns

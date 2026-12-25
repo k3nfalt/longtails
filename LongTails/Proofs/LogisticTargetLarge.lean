@@ -1,7 +1,6 @@
 import LongTails.Proofs.LogisticTargetLower
 import LongTails.Proofs.SeparableLogisticWeightedHorizon
-import LongTails.Proofs.SeparableLogisticPairRuns.Middle
-import LongTails.Proofs.SeparableLogisticLargeRuns.Hard
+import LongTails.Proofs.SeparableLogisticThreeRows
 import LongTails.Proofs.SeparableLogisticVariablePadding
 
 open Real
@@ -110,14 +109,9 @@ lemma large_scale {p : Params} (hp : spec.valid p)
       rw [q3]; change α*p.R^2/3*3/p.R^2 = α; field_simp
     rw [e] at fail
     exact ⟨D, fail t le_rfl⟩
-  by_cases middle : 10^36*B ≤ (c-1)*log A
-  · obtain ⟨D, fail⟩ := SeparableLogisticPairRuns.middle (p := q) rfl rp qg
-      (mul_pos (by norm_num) ep) cond risk.le (by linarith) Ac (not_lt.mp short) middle rate
-    exact ⟨D, fail t time⟩
-  · obtain ⟨D, fail⟩ := SeparableLogisticLargeRuns.large (p := q) rfl
-      (by linarith : (10:ℝ)^100 ≤ A) Ac (le_of_not_ge middle) rp qg cond rate risk.le
-    refine ⟨D, fail t (time.le.trans ?_)⟩
-    exact div_le_div_of_nonneg_left (mul_pos C0 A0).le (by positivity) (by norm_num)
+  obtain ⟨D, fail⟩ := SeparableLogisticPairRuns.three_rows (p := q) rfl rp qg cond risk.le
+    (by linarith) Ac (not_lt.mp short) rate
+  exact ⟨D, fail t time⟩
 
 lemma large_hard {p : Params} (hp : spec.valid p)
     (fine : (p.n : ℝ) < 1/sqrt p.ε) (large : 1/sqrt p.ε ≤ (p.R/p.γ)^2)

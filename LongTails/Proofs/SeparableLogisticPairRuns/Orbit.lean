@@ -1,167 +1,138 @@
-import LongTails.Proofs.SeparableLogisticPairRuns.Run
+import LongTails.Proofs.SeparableLogisticPairRuns.Scalar
+import LongTails.Proofs.SeparableLogisticPairRuns.Crossing
+import Mathlib.Analysis.SpecialFunctions.Exp
 
 namespace LongTails.Proofs.SeparableLogisticPairRuns
 
 open Real Set
 
+structure State where
+  v : ℝ
+  y : ℝ
+  z : ℝ
+
+def State.x (w : State) (a : ℝ) := w.y - a * w.v
+def State.u (w : State) (a : ℝ) := w.z - 2 * w.y - a * w.v
+
+noncomputable def State.p (w : State) (B a : ℝ) := wt (B * w.x a)
+noncomputable def State.q (w : State) (B : ℝ) := wt (B * w.v)
+noncomputable def State.r (w : State) (B a : ℝ) := wt (B * w.u a)
+
+structure Frame where
+  a : ℝ
+  d : ℝ
+  s : ℝ
+
+namespace Frame
+
+variable (f : Frame)
+
+def score (w : State) : Fin 3 → ℝ := ![w.v, w.x f.a, w.u f.a]
+
+noncomputable def weight (B : ℝ) (w : State) (i : Fin 3) := wt (B * f.score w i)
+
+noncomputable def next (B : ℝ) (w : State) : State :=
+  ⟨w.v + w.q B - f.a * (w.p B f.a + w.r B f.a),
+    w.y + f.d * (w.p B f.a - 2 * w.r B f.a), w.z + f.s * w.r B f.a⟩
+
+noncomputable def orbit (B : ℝ) (t : ℕ) : State := (f.next B)^[t] ⟨0, 0, 0⟩
+
+lemma orbit_succ (B : ℝ) (t : ℕ) : f.orbit B (t + 1) = f.next B (f.orbit B t) :=
+  Function.iterate_succ_apply' _ _ _
+
+end Frame
+
+abbrev Range := Icc (16/100 : ℝ) (17/100)
+
 structure Plan where
+  H : ℝ
+  c : ℝ
   B : ℝ
-  δ : ℝ
-  ε : ℝ
-  N : ℕ
-  J : ℕ
-  L : ℕ
-  B_pos : 0 < B
-  δ_pos : 0 < δ
-  δ_le : δ ≤ 1/10^4
-  ε_pos : 0 < ε
-  ε_le : ε ≤ 1/10^6
-  tail : exp (-(B / 10)) ≤ 1/10^6
-  tall : 41 / ε * (B * δ) ≤ B / 1000
-  size : 10^5 * (1 + B * δ) * N ≤ B
-  long : 10^30 ≤ (N:ℝ)
-  mild : 10^6 * exp (3 * (B * δ)) ≤ N
-  wide : 2 * (log (105 * (1 + B * δ) * N) + 2) ≤ 2^J
-  flat : (2:ℝ)^J ≤ B / 10^4
-  drift : J * (100 / N + 4 * 2^J / B) * (1 + B * δ) ≤ 1/10^5
-  runs : 41 / ε * (2 * (B * δ) * (L + 3) + 4/100 * log (105 * (1 + B * δ) * N)) + 10^5 ≤ B / 5
+  d : ℝ
+  big : 10^200 ≤ H
+  high : H ≤ c
+  step : H ≤ 10^28 * B
+  wide : 4 ≤ d * c
+  thin : d ≤ 1/10^20
 
 namespace Plan
 
-variable (P : Plan)
+variable (F : Plan)
 
-def β : ℝ := P.B * P.δ
-noncomputable def M (θ : ℝ) : ℝ := (7 - θ)^2 / P.ε
+lemma H0 : 0 < F.H := by linarith only [F.big]
+lemma c0 : 0 < F.c := F.H0.trans_le F.high
+lemma B0 : 0 < F.B := by linarith only [F.H0, F.step]
+lemma d0 : 0 < F.d := pos_of_mul_pos_left (by linarith only [F.wide] : 0 < F.d * F.c) F.c0.le
 
-noncomputable def raw (θ : ℝ) (w : Scores) : Scores :=
-  let p := wt (w.y + w.u)
-  let q := wt (w.y - (1 - P.δ) * w.u)
-  let r := wt (w.y + (w.W - (7 - θ) * w.y) - (θ + (3 - θ) * P.δ) * w.u)
-  ⟨w.u + P.B * (p - q - θ * r), w.y + P.β * (q - (3 - θ) * r), w.W + P.M θ * P.β * r⟩
+noncomputable def denom (a : ℝ) := F.c - 1 - (1+a)^2 / F.d
+noncomputable def S (a : ℝ) := 9 * (1+a)^2 / F.denom a
+noncomputable def frame (a : ℝ) : Frame := ⟨a, F.d, F.S a⟩
+noncomputable def orb (t : ℕ) (a : ℝ) := (F.frame a).orbit F.B t
 
-noncomputable def orb (t : ℕ) (θ : ℝ) : Scores := (P.raw θ)^[t] ⟨0, 0, 0⟩
+lemma orb_succ (t : ℕ) (a : ℝ) :
+    F.orb (t+1) a = (F.frame a).next F.B (F.orb t a) := Frame.orbit_succ _ _ _
 
-lemma orb_succ (t : ℕ) (θ : ℝ) : P.orb (t + 1) θ = P.raw θ (P.orb t θ) :=
-  Function.iterate_succ_apply' _ _ _
+def Live (a : ℝ) (w : State) := 3/F.H^2 < w.q F.B ∨ 3/F.H^2 < w.p F.B a
+def Past (t : ℕ) (a : ℝ) := ∀ i < t, F.Live a (F.orb i a)
 
-@[fun_prop]
-lemma wt_continuous : Continuous wt := by
+variable {a : ℝ}
+
+lemma denom_mem (ha : a ∈ Range) : F.c/2 ≤ F.denom a ∧ F.denom a ≤ F.c := by
+  have : (1+a)^2 / F.d ≤ 4*F.c/10 := by
+    rw [div_le_iff₀ F.d0]
+    nlinarith only [ha.1, ha.2, F.wide]
+  unfold denom
+  constructor
+  · linarith only [this, F.high, F.big]
+  · linarith only [div_nonneg (sq_nonneg (1+a)) F.d0.le]
+
+lemma denom_pos (ha : a ∈ Range) : 0 < F.denom a :=
+  lt_of_lt_of_le (by linarith only [F.c0]) (F.denom_mem ha).1
+
+lemma S_mem (ha : a ∈ Range) : 10 / F.c ≤ F.S a ∧ F.S a ≤ 30 / F.c := by
+  have h := F.denom_mem ha
+  unfold S
+  rw [div_le_div_iff₀ F.c0 (F.denom_pos ha), div_le_div_iff₀ (F.denom_pos ha) F.c0]
+  have lo : 12 ≤ 9 * (1+a)^2 := by nlinarith only [ha.1]
+  have hi : 9 * (1+a)^2 ≤ 13 := by nlinarith only [ha.1, ha.2]
+  constructor
+  · linarith only [h.1, h.2, mul_le_mul_of_nonneg_right lo F.c0.le, F.c0]
+  · linarith only [h.1, mul_le_mul_of_nonneg_right hi F.c0.le, F.c0]
+
+lemma S_pos (ha : a ∈ Range) : 0 < F.S a := (div_pos (by norm_num) F.c0).trans_le (F.S_mem ha).1
+
+lemma S_le (ha : a ∈ Range) : F.S a ≤ 1/10^20 :=
+  (F.S_mem ha).2.trans ((div_le_iff₀ F.c0).mpr (by linarith only [F.big, F.high]))
+
+lemma cont_S : ContinuousOn F.S Range := by
+  unfold S
+  apply ContinuousOn.div (by fun_prop) _ fun a h => (F.denom_pos h).ne'
+  unfold denom
+  fun_prop
+
+lemma wt_cont : Continuous wt := by
   unfold wt
-  exact continuous_const.div (continuous_const.add continuous_exp) fun x => by positivity
+  exact continuous_const.div (by fun_prop) fun _ => by positivity
 
-lemma orb_continuous (t : ℕ) : Continuous (fun θ => (P.orb t θ).u) ∧
-    Continuous (fun θ => (P.orb t θ).y) ∧ Continuous (fun θ => (P.orb t θ).W) := by
+lemma orb_cont (t : ℕ) :
+    ContinuousOn (fun a => (F.orb t a).v) Range ∧
+    ContinuousOn (fun a => (F.orb t a).y) Range ∧
+    ContinuousOn (fun a => (F.orb t a).z) Range := by
   induction t with
-  | zero => exact ⟨continuous_const, continuous_const, continuous_const⟩
+  | zero => exact ⟨continuousOn_const, continuousOn_const, continuousOn_const⟩
   | succ t ih =>
-    obtain ⟨hu, hy, hW⟩ := ih
-    simp only [orb_succ, raw, M]
-    refine ⟨?_, ?_, ?_⟩ <;> fun_prop
-
-abbrev Range : Set ℝ := Icc (65/100 : ℝ) (68/100)
-
-lemma β_pos : 0 < P.β := mul_pos P.B_pos P.δ_pos
-
-lemma M_mem {θ : ℝ} (h : θ ∈ Range) : P.M θ ∈ Icc (39 / P.ε) (41 / P.ε) := by
-  unfold M
-  constructor <;> refine div_le_div_of_nonneg_right ?_ P.ε_pos.le <;> nlinarith [h.1, h.2]
-
-noncomputable def model {θ : ℝ} (h : θ ∈ Range) : Model where
-  B := P.B
-  β := P.β
-  M := P.M θ
-  a := 1 - P.δ
-  b := θ + (3 - θ) * P.δ
-  θ := θ
-  shape := by
-    have d := P.δ_pos
-    have e := P.δ_le
-    have hθ := h
-    obtain ⟨t0, t1⟩ := h
-    exact ⟨⟨by linarith, by linarith⟩, hθ, ⟨by nlinarith, by nlinarith⟩⟩
-  B_pos := P.B_pos
-  β_pos := P.β_pos
-  M_big := by
-    refine le_trans ?_ (P.M_mem h).1
-    rw [le_div_iff₀ P.ε_pos]
-    linarith [P.ε_le]
-
-variable {P}
-
-lemma orb_next {θ : ℝ} (h : θ ∈ Range) (t : ℕ) :
-    P.orb (t + 1) θ = (P.model h).next (P.orb t θ) := P.orb_succ t θ
-
-lemma sharp {θ : ℝ} (h : θ ∈ Range) : (P.model h).Sharp := by
-  refine ⟨P.tail, ?_, ?_⟩
-  · change P.B * P.δ ≤ P.B / 10^4
-    nlinarith [P.B_pos, P.δ_le]
-  · exact (mul_le_mul_of_nonneg_right (P.M_mem h).2 P.β_pos.le).trans P.tall
-
-variable (P) in
-noncomputable def top : ℝ := 105 * (1 + P.β) * P.N
-
-lemma N_large : (10:ℝ)^30 ≤ P.N := P.long
-
-lemma N_pos : (0:ℝ) < P.N := lt_of_lt_of_le (by positivity) P.N_large
-
-lemma N_one : (1:ℝ) ≤ P.N := by
-  have := P.N_pos
-  exact_mod_cast Nat.one_le_cast.mpr (Nat.cast_pos.mp this)
-
-lemma top_large : 10^30 ≤ P.top := by
-  unfold top
-  nlinarith [P.N_large, mul_pos P.β_pos P.N_pos]
-
-lemma top_room : 900 * P.top ≤ P.B := by
-  have s := P.size
-  change 10^5 * (1 + P.β) * P.N ≤ P.B at s
-  have n := mul_pos (by linarith [P.β_pos] : 0 < 1 + P.β) P.N_pos
-  unfold top
-  nlinarith
-
-lemma mild_β : 10^6 * exp (3 * P.β) ≤ P.N := P.mild
-
-lemma exp_beta : 100 * exp P.β ≤ P.N := by
-  have m := P.mild_β
-  have e : exp P.β ≤ exp (3 * P.β) := exp_le_exp.mpr (by linarith [P.β_pos])
-  linarith [exp_pos P.β]
-
-lemma beta_top : exp (3 * P.β + 1) ≤ P.top := by
-  have m := P.mild_β
-  have e := exp_pos (3 * P.β)
-  have s : exp (3 * P.β + 1) ≤ 3 * exp (3 * P.β) := by
-    rw [exp_add, mul_comm]
-    exact mul_le_mul_of_nonneg_right exp_one_lt_three.le e.le
-  unfold top
-  nlinarith [mul_pos P.β_pos P.N_pos]
-
-variable (P) in
-noncomputable def floor : ℝ := 2/10 * P.β * P.N / (exp (11/10 * P.β) - 1)
-
-lemma floor_spec : P.floor + 2/10 * P.β * P.N = P.floor * exp (11/10 * P.β) ∧
-    P.floor ≤ 19/100 * P.N ∧ 18/100 * P.N ≤ P.floor + 2/10 * P.β * P.N := by
-  have b := P.β_pos
-  have n := P.N_pos
-  have e1 := add_one_le_exp (11/10 * P.β)
-  have e2 := add_one_le_exp (-(11/10 * P.β))
-  have inv : exp (11/10 * P.β) * exp (-(11/10 * P.β)) = 1 := by rw [← exp_add]; simp
-  have E := exp_pos (11/10 * P.β)
-  have x : exp (11/10 * P.β) - 1 ≤ 11/10 * P.β * exp (11/10 * P.β) := by nlinarith
-  have d : 0 < exp (11/10 * P.β) - 1 := by linarith
-  have key : P.floor * (exp (11/10 * P.β) - 1) = 2/10 * P.β * P.N := by
-    unfold floor; exact div_mul_cancel₀ _ d.ne'
-  have bn := mul_pos b n
-  refine ⟨by linarith, ?_, ?_⟩
-  · unfold floor
-    rw [div_le_iff₀ d]
-    nlinarith
-  · rw [show P.floor + 2/10 * P.β * P.N = P.floor * exp (11/10 * P.β) by linarith]
-    have : 18/100 * P.N * (exp (11/10 * P.β) - 1) ≤
-        P.floor * exp (11/10 * P.β) * (exp (11/10 * P.β) - 1) := by
-      rw [show P.floor * exp (11/10 * P.β) * (exp (11/10 * P.β) - 1) =
-        P.floor * (exp (11/10 * P.β) - 1) * exp (11/10 * P.β) by ring, key]
-      nlinarith [mul_le_mul_of_nonneg_left x n.le, mul_pos bn E]
-    exact le_of_mul_le_mul_right this d
+    obtain ⟨v, y, z⟩ := ih
+    have s := F.cont_S
+    have p : ContinuousOn (fun a => (F.orb t a).p F.B a) Range :=
+      wt_cont.comp_continuousOn (by unfold State.x; fun_prop)
+    have q : ContinuousOn (fun a => (F.orb t a).q F.B) Range :=
+      wt_cont.comp_continuousOn (by fun_prop)
+    have r : ContinuousOn (fun a => (F.orb t a).r F.B a) Range :=
+      wt_cont.comp_continuousOn (by unfold State.u; fun_prop)
+    simp only [orb_succ, Frame.next, frame]
+    exact ⟨v.add q |>.sub (continuousOn_id.mul (p.add r)),
+      y.add (continuousOn_const.mul (p.sub (continuousOn_const.mul r))), z.add (s.mul r)⟩
 
 end Plan
+
 end LongTails.Proofs.SeparableLogisticPairRuns
