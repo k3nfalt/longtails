@@ -64,70 +64,58 @@ lemma drift_small {k H y : ℝ} (hk : 8192 ≤ k) (hH : |H| ≤ 1 / 32) (hy : 3 
   change 192 * tail k (y - 1 / 32) ≤ 1 at htail
   constructor <;> linarith
 
-
-private noncomputable def slack (k : ℝ) := 3 * tail k (15/32)
-
-private lemma slack_bounds {k : ℝ} (hk : 8192 ≤ k) : 0 ≤ slack k ∧ slack k ≤ 1/64 := by
-  have h := tails_compare (k := k) (l := 0) (r := 15/32) (C := 192) (by linarith)
-  rw [show tail k 0 = 1 by simp [tail]] at h
-  unfold slack
-  exact ⟨mul_nonneg (by norm_num) (Real.exp_pos _).le, by linarith⟩
-
-private lemma drift_far {k H y : ℝ} (hk : 8192 ≤ k) (hH : |H| ≤ 1/32) (hy : 1/2 ≤ y) :
-    drift k H y ≤ slack k := by
+private lemma drift_compare {k H G x y : ℝ} (hk : 8192 ≤ k) (hH : |H| ≤ 1/32)
+    (hG : |G| ≤ 1/32) (hx : 3/16 ≤ x) (hx' : x ≤ 3/8) (hy : 1/2 ≤ y) :
+    2 * drift k G y ≤ drift k H x := by
   have hk' : 0 ≤ k := by linarith
-  exact (drift_bounds hk' hH (by linarith : 3/16 ≤ y)).2.trans
-    (mul_le_mul_of_nonneg_left (tail_anti hk' (by linarith : 15/32 ≤ y - 1/32)) (by norm_num))
+  have ha := (drift_bounds hk' hH hx).1
+  have hb := (drift_bounds hk' hG (by linarith : 3/16 ≤ y)).2
+  have hc := tails_compare (k := k) (l := x + 1/32) (r := y - 1/32) (C := 12)
+    (by nlinarith [mul_le_mul_of_nonneg_left (show 1/16 ≤ (y-1/32)-(x+1/32) by linarith) hk'])
+  linarith
 
-private lemma shift_interval {k H y l u : ℝ} (hk : 8192 ≤ k) (hH : |H| ≤ 1/32)
-    (hl : 3/16 ≤ l) (hlo : l + 2*slack k ≤ 3/8) (hhi : 1/2 + 1/64 ≤ u)
-    (hy : l ≤ y) (hy' : y ≤ u) :
-    l + 2*slack k ≤ y + drift k H y ∧ y + drift k H y ≤ u + slack k := by
-  obtain ⟨ha, hb⟩ := drift_small hk hH (hl.trans hy)
-  constructor
-  · rcases le_total y (3/8) with h | h
-    · have hk' : 0 ≤ k := by linarith
-      have hc := tails_compare (k := k) (l := 13/32) (r := 15/32) (C := 12) (by linarith)
-      have hd := (drift_bounds hk' hH (hl.trans hy)).1
-      have he := tail_anti hk' (by linarith : y + 1/32 ≤ 13/32)
-      unfold slack
-      linarith
-    · linarith
-  · rcases le_total (1/2) y with h | h
-    · exact add_le_add hy' (drift_far hk hH h)
-    · linarith [(slack_bounds hk).1]
-
-private def safe (k y : ℝ) : Prop :=
-  (1/4 ≤ y ∧ y ≤ 3/4) ∨
-  (1/4 - slack k ≤ -y ∧ -y ≤ 3/4 - 2*slack k) ∨
-  (5/4 + slack k ≤ y ∧ y ≤ 7/4 - slack k)
-
-private lemma safe_next {k H y : ℝ} (hk : 8192 ≤ k) (hH : |H| ≤ 1/32) (hy : safe k y) :
-    safe k (next k H y) := by
-  obtain ⟨hs, hs'⟩ := slack_bounds hk
-  rcases hy with ⟨hl, hu⟩ | ⟨hl, hu⟩ | ⟨hl, hu⟩
-  · obtain ⟨ha, hb⟩ := shift_interval hk hH (by norm_num) (by linarith) (by norm_num) hl hu
-    right; left; rw [next_pos]; constructor <;> linarith
-  · have hn : |-H| ≤ 1/32 := by rwa [abs_neg]
-    obtain ⟨ha, hb⟩ := shift_interval hk hn (by linarith) (by linarith) (by linarith) hl hu
-    right; right
-    rw [← neg_neg y, next_neg]; constructor <;> linarith
-  · have ha := (drift_small hk hH (by linarith : 3/16 ≤ y)).1
-    have hb := drift_far hk hH (by linarith : 1/2 ≤ y)
-    left; rw [next_pos]; constructor <;> linarith
+private lemma three_steps {k : ℝ} (hk : 8192 ≤ k) (H y : ℕ → ℝ) (T : ℕ)
+    (hy : 1/4 ≤ y 0 ∧ y 0 ≤ 3/4)
+    (hH : ∀ j < T, |H j| ≤ 1/32) (hs : ∀ j < T, y (j+1) = next k (H j) (y j)) :
+    3/16 ≤ |y T| := by
+  induction T using Nat.strong_induction_on generalizing H y with
+  | h T ih =>
+    rcases T with _ | T
+    · linarith [le_abs_self (y 0)]
+    have h₀ := hH 0 (by omega)
+    have hu := drift_small hk h₀ (by linarith : 3/16 ≤ y 0)
+    have h₁ := hs 0 (by omega)
+    rw [next_pos] at h₁
+    rcases T with _ | T
+    · linarith [neg_le_abs (y 1)]
+    have hmid : |-(H 1)| ≤ 1/32 := by rw [abs_neg]; exact hH 1 (by omega)
+    have hm : 3/16 ≤ -y 1 := by linarith
+    have hv := drift_small hk hmid hm
+    have h₂ := hs 1 (by omega)
+    rw [← neg_neg (y 1), next_neg] at h₂
+    rcases T with _ | T
+    · linarith [le_abs_self (y 2)]
+    have hlast := hH 2 (by omega)
+    have hw := drift_small hk hlast (by linarith : 3/16 ≤ y 2)
+    have h₃ := hs 2 (by omega)
+    rw [next_pos] at h₃
+    have cycle : 1/4 ≤ y 3 ∧ y 3 ≤ 3/4 := by
+      constructor
+      · by_cases hx : y 0 ≤ 3/8
+        · linarith [drift_compare hk h₀ hmid (by linarith) hx (by linarith : 1/2 ≤ -y 1)]
+        · linarith
+      · by_cases hx : 5/8 ≤ y 0
+        · have hm' : -y 1 ≤ 3/8 := by linarith
+          linarith [drift_compare hk hmid h₀ hm hm' (by linarith : 1/2 ≤ y 0),
+            drift_compare hk hmid hlast hm hm' (by linarith : 1/2 ≤ y 2)]
+        · linarith
+    exact ih T (by omega) (fun j => H (j+3)) (fun j => y (j+3)) cycle
+      (fun j hj => hH _ (by omega)) (fun j hj => hs (j+3) (by omega))
 
 lemma trace_at {k : ℝ} (hk : 8192 ≤ k) (H y : ℕ → ℝ) (T : ℕ) (hy : y 0 = 1/2)
     (hH : ∀ j < T, |H j| ≤ 1/32) (hs : ∀ j < T, y (j+1) = next k (H j) (y j)) :
-    3/16 ≤ |y T| := by
-  have h (j : ℕ) (hj : j ≤ T) : safe k (y j) := by
-    induction j with
-    | zero => left; rw [hy]; norm_num
-    | succ j ih =>
-      rw [hs j hj]
-      exact safe_next hk (hH j hj) (ih (by omega))
-  obtain ⟨ha, hb⟩ := slack_bounds hk
-  rcases h T le_rfl with ⟨hl, _⟩ | ⟨hl, _⟩ | ⟨hl, _⟩ <;>
-    linarith [le_abs_self (y T), neg_le_abs (y T)]
+    3/16 ≤ |y T| :=
+  three_steps hk H y T (by rw [hy]; norm_num) hH hs
 
 lemma common_failure {k : ℝ} (hk : 8192 ≤ k) (H y : ℕ → ℝ) (t : ℕ)
     (h₀ : H 0 = 0) (hy : y 0 = 0) (hH : ∀ j ≤ t, |H j| ≤ 1/32)
