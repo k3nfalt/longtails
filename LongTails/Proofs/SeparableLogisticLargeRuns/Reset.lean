@@ -1,282 +1,206 @@
 import LongTails.Proofs.SeparableLogisticLargeRuns.Update
 
-namespace LongTails.Proofs.SeparableLogisticLargeRuns.Par
+namespace LongTails.Proofs.SeparableLogisticLargeRuns
 
-open Real Set SeparableLogisticPairRuns
+open Real Set SeparableLogisticPairRuns SeparableLogisticPairRuns.Plan
 
-variable {F : Par} {θ θ' : ℝ} {w w' : St}
+variable {F : Plan} {a b : ℝ} {w u : State}
 
-variable (F) in
-def Alive (θ : ℝ) (w : St) : Prop :=
-  F.δ / 100 ≤ F.p w ∨ F.δ / 100 ≤ F.q w ∨ F.δ / 100 ≤ F.r θ w
+structure Close (K J a b : ℝ) (w u : State) : Prop where
+  par : |a-b| ≤ K
+  v : |w.v-u.v-J| ≤ K
+  y : |w.y-u.y| ≤ K
+  z : |w.z-u.z| ≤ K
 
-variable (F) in
-def Off (a : ℝ) : Prop := F.δ / 10^4 ≤ a
+namespace Close
 
-variable (F) in
-def On (a : ℝ) : Prop := a ≤ -(F.δ / 10^4)
+variable {K J D : ℝ}
 
-lemma climbs (hθ : θ ∈ F.Range) : w.h ≤ (F.next θ w).h :=
-  le_add_of_nonneg_right (mul_nonneg
-    (by linarith [(S_mem hθ).1, F.s_pos] : 0 ≤ F.S θ) (wt_pos (F.B * F.y θ w)).le)
+lemma nonneg (T : Close K J a b w u) : 0 ≤ K := (abs_nonneg _).trans T.par
 
-lemma heavy {a : ℝ} (h : F.On a) : F.δ / 100 ≤ wt (F.B * a) := by
-  have t := (abs_le.mp (hot h)).1
-  have n := F.ν_le
-  have d := F.δ_le
-  norm_num at n d
-  linarith
+lemma mono (T : Close K J a b w u) {L : ℝ} (h : K ≤ L) : Close L J a b w u :=
+  ⟨T.par.trans h, T.v.trans h, T.y.trans h, T.z.trans h⟩
 
-lemma scores_near (hv : |w.v| ≤ 2) (hZ : |w.Z| ≤ 1/1000) :
-    |F.x w + w.v| ≤ 3/1000 ∧ |F.y θ w - (w.h + θ * w.v)| ≤ 9/1000 := by
-  have d0 := F.δ_pos
-  have d1 := F.δ_le
-  have m0 := F.μ_pos
-  have m1 := F.μ_le
-  norm_num at d1 m1
-  have e : |F.x w + w.v| ≤ 3/1000 := by
-    rw [show F.x w + w.v = 2 * w.Z + F.δ * (w.v - w.Z) by unfold x; ring]
-    have : |F.δ * (w.v - w.Z)| ≤ 1/10000 := by
-      rw [abs_mul, abs_of_pos d0]
-      calc
-        _ ≤ 1/10^5 * 3 := mul_le_mul (by norm_num; linarith)
-          ((abs_sub w.v w.Z).trans (by linarith)) (abs_nonneg _) (by norm_num)
-        _ ≤ _ := by norm_num
-    rw [abs_le] at *
-    constructor <;> linarith
-  refine ⟨e, ?_⟩
-  rw [show F.y θ w - (w.h + θ * w.v) = -((3 - F.μ) * (F.x w + w.v)) by unfold y; ring, abs_neg,
-    abs_mul, abs_of_pos (by linarith)]
-  calc
-    _ ≤ 3 * (3/1000) := mul_le_mul (by linarith) e (abs_nonneg _) (by norm_num)
-    _ ≤ _ := by norm_num
+lemma total (T : Close K J a b w u) : Close (K+|J|) 0 a b w u := by
+  have h := le_add_of_nonneg_right (a := K) (abs_nonneg J)
+  refine ⟨T.par.trans h, ?_, T.y.trans h, T.z.trans h⟩
+  rw [sub_zero]
+  exact abs_le.mpr (by constructor <;> linarith only [abs_le.mp T.v, abs_le.mp (le_refl |J|)])
 
-lemma big {a : ℝ} (h : 1/100 ≤ a) : F.Off a := by
-  have d1 := F.δ_le
-  norm_num at d1
-  unfold Off
-  linarith
+lemma scores (T : Close K 0 a b w u) (ha : a ∈ Range) (hu : |u.v| ≤ 1) :
+    |w.x a-u.x b| ≤ 5*K ∧ |w.v-u.v| ≤ 5*K ∧ |w.u a-u.u b| ≤ 5*K := by
+  have v := T.v
+  rw [sub_zero] at v
+  have ax : |a*(w.v-u.v)| ≤ K := by
+    rw [abs_mul, abs_of_pos (by linarith only [ha.1] : 0 < a)]
+    exact (mul_le_of_le_one_left (abs_nonneg _) (by linarith only [ha.2])).trans v
+  have x : |(a-b)*u.v| ≤ K := by
+    rw [abs_mul]
+    exact (mul_le_of_le_one_right (abs_nonneg _) hu).trans T.par
+  unfold State.x State.u
+  refine ⟨abs_le.mpr ⟨?_,?_⟩, ?_, abs_le.mpr ⟨?_,?_⟩⟩ <;>
+    linarith only [abs_le.mp ax, abs_le.mp x, abs_le.mp T.y, abs_le.mp T.z, T.nonneg, v]
 
-lemma big' {a : ℝ} (h : a ≤ -(1/100)) : F.On a := by
-  have := big (F := F) (a := -a) (by linarith)
-  unfold On
-  unfold Off at this
-  linarith
+lemma advance (T : Close K J a b w u) (ha : a ∈ Range) (hb : b ∈ Range)
+    (hK : K ≤ 2*D) {P Q : ℝ} (p : |w.p F.B a-u.p F.B b-P| ≤ D/10^8)
+    (q : |w.q F.B-u.q F.B-Q| ≤ D/10^8) (r : |w.r F.B a-u.r F.B b| ≤ D/10^8)
+    (hP : |P| ≤ D) :
+    Close (K+D/10^6) (J+Q-a*P-(a-b)*(u.p F.B b+u.r F.B b)) a b
+      (F.next a w) (F.next b u) := by
+  have hD : 0 ≤ D := (abs_nonneg _).trans hP
+  have A : 0 < a := by linarith only [ha.1]
+  have ap : |a*(w.p F.B a-u.p F.B b-P)| ≤ D/10^8 := by
+    rw [abs_mul,abs_of_pos A]
+    exact (mul_le_of_le_one_left (abs_nonneg _) (by linarith only [ha.2])).trans p
+  have ar : |a*(w.r F.B a-u.r F.B b)| ≤ D/10^8 := by
+    rw [abs_mul,abs_of_pos A]
+    exact (mul_le_of_le_one_left (abs_nonneg _) (by linarith only [ha.2])).trans r
+  have tiny {x y : ℝ} (pos : 0 ≤ x) (sm : x ≤ 1/10^20) (e : |y| ≤ 4*D) :
+      |x*y| ≤ D/10^8 := by
+    rw [abs_mul,abs_of_nonneg pos]
+    linarith only [mul_le_mul sm e (abs_nonneg _) (by norm_num),hD]
+  have dy := tiny F.d0.le F.thin (y := (w.p F.B a-u.p F.B b)-2*(w.r F.B a-u.r F.B b))
+    (abs_le.mpr (by constructor <;> linarith only [abs_le.mp p,abs_le.mp hP,abs_le.mp r,hD]))
+  have dz := tiny (F.S_pos ha).le (F.S_le ha) (y := w.r F.B a-u.r F.B b)
+    (r.trans (by linarith only [hD]))
+  have ds : |(F.S a-F.S b)*u.r F.B b| ≤ D/10^8 := by
+    rw [abs_mul,abs_of_pos (show 0 < u.r F.B b from wt_pos _)]
+    apply (mul_le_of_le_one_right (abs_nonneg _) (wt_lt_one _).le).trans
+    apply (S_change F ha hb).trans
+    have sm : 200/F.c ≤ 1/10^20 := (div_le_iff₀ F.c0).mpr (by linarith only [F.high,F.big])
+    linarith only [mul_le_mul sm (T.par.trans hK) (abs_nonneg _) (by norm_num),hD]
+  refine ⟨T.par.trans (by linarith only [hD]), ?_, ?_, ?_⟩
+  · rw [next_v, next_v]
+    exact abs_le.mpr (by constructor <;>
+      linarith only [abs_le.mp T.v,abs_le.mp ap,abs_le.mp ar,abs_le.mp q,hD])
+  · rw [next_y, next_y]
+    exact abs_le.mpr (by constructor <;> linarith only [abs_le.mp T.y, abs_le.mp dy, hD])
+  · rw [next_z, next_z]
+    exact abs_le.mpr (by constructor <;> linarith only [abs_le.mp T.z,abs_le.mp dz,abs_le.mp ds,hD])
 
-structure Sides (F : Par) (θ : ℝ) (w : St) (P : Prop) : Prop where
-  left : P → F.On (F.x w) ∧ F.Off w.v ∧ F.Off (F.y θ w)
-  right : ¬ P → F.Off (F.x w) ∧ F.On w.v ∧ F.On (F.y θ w)
+lemma shift (T : Close K J a b w u) {L R : ℝ} (h : |J-R|+K ≤ L) :
+    Close L R a b w u := by
+  have hi : K ≤ L := by linarith only [abs_nonneg (J-R),h]
+  refine ⟨T.par.trans hi, ?_, T.y.trans hi, T.z.trans hi⟩
+  exact abs_le.mpr (by constructor <;> linarith only [abs_le.mp T.v,abs_le.mp (le_refl |J-R|),h])
 
-lemma sides_left (hθ : θ ∈ F.Range) (hv : w.v ∈ Icc (23/100 : ℝ) (12/10)) (hZ : |w.Z| ≤ 1/1000)
-    (h0 : 0 ≤ w.h) : Sides F θ w True := by
-  obtain ⟨a, b⟩ := θ_mem hθ
-  obtain ⟨c, d⟩ := scores_near (F := F) (θ := θ) (abs_le.mpr ⟨by linarith [hv.1], by linarith [hv.2]⟩) hZ
-  rw [abs_le] at c d
-  have t := mul_le_mul_of_nonneg_right a (by linarith [hv.1] : 0 ≤ w.v)
-  exact ⟨fun _ => ⟨big' (by linarith [hv.1]), big (by linarith [hv.1]),
-    big (by linarith [hv.1])⟩, fun h => absurd trivial h⟩
+lemma grow (T : Close (D/100) J a b w u) (low : 15/100*D ≤ |J|) (high : |J| ≤ D) :
+    Close (20*|w.v-u.v|) 0 a b w u := by
+  apply T.total.mono
+  have hj : |J| ≤ |w.v-u.v| + D/100 := by
+    have t := abs_sub_le J (w.v-u.v) 0
+    rw [sub_zero,sub_zero,abs_sub_comm J] at t
+    linarith only [t,T.v]
+  linarith only [hj, low, high, T.nonneg]
 
-lemma sides_right (hθ : θ ∈ F.Range) (hv : w.v ∈ Icc (-(8/10) : ℝ) (-(55/100)))
-    (hZ : |w.Z| ≤ 1/1000) (h1 : w.h ≤ 21/100) : Sides F θ w False := by
-  obtain ⟨a, b⟩ := θ_mem hθ
-  obtain ⟨c, d⟩ := scores_near (F := F) (θ := θ) (abs_le.mpr ⟨by linarith [hv.1], by linarith [hv.2]⟩) hZ
-  rw [abs_le] at c d
-  have t := mul_le_mul_of_nonneg_right a (by linarith [hv.2] : 0 ≤ -w.v)
-  exact ⟨fun h => h.elim, fun _ => ⟨big (by linarith [hv.2]), big' (by linarith [hv.2]),
-    big' (by linarith [hv.2])⟩⟩
+lemma grow_x (T : Close (D/100) J a b w u) (ha : a ∈ Range) (hu : |u.v| ≤ 1)
+    (e : |J| = D) : Close (20*|w.x a-u.x b|) 0 a b w u := by
+  apply T.total.mono
+  have v : |J| ≤ |w.v-u.v| + D/100 := by
+    have t := abs_sub_le J (w.v-u.v) 0
+    rw [sub_zero,sub_zero,abs_sub_comm J] at t
+    linarith only [t,T.v]
+  have change : |(a-b)*u.v| ≤ D/100 := by
+    rw [abs_mul]
+    exact (mul_le_of_le_one_right (abs_nonneg _) hu).trans T.par
+  have ax : |a*(w.v-u.v)| ≤ |w.x a-u.x b|+2*(D/100) := by
+    unfold State.x
+    exact abs_le.mpr (by constructor <;>
+      linarith only [abs_le.mp change, abs_le.mp T.y, abs_le.mp (le_refl |w.y-a*w.v-(u.y-b*u.v)|)])
+  rw [abs_mul,abs_of_pos (show 0 < a by linarith only [ha.1])] at ax
+  linarith only [ax, e, v, T.nonneg, mul_le_mul_of_nonneg_right ha.1 (abs_nonneg (w.v-u.v))]
 
-lemma left_value (hθ : θ ∈ F.Range) (s : Sides F θ w True) :
-    Value F θ w (F.next θ w) 1 0 0 ∧ F.Alive θ w := by
-  obtain ⟨a, b, c⟩ := s.left trivial
-  exact ⟨value hθ (hot a) (cold b) (cold c), Or.inl (heavy a)⟩
+lemma start (G : Large F) (ha : a ∈ Range) (hb : b ∈ Range) :
+    Close (20*|(F.orb 2 a).v-(F.orb 2 b).v|) 0 a b (F.orb 2 a) (F.orb 2 b) := by
+  let D := |a-b|
+  have D0 : 0 ≤ D := abs_nonneg _
+  have first : Close D (-(a-b)) a b (F.orb 1 a) (F.orb 1 b) := by
+    rw [F.first, F.first]
+    refine ⟨le_rfl, ?_, ?_, ?_⟩
+    · change |1/2-a-(1/2-b)- -(a-b)| ≤ D
+      ring_nf
+      simpa only [abs_zero] using D0
+    · exact (by change |-F.d/2- -F.d/2| ≤ D; simpa using D0)
+    · change |F.S a/2-F.S b/2| ≤ D
+      have e : 200/F.c ≤ 1 := (div_le_iff₀ F.c0).mpr (by linarith only [F.big,F.high])
+      have l := (S_change F ha hb).trans (mul_le_of_le_one_left D0 e)
+      exact abs_le.mpr (by constructor <;> linarith only [abs_le.mp l,D0])
+  have h := F.first_high ha
+  have k := F.first_high hb
+  have m := (first.total.mono (show D+|-(a-b)| ≤ 2*D by rw [abs_neg]; dsimp [D]; linarith))
+  obtain ⟨x,v,z⟩ := m.scores ha (abs_le.mpr (by constructor <;> linarith only [k.v.1,k.v.2]))
+  obtain ⟨av,ax,az⟩ := high_scores ha h
+  obtain ⟨bv,bx,bz⟩ := high_scores hb k
+  have h1 : F.d/10^4 ≤ 1/100 := by linarith only [F.thin]
+  have p := G.same (Or.inr ⟨ax.trans (neg_le_neg h1), bx.trans (neg_le_neg h1)⟩) x
+  have q := G.same (Or.inl ⟨h1.trans av,h1.trans bv⟩) v
+  have r := G.same (Or.inr ⟨az.trans (neg_le_neg h1), bz.trans (neg_le_neg h1)⟩) z
+  have up := first.advance ha hb (D := D) (by linarith) (P := 0) (Q := 0)
+    (by rw [sub_zero]; exact p.trans (by linarith)) (by rw [sub_zero]; exact q.trans (by linarith))
+    (r.trans (by linarith)) (by simpa)
+  obtain ⟨_,pl,rl⟩ := F.high_weights hb k
+  have pu : (F.orb 1 b).p F.B b < 1 := wt_lt_one _
+  have ru : (F.orb 1 b).r F.B b < 1 := wt_lt_one _
+  have e : |(a-b)*(2-((F.orb 1 b).p F.B b+(F.orb 1 b).r F.B b))| ≤ D/100 := by
+    rw [abs_mul,abs_of_nonneg (by linarith only [pu,ru] :
+      0 ≤ 2-((F.orb 1 b).p F.B b+(F.orb 1 b).r F.B b))]
+    linarith only [mul_le_mul_of_nonneg_left (show 2-((F.orb 1 b).p F.B b+(F.orb 1 b).r F.B b)
+      ≤ 1/100 by linarith only [pl,rl,F.ν_le]) D0]
+  have v0 := abs_le.mp up.v
+  have big : D ≤ |(F.next a (F.orb 1 a)).v - (F.next b (F.orb 1 b)).v| := by
+    unfold D at *
+    rcases le_total b a with h' | h'
+    · rw [abs_of_nonneg (sub_nonneg.mpr h')] at *
+      linarith only [v0,abs_le.mp e,neg_le_abs ((F.next a (F.orb 1 a)).v-(F.next b (F.orb 1 b)).v),h']
+    · rw [abs_of_nonpos (sub_nonpos.mpr h')] at *
+      linarith only [v0,abs_le.mp e,le_abs_self ((F.next a (F.orb 1 a)).v-(F.next b (F.orb 1 b)).v),h']
+  rw [show F.orb 2 a = F.next a (F.orb 1 a) from F.orb_succ 1 a,show F.orb 2 b = F.next b (F.orb 1 b) from F.orb_succ 1 b]
+  refine ⟨big.trans ?_, ?_, up.y.trans ?_, up.z.trans ?_⟩
+  · change _ ≤ 20*|(F.next a (F.orb 1 a)).v-(F.next b (F.orb 1 b)).v|
+    linarith only [big,D0]
+  · rw [sub_zero]; linarith only [abs_nonneg (((F.frame a).next F.B (F.orb 1 a)).v -
+      ((F.frame b).next F.B (F.orb 1 b)).v)]
+  all_goals
+    change _ ≤ 20*|(F.next a (F.orb 1 a)).v-(F.next b (F.orb 1 b)).v|
+    linarith only [big,D0]
 
-lemma right_value (hθ : θ ∈ F.Range) (s : Sides F θ w False) :
-    Value F θ w (F.next θ w) 0 1 1 ∧ F.Alive θ w := by
-  obtain ⟨a, b, c⟩ := s.right not_false
-  exact ⟨value hθ (cold a) (hot b) (hot c), Or.inr (Or.inl (heavy b))⟩
+lemma active (T : Close (D/10^5) 0 a b w u) (ha : a ∈ Range) (hb : b ∈ Range)
+    {P Q : ℝ} (p : |w.p F.B a-u.p F.B b-P| ≤ D/10^8)
+    (q : |w.q F.B-u.q F.B-Q| ≤ D/10^8) (r : |w.r F.B a-u.r F.B b| ≤ D/10^8)
+    (hP : |P| ≤ D) :
+    Close (D/1000) (Q-a*P) a b (F.next a w) (F.next b u) := by
+  have h := T.advance ha hb (by linarith only [T.nonneg]) p q r hP
+  have m : u.p F.B b + u.r F.B b ≤ 2 := by
+    linarith only [show u.p F.B b < 1 from wt_lt_one _, show u.r F.B b < 1 from wt_lt_one _]
+  have z : 0 ≤ u.p F.B b + u.r F.B b := add_nonneg (wt_pos _).le (wt_pos _).le
+  apply h.shift
+  rw [show 0+Q-a*P-(a-b)*(u.p F.B b+u.r F.B b)-(Q-a*P) = -((a-b)*(u.p F.B b+u.r F.B b)) by ring,
+    abs_neg,abs_mul,abs_of_nonneg z]
+  linarith only [mul_le_mul T.par m z T.nonneg,T.nonneg]
 
-lemma same_small {a b K : ℝ} (h : (F.Off a ∧ F.Off b) ∨ (F.On a ∧ F.On b))
-    (d : |a - b| ≤ 15 * K) : |wt (F.B * a) - wt (F.B * b)| ≤ K / 10^18 := by
-  refine (same h).trans ?_
-  have := (abs_nonneg _).trans d
-  calc
-    _ ≤ 1/10^20 * (15 * K) := mul_le_mul_of_nonneg_left d (by norm_num)
-    _ ≤ _ := by linarith
+lemma fire (G : Large F) (T : Close (D/1000) J a b w u) (ha : a ∈ Range) (hb : b ∈ Range)
+    (h : High w) (k : High u) (e : |J| = D) :
+    Close (D/100) J a b (F.next a w) (F.next b u) := by
+  have D0 : 0 ≤ D := by linarith only [T.nonneg]
+  have m := T.total.mono (show D/1000+|J| ≤ 2*D by linarith only [e,D0])
+  obtain ⟨x,v,z⟩ := m.scores ha (abs_le.mpr (by constructor <;> linarith only [k.v.1,k.v.2]))
+  obtain ⟨av,ax,az⟩ := high_scores ha h
+  obtain ⟨bv,bx,bz⟩ := high_scores hb k
+  have h1 : F.d/10^4 ≤ 1/100 := by linarith only [F.thin]
+  have p := G.same (Or.inr ⟨ax.trans (neg_le_neg h1), bx.trans (neg_le_neg h1)⟩) x
+  have q := G.same (Or.inl ⟨h1.trans av,h1.trans bv⟩) v
+  have r := G.same (Or.inr ⟨az.trans (neg_le_neg h1), bz.trans (neg_le_neg h1)⟩) z
+  have up := T.advance ha hb (D := D) (by linarith) (P := 0) (Q := 0)
+    (by rw [sub_zero]; exact p.trans (by linarith)) (by rw [sub_zero]; exact q.trans (by linarith))
+    (r.trans (by linarith)) (by simpa)
+  apply up.shift
+  rw [show J+0-a*0-(a-b)*(u.p F.B b+u.r F.B b)-J = -((a-b)*(u.p F.B b+u.r F.B b)) by ring,
+    abs_neg,abs_mul,abs_of_nonneg (show 0 ≤ u.p F.B b + u.r F.B b from
+      add_nonneg (wt_pos _).le (wt_pos _).le)]
+  have m : u.p F.B b + u.r F.B b ≤ 2 := by
+    linarith only [show u.p F.B b < 1 from wt_lt_one _, show u.r F.B b < 1 from wt_lt_one _]
+  linarith only [mul_le_mul_of_nonneg_left m (abs_nonneg (a-b)),T.par,D0]
 
-lemma quiet_diff {K : ℝ} (hθ : θ ∈ F.Range) (hθ' : θ' ∈ F.Range) (C : Close K θ θ' w w')
-    (small : |w'.v| ≤ 2) {P : Prop} [Decidable P] (s : Sides F θ w P) (s' : Sides F θ' w' P) :
-    Diff F K θ θ' w w' (F.next θ w) (F.next θ' w') 0 0 (if P then 0 else 1) := by
-  obtain ⟨dx, dy⟩ := C.scores hθ small
-  have K0 := (abs_nonneg _).trans C.v
-  by_cases h : P
-  · obtain ⟨a, b, c⟩ := s.left h
-    obtain ⟨a', b', c'⟩ := s'.left h
-    rw [ite_eq_left h]
-    exact diff hθ hθ' C
-      (by rw [sub_zero]; exact same_small (Or.inr ⟨a, a'⟩) (by linarith))
-      (by rw [sub_zero]; exact same_small (Or.inl ⟨b, b'⟩) (by linarith [C.v]))
-      (same_small (Or.inl ⟨c, c'⟩) dy) (cold c')
-  · obtain ⟨a, b, c⟩ := s.right h
-    obtain ⟨a', b', c'⟩ := s'.right h
-    rw [ite_eq_right h]
-    exact diff hθ hθ' C
-      (by rw [sub_zero]; exact same_small (Or.inl ⟨a, a'⟩) (by linarith))
-      (by rw [sub_zero]; exact same_small (Or.inr ⟨b, b'⟩) (by linarith [C.v]))
-      (same_small (Or.inr ⟨c, c'⟩) dy) (hot c')
+end Close
 
-structure Moved (F : Par) (K θ : ℝ) (w w' : St) (V Z H : ℝ) : Prop where
-  v : |w'.v - (w.v + V)| ≤ K * F.ν
-  Z : |w'.Z - (w.Z + F.δ * Z)| ≤ K * F.δ * F.ν
-  h : |w'.h - (w.h + F.S θ * H)| ≤ K * F.S θ * F.ν
-
-structure Shifted (K δ : ℝ) (w w' z z' : St) (V : ℝ) : Prop where
-  v : |(z.v - z'.v) - ((w.v - w'.v) + V)| ≤ K / 10^7
-  Z : |(z.Z - z'.Z) - (w.Z - w'.Z)| ≤ δ * (K / 10^7)
-  h : |(z.h - z'.h) - (w.h - w'.h)| ≤ K / 10^7
-
-structure Ready (w : St) (a b c : ℝ) : Prop where
-  v : w.v ∈ Icc a b
-  Z : |w.Z| ≤ 1/2000
-  h0 : 0 ≤ w.h
-  h1 : w.h ≤ c
-
-variable (F) in
-noncomputable def back (θ : ℝ) (w : St) : St := F.next θ (F.next θ w)
-
-lemma small_numbers (hθ : θ ∈ F.Range) : 0 < F.δ * F.ν ∧ F.δ * F.ν ≤ F.ν ∧ 0 < F.S θ * F.ν ∧
-    F.S θ * F.ν ≤ F.ν ∧ F.S θ ≤ 1/1000 ∧ 0 < F.S θ ∧ 0 < F.δ * F.μ ∧ F.δ * F.μ ≤ F.δ := by
-  have d0 := F.δ_pos
-  have d1 := F.δ_le
-  have m0 := F.μ_pos
-  have m1 := F.μ_le
-  have n0 := F.ν_pos
-  have S0 := (S_mem hθ).1
-  have S1 := (S_mem hθ).2
-  have s0 := F.s_pos
-  have s1 := F.s_le
-  norm_num at d1 m1 s1
-  have S2 : 0 < F.S θ := by linarith
-  refine ⟨by positivity, by nlinarith, by positivity, by nlinarith, by linarith, S2,
-    by positivity, by nlinarith⟩
-
-lemma back_value (hθ : θ ∈ F.Range) (G : Ready w (-(77/100)) (-(56/100)) (205/1000)) :
-    Moved F 10 θ w (F.back θ w) (θ - F.δ * (2 - F.μ)) (-(2 - F.μ)) 1 ∧
-      F.Alive θ w ∧ F.Alive θ (F.next θ w) ∧ Sides F θ w False ∧
-      Sides F θ (F.next θ w) True := by
-  obtain ⟨a, b⟩ := θ_mem hθ
-  have d0 := F.δ_pos
-  have d1 := F.δ_le
-  have n0 := F.ν_pos
-  have n1 := F.ν_le
-  obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8⟩ := small_numbers hθ
-  norm_num at d1 n1
-  have s := sides_right hθ (w := w) ⟨by linarith [G.v.1], by linarith [G.v.2]⟩
-    (by linarith [G.Z]) (by linarith [G.h1])
-  obtain ⟨⟨v1, Z1, h1⟩, live⟩ := right_value hθ s
-  have g0 := G.h0
-  have g1 := G.h1
-  have gZ := G.Z
-  have gv := G.v
-  rw [abs_le] at v1 Z1 h1 gZ
-  have s' := sides_left hθ (w := F.next θ w) ⟨by linarith [gv.1], by linarith [gv.2]⟩
-    (abs_le.mpr ⟨by linarith, by linarith⟩) (g0.trans (climbs hθ))
-  obtain ⟨⟨v2, Z2, h2⟩, live'⟩ := left_value hθ s'
-  rw [abs_le] at v2 Z2 h2
-  refine ⟨⟨?_, ?_, ?_⟩, live, live', s, s'⟩ <;> unfold back <;> rw [abs_le] <;>
-    constructor <;> linarith
-
-lemma Diff.close {K P Q R : ℝ} {z z' : St} (D : Diff F K θ θ' w w' z z' P Q R)
-    (C : Close K θ θ' w w') (hP : P = 0) (hQ : Q = 0) (hR : R ∈ Icc (0:ℝ) 1) :
-    Close (3 * K) θ θ' z z' := by
-  subst hP hQ
-  have d0 := F.δ_pos
-  have d1 := F.δ_le
-  norm_num at d1
-  have K0 := (abs_nonneg _).trans C.v
-  have e : |R * (θ - θ')| ≤ K := by
-    rw [abs_mul, abs_of_nonneg hR.1]
-    calc
-      _ ≤ 1 * K := mul_le_mul hR.2 C.θ (abs_nonneg _) (by norm_num)
-      _ = K := one_mul K
-  have dK : F.δ * (K / 10^9) ≤ K := by nlinarith
-  obtain ⟨Dv, DZ, Dh⟩ := D
-  obtain ⟨Cv, CZ, Ch, Cθ⟩ := C
-  constructor <;> rw [abs_le] at * <;> constructor <;> linarith
-
-lemma back_diff {K : ℝ} (hθ : θ ∈ F.Range) (hθ' : θ' ∈ F.Range) (C : Close K θ θ' w w')
-    (G : Ready w (-(77/100)) (-(56/100)) (205/1000))
-    (G' : Ready w' (-(77/100)) (-(56/100)) (205/1000)) :
-    Shifted K F.δ w w' (F.back θ w) (F.back θ' w') (θ - θ') := by
-  obtain ⟨_, _, _, s, t⟩ := back_value hθ G
-  obtain ⟨⟨v2, _, _⟩, _, _, s', t'⟩ := back_value hθ' G'
-  have K0 := (abs_nonneg _).trans C.v
-  have d0 := F.δ_pos
-  have D := quiet_diff hθ hθ' C (abs_le.mpr ⟨by linarith [G'.v.1], by linarith [G'.v.2]⟩) s s'
-  rw [ite_eq_right not_false] at D
-  have C' := D.close C rfl rfl (by norm_num)
-  obtain ⟨⟨v1, _, _⟩, _⟩ := right_value hθ' s'
-  have small : |(F.next θ' w').v| ≤ 2 := by
-    obtain ⟨a, b⟩ := θ_mem hθ'
-    obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8⟩ := small_numbers hθ'
-    have d1 := F.δ_le
-    have n0 := F.ν_pos
-    have n1 := F.ν_le
-    norm_num at d1 n1
-    rw [abs_le] at v1 ⊢
-    constructor <;> linarith [G'.v.1, G'.v.2]
-  have E := quiet_diff hθ hθ' C' small t t'
-  rw [ite_eq_left trivial] at E
-  obtain ⟨Dv, DZ, Dh⟩ := D
-  obtain ⟨Ev, EZ, Eh⟩ := E
-  have dK : 0 ≤ F.δ * K := by positivity
-  constructor <;> unfold back <;> rw [abs_le] at * <;> constructor <;> linarith
-
-variable (F) in
-noncomputable def reset (θ : ℝ) (w : St) : St := F.back θ (F.next θ w)
-
-lemma reset_value (hθ : θ ∈ F.Range) (G : Ready w (24/100) (43/100) (202/1000))
-    (tiny : |w.Z| ≤ 1/4000) :
-    Moved F 20 θ w (F.reset θ w) (θ - 1 - F.δ * (1 - F.μ)) (-(1 - F.μ)) 1 ∧
-      F.Alive θ w ∧ F.Alive θ (F.next θ w) ∧ F.Alive θ (F.next θ (F.next θ w)) ∧
-      Sides F θ w True ∧ Ready (F.next θ w) (-(77/100)) (-(56/100)) (205/1000) := by
-  obtain ⟨a, b⟩ := θ_mem hθ
-  have d0 := F.δ_pos
-  have d1 := F.δ_le
-  have n0 := F.ν_pos
-  have n1 := F.ν_le
-  obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8⟩ := small_numbers hθ
-  norm_num at d1 n1
-  have g0 := G.h0
-  have g1 := G.h1
-  have gZ := G.Z
-  have gv := G.v
-  rw [abs_le] at tiny
-  have s := sides_left hθ (w := w) ⟨by linarith [G.v.1], by linarith [G.v.2]⟩
-    (by linarith) g0
-  obtain ⟨⟨v1, Z1, h1⟩, live⟩ := left_value hθ s
-  rw [abs_le] at v1 Z1 h1
-  have R : Ready (F.next θ w) (-(77/100)) (-(56/100)) (205/1000) :=
-    ⟨⟨by linarith [gv.1], by linarith [gv.2]⟩, abs_le.mpr ⟨by linarith, by linarith⟩,
-      g0.trans (climbs hθ), by linarith⟩
-  obtain ⟨⟨v2, Z2, h2⟩, l1, l2, _, _⟩ := back_value hθ R
-  rw [abs_le] at v2 Z2 h2
-  refine ⟨⟨?_, ?_, ?_⟩, live, l1, l2, s, R⟩ <;> unfold reset <;> rw [abs_le] <;>
-    constructor <;> linarith
-
-lemma reset_diff {K : ℝ} (hθ : θ ∈ F.Range) (hθ' : θ' ∈ F.Range) (C : Close K θ θ' w w')
-    (G : Ready w (24/100) (43/100) (202/1000)) (G' : Ready w' (24/100) (43/100) (202/1000))
-    (z : |w.Z| ≤ 1/4000) (z' : |w'.Z| ≤ 1/4000) :
-    Shifted (4 * K) F.δ w w' (F.reset θ w) (F.reset θ' w') (θ - θ') := by
-  obtain ⟨_, _, _, _, s, R⟩ := reset_value hθ G z
-  obtain ⟨_, _, _, _, s', R'⟩ := reset_value hθ' G' z'
-  have K0 := (abs_nonneg _).trans C.v
-  have d0 := F.δ_pos
-  have D := quiet_diff hθ hθ' C (abs_le.mpr ⟨by linarith [G'.v.1], by linarith [G'.v.2]⟩) s s'
-  rw [ite_eq_left trivial] at D
-  have E := back_diff hθ hθ' (D.close C rfl rfl (by norm_num)) R R'
-  obtain ⟨Dv, DZ, Dh⟩ := D
-  obtain ⟨Ev, EZ, Eh⟩ := E
-  have dK : 0 ≤ F.δ * K := by positivity
-  constructor <;> unfold reset <;> rw [abs_le] at * <;> constructor <;> linarith
-
-end LongTails.Proofs.SeparableLogisticLargeRuns.Par
+end LongTails.Proofs.SeparableLogisticLargeRuns
