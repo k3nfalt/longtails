@@ -50,7 +50,7 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
   by_cases hn : 2^91*Real.log (1/Real.sqrt p.ε) ≤ (p.n : ℝ)
   · by_cases hk : (p.R/p.γ)^2 < 2^91*Real.log (1/Real.sqrt p.ε)
     · apply LongTails.Proofs.LogisticWord.combined hp fine hη t _
-        (proportional_scale hp fine (hk.le.trans hn) le_rfl hk.le hη t)
+        (LongTails.Proofs.LogisticWord.proportional_scale hp fine (hk.le.trans hn) le_rfl hk.le hη t)
       simpa only [ite_eq_right coarse, ite_eq_left hn, ite_eq_left hk] using ht
     by_cases band : (p.R/p.γ)^2 < min ((Real.log (1/Real.sqrt p.ε))^3) (1/Real.sqrt p.ε)
     · apply middle_scale hp fine hn (le_of_not_gt hk) (lt_min_iff.mp band).1 hη t
@@ -63,12 +63,12 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
       simpa only [ite_eq_right coarse, ite_eq_left hn, ite_eq_right hk, ite_eq_right band, ite_eq_right room] using ht
   · by_cases hk : (p.R/p.γ)^2 ≤ (p.n : ℝ)
     · apply LongTails.Proofs.LogisticWord.combined hp fine hη t _
-        (proportional_scale hp fine hk le_rfl (hk.trans (le_of_not_ge hn)) hη t)
+        (LongTails.Proofs.LogisticWord.proportional_scale hp fine hk le_rfl (hk.trans (le_of_not_ge hn)) hη t)
       simpa only [ite_eq_right coarse, ite_eq_right hn, ite_eq_left hk] using ht
     by_cases room : (p.R/p.γ)^2 < 1/Real.sqrt p.ε
     · apply LongTails.Proofs.LogisticWord.extra hp fine hη t _
         (LongTails.Proofs.LogisticWord.combined hp fine hη t _
-          (proportional_scale hp fine le_rfl (le_of_not_ge hk) (le_of_not_ge hn) hη t))
+          (LongTails.Proofs.LogisticWord.proportional_scale hp fine le_rfl (le_of_not_ge hk) (le_of_not_ge hn) hη t))
       simpa only [ite_eq_right coarse, ite_eq_right hn, ite_eq_right hk, ite_eq_left room] using ht
     · apply large_scale hp fine (le_of_not_gt room) hη t
       simpa only [ite_eq_right coarse, ite_eq_right hn, ite_eq_right hk, ite_eq_right room] using ht

@@ -86,40 +86,6 @@ lemma drop_prefactor {a b : ℝ} (h : a+12480 ≤ b) : exp a ≤ exp b/2^18000 :
     _ = exp (a+12480) := (exp_add ..).symm
     _ ≤ _ := exp_le_exp.mpr h
 
-lemma proportional_scale {p : Params} (hp : spec.valid p)
-    (fine : (p.n:ℝ) < 1/sqrt p.ε) {x : ℝ} (xn : x ≤ p.n)
-    (xc : x ≤ (p.R/p.γ)^2) (xl : x ≤ 2^91*log (1/sqrt p.ε))
-    {η : ℝ} (hη : 0 < η) (t : ℕ) (ht : t ≤ ⌊exp (x/2^99)/2⌋₊) :
-    ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
-  by_cases large : 26000 ≤ x/2^91
-  · apply exponential_hard hp fine (s := x/2^91) (by linarith)
-      (by linarith) (by linarith) (by linarith) hη t
-    apply ht.trans (Nat.floor_mono _)
-    exact (half_le_self (exp_pos _).le).trans (drop_prefactor (by linarith))
-  obtain ⟨_, acc, hm⟩ := precision hp.2.2.1 hp.1 fine
-  apply practical hp hη t
-  by_cases tiny : x/2^99 ≤ 1/2
-  · have e : exp (x/2^99) < 2 := by
-      have sq : exp (1/2)^2 = exp 1 := by rw [← exp_nat_mul]; norm_num
-      have h := exp_le_exp.mpr tiny
-      nlinarith only [h, sq, exp_one_lt_three, exp_pos (1/2:ℝ)]
-    have z : t = 0 := by
-      have z := Nat.floor_eq_zero.mpr ((div_lt_one (by norm_num)).mpr e)
-      omega
-    rw [z]; exact Nat.zero_le _
-  apply ht.trans (Nat.floor_mono _)
-  rw [min_eq_left hm]
-  have x0 : 2^98 ≤ x := by linarith
-  have e : exp (x/2^99) ≤ 2^153 := by
-    rw [← exp_log (show (0:ℝ) < 2^153 by positivity), log_pow]
-    exact exp_le_exp.mpr (by norm_num; linarith only [large, log_two_gt_d9])
-  have room : x*x ≤ (p.R/p.γ)^2*(p.n:ℝ) := mul_le_mul xc xn (by linarith) (sq_nonneg _)
-  have wide : (1/2)*((p.R/p.γ)^2*(p.n:ℝ)) ≤ (log 2-p.ε)*((p.R/p.γ)^2*(p.n:ℝ)) :=
-    mul_le_mul_of_nonneg_right (by linarith only [acc,log_two_gt_d9]) (by positivity)
-  have sq := mul_self_le_mul_self (by positivity) x0
-  rw [le_div_iff₀ (by positivity)]
-  nlinarith only [e, room, wide, sq]
-
 lemma middle_depth {L c : ℝ} (l1 : 1 ≤ L) (hc : 2^91*L ≤ c) (band : c < L^3) :
     2^45 ≤ L := by
   by_contra! z

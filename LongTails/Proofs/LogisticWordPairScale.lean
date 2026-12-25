@@ -3,38 +3,59 @@ import LongTails.Proofs.LogisticWordBudget
 open Real
 open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
+open LongTails.Proofs.LogisticTargetLoss
 
 namespace LongTails.Proofs.LogisticWord
 
-lemma pair_plan {d r : ℕ} {A κ Y : ℝ} (hd : 1 ≤ d) (hy : 100 ≤ Y)
-    (hr : (r:ℝ) ≤ Y/20) (hyκ : 4*(d:ℝ)*Y ≤ κ) (cap : (4*Y)^d ≤ A) :
-    Plan (2*d) (rounds r d) A κ := by
-  intro g B δ M D eq rp _ bounds mass sd d8
-  have yp : 0 < Y := by linarith
-  let b := 1/Y
-  have bp : 0 < b := by unfold b; positivity
-  have bu : b ≤ 1/100 := one_div_le_one_div_of_le (by norm_num) hy
-  have small : (r:ℝ)*b ≤ 1/20 := by unfold b; field_simp; linarith
-  have rb : 2*↑(2*d)*g^2 ≤ b := by
-    have gp : 0 < g^2 := pos_of_mul_pos_right rp (by positivity)
-    rw [← eq,le_div_iff₀ gp] at hyκ
-    unfold b; push_cast; rw [le_div_iff₀ yp]; linarith only [hyκ]
-  obtain ⟨F,edges⟩ := paired rp rb bu d
-  let i : Fin (2*d) := ⟨0,by omega⟩
-  have ready : SetFor F b δ M i (fun _ => D) := by
-    have := bounds.pos
-    exact ⟨fun _ => by linarith,by simpa using mass,fun _ _ => .inl (by linarith)⟩
-  have start : 2*(8*δ/b*(4/b)^(d-1)) ≤ D := by
-    have e : (4/b)^d ≤ A := by simpa [b] using cap
-    have q := (mul_le_mul_of_nonneg_left e (mul_nonneg (by norm_num) bounds.pos.le :
-      0 ≤ 8*δ)).trans sd
-    rw [← Nat.sub_add_cancel hd, pow_succ] at q
-    have eq : 2*(8*δ/b*(4/b)^(d-1))*2 = 8*δ*((4/b)^(d-1)*(4/b)) := by ring
-    linarith only [eq,q,d8,bounds.pos]
-  obtain ⟨y,l,w,sy,_⟩ := repeat_pair edges bounds bp bu small (d-1) i (by simp [i]; omega)
-    _ ready start
-  rw [Nat.sub_add_cancel hd] at w
-  exact ⟨F,y,w,sy.1,sy.2.1⟩
+lemma proportional_scale {p : Params} (hp : spec.valid p)
+    (fine : (p.n:ℝ) < 1/sqrt p.ε) {x : ℝ} (xn : x ≤ p.n)
+    (xc : x ≤ (p.R/p.γ)^2) (xl : x ≤ 2^91*log (1/sqrt p.ε))
+    {η : ℝ} (hη : 0 < η) (t : ℕ) (ht : t ≤ ⌊exp (x/2^99)/2⌋₊) :
+    ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+  by_cases large : 1600 ≤ x/2^91
+  · let k := ⌊x/(160*2^91)⌋₊
+    have pos : 0 ≤ x/(160*2^91) := by linarith
+    have lo : 1 ≤ k := Nat.le_floor (by push_cast; linarith)
+    have bound : (k:ℝ) ≤ x/(160*2^91) := Nat.floor_le pos
+    apply word_hard hp fine (m:=k+1) (r:=2) (by omega) le_rfl
+      (by linarith only [large,xl]) _ (.inl ⟨?_,?_⟩) hη t
+    · apply ht.trans
+      rw [Nat.add_sub_cancel]
+      refine le_trans (Nat.floor_mono (show exp (x/2^99)/2 ≤ ((2^k:ℕ):ℝ) from ?_)) (by rw [Nat.floor_natCast])
+      push_cast
+      have up : x/(160*2^91) < (k:ℝ)+1 := Nat.lt_floor_add_one _
+      have e : exp (x/2^99) ≤ (2:ℝ)^(k+1) := by
+        rw [← le_log_iff_exp_le (by positivity),log_pow]
+        push_cast
+        linarith only [up,mul_le_mul_of_nonneg_left log_two_gt_d9.le
+          (show 0 ≤ (k:ℝ)+1 by positivity),Nat.cast_nonneg (α:=ℝ) k]
+      rw [pow_succ (2:ℝ) k] at e; linarith only [e]
+    · rw [Nat.add_sub_cancel]; push_cast; linarith only [bound,xl]
+    · exact_mod_cast (by linarith only [bound,large,xn] : 2*((k:ℝ)+1) ≤ (p.n:ℝ))
+    · push_cast; linarith only [bound,large,xc]
+  obtain ⟨_, acc, hm⟩ := precision hp.2.2.1 hp.1 fine
+  apply practical hp hη t
+  by_cases tiny : x/2^99 ≤ 1/2
+  · have e : exp (x/2^99) < 2 := by
+      have sq : exp (1/2)^2 = exp 1 := by rw [← exp_nat_mul]; norm_num
+      have h := exp_le_exp.mpr tiny
+      nlinarith only [h, sq, exp_one_lt_three, exp_pos (1/2:ℝ)]
+    have z : t = 0 := by
+      have z := Nat.floor_eq_zero.mpr ((div_lt_one (by norm_num)).mpr e)
+      omega
+    rw [z]; exact Nat.zero_le _
+  apply ht.trans (Nat.floor_mono _)
+  rw [min_eq_left hm]
+  have x0 : 2^98 ≤ x := by linarith
+  have e : exp (x/2^99) ≤ 2^10 := by
+    rw [← exp_log (show (0:ℝ) < 2^10 by positivity), log_pow]
+    exact exp_le_exp.mpr (by norm_num; linarith only [large, log_two_gt_d9])
+  have room : x*x ≤ (p.R/p.γ)^2*(p.n:ℝ) := mul_le_mul xc xn (by linarith) (sq_nonneg _)
+  have wide : (1/2)*((p.R/p.γ)^2*(p.n:ℝ)) ≤ (log 2-p.ε)*((p.R/p.γ)^2*(p.n:ℝ)) :=
+    mul_le_mul_of_nonneg_right (by linarith only [acc,log_two_gt_d9]) (by positivity)
+  have sq := mul_self_le_mul_self (by positivity) x0
+  rw [le_div_iff₀ (by positivity)]
+  nlinarith only [e, room, wide, sq]
 
 lemma extra {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     {η : ℝ} (hη : 0 < η) (t base : ℕ)
@@ -52,7 +73,7 @@ lemma extra {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
   case isFalse => exact old (h.trans (Nat.zero_le _))
   rename_i hy
   let r := ⌊Y/20⌋₊
-  let A := exp (L/100)
+  let A := exp (L/50)
   have n5 := hp.1
   have ep : 0 < p.ε := hp.2.2.1
   have np : 0 < (p.n:ℝ) := by exact_mod_cast p.n.pos
@@ -69,28 +90,23 @@ lemma extra {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
       ((le_div_iff₀ np).mp (min_le_left _ _))
   have pow : Y^(10*d) ≤ A := calc
     _ ≤ exp (L/(1000*d))^(10*d) := by gcongr; exact min_le_right _ _
-    _ = A := by rw [← exp_nat_mul]; unfold A; congr 1; push_cast; field_simp; ring
+    _ ≤ A := by
+      rw [← exp_nat_mul]; unfold A; apply exp_le_exp.mpr; push_cast
+      have l : 1 ≤ L := (precision ep n5 fine).1
+      field_simp
+      linarith
   have a : 2^44 ≤ A := calc
     _ ≤ (100:ℝ)^10 := by norm_num
     _ ≤ Y^(10*d) := by
       exact (pow_le_pow_left₀ (by norm_num) hy 10).trans
         (pow_le_pow_right₀ (by linarith) (by omega))
     _ ≤ _ := pow
-  have cap : (4*Y)^d ≤ A := calc
-    _ ≤ (Y^10)^d := by
-      gcongr
-      exact (show 4*Y ≤ Y^2 by nlinarith).trans (pow_le_pow_right₀ (by linarith) (by decide))
-    _ ≤ A := by rw [← pow_mul]; exact pow
-  have size := rounds_size hr hd
-  have j : (rounds r d:ℝ) ≤ A := calc
-    _ ≤ (2*(r:ℝ))^d := by exact_mod_cast (show rounds r d ≤ (2*r)^d by omega)
-    _ ≤ (4*Y)^d := by gcongr <;> linarith
-    _ ≤ _ := cap
-  have ha : 1/sqrt p.ε = A^100 := by
-    unfold A L; rw [← exp_nat_mul]; push_cast
-    rw [show 100*(log (1/sqrt p.ε)/100) = log (1/sqrt p.ε) by ring,exp_log (by positivity)]
-  apply plan_hard hp fine (by omega : 2 ≤ 2*d) a ha j (pair_plan hd hy ru cy cap)
-    (.inl ⟨by omega,?_⟩) hη t (h.trans size.1)
+  have j : ((r^d:ℕ):ℝ) ≤ A := by
+    push_cast
+    exact (pow_le_pow_left₀ (by positivity) (by linarith : (r:ℝ) ≤ Y) d).trans
+      ((pow_le_pow_right₀ (by linarith : 1 ≤ Y) (by omega : d ≤ 10*d)).trans pow)
+  apply plan_hard hp fine (by omega : 2 ≤ 2*d) a (scale_eq (by positivity)) j
+    (alternating_plan hd hy hr ru cy pow) (.inl ⟨by omega,?_⟩) hη t h
   change _ ≤ κ; push_cast; nlinarith
 
 end LongTails.Proofs.LogisticWord

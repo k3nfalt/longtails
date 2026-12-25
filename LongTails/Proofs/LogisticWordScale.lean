@@ -50,34 +50,28 @@ lemma stability {A B : ℝ} {J : ℕ} (a : 64 ≤ A) (b : A^40 ≤ B) (j : (J:�
     -(B*(1/A^8)) ≤ -(B*(1/A^8)/2))).trans ((le_mul_of_one_le_left (exp_pos _).le
       (one_le_pow₀ one)).trans (le_mul_of_one_le_left (by positivity) (by linarith)))
 
-lemma scales {m r : ℕ} {H : ℝ} (hm : 2 ≤ m) (hr : 2 ≤ r) (hp : 0 < H)
-    (hl : 2000*(m:ℝ)*r ≤ log H) :
-    ∃ A : ℝ, 2^44 ≤ A ∧ H = A^100 ∧ (visits r (m-1):ℝ) ≤ A ∧
-      (64:ℝ)^((r+1)*(m-1)+r) ≤ A := by
-  let A := exp (log H/100)
-  have m2 : (2:ℝ) ≤ m := by exact_mod_cast hm
-  have r2 : (2:ℝ) ≤ r := by exact_mod_cast hr
-  have mr : (4:ℝ) ≤ m*(r:ℝ) := by nlinarith
-  refine ⟨A,?_,?_,?_,?_⟩
-  · calc
-      _ ≤ (exp 1)^44 := by gcongr; exact exp_one_gt_two.le
-      _ ≤ A := by rw [← exp_nat_mul]; apply exp_le_exp.mpr; push_cast; linarith
-  · unfold A; rw [← exp_nat_mul]; push_cast; rw [show 100*(log H/100) = log H by ring,exp_log hp]
-  · have h := (visits_bounds hr (m-1)).2
-    rw [Nat.sub_add_cancel (by omega)] at h
-    have h' : visits r (m-1) ≤ (2*r)^m := by omega
-    calc
-      _ ≤ (2*(r:ℝ))^m := by exact_mod_cast h'
-      _ ≤ (exp (2*r))^m := by gcongr; linarith [add_one_le_exp (2*r)]
-      _ ≤ A := by rw [← exp_nat_mul]; apply exp_le_exp.mpr; linarith
+lemma scales {m r : ℕ} {L : ℝ} (big : 1600 ≤ L) (hl : 80*(r:ℝ)*(m-1:ℕ) ≤ L) :
+    let A := exp (L/50)
+    2^44 ≤ A ∧ (16:ℝ)^(r*(m-1)) ≤ A^2 ∧ 2*((r:ℝ)+1)^(m-1) ≤ A := by
+  intro A
+  have two := log_two_lt_d9
+  refine ⟨?_,?_,?_⟩
   · apply (log_le_iff_le_exp (by positivity)).mp
-    rw [log_pow]
-    have h : (64:ℝ) = 2^6 := by norm_num
-    rw [h,log_pow]; push_cast [Nat.cast_sub (by omega : 1 ≤ m)]
-    have l : log 2 ≤ 1 := by linarith [log_two_lt_d9]
-    have d : ((r:ℝ)+1)*(m-1)+r ≤ 2*m*r := by nlinarith
-    nlinarith only [hl,mr,d,mul_le_mul_of_nonneg_left l
-      (show 0 ≤ ((r:ℝ)+1)*(m-1)+r by nlinarith)]
+    rw [log_pow]; push_cast; linarith
+  · unfold A; rw [← exp_nat_mul]
+    apply (log_le_iff_le_exp (by positivity)).mp
+    rw [log_pow,show (16:ℝ)=2^4 by norm_num,log_pow]
+    push_cast
+    linarith only [hl,big,mul_le_mul_of_nonneg_left two.le
+      (show 0 ≤ (r:ℝ)*((m-1:ℕ):ℝ) by positivity)]
+  · apply (log_le_iff_le_exp (by positivity)).mp
+    rw [log_mul (by norm_num) (by positivity),log_pow]
+    linarith only [two,big,hl,mul_le_mul_of_nonneg_left
+      (log_le_sub_one_of_pos (by positivity : 0 < (r:ℝ)+1))
+      (Nat.cast_nonneg (α:=ℝ) (m-1))]
+
+lemma scale_eq {H : ℝ} (hp : 0 < H) : H = exp (log H/50)^50 := by
+  rw [← exp_nat_mul]; push_cast; rw [show 50*(log H/50)=log H by ring,exp_log hp]
 
 end
 end LongTails.Proofs.LogisticWord
