@@ -111,32 +111,27 @@ open scoped RealInnerProductSpace
 variable {k T : ℕ} {F : Model k} {B : Batch F}
 
 noncomputable def E (B : Batch F) := B.h*Real.exp (-(B.h*B.g/128))
-noncomputable def K (T : ℕ) : ℝ := 1024*((T:ℝ)+1)
-noncomputable def L (N : Nominal B T) := B.h+N.M+2+2/B.g
+noncomputable def L (N : Nominal B T) := B.h+N.M+3+2/B.g
 
-def Cube (B : Batch F) (T : ℕ) (p : Site k → ℝ) (e : ℕ → Bool → ℝ) :=
+def Bounds (B : Batch F) (T : ℕ) (p : Site k → ℝ) (e : ℕ → Bool → ℝ) :=
   (∀ i,|p i| ≤ 1/8) ∧ ∀ t < T,∀ j,0 ≤ e t j ∧ e t j ≤ E B
 
 noncomputable def force (B : Batch F) (p : Site k → ℝ) (e : ℕ → Bool → ℝ) (t : ℕ) :=
   -(∑ j : Bool,e t j • aux B p j)
 
 lemma Epos (B : Batch F) : 0 < E B := mul_pos B.hh (Real.exp_pos _)
-lemma Kpos (T : ℕ) : 0 < K T := by dsimp only [K]; positivity
 lemma Mpos (N : Nominal B T) : 0 ≤ N.M := (Finset.sum_nonneg (fun _t _ => Finset.sum_nonneg
   (fun i _ => mul_nonneg (F.positive i).le (Real.sigmoid_nonneg _)))).trans N.mass
 
-lemma room (N : Nominal B T) (hsmall : E B*K T*L N ≤ 1/2) :
-    E B ≤ 1/K T ∧ (2*T)*E B ≤ 1/128 ∧ (T:ℝ)*(4/K T) ≤ 1/32 := by
-  have hL : 1 ≤ L N := by dsimp only [L]; linarith [B.hh,Mpos N,div_nonneg (by norm_num : (0:ℝ)≤2) B.hg.le]
-  have h := mul_le_mul_of_nonneg_left hL (mul_nonneg (Epos B).le (Kpos T).le)
-  have he : E B*K T ≤ 1 := by linarith only [h,hsmall]
-  have hK : (256:ℝ)*T ≤ K T := by dsimp only [K]; linarith [Nat.cast_nonneg T (α := ℝ)]
-  refine ⟨(le_div_iff₀ (Kpos T)).mpr he,?_,?_⟩
-  · nlinarith only [mul_le_mul_of_nonneg_right hK (Epos B).le,he]
-  · rw [mul_div_assoc',div_le_iff₀ (Kpos T)]
-    linarith only [hK,Nat.cast_nonneg T (α := ℝ)]
+lemma Lge (N : Nominal B T) : 1 ≤ L N := by
+  unfold L; linarith [B.hh,Mpos N,div_nonneg (by norm_num : (0:ℝ)≤2) B.hg.le]
 
-lemma force_norm {p : Site k → ℝ} {e : ℕ → Bool → ℝ} (cube : Cube B T p e) (t : ℕ) (ht : t < T) :
+lemma room (N : Nominal B T) (hsmall : E B*T*L N ≤ 1/256) :
+    (2*T)*E B ≤ 1/128 ∧ (T:ℝ)*(4*(E B*L N)) ≤ 1/8 := by
+  have h := mul_le_mul_of_nonneg_left (Lge N) (mul_nonneg (Epos B).le (Nat.cast_nonneg T))
+  constructor <;> linarith only [h,hsmall]
+
+lemma force_norm {p : Site k → ℝ} {e : ℕ → Bool → ℝ} (cube : Bounds B T p e) (t : ℕ) (ht : t < T) :
     ‖force B p e t‖ ≤ 2*E B := by
   have h (j : Bool) : ‖e t j • aux B p j‖ ≤ E B := by
     rw [norm_smul,Real.norm_eq_abs,abs_of_nonneg (cube.2 t ht j).1]
@@ -148,7 +143,7 @@ lemma force_norm {p : Site k → ℝ} {e : ℕ → Bool → ℝ} (cube : Cube B 
     _ ≤ ∑ _ : Bool,E B := Finset.sum_le_sum (fun j _ => h j)
     _ = _ := by simp
 
-lemma sum_norm {p : Site k → ℝ} {e : ℕ → Bool → ℝ} (cube : Cube B T p e) :
+lemma sum_norm {p : Site k → ℝ} {e : ℕ → Bool → ℝ} (cube : Bounds B T p e) :
     (∑ t ∈ Finset.range T,‖force B p e t‖) ≤ (2*T)*E B := by
   have h := Finset.sum_le_sum (s := Finset.range T) (fun t ht => force_norm cube t (Finset.mem_range.mp ht))
   simpa only [Finset.sum_const,Finset.card_range,nsmul_eq_mul,mul_left_comm (T:ℝ),mul_assoc] using h
@@ -202,15 +197,6 @@ open scoped RealInnerProductSpace
 
 variable {k T : ℕ} {F : Model k} {B : Batch F}
 
-abbrev Key (k T : ℕ) := Site k ⊕ (Fin T × Bool)
-
-structure Path (N : Nominal B T) (p : Site k → ℝ) (e : ℕ → Bool → ℝ) (y : ℕ → Space (Site k)) :
-    Prop where
-  cube : Cube B T p e
-  start : y 0=N.o 0
-  near : ∀ t ≤ T,‖y t-N.o t‖ ≤ 1/8
-  step : ∀ t < T,forward (rowVec F) F.m (y (t+1))=y t+force B p e t
-
 lemma helper_close (p p' : Site k → ℝ) {A : ℝ} (A0 : 0 ≤ A) (h : ∀ i,|p i-p' i| ≤ A) :
     ‖helper B p-helper B p'‖ ≤ 4*A/(B.h*B.g) := by
   have hn : 0 < B.ν := by linarith [B.hν]
@@ -241,7 +227,7 @@ lemma aux_close (p p' : Site k → ℝ) {A : ℝ} (A0 : 0 ≤ A) (h : ∀ i,|p i
     rw [sub_self,norm_zero]; positivity
   · exact helper_close p p' A0 h
 
-lemma force_close {p p' : Site k → ℝ} {e e' : ℕ → Bool → ℝ} (C : Cube B T p e) (C' : Cube B T p' e')
+lemma force_close {p p' : Site k → ℝ} {e e' : ℕ → Bool → ℝ} (C : Bounds B T p e) (C' : Bounds B T p' e')
     {A d : ℝ} (A0 : 0 ≤ A) (h : ∀ i,|p i-p' i| ≤ A) {t : ℕ} (ht : t < T)
     (he : ∀ j,|e t j-e' t j| ≤ d) :
     ‖force B p e t-force B p' e' t‖ ≤ 2*(d+E B*(4*A/(B.h*B.g))) := by
@@ -261,34 +247,6 @@ lemma force_close {p p' : Site k → ℝ} {e e' : ℕ → Bool → ℝ} (C : Cub
   refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ => one j).trans_eq ?_)
   rw [Finset.sum_const,Finset.card_univ,Fintype.card_bool,nsmul_eq_mul,Nat.cast_ofNat]
 
-lemma path_close (N : Nominal B T) (hsmall : E B*K T*L N ≤ 1/2) {p p' : Site k → ℝ}
-    {e e' : ℕ → Bool → ℝ} {y y' : ℕ → Space (Site k)} (S : Path N p e y) (S' : Path N p' e' y')
-    {A : ℝ} (h : ∀ i,|p i-p' i| ≤ A) (A0 : 0 ≤ A) (he : ∀ t < T,∀ j,K T*|e t j-e' t j| ≤ A)
-    (t : ℕ) (ht : t ≤ T) : ‖y t-y' t‖ ≤ A/50 := by
-  have R := room N hsmall
-  have T0 : (0:ℝ) ≤ T := Nat.cast_nonneg T
-  have f (t : ℕ) (ht : t < T) : ‖force B p e t-force B p' e' t‖ ≤ 2*(A/K T+E B*(A/32)) := by
-    refine (force_close S.cube S'.cube A0 h ht (d := A/K T) fun j => ?_).trans ?_
-    · rw [le_div_iff₀ (Kpos T)]; linarith [he t ht j]
-    · have : 4*A/(B.h*B.g) ≤ A/32 := by
-        rw [div_le_div_iff₀ (mul_pos B.hh B.hg) (by norm_num)]
-        nlinarith only [mul_le_mul_of_nonneg_left N.initial A0]
-      linarith [mul_le_mul_of_nonneg_left this (Epos B).le]
-  have s : ‖y t-y' t‖ ≤ 4*(‖y 0-y' 0‖+
-      ∑ t ∈ Finset.range T,‖force B p e t-force B p' e' t‖) :=
-    LongTails.Proofs.SeparableLogisticShootingStability.stable F N.x T N.o y y'
-    (fun t => force B p e t-force B p' e' t) N.move N.score S.near S'.near
-    (fun t ht => by rw [S.step t ht,S'.step t ht]; abel) t ht
-  have sum := Finset.sum_le_sum fun t ht => f t (Finset.mem_range.mp ht)
-  rw [Finset.sum_const,Finset.card_range,nsmul_eq_mul] at sum
-  rw [S.start,S'.start,sub_self,norm_zero,zero_add] at s
-  have b := mul_le_mul_of_nonneg_left R.2.1 A0
-  have c : (T:ℝ)/K T ≤ 1/1024 := by
-    rw [div_le_iff₀ (Kpos T)]; dsimp only [K]; linarith
-  have c' := mul_le_mul_of_nonneg_left c A0
-  have a : (T:ℝ)*(2*(A/K T+E B*(A/32)))=2*(A*((T:ℝ)/K T))+A*((2*T)*E B)/32 := by ring
-  linarith
-
 lemma first_norm (p : Site k → ℝ) (hp : ∀ i,|p i| ≤ 1/8) : ‖first B p‖ ≤ B.h := by
   have g := (geometry B p hp).1
   have b := bounds B
@@ -307,8 +265,8 @@ lemma first_norm (p : Site k → ℝ) (hp : ∀ i,|p i| ≤ 1/8) : ‖first B p�
 
 lemma replay_close (N : Nominal B T) {p p' : Site k → ℝ} {y y' : ℕ → Space (Site k)} {A : ℝ}
     (hp : ∀ i,|p' i| ≤ 1/8) (near : ∀ t ≤ T,‖y' t-N.o t‖ ≤ 1/8) (A0 : 0 ≤ A)
-    (h : ∀ i,|p i-p' i| ≤ A) (hy : ∀ t ≤ T,‖y t-y' t‖ ≤ A/50) (t : ℕ) (ht : t ≤ T) :
-    ‖replay B p y T t-replay B p' y' T t‖ ≤ A*(2/B.g)+A/25 ∧
+    (h : ∀ i,|p i-p' i| ≤ A) (hy : ∀ t ≤ T,‖y t-y' t‖ ≤ A) (t : ℕ) (ht : t ≤ T) :
+    ‖replay B p y T t-replay B p' y' T t‖ ≤ A*(2/B.g)+2*A ∧
       ‖replay B p' y' T t‖ ≤ B.h+N.M+1 := by
   have hh := B.hh
   have hg := B.hg
@@ -334,17 +292,17 @@ lemma replay_close (N : Nominal B T) {p p' : Site k → ℝ} {y y' : ℕ → Spa
     have c := norm_sub_le (y' t-N.o t) (y' T-N.o T)
     linarith [first_norm (B := B) p' hp,near t ht,near T le_rfl]
 
-lemma reply_close (N : Nominal B T) (hsmall : E B*K T*L N ≤ 1/2) {p p' : Site k → ℝ}
-    {e e' : ℕ → Bool → ℝ} {y y' : ℕ → Space (Site k)} (S : Path N p e y) (S' : Path N p' e' y')
-    {A : ℝ} (h : ∀ i,|p i-p' i| ≤ A) (A0 : 0 ≤ A) (he : ∀ t < T,∀ j,K T*|e t j-e' t j| ≤ A)
+lemma reply_close (N : Nominal B T) {p p' : Site k → ℝ} {y y' : ℕ → Space (Site k)}
+    (hp : ∀ i,|p i| ≤ 1/8) (hp' : ∀ i,|p' i| ≤ 1/8)
+    (hy : ∀ t ≤ T,‖y t-N.o t‖ ≤ 1/8) (hy' : ∀ t ≤ T,‖y' t-N.o t‖ ≤ 1/8)
+    {A : ℝ} (A0 : 0 ≤ A) (h : ∀ i,|p i-p' i| ≤ A) (e : ∀ t ≤ T,‖y t-y' t‖ ≤ A)
     (t : ℕ) (ht : t < T) (j : Bool) :
-    K T*|reply B p y T t j-reply B p' y' T t j| ≤ A/2 := by
+    |reply B p y T t j-reply B p' y' T t j| ≤ E B*(A*L N) := by
   have hh := B.hh
   have hg := B.hg
-  obtain ⟨r,r'⟩ := replay_close N S'.cube.1 S'.near A0 h
-    (path_close N hsmall S S' h A0 he) (t+1) ht
+  obtain ⟨r,r'⟩ := replay_close N hp' hy' A0 h e (t+1) ht
   have a := aux_close (B := B) p p' A0 h j
-  have a1 := (geometry B p S.cube.1).1 j
+  have a1 := (geometry B p hp).1 j
   have small : 4*A/(B.h*B.g) ≤ A/32 := by
     rw [div_le_div_iff₀ (mul_pos hh hg) (by norm_num)]
     nlinarith only [mul_le_mul_of_nonneg_left N.initial A0]
@@ -361,119 +319,50 @@ lemma reply_close (N : Nominal B T) (hsmall : E B*K T*L N ≤ 1/2) {p p' : Site 
     refine (abs_add_le _ _).trans ?_
     dsimp only [L]
     linarith
-  have c := SeparableLogisticGramInverse.sigmoid_close (lower N p S.cube.1 y S.near (t+1) ht j)
-    (lower N p' S'.cube.1 y' S'.near (t+1) ht j)
+  have c := SeparableLogisticGramInverse.sigmoid_close (lower N p hp y hy (t+1) ht j)
+    (lower N p' hp' y' hy' (t+1) ht j)
   have f := mass_bounds B j
   have hf : B.h*fraction B j ≤ B.h := by simpa using mul_le_mul_of_nonneg_left f.2 hh.le
   have hf0 : 0 ≤ B.h*fraction B j := mul_nonneg hh.le f.1
   unfold reply
   rw [← mul_sub,abs_mul,abs_of_nonneg hf0]
-  calc
-    _ ≤ K T*(B.h*(Real.exp (-(B.h*B.g/128))*(A*L N))) := by
-      refine mul_le_mul_of_nonneg_left (mul_le_mul hf (c.trans ?_) (abs_nonneg _) hh.le) (Kpos T).le
-      exact mul_le_mul_of_nonneg_left diff (Real.exp_pos _).le
-    _ = E B*K T*L N*A := by unfold E; ring
-    _ ≤ 1/2*A := mul_le_mul_of_nonneg_right hsmall A0
-    _ = _ := by ring
+  rw [E,mul_assoc B.h (Real.exp _)]
+  refine mul_le_mul hf (c.trans ?_) (abs_nonneg _) hh.le
+  exact mul_le_mul_of_nonneg_left diff (Real.exp_pos _).le
 
-lemma solve (N : Nominal B T) (hsmall : E B*K T*L N ≤ 1/2) :
-    ∃ (p : Site k → ℝ) (e : ℕ → Bool → ℝ) (y : ℕ → Space (Site k)),Cube B T p e ∧
-      y 0=N.o 0 ∧ (∀ t ≤ T,‖y t-N.o t‖ ≤ 1/8) ∧
-      (∀ t < T,forward (rowVec F) F.m (y (t+1))=y t+force B p e t) ∧
-      (∀ i,p i=⟪y T-N.o T,rowVec F i⟫) ∧ ∀ t < T,∀ j,e t j=reply B p y T t j := by
-  classical
-  let lo : Key k T → ℝ := Sum.elim (fun _ => -(1/8)) (fun _ => 0)
-  let hi : Key k T → ℝ := Sum.elim (fun _ => 1/8) (fun _ => E B)
-  let S := Set.Icc lo hi
-  let P (u : S) (i : Site k) := u.val (.inl i)
-  let Q (u : S) (t : ℕ) (j : Bool) := if ht : t < T then u.val (.inr (⟨t,ht⟩,j)) else 0
-  have hc (u : S) : Cube B T (P u) (Q u) := by
-    refine ⟨fun i => abs_le.mpr ⟨u.property.1 (.inl i),u.property.2 (.inl i)⟩,?_⟩
-    intro t ht j; dsimp only [Q]; rw [dite_eq_left ht]
-    exact ⟨u.property.1 (.inr (⟨t,ht⟩,j)),u.property.2 (.inr (⟨t,ht⟩,j))⟩
-  let g (u : S) := force B (P u) (Q u)
-  have small_total := (room N hsmall).2.1
-  have admissible (u : S) := forced F N.x T N.o (g u) N.move N.score N.step
-    ((sum_norm (hc u)).trans small_total)
-  choose y yzero yclose ystep using admissible
-  have helpers : Continuous (fun u : S => helper B (P u)) := by
-    apply (PiLp.continuous_toLp 2 _).comp
-    apply continuous_pi; intro j
-    rcases j with i|j
-    · change Continuous (fun u : S => Real.sqrt (F.π i.1/F.s)*coord B (P u) i)
-      have pc : Continuous (fun u : S => P u i) := (continuous_apply (Sum.inl i : Key k T)).comp continuous_subtype_val
-      dsimp only [coord]; fun_prop
-    · rcases j with j|z <;> exact continuous_const
-  have ac (j : Bool) : Continuous (fun u : S => aux B (P u) j) := by
-    cases j
-    · exact continuous_const
-    · exact helpers
-  have gc (t : ℕ) (ht : t < T) : Continuous (fun u : S => g u t) := by
-    apply Continuous.neg
-    apply continuous_finsetSum; intro j _
-    have qt : Continuous (fun u : S => Q u t j) := by
-      simp only [Q,dite_eq_left ht]
-      exact (continuous_apply (Sum.inr ((⟨t,ht⟩ : Fin T),j) : Key k T)).comp continuous_subtype_val
-    exact qt.smul (ac j)
-  have yc (t : ℕ) (ht : t ≤ T) : Continuous (fun u : S => y u t) := by
-    rw [continuous_iff_continuousAt]; intro u
-    rw [ContinuousAt,tendsto_iff_norm_sub_tendsto_zero]
-    let bound (v : S) := 4*∑ j ∈ Finset.range T,‖g v j-g u j‖
-    have cont : Continuous bound := continuous_const.mul (continuous_finsetSum _ fun j hj =>
-      ((gc j (Finset.mem_range.mp hj)).sub continuous_const).norm)
-    apply squeeze_zero (fun _ => norm_nonneg _) _ (show Filter.Tendsto bound (nhds u) (nhds 0) by
-      simpa only [bound,sub_self,norm_zero,Finset.sum_const_zero,mul_zero] using cont.tendsto u)
-    intro v
-    have h := stable F N.x T N.o (y v) (y u) (fun j => g v j-g u j) N.move N.score (yclose v) (yclose u) (by
-      intro j hj; rw [ystep v j hj,ystep u j hj]; abel)
-    simpa only [yzero,sub_self,norm_zero,zero_add,bound] using h t ht
-  have rc (t : ℕ) (ht : t ≤ T) : Continuous (fun u : S => replay B (P u) (y u) T t) := by
-    have first_c : Continuous (fun u : S => first B (P u)) := by
-      have mass : Continuous (fun _u : S => B.ν) := continuous_const
-      have step : Continuous (fun _u : S => B.h/2) := continuous_const
-      have active : Continuous (fun _u : S => B.μ • SeparableLogisticAuxSpace.mean F) := continuous_const
-      have anchor_c : Continuous (fun _u : S => B.α • anchor B) := continuous_const
-      exact step.smul ((active.add (mass.smul helpers)).add anchor_c)
-    exact first_c.add ((yc t ht).sub (yc T le_rfl))
-  let f (u : S) : Key k T → ℝ := Sum.elim (fun i => ⟪y u T-N.o T,rowVec F i⟫)
-    (fun tj => reply B (P u) (y u) T tj.1.val tj.2)
-  have fc : Continuous f := by
-    apply continuous_pi
-    rintro (i|⟨t,j⟩)
-    · exact ((yc T le_rfl).sub continuous_const).inner continuous_const
-    · exact continuous_const.mul (continuous_sigmoid.comp
-        (((rc (t.val+1) t.isLt).inner (ac j)).neg))
-  have keeps (u : S) : f u ∈ S := by
-    have hh (i : Site k) : |⟪y u T-N.o T,rowVec F i⟫| ≤ 1/8 := by
-      apply (abs_real_inner_le_norm ..).trans; rw [unit_length,mul_one]; exact yclose u T le_rfl
-    have he (tj : Fin T × Bool) := map N (P u) (hc u).1 (y u) (yclose u) tj.1.val tj.1.isLt tj.2
-    exact ⟨fun z => match z with | .inl i => (abs_le.mp (hh i)).1 | .inr tj => (he tj).1,
-      fun z => match z with | .inl i => (abs_le.mp (hh i)).2 | .inr tj => (he tj).2⟩
-  have hbox : lo ≤ hi := fun z => match z with
-    | .inl _ => by change -(1/8:ℝ) ≤ 1/8; norm_num
-    | .inr _ => (Epos B).le
-  let reply_map : C(S,S) := ⟨fun u => ⟨f u,keeps u⟩,fc.subtype_mk _⟩
-  let c : Key k T → ℝ := Sum.elim (fun _ => 1) (fun _ => K T)
-  have path (u : S) : Path N (P u) (Q u) (y u) := ⟨hc u,yzero u,yclose u,ystep u⟩
-  have contract (u v : S) (A : ℝ) (h : ∀ z,c z*|u.val z-v.val z| ≤ A) (z : Key k T) :
-      c z*|f u z-f v z| ≤ 3/4*A := by
-    have hp (i : Site k) : |P u i-P v i| ≤ A := by have := h (.inl i); rwa [show c (.inl i)=1 from rfl,one_mul] at this
-    have A0 : 0 ≤ A := (mul_nonneg (by rcases z with i|z; exacts [zero_le_one,(Kpos T).le]) (abs_nonneg _)).trans (h z)
-    have he (t : ℕ) (ht : t < T) (j : Bool) : K T*|Q u t j-Q v t j| ≤ A := by
-      dsimp only [Q]; rw [dite_eq_left ht,dite_eq_left ht]; exact h (.inr (⟨t,ht⟩,j))
-    rcases z with i|⟨t,j⟩
-    · change 1*|⟪y u T-N.o T,rowVec F i⟫-⟪y v T-N.o T,rowVec F i⟫| ≤ _
-      rw [one_mul,← inner_sub_left,show y u T-N.o T-(y v T-N.o T)=y u T-y v T by abel]
-      refine (abs_real_inner_le_norm _ _).trans ?_
-      rw [unit_length,mul_one]
-      linarith [path_close N hsmall (path u) (path v) hp A0 he T le_rfl]
-    · exact (reply_close N hsmall (path u) (path v) hp A0 he t.val t.isLt j).trans (by linarith)
-  obtain ⟨u,hfix⟩ := SeparableLogisticGramInverse.contraction_fixed (S := S) isCompact_Icc
-    (Set.nonempty_Icc.mpr hbox) reply_map reply_map.continuous c
-    (fun z => by rcases z with i|z; exacts [zero_lt_one,Kpos T]) contract
-  have fixed : f u=u.val := congrArg Subtype.val hfix
-  refine ⟨P u,Q u,y u,hc u,yzero u,yclose u,ystep u,fun i => (congrFun fixed (.inl i)).symm,?_⟩
-  intro t ht j; dsimp only [Q]; rw [dite_eq_left ht]; exact (congrFun fixed (.inr (⟨t,ht⟩,j))).symm
+lemma solve (N : Nominal B T) (hsmall : E B*T*L N ≤ 1/256) :
+    ∃ (p : Site k → ℝ) (y : ℕ → Space (Site k)),(∀ i,|p i| ≤ 1/8) ∧
+      (∀ t ≤ T,‖y t-N.o t‖ ≤ 1/8) ∧ (∀ i,p i=⟪y T-N.o T,rowVec F i⟫) ∧
+      ∀ t < T,forward (rowVec F) F.m (y (t+1))=y t+force B p (reply B p y T) t := by
+  let P (y : ℕ → Space (Site k)) (i : Site k) := ⟪y T-N.o T,rowVec F i⟫
+  let Q (y : ℕ → Space (Site k)) := reply B (P y) y T
+  let g (y : ℕ → Space (Site k)) := force B (P y) (Q y)
+  have cube (y : ℕ → Space (Site k)) (hy : ∀ t ≤ T,‖y t-N.o t‖ ≤ 1/8) : Bounds B T (P y) (Q y) := by
+    have hp (i : Site k) : |P y i| ≤ 1/8 := by
+      apply (abs_real_inner_le_norm ..).trans; rw [unit_length,mul_one]; exact hy T le_rfl
+    exact ⟨hp,map N (P y) hp y hy⟩
+  obtain ⟨small,lip⟩ := room N hsmall
+  obtain ⟨y,_,near,step⟩ := feedback F N.x T N.o N.move N.score N.step g
+    (fun y hy => (sum_norm (cube y hy)).trans small) (by
+      intro y y' hy hy' A A0 e
+      have h (i : Site k) : |P y i-P y' i| ≤ A := by
+        unfold P
+        rw [← inner_sub_left,show y T-N.o T-(y' T-N.o T)=y T-y' T by abel]
+        refine (abs_real_inner_le_norm ..).trans ?_
+        rw [unit_length,mul_one]; exact e T le_rfl
+      have c := cube y hy
+      have c' := cube y' hy'
+      have a : 4*A/(B.h*B.g) ≤ A*L N := by
+        apply le_trans _ (le_mul_of_one_le_right A0 (Lge N))
+        rw [div_le_iff₀ (mul_pos B.hh B.hg)]
+        linarith only [mul_le_mul_of_nonneg_left N.initial A0,A0]
+      have point (t : ℕ) (ht : t < T) : ‖g y t-g y' t‖ ≤ 4*(E B*(A*L N)) := by
+        apply (force_close c c' A0 h ht (reply_close N c.1 c'.1 hy hy' A0 h e t ht)).trans
+        linarith only [mul_le_mul_of_nonneg_left a (Epos B).le]
+      have sum := Finset.sum_le_sum (s := Finset.range T) fun t ht => point t (Finset.mem_range.mp ht)
+      rw [Finset.sum_const,Finset.card_range,nsmul_eq_mul] at sum
+      linarith only [sum,mul_le_mul_of_nonneg_right lip A0])
+  exact ⟨P y,y,(cube y near).1,near,fun _ => rfl,step⟩
 
 end LongTails.Proofs.SeparableLogisticExactShooting
 
@@ -529,21 +418,19 @@ lemma replay_active (N : Nominal B T) (p : Site k → ℝ) (y : ℕ → Space (S
     ⟪replay B p y T t,rowVec F i⟫=⟪y t,rowVec F i⟫ := by
   rw [replay,inner_add_left,inner_sub_left,(geometry B p hp).2.2.2,N.target,hcal,inner_sub_left]; ring
 
-lemma update (N : Nominal B T) (p : Site k → ℝ) (e : ℕ → Bool → ℝ) (y : ℕ → Space (Site k))
+lemma update (N : Nominal B T) (p : Site k → ℝ) (y : ℕ → Space (Site k))
     (hp : ∀ i,|p i| ≤ 1/8) (hcal : ∀ i,p i=⟪y T-N.o T,rowVec F i⟫)
-    (hforce : ∀ t < T,forward (rowVec F) F.m (y (t+1))=y t+force B p e t)
-    (he : ∀ t < T,∀ j,e t j=reply B p y T t j) (t : ℕ) (ht : t < T) :
+    (hforce : ∀ t < T,forward (rowVec F) F.m (y (t+1))=y t+force B p (reply B p y T) t)
+    (t : ℕ) (ht : t < T) :
     gdStep B p (replay B p y T (t+1))=replay B p y T t := by
   rw [gdStep,Fintype.sum_sum_type]
   simp only [rows,weight,Sum.elim_inl,Sum.elim_inr]
   have hh (i : Site k) : B.h*(B.μ*F.π i.1)*Real.sigmoid (-⟪replay B p y T (t+1),rowVec F i⟫)=
       grad (rowVec F) F.m (y (t+1)) i := by rw [replay_active N p y hcal hp,grad,B.mass]; ring
   simp_rw [hh]
-  have hr (j : Bool) : B.h*fraction B j*Real.sigmoid (-⟪replay B p y T (t+1),aux B p j⟫)=e t j := (he t ht j).symm
-  simp_rw [hr]
   have hf := hforce t ht
-  dsimp only [forward,force] at hf
-  dsimp only [replay]
+  dsimp only [forward,force,reply] at hf
+  dsimp only [replay] at hf ⊢
   abel_nf at hf ⊢
   linear_combination (norm := abel_nf) hf
 
