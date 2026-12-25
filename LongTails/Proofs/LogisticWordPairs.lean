@@ -3,194 +3,124 @@ import LongTails.Proofs.LogisticWordPath
 namespace LongTails.Proofs.LogisticWord
 noncomputable section
 
-variable {d : ℕ} {b ρ δ M B : ℝ}
+variable {m d r : ℕ} {ρ A κ Y : ℝ}
 
-def partner (i : Fin (2*d)) : Fin (2*d) :=
-  ⟨if i.val%2=0 then i.val+1 else i.val-1,by split <;> omega⟩
+def Plan (m N : ℕ) (A κ : ℝ) : Prop :=
+  ∀ {ρ : ℝ}, 0 < ρ → ρ ≤ 1/4 → ρ*κ = 2*m →
+    ∃ (F : Frame m ρ) (b : ℝ) (i : Fin m) (C : ℝ) (J : ℕ), 0 < b ∧ b ≤ 1 ∧
+      Route F b i C J ∧ C ≤ b*A^3 ∧ N ≤ J ∧ (J:ℝ) ≤ A
 
-lemma partner_spec (i : Fin (2*d)) :
-    partner i ≠ i ∧ (partner i).val/2=i.val/2 ∧ partner (partner i)=i := by
-  have e (j : Fin (2*d)) : (partner j).val = if j.val%2=0 then j.val+1 else j.val-1 := rfl
-  simp only [ne_eq,Fin.ext_iff,e]
-  split_ifs <;> omega
+lemma uniform_plan (hm : 2 ≤ m) (hr : 2 ≤ r) (a : 4 ≤ A)
+    (cap : (16:ℝ)^(r*(m-1)) ≤ A^2) (len : 2*((r:ℝ)+1)^(m-1) ≤ A) :
+    Plan m (r^(m-1)) A κ := by
+  intro ρ rp ru _
+  obtain ⟨F,edge⟩ := cycle hm rp (fun _ => (1-ρ)/2) (by intro; linarith)
+    (by intro _ _; ring)
+  have run (k : ℕ) (i : Fin m) (hi : i.val+k < m) :
+      ∃ J, Route F (1/4) i (16^(r*k)) J ∧ r^k ≤ J ∧ J+1 ≤ 2*(r+1)^k := by
+    induction k generalizing i with
+    | zero => simp only [mul_zero,pow_zero]; exact ⟨1,.last i,by omega⟩
+    | succ k ih =>
+      let j : Fin m := ⟨i.val+1,by omega⟩
+      obtain ⟨J,w,lo,up⟩ := ih j (by dsimp [j]; omega)
+      have e := edge i j rfl
+      refine ⟨_,.extend r w rfl (by linarith) (u:=1/4) (by norm_num) (by norm_num)
+        (by linarith) ?_,?_,?_⟩
+      · rw [Nat.mul_succ,pow_add,mul_assoc,← mul_pow]
+        norm_num
+      · rw [pow_succ]; nlinarith
+      · rw [pow_succ]
+        nlinarith [Nat.mul_le_mul_left r up, Nat.one_le_pow k (r+1) (by omega)]
+  obtain ⟨J,w,lo,up⟩ := run (m-1) ⟨0,by omega⟩ (by simp; omega)
+  refine ⟨F,1/4,_,_,J,by norm_num,by norm_num,w,cap.trans ?_,lo,le_trans ?_ len⟩
+  · nlinarith only [mul_le_mul_of_nonneg_right a (sq_nonneg A)]
+  · exact_mod_cast (show J ≤ 2*(r+1)^(m-1) by omega)
 
-structure PairEdges (F : Frame (2*d) ρ) (b : ℝ) : Prop where
-  mate : ∀ i, 1-5*b ≤ F.K i (partner i)
-  next : ∀ i j, i.val/2+1=j.val/2 → b ≤ F.K i j
-
-lemma paired (rp : 0 < ρ) (rb : ρ ≤ b) (bu : b ≤ 1/100) (d : ℕ) :
-    ∃ F : Frame (2*d) ρ, PairEdges F b := by
-  let adj (a c : ℕ) := a+1=c ∨ c+1=a
-  let : DecidableRel adj := fun a c => by unfold adj; infer_instance
-  let T (i : Fin (2*d)) := Finset.univ.filter (fun j : Fin (2*d) => adj (i.val/2) (j.val/2))
-  let w (i : Fin (2*d)) := 1-ρ-(T i).card*b
-  have bp := rp.trans_le rb
-  have high (i) : 1-5*b ≤ w i := by
-    have card : (T i).card ≤ 4 := by
-      let code (j : Fin (2*d)) : Fin 4 := ⟨j.val%2 + if j.val/2 < i.val/2 then 0 else 2,
-        by split <;> omega⟩
-      apply le_trans (Finset.card_le_card_of_injOn code
-        (t:=Finset.univ) (fun j _ => Finset.mem_univ _) ?_) (by simp)
-      intro j hj k hk e
-      have h := (Finset.mem_filter.mp hj).2
-      have l := (Finset.mem_filter.mp hk).2
-      unfold adj at h l
-      simp only [code,Fin.ext_iff] at e
-      apply Fin.ext; split_ifs at e <;> omega
-    unfold w
-    nlinarith [show ((T i).card:ℝ) ≤ 4 by exact_mod_cast card]
-  let K (i j : Fin (2*d)) := (if partner i=j then w i else 0) + (if j ∈ T i then b else 0)
-  have sym (i j) : K i j = K j i := by
-    have e : j ∈ T i ↔ i ∈ T j := by simp [T,adj,or_comm]
-    have p : partner i = j ↔ partner j = i :=
-      ⟨fun h => h ▸ (partner_spec i).2.2,fun h => h ▸ (partner_spec j).2.2⟩
-    unfold K; simp only [e,p]
-    split
-    · rename_i h
-      subst i; simp [w,T,(partner_spec j).2.1]
-    · rfl
-  have nn (i j) : 0 ≤ K i j := by
-    have : 0 ≤ w i := by linarith [high i]
-    unfold K; split_ifs <;> positivity
-  have diag (i) : K i i = 0 := by simp [K,T,adj,(partner_spec i).1]
-  have mass (i) : ∑ j,K i j = 1-ρ := by
-    simp only [K,Finset.sum_add_distrib,Finset.sum_ite_eq,Finset.mem_univ,ite_true,
-      ← Finset.sum_filter,Finset.filter_mem_eq_inter,Finset.univ_inter]
-    simp [w]
-  refine ⟨⟨K,rp,nn,sym,diag,mass⟩,?_,?_⟩
-  · intro i
-    have e := high i
-    simp only [K,ite_true]; split <;> linarith
-  · intro i j h
-    have hh : j ∈ T i := Finset.mem_filter.mpr ⟨Finset.mem_univ _,Or.inl h⟩
-    have : 0 ≤ w i := by linarith [high i]
-    simp only [K,ite_eq_left hh]; split <;> linarith
-
-variable {F : Frame (2*d) ρ}
-
-def SetFor (F : Frame (2*d) ρ) (b δ M : ℝ) (i : Fin (2*d)) (f : Fin (2*d) → ℝ) :=
-  (∀ j, 0 ≤ f j) ∧ (∑ j, f j) ≤ M ∧ ∀ j, j ≠ i → δ ≤ f j ∨ b ≤ F.K i j
-
-def Back (F : Frame (2*d) ρ) (B δ M : ℝ) (i : Fin (2*d)) (f : Fin (2*d) → ℝ) (n : ℕ) :=
-  ∃ y l, Walk F B δ M f y n ∧ Safe δ M l y ∧ l.val/2=i.val/2 ∧
-    ∀ j, j.val/2 < i.val/2 → f j ≤ y j
-
-def rounds (r : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | k+1 => 1+r*(1+rounds r k)
-
-lemma rounds_size {r : ℕ} (hr : 2 ≤ r) {k : ℕ} (hk : 1 ≤ k) :
-    r^k ≤ rounds r k ∧ 1+rounds r k ≤ (2*r)^k := by
-  induction k with
-  | zero => omega
-  | succ k ih =>
-    rw [rounds,pow_succ,pow_succ]
-    by_cases e : k=0
-    · subst k; simp [rounds]; omega
-    obtain ⟨h,l⟩ := ih (by omega)
-    constructor
-    · nlinarith
-    · nlinarith [mul_le_mul_left l r,mul_le_mul_left hr (1+rounds r k)]
-
-
-lemma set_next {i j : Fin (2*d)} {f : Fin (2*d) → ℝ}
-    (s : Safe δ M i f) (e : b ≤ F.K j i) : SetFor F b δ M j f := by
-  refine ⟨s.1,s.2.1,fun k _ => ?_⟩
-  by_cases h : k=i
-  · exact .inr (h.symm ▸ e)
-  exact .inl (s.2.2 k h)
-
-lemma retain {A a : ℝ} {t : ℕ} (bp : 0 < b) (bu : b ≤ 1/100)
-    (rt : (t:ℝ)*b ≤ 1/20) (ap : 0 < A)
-    (ad : 8*δ/b ≤ A) (h : A*(1+12*b*(t+1)) ≤ a) :
-    A*(1+12*b*t) ≤ (a-δ)*(1-5*b) := by
-  have e := (div_le_iff₀ bp).mp ad
-  have k := mul_le_mul_of_nonneg_right
-    (show 1+12*b*(t+1) ≤ 2 by linarith) (show 0 ≤ 5*b*A by positivity)
-  linarith only [mul_le_mul_of_nonneg_right h (by linarith : 0 ≤ 1-5*b),k,
-    mul_le_mul_of_nonneg_right e (by linarith : 0 ≤ 1-5*b),mul_nonneg bp.le ap.le,
-    mul_nonneg (sq_nonneg b) ap.le,
-    mul_le_mul_of_nonneg_left bu (show 0 ≤ b*A by positivity)]
-
-lemma repeat_pair (edges : PairEdges F b) (bounds : Bounds B δ M)
-    (bp : 0 < b) (bu : b ≤ 1/100) {r : ℕ} (small : (r:ℝ)*b ≤ 1/20)
-    (k : ℕ) (i : Fin (2*d)) (hi : i.val/2+k < d)
-    (f : Fin (2*d) → ℝ) (hf : SetFor F b δ M i f)
-    (start : 2*(8*δ/b*(4/b)^k) ≤ f i) :
-    Back F B δ M i f (rounds r (k+1)) := by
-  have dp := bounds.pos
-  induction k using Nat.strong_induction_on generalizing i f with
-  | h k ih =>
-    let A := 8*δ/b*(4/b)^k
-    have ap : 0 < A := by unfold A; positivity
-    have ad : 8*δ/b ≤ A := le_mul_of_one_le_right (by positivity)
-      (one_le_pow₀ ((le_div_iff₀ bp).mpr (by linarith)))
-    have a8 : 8*δ ≤ A := le_trans ((le_div_iff₀ bp).mpr (mul_le_of_le_one_right (by positivity) (by linarith))) ad
-    have loop (t : ℕ) (ht : t ≤ r) (j : Fin (2*d)) (hj : j.val/2+k < d)
-        (x : Fin (2*d) → ℝ) (hx : SetFor F b δ M j x)
-        (a : A*(1+12*b*t) ≤ x j) : Back F B δ M j x (1+t*(1+rounds r k)) := by
-      induction t generalizing j x with
-      | zero =>
-          have aj : A ≤ x j := le_trans (le_mul_of_one_le_right ap.le
-            (le_add_of_nonneg_right (by positivity))) a
-          have lo := a8.trans aj
-          have ready (l) (ne : l ≠ j) : δ ≤ x l ∨ δ ≤ x j/2*F.K j l := by
-            apply (hx.2.2 l ne).imp_right; intro e
-            linarith only [(div_le_iff₀ bp).mp ad,dp,mul_le_mul aj e bp.le (hx.1 j)]
-          obtain ⟨y,w,sy,rise⟩ := transfer F bounds ⟨hx.1,hx.2.1,ready⟩ lo
-          have inc (l) (ne : l ≠ j) : x l ≤ y l :=
-            le_trans (le_add_of_nonneg_right (mul_nonneg (by linarith) (F.nn j l))) (rise l ne)
-          rw [zero_mul,add_zero]
-          exact ⟨y,j,w,sy,rfl,fun l hl => inc l (by omega)⟩
-      | succ t rec =>
-        have aj : A ≤ x j := le_trans (le_mul_of_one_le_right ap.le
-          (le_add_of_nonneg_right (by positivity))) a
-        have lo := a8.trans aj
-        have ready (l) (ne : l ≠ j) : δ ≤ x l ∨ δ ≤ x j/2*F.K j l := by
-          apply (hx.2.2 l ne).imp_right; intro e
-          linarith only [(div_le_iff₀ bp).mp ad,dp,mul_le_mul aj e bp.le (hx.1 j)]
-        obtain ⟨y,w,sy,rise⟩ := transfer F bounds ⟨hx.1,hx.2.1,ready⟩ lo
-        have inc (l) (ne : l ≠ j) : x l ≤ y l :=
-          le_trans (le_add_of_nonneg_right (mul_nonneg (by linarith) (F.nn j l))) (rise l ne)
-        have tr : (t:ℝ) ≤ r := by exact_mod_cast (show t ≤ r by omega)
-        have rt := (mul_le_mul_of_nonneg_right tr bp.le).trans small
-        rw [Nat.cast_succ] at a
-        obtain ⟨ne,same,_⟩ := partner_spec j
-        have gain : A*(1+12*b*t) ≤ y (partner j) := by
-          apply (retain bp bu rt ap ad a).trans
-          linarith only [rise _ ne,hx.1 (partner j),
-            mul_le_mul_of_nonneg_left (edges.mate j) (show 0 ≤ x j-δ by linarith)]
-        have child : ∃ z : Fin (2*d) → ℝ,
-            (∀ l, l.val/2 ≤ j.val/2 → y l ≤ z l) ∧
-            Walk F B δ M x z (1+rounds r k) ∧ SetFor F b δ M (partner j) z := by
-          cases k with
-          | zero =>
-            refine ⟨y,fun _ _ => le_rfl,w,set_next sy ?_⟩
-            rw [F.symm]; linarith [edges.mate j]
-          | succ v =>
-            let c : Fin (2*d) := ⟨2*(j.val/2+1),by omega⟩
-            have ce : j.val/2+1=c.val/2 := by simp [c]
-            have ec := edges.next j c ce
-            have base : 2*(8*δ/b*(4/b)^v) ≤ y c := by
-              have e : A*b = 4*(8*δ/b*(4/b)^v) := by unfold A; rw [pow_succ]; field_simp
-              have h := mul_le_mul (show A/2 ≤ x j-δ by linarith) ec bp.le
-                (by linarith)
-              linarith only [e,h,rise c (by omega),hx.1 c]
-            obtain ⟨z,l,vw,sz,sl,up⟩ := ih v (by omega) c (by omega) y
-              (set_next sy (by rw [F.symm]; exact ec)) base
-            exact ⟨z,fun a ha => up a (by omega),.join w vw,
-              set_next sz (edges.next _ _ (by omega))⟩
-        obtain ⟨z,up,wz,sz⟩ := child
-        obtain ⟨u,l,wu,su,sl,iu⟩ := rec (by omega) (partner j) (by omega) z sz
-          (gain.trans (up _ same.le))
-        rw [show 1+t.succ*(1+rounds r k) = (1+rounds r k)+(1+t*(1+rounds r k))
-          by rw [Nat.succ_eq_add_one]; ring]
-        exact ⟨u,l,.join wz wu,su,sl.trans same,fun a h =>
-          (inc _ (by omega)).trans ((up a h.le).trans (iu a (by omega)))⟩
-    apply loop r le_rfl i hi f hf
-    apply le_trans _ start
-    rw [mul_comm A]
-    exact mul_le_mul_of_nonneg_right (by linarith) ap.le
+lemma alternating_plan (hd : 1 ≤ d) (hy : 100 ≤ Y) (hr : 2 ≤ r)
+    (ru : (r:ℝ) ≤ Y/20) (hyκ : 4*(d:ℝ)*Y ≤ κ) (cap : Y^(10*d) ≤ A) :
+    Plan (2*d) (r^d) A κ := by
+  intro ρ rp _ scale
+  let b := 1/Y
+  have yp : 0 < Y := by linarith
+  have bp : 0 < b := by unfold b; positivity
+  have bu : b ≤ 1/100 := one_div_le_one_div_of_le (by norm_num) hy
+  have rb : (r:ℝ)*b ≤ 1/20 := by unfold b; field_simp; linarith
+  have dp : 0 < (d:ℝ) := by exact_mod_cast hd
+  have small : ρ ≤ b := by
+    push_cast at scale
+    unfold b; rw [le_div_iff₀ yp]
+    apply le_of_mul_le_mul_left _ (by positivity : 0 < 4*(d:ℝ))
+    linarith only [scale,mul_le_mul_of_nonneg_left hyκ rp.le]
+  let weight := fun k : ℕ => if k%2=0 then 1-ρ-b else b
+  obtain ⟨F,edge⟩ := cycle (by omega : 2 ≤ 2*d) rp weight
+    (by intro; unfold weight; split <;> linarith) (by
+      intro k hk
+      have e : ((k+1)%(2*d))%2=(k+1)%2 := Nat.mod_mod_of_dvd _ (by exact dvd_mul_right 2 d)
+      unfold weight; rw [e]; split_ifs <;> first | ring1 | omega)
+  let Q := 8*Y^2
+  have q1 : 2 ≤ Q := by unfold Q; nlinarith
+  have retain : 1/2 ≤ ((1-3*b)^2)^r := by
+    rw [← pow_mul]
+    refine le_trans ?_ (show 1+↑(2*r : ℕ)*(-3*b) ≤ (1-3*b)^(2*r) by
+      simpa [sub_eq_add_neg,neg_mul] using one_add_mul_le_pow
+        (show -2 ≤ -3*b by linarith) (2*r))
+    push_cast; linarith
+  have run (k : ℕ) (i : Fin (2*d)) (even : i.val%2=0) (hi : i.val+2*k+1 < 2*d) :
+      ∃ J, Route F b i (Q^(k+1)) J ∧ r^(k+1) ≤ J ∧ J ≤ (4*r)^(k+1) := by
+    induction k generalizing i with
+    | zero =>
+      let j : Fin (2*d) := ⟨i.val+1,by omega⟩
+      have e := edge i j rfl
+      rw [show weight i.val = 1-ρ-b by simp [weight,even]] at e
+      simp only [zero_add,pow_one]
+      refine ⟨_,.extend r (.last j) rfl (by linarith) (u:=1-3*b) (by linarith) (by linarith)
+        (by nlinarith only [mul_le_mul_of_nonneg_left e (by linarith : 0 ≤ 1-b),
+          small,mul_nonneg rp.le bp.le,sq_nonneg b]) ?_,by omega,by omega⟩
+      nlinarith
+    | succ k ih =>
+      let j : Fin (2*d) := ⟨i.val+1,by omega⟩
+      let l : Fin (2*d) := ⟨j.val+1,by dsimp [j]; omega⟩
+      have e := edge i j rfl
+      have f := edge j l rfl
+      rw [show weight i.val = 1-ρ-b by simp [weight,even]] at e
+      rw [show weight j.val = b by unfold weight; rw [ite_eq_right (by dsimp [j]; omega)]] at f
+      obtain ⟨J,w,lo,up⟩ := ih l (by dsimp [l,j]; omega) (by dsimp [l,j]; omega)
+      have weak : Route F b j (Q^(k+1+1)/2) (1+1*(1+J)) := by
+        apply Route.extend 1 w rfl f (u:=b/2) (by linarith) (by linarith)
+        · nlinarith [mul_le_mul_of_nonneg_left f (by linarith : 0 ≤ 1-b)]
+        · rw [pow_one,pow_succ Q (k+1)]
+          apply le_of_eq; unfold Q b; field_simp; norm_num
+      refine ⟨_,.extend r weak rfl (by linarith) (u:=1-3*b) (by linarith) (by linarith)
+        (by nlinarith only [mul_le_mul_of_nonneg_left e (by linarith : 0 ≤ 1-b),
+          small,mul_nonneg rp.le bp.le,sq_nonneg b]) ?_,?_,?_⟩
+      · linarith only [mul_le_mul_of_nonneg_left retain
+          (show 0 ≤ Q^(k+1+1) by unfold Q; positivity)]
+      · rw [pow_succ r (k+1)]; nlinarith
+      · rw [pow_succ (4*r) (k+1)]
+        have h1 : 2 ≤ (4*r)^(k+1) := le_trans (by omega : 2 ≤ 4*r)
+          (Nat.le_self_pow (by omega) _)
+        nlinarith [Nat.mul_le_mul_left r up]
+  obtain ⟨J,w,lo,up⟩ := run (d-1) ⟨0,by omega⟩ rfl (by simp; omega)
+  rw [Nat.sub_add_cancel hd] at w lo up
+  have y1 : 1 ≤ Y := by linarith
+  have ya := (le_self_pow₀ y1 (by omega : 10*d ≠ 0)).trans cap
+  have qa : Q^d ≤ A := calc
+    _ ≤ (Y^10)^d := by
+      have : 0 ≤ Q := by linarith
+      gcongr
+      exact (show Q ≤ Y^3 by unfold Q; nlinarith [mul_le_mul_of_nonneg_right hy (sq_nonneg Y)]).trans
+        (pow_le_pow_right₀ y1 (by decide))
+    _ ≤ _ := by rw [← pow_mul]; exact cap
+  refine ⟨F,b,_,_,J,bp,by linarith,w,qa.trans ?_,lo,?_⟩
+  · unfold b
+    rw [one_div,inv_mul_eq_div,le_div_iff₀ yp]
+    have a1 := y1.trans ya
+    exact (mul_le_mul_of_nonneg_left ya (zero_le_one.trans a1)).trans
+      (by rw [← sq]; exact pow_le_pow_right₀ a1 (by decide))
+  · apply le_trans _ qa
+    apply le_trans (Nat.cast_le.mpr up); push_cast
+    gcongr
+    unfold Q; nlinarith
 
 end
 end LongTails.Proofs.LogisticWord

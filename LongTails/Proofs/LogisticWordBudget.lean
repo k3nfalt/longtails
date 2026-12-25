@@ -13,18 +13,12 @@ namespace LongTails.Proofs.LogisticWord
 
 variable {m r : ℕ} {g A B : ℝ} {p : Params}
 
-def Plan (m J : ℕ) (A κ : ℝ) : Prop :=
-  ∀ {g B δ M D : ℝ}, 1/g^2 = κ → 0 < 2*m*g^2 → 2*m*g^2 ≤ 1/4 →
-    Bounds B δ M → (m:ℝ)*D ≤ M → 8*δ*A ≤ D → 8*δ ≤ D →
-    ∃ (F : Frame m (2*m*g^2)), ∃ y, Walk F B δ M (fun _ => D) y J ∧
-      (∀ i, 0 ≤ y i) ∧ ∑ i,y i ≤ M
-
 lemma long_step {J : ℕ} (hm : 2 ≤ m) (hg : 0 < g)
     (hc : 64 ≤ 1/g^2) (a : 2^44 ≤ A) (b : A^40 ≤ B)
     (n : (p.n:ℝ) ≤ A^2) (c : 1/g^2 ≤ A^2)
     (size : (2*m ≤ (p.n:ℕ) ∧ 8*(m:ℝ) ≤ 1/g^2) ∨
       (m < (p.n:ℕ) ∧ 16*(p.n:ℝ)^2 ≤ 1/g^2))
-    (j : (J:ℝ) ≤ A) (plan : Plan m J A (1/g^2))
+    (plan : Plan m J A (1/g^2))
     (hR : 0 < p.R) (hγ : p.R*g=p.γ) (η : ℝ) (hB : B=η*p.R^2/(p.n:ℝ))
     (he : p.ε < log 2) (lossgap : p.ε*(p.n:ℝ) < (1/A^8)/2) :
     ∃ I : Instance p, ∀ t ≤ J, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
@@ -61,27 +55,35 @@ lemma long_step {J : ℕ} (hm : 2 ≤ m) (hg : 0 < g)
   let δ := 1/A^8
   let d := g^2/100/m
   have dp : 0 < δ := by unfold δ; positivity
-  have sd : 8*δ*A ≤ d := by
-    have e : 800*(m:ℝ) ≤ A^5 := calc
+  have sd : 8*δ*A^3 ≤ d := by
+    have e : 800*(m:ℝ) ≤ A^3 := calc
       _ ≤ A*A^2 := mul_le_mul (by linarith) (nm.trans n) (by positivity) ap.le
       _ = A^3 := by ring
-      _ ≤ A^5 := pow_le_pow_right₀ a1 (by decide)
     have f := mul_le_mul_of_nonneg_left ((div_le_iff₀ (sq_pos_of_pos hg)).mp c)
-      (show 0 ≤ A^5 by positivity)
+      (show 0 ≤ A^3 by positivity)
     unfold d δ; field_simp; linarith only [e,f]
-  have d8 : 8*δ ≤ d := (le_mul_of_one_le_right (by positivity) a1).trans sd
+  have d8 : 8*δ ≤ d := (le_mul_of_one_le_right (by positivity) (one_le_pow₀ a1)).trans sd
   have ds : δ ≤ g^2/100 := by
     have h : d ≤ g^2/100 := div_le_self (by positivity) (by linarith)
     linarith
-  obtain ⟨pay,tail⟩ := stability (by linarith : 64 ≤ A) b j
+  obtain ⟨F,β,i,C,L,βp,βu,route,afford,calls,length⟩ := plan rp ru
+    (by unfold ρ; field_simp)
+  obtain ⟨pay,tail⟩ := stability (by linarith : 64 ≤ A) b length
   have dm : (m:ℝ)*d ≤ g^2/100 := by unfold d; field_simp; exact le_rfl
-  obtain ⟨F,y,w,nn,sy⟩ := plan rfl rp ru ⟨dp,by linarith,tail⟩ dm sd d8
+  have ready : Ready F β δ (g^2/100) i (fun _ => d) :=
+    ⟨fun _ => by linarith,by simpa using dm,fun _ _ => .inl (by linarith)⟩
+  have paid : 8*δ/β*C ≤ d := calc
+    _ ≤ 8*δ/β*(β*A^3) := mul_le_mul_of_nonneg_left afford (by positivity)
+    _ = 8*δ*A^3 := by field_simp
+    _ ≤ d := sd
+  obtain ⟨y,w,⟨nn,sy,_⟩,_⟩ := route.run ⟨dp,by linarith,tail⟩ βp βu _ ready paid
   obtain ⟨P⟩ := build_lift F hm (sq_pos_of_pos hg) rfl k1 fit.2 y nn sy
-  exact realize P hg hR hγ hm kp kn η hB w nn dp ds (by linarith)
+  obtain ⟨D,miss⟩ := realize P hg hR hγ hm kp kn η hB w nn dp ds (by linarith)
     (n.trans ((pow_le_pow_right₀ a1 (by decide : 2 ≤ 40)).trans b)) pay he lossgap
+  exact ⟨D,fun t ht => miss t (ht.trans calls)⟩
 
 lemma plan_hard {J : ℕ} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
-    (hm : 2 ≤ m) (a : 2^44 ≤ A) (ha : 1/sqrt p.ε = A^100) (j : (J:ℝ) ≤ A)
+    (hm : 2 ≤ m) (a : 2^44 ≤ A) (ha : 1/sqrt p.ε = A^50) (j : (J:ℝ) ≤ A)
     (plan : Plan m J A ((p.R/p.γ)^2))
     (size : (2*m ≤ (p.n:ℕ) ∧ 8*(m:ℝ) ≤ (p.R/p.γ)^2) ∨
       (m < (p.n:ℕ) ∧ 16*(p.n:ℝ)^2 ≤ (p.R/p.γ)^2))
@@ -97,18 +99,17 @@ lemma plan_hard {J : ℕ} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
   have n1 : 1 ≤ (p.n:ℝ) := by exact_mod_cast p.n.pos
   have H0 : 0 < H := by unfold H; positivity
   have scale : p.ε*H^2=1 := by unfold H; rw [div_pow,one_pow,sq_sqrt ep.le]; field_simp
-  change H = A^100 at ha
+  change H = A^50 at ha
   have a1 : 1 ≤ A := by linarith
   have ap : 0 < A := by linarith
-  have tj := ht
-  have ta : (t:ℝ) ≤ A := (Nat.cast_le.mpr tj).trans j
+  have ta : (t:ℝ) ≤ A := (Nat.cast_le.mpr ht).trans j
   by_cases room : (p.n:ℝ) ≤ A^2 ∧ c ≤ A^2
   · let g := p.γ/p.R
     have rp := gp.trans_le gR
     have gg : 0 < g := div_pos gp rp
     have eq : 1/g^2 = c := by unfold c g; field_simp
     have hγ : p.R*g=p.γ := by unfold g; field_simp
-    have high : A^2 ≤ H := ha.symm ▸ (pow_le_pow_right₀ a1 (by decide : 2 ≤ 100))
+    have high : A^2 ≤ H := ha.symm ▸ (pow_le_pow_right₀ a1 (by decide : 2 ≤ 50))
     by_cases early : η*p.R^2 ≤ H
     · have g8 : g ≤ 1/8 := by
         rw [← eq] at hc
@@ -137,8 +138,8 @@ lemma plan_hard {J : ℕ} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
         (show 0 ≤ 2*p.ε*A^8 by positivity)]
     rw [← eq] at hc
     obtain ⟨D,hD⟩ := long_step hm gg hc a b room.1 (eq.trans_le room.2)
-      (by rw [eq]; exact size) j (by rw [eq]; exact plan) rp hγ η rfl eu gap
-    exact ⟨D,hD t tj⟩
+      (by rw [eq]; exact size) (by rw [eq]; exact plan) rp hγ η rfl eu gap
+    exact ⟨D,hD t ht⟩
   · apply practical hp hη t
     apply Nat.le_floor
     obtain ⟨_,acc,hM⟩ := precision ep n5 fine
@@ -153,25 +154,20 @@ lemma plan_hard {J : ℕ} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
       (show 1/2 ≤ log 2-p.ε by linarith only [acc,log_two_gt_d9]) (mul_pos cp np).le]
 
 lemma word_hard (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
-    (hm : 2 ≤ m) (hr : 2 ≤ r) (hl : 2000*(m:ℝ)*r ≤ log (1/sqrt p.ε))
+    (hm : 2 ≤ m) (hr : 2 ≤ r) (big : 1600 ≤ log (1/sqrt p.ε))
+    (hl : 80*(r:ℝ)*(m-1:ℕ) ≤ log (1/sqrt p.ε))
     (size : (2*m ≤ (p.n:ℕ) ∧ 8*(m:ℝ) ≤ (p.R/p.γ)^2) ∨
       (m < (p.n:ℕ) ∧ 16*(p.n:ℝ)^2 ≤ (p.R/p.γ)^2))
     {η : ℝ} (hη : 0 < η) (t : ℕ) (ht : t ≤ r^(m-1)) :
     ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
-  obtain ⟨A,a,ha,j,cap⟩ := scales hm hr
-    (show 0 < 1/sqrt p.ε by have ep : 0 < p.ε := hp.2.2.1; positivity) hl
-  apply plan_hard hp fine hm a ha j _ size hη t (ht.trans (visits_bounds hr (m-1)).1)
-  intro g B δ M D _ rp ru h dm sd d8
-  obtain ⟨F,edges⟩ := cycle hm rp ru
-  let i : Fin m := ⟨0,by omega⟩
-  have ready : Ready F δ M i (fun _ => D) := by
-    have := h.pos
-    refine ⟨fun _ => by linarith,?_,fun _ _ => .inl (by linarith)⟩
-    simpa using dm
-  obtain ⟨y,w,sy,_⟩ := block F edges h r (m-1) i (by simp [i]; omega)
-    (fun _ => D) ready ((mul_le_mul_of_nonneg_left cap
-      (by have := h.pos; positivity : 0 ≤ 8*δ)).trans sd)
-  exact ⟨F,y,w,sy.1,sy.2.1⟩
+  obtain ⟨a,cap,len⟩ := scales big hl
+  have j : ((r^(m-1):ℕ):ℝ) ≤ exp (log (1/sqrt p.ε)/50) := by
+    push_cast
+    exact (pow_le_pow_left₀ (by positivity) (le_add_of_nonneg_right zero_le_one) _).trans
+      ((le_mul_of_one_le_left (by positivity) (by norm_num : (1:ℝ) ≤ 2)).trans len)
+  have ep : 0 < p.ε := hp.2.2.1
+  exact plan_hard hp fine hm a (scale_eq (by positivity)) j
+    (uniform_plan hm hr (by linarith) cap len) size hη t ht
 
 lemma combined (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     {η : ℝ} (hη : 0 < η) (t base : ℕ)
@@ -195,11 +191,17 @@ lemma combined (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
       unfold m; split
       · omega
       · exact le_min (by omega) (Nat.le_floor (by push_cast; linarith))
-    apply word_hard hp fine hm hr _ _ hη t h
-    · have mp : 0 < (m:ℝ) := by exact_mod_cast (show 0 < m by omega)
+    have hl : 2000*(m:ℝ)*r ≤ log (1/sqrt p.ε) := by
+      have mp : 0 < (m:ℝ) := by exact_mod_cast (show 0 < m by omega)
       have l := (precision hp.2.2.1 hn fine).1
       rw [mul_comm,← le_div_iff₀ (by positivity)]
       exact Nat.floor_le (div_nonneg (zero_le_one.trans l) (by positivity))
+    have m2 : 2 ≤ (m:ℝ) := by exact_mod_cast hm
+    have r2 : 2 ≤ (r:ℝ) := by exact_mod_cast hr
+    apply word_hard hp fine hm hr _ _ _ hη t h
+    · nlinarith
+    · push_cast [Nat.cast_sub (by omega : 1 ≤ m)]
+      nlinarith
     · unfold m; split
       · exact .inr ⟨by omega,by assumption⟩
       · left
