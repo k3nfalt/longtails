@@ -134,10 +134,9 @@ lemma count {ι : Type*} (S : Finset ι) (f : ι → ℝ) {N T W E : ℝ}
     N ≤ 2^168*E^3*W*T := by
   have hpW : 0 < W := zero_lt_one.trans_le hW
   have hpE : 0 < E := zero_lt_one.trans_le hE
-  have point := Finset.sum_le_sum fun i hi => truncate (θ := 2^162*E^2) (K := 2^81*E)
-    (hf i hi) (by positivity) (by positivity) (by
-      rw [show (2:ℝ)^162*E^2=(2^81*E)^2 by ring,Real.sqrt_sq (by positivity)])
-  rw [Finset.sum_add_distrib,Finset.sum_const,nsmul_eq_mul,← Finset.sum_div] at point
+  have point := Finset.sum_le_sum fun i hi => truncate (K := 2^81*E) (hf i hi) (by positivity)
+  rw [show ((2:ℝ)^81*E)^2=2^162*E^2 by ring, Finset.sum_add_distrib, Finset.sum_const,
+    nsmul_eq_mul, ← Finset.sum_div] at point
   have mass : (∑ i ∈ S,f i)*W ≤ T*(2^162*E^2)*W+N/(128*E) := by
     calc
       _ ≤ (T*(2^162*E^2)+2^74*(N/W)/(2^81*E))*W := by

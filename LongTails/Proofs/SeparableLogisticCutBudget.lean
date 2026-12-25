@@ -30,13 +30,12 @@ lemma inside {P Q b r : ℝ} (hQ : 0 ≤ Q) (hb : 0 ≤ b) (hr : 0 ≤ r)
   dsimp only [mom]
   nlinarith only [h₁,h₃,h₄,mul_nonneg hbr (Real.sqrt_nonneg r)]
 
-lemma truncate {r θ K : ℝ} (hr : 0 ≤ r) (hθ : 0 ≤ θ) (hK : 0 < K) (big : K ≤ Real.sqrt θ) :
-    r ≤ θ+mom r/K := by
-  by_cases h : r ≤ θ
-  · linarith only [h,div_nonneg (nonneg hr) hK.le]
-  · have z := mul_le_mul_of_nonneg_left (big.trans (Real.sqrt_le_sqrt (le_of_not_ge h))) hr
-    have : r ≤ mom r/K := (le_div_iff₀ hK).mpr z
-    linarith only [this,hθ]
+lemma truncate {r K : ℝ} (hr : 0 ≤ r) (hK : 0 < K) : r ≤ K^2+mom r/K := by
+  rcases le_total r (K^2) with small | large
+  · exact small.trans (le_add_of_nonneg_right (div_nonneg (nonneg hr) hK.le))
+  · have high := (Real.le_sqrt hK.le hr).mpr large
+    have h : r ≤ mom r/K := (le_div_iff₀ hK).mpr (mul_le_mul_of_nonneg_left high hr)
+    exact h.trans (le_add_of_nonneg_left (sq_nonneg K))
 
 end LongTails.Proofs.SeparableLogisticFractionalPower
 
