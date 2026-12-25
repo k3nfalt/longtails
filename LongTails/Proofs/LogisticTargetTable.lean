@@ -174,7 +174,8 @@ lemma sample_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sq
   have n2 : 0 < n-2 := by
     have h : (5:ℝ) ≤ n := by dsimp only [n]; exact_mod_cast hp.1
     linarith
-  exact ⟨floor_bound _ ((Nat.succ_le_succ (le_max_left _ _)).trans lo), (Nat.cast_le.mpr hi).trans (Nat.floor_le (by positivity))⟩
+  exact ⟨floor_bound _ ((Nat.succ_le_succ ((le_max_left _ _).trans (le_max_left _ _))).trans lo),
+    (Nat.cast_le.mpr (hi.trans (min_le_left _ _))).trans (Nat.floor_le (by positivity))⟩
 
 lemma linear_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     (h : 1/sqrt p.ε ≤ (p.R/p.γ)^2 ∨

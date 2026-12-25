@@ -1,3 +1,4 @@
+import LongTails.Proofs.LogisticWordPairs
 import LongTails.Proofs.LogisticWordScale
 import LongTails.Proofs.LogisticWordData
 import LongTails.Proofs.LogisticTargetLower
@@ -12,15 +13,21 @@ namespace LongTails.Proofs.LogisticWord
 
 variable {m r : ℕ} {g A B : ℝ} {p : Params}
 
-lemma long_step (hm : 2 ≤ m) (hg : 0 < g)
+def Plan (m J : ℕ) (A κ : ℝ) : Prop :=
+  ∀ {g B δ M D : ℝ}, 1/g^2 = κ → 0 < 2*m*g^2 → 2*m*g^2 ≤ 1/4 →
+    Bounds B δ M → (m:ℝ)*D ≤ M → 8*δ*A ≤ D → 8*δ ≤ D →
+    ∃ (F : Frame m (2*m*g^2)), ∃ y, Walk F B δ M (fun _ => D) y J ∧
+      (∀ i, 0 ≤ y i) ∧ ∑ i,y i ≤ M
+
+lemma long_step {J : ℕ} (hm : 2 ≤ m) (hg : 0 < g)
     (hc : 64 ≤ 1/g^2) (a : 2^44 ≤ A) (b : A^40 ≤ B)
     (n : (p.n:ℝ) ≤ A^2) (c : 1/g^2 ≤ A^2)
     (size : (2*m ≤ (p.n:ℕ) ∧ 8*(m:ℝ) ≤ 1/g^2) ∨
       (m < (p.n:ℕ) ∧ 16*(p.n:ℝ)^2 ≤ 1/g^2))
-    (j : (visits r (m-1):ℝ) ≤ A) (cap : (64:ℝ)^((r+1)*(m-1)+r) ≤ A)
+    (j : (J:ℝ) ≤ A) (plan : Plan m J A (1/g^2))
     (hR : 0 < p.R) (hγ : p.R*g=p.γ) (η : ℝ) (hB : B=η*p.R^2/(p.n:ℝ))
     (he : p.ε < log 2) (lossgap : p.ε*(p.n:ℝ) < (1/A^8)/2) :
-    ∃ I : Instance p, ∀ t ≤ visits r (m-1), p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Instance p, ∀ t ≤ J, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   have a1 : 1 ≤ A := by linarith
   have ap : 0 < A := by linarith
   have mn : m < (p.n:ℕ) := by rcases size with h|h <;> omega
@@ -51,7 +58,6 @@ lemma long_step (hm : 2 ≤ m) (hg : 0 < g)
   let ρ := 2*m*g^2
   have rp : 0 < ρ := by unfold ρ; positivity
   have ru : ρ ≤ 1/4 := by unfold ρ; linarith only [(le_div_iff₀ (sq_pos_of_pos hg)).mp fit.1]
-  let F := cycle hm rp ru
   let δ := 1/A^8
   let d := g^2/100/m
   have dp : 0 < δ := by unfold δ; positivity
@@ -68,21 +74,18 @@ lemma long_step (hm : 2 ≤ m) (hg : 0 < g)
     have h : d ≤ g^2/100 := div_le_self (by positivity) (by linarith)
     linarith
   obtain ⟨pay,tail⟩ := stability (by linarith : 64 ≤ A) b j
-  let i : Fin m := ⟨0,by omega⟩
-  have ready : Ready F δ (g^2/100) i (fun _ => d) := by
-    refine ⟨fun _ => by linarith,?_,fun _ _ => .inl (by linarith)⟩
-    simp [d]; field_simp; exact le_rfl
-  obtain ⟨y,w,sy,_⟩ := block F ⟨dp,by linarith,tail⟩ r (m-1) i (by simp [i]; omega)
-    (fun _ => d) ready ((mul_le_mul_of_nonneg_left cap (by positivity : 0 ≤ 8*δ)).trans sd)
-  obtain ⟨P⟩ := build_lift F hm (sq_pos_of_pos hg) rfl k1 fit.2 y sy.1 sy.2.1
-  exact realize P hg hR hγ hm kp kn η hB w sy.1 dp ds (by linarith)
+  have dm : (m:ℝ)*d ≤ g^2/100 := by unfold d; field_simp; exact le_rfl
+  obtain ⟨F,y,w,nn,sy⟩ := plan rfl rp ru ⟨dp,by linarith,tail⟩ dm sd d8
+  obtain ⟨P⟩ := build_lift F hm (sq_pos_of_pos hg) rfl k1 fit.2 y nn sy
+  exact realize P hg hR hγ hm kp kn η hB w nn dp ds (by linarith)
     (n.trans ((pow_le_pow_right₀ a1 (by decide : 2 ≤ 40)).trans b)) pay he lossgap
 
-lemma word_hard (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
-    (hm : 2 ≤ m) (hr : 2 ≤ r) (hl : 2000*(m:ℝ)*r ≤ log (1/sqrt p.ε))
+lemma plan_hard {J : ℕ} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
+    (hm : 2 ≤ m) (a : 2^44 ≤ A) (ha : 1/sqrt p.ε = A^100) (j : (J:ℝ) ≤ A)
+    (plan : Plan m J A ((p.R/p.γ)^2))
     (size : (2*m ≤ (p.n:ℕ) ∧ 8*(m:ℝ) ≤ (p.R/p.γ)^2) ∨
       (m < (p.n:ℕ) ∧ 16*(p.n:ℝ)^2 ≤ (p.R/p.γ)^2))
-    {η : ℝ} (hη : 0 < η) (t : ℕ) (ht : t ≤ r^(m-1)) :
+    {η : ℝ} (hη : 0 < η) (t : ℕ) (ht : t ≤ J) :
     ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   obtain ⟨I⟩ := instance_exists hp
   have ⟨n5,hc,ep,eu,gp,gR⟩ := hp
@@ -94,10 +97,10 @@ lemma word_hard (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
   have n1 : 1 ≤ (p.n:ℝ) := by exact_mod_cast p.n.pos
   have H0 : 0 < H := by unfold H; positivity
   have scale : p.ε*H^2=1 := by unfold H; rw [div_pow,one_pow,sq_sqrt ep.le]; field_simp
-  obtain ⟨A,a,ha,j,cap⟩ := scales hm hr H0 hl
+  change H = A^100 at ha
   have a1 : 1 ≤ A := by linarith
   have ap : 0 < A := by linarith
-  have tj := ht.trans (visits_bounds hr (m-1)).1
+  have tj := ht
   have ta : (t:ℝ) ≤ A := (Nat.cast_le.mpr tj).trans j
   by_cases room : (p.n:ℝ) ≤ A^2 ∧ c ≤ A^2
   · let g := p.γ/p.R
@@ -134,7 +137,7 @@ lemma word_hard (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
         (show 0 ≤ 2*p.ε*A^8 by positivity)]
     rw [← eq] at hc
     obtain ⟨D,hD⟩ := long_step hm gg hc a b room.1 (eq.trans_le room.2)
-      (by rw [eq]; exact size) j cap rp hγ η rfl eu gap
+      (by rw [eq]; exact size) j (by rw [eq]; exact plan) rp hγ η rfl eu gap
     exact ⟨D,hD t tj⟩
   · apply practical hp hη t
     apply Nat.le_floor
@@ -148,6 +151,27 @@ lemma word_hard (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     change A ≤ c*(log 2-p.ε)*(p.n:ℝ)/2^42
     nlinarith only [big,mul_le_mul_of_nonneg_right a ap.le,mul_le_mul_of_nonneg_right
       (show 1/2 ≤ log 2-p.ε by linarith only [acc,log_two_gt_d9]) (mul_pos cp np).le]
+
+lemma word_hard (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
+    (hm : 2 ≤ m) (hr : 2 ≤ r) (hl : 2000*(m:ℝ)*r ≤ log (1/sqrt p.ε))
+    (size : (2*m ≤ (p.n:ℕ) ∧ 8*(m:ℝ) ≤ (p.R/p.γ)^2) ∨
+      (m < (p.n:ℕ) ∧ 16*(p.n:ℝ)^2 ≤ (p.R/p.γ)^2))
+    {η : ℝ} (hη : 0 < η) (t : ℕ) (ht : t ≤ r^(m-1)) :
+    ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+  obtain ⟨A,a,ha,j,cap⟩ := scales hm hr
+    (show 0 < 1/sqrt p.ε by have ep : 0 < p.ε := hp.2.2.1; positivity) hl
+  apply plan_hard hp fine hm a ha j _ size hη t (ht.trans (visits_bounds hr (m-1)).1)
+  intro g B δ M D _ rp ru h dm sd d8
+  obtain ⟨F,edges⟩ := cycle hm rp ru
+  let i : Fin m := ⟨0,by omega⟩
+  have ready : Ready F δ M i (fun _ => D) := by
+    have := h.pos
+    refine ⟨fun _ => by linarith,?_,fun _ _ => .inl (by linarith)⟩
+    simpa using dm
+  obtain ⟨y,w,sy,_⟩ := block F edges h r (m-1) i (by simp [i]; omega)
+    (fun _ => D) ready ((mul_le_mul_of_nonneg_left cap
+      (by have := h.pos; positivity : 0 ≤ 8*δ)).trans sd)
+  exact ⟨F,y,w,sy.1,sy.2.1⟩
 
 lemma combined (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     {η : ℝ} (hη : 0 < η) (t base : ℕ)

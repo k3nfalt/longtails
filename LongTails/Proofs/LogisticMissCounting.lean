@@ -353,34 +353,15 @@ private lemma high_row (x : ι → E) {B θ g m : ℝ} (u : E)
       ((norm_point_le x B hx b).trans (total_mono x B hb)))
   exact (mul_le_mul_iff_left₀ hU).mp (big.trans (mul_le_mul_of_nonneg_left bound pos.le))
 
-lemma row_count [DecidableEq ι] (x : ι → E) {B θ g m : ℝ} (u : E)
+lemma no_single [DecidableEq ι] (x : ι → E) {B θ g m : ℝ} (u : E)
     (hx : ∀ i, ‖x i‖ ≤ 1) (hu : ‖u‖ = 1) (hs : ∀ i, g ≤ ⟪u, x i⟫)
-    (hg : 0 < g) (hg' : g^2/2 ≤ 1) (hB : 0 < B) (hθ : 0 < θ) (hm : 0 < m) {K J N : ℕ}
+    (hg : 0 < g) (hB : 0 < B) (hθ : 0 < θ) (hm : 0 < m) {N : ℕ}
     (hmass : ∀ t < N, m ≤ ∑ i, weight x B t i)
     (cap : 1/(B*θ) ≤ g^2*m/4)
     (rest : total x B N*((Fintype.card ι : ℝ)*N*θ) ≤ g^2*m^2/4)
-    (top : total x B N < (1+g^2/2)^K*m)
-    (root : total x B N < (1+g^2/2)^J*∑ i, weight x B 0 i) :
-    (N:ℝ) ≤ 2*total x B N + (J*(2*volume K (Fintype.card ι-2))+1 : ℕ) := by
-  let P := fun (a z r : ℕ) => ∃ A : Finset ι, A.card ≤ r ∧
-    ∀ t, a ≤ t → t < z → touch x B θ t ⊆ A
-  apply layer_count x hB (by positivity) hg' hm hmass top root P
-  · exact fun _ _ _ _ _ => ⟨Finset.univ,by simp,fun _ _ _ => Finset.subset_univ _⟩
-  · rintro a b z r _ hb ⟨A,hA,h⟩
-    exact ⟨A,hA,fun t ht ht' => h t ht (ht'.trans_le hb)⟩
-  · rintro a b z r hab hb hz good _ low small ⟨A,hA,h⟩
-    obtain ⟨i,t,hat,htb,ht,high⟩ := high_row x u hx hu hs hg hθ hm rest hab (hb.trans hz) good low
-    have hi := h t hat (htb.trans_le hb) (Finset.mem_filter.mpr ⟨Finset.mem_univ i,ht⟩)
-    have skip (s : ℕ) (hbs : b ≤ s) (hsz : s < z) (hs : i ∈ touch x B θ s) : False := by
-      have score := margin_touched x hB hθ s i (Finset.mem_filter.mp hs).2
-      have move := (abs_le.mp (margin_move x B hx hbs i)).1
-      linarith only [high,small,move,score,cap,total_mono x B hsz.le,
-        mul_le_mul_of_nonneg_left low (sq_nonneg g)]
-    have pos := Finset.card_pos.mpr (show A.Nonempty from ⟨i,hi⟩)
-    refine ⟨r-1,by omega,A.erase i,by rw [Finset.card_erase_of_mem hi]; omega,?_⟩
-    intro t ht ht' j hj
-    exact Finset.mem_erase.mpr ⟨fun eq => skip t ht ht' (eq ▸ hj),h t (hab.le.trans ht) ht' hj⟩
-  rintro a t z r hr hat htz hz good ⟨A,hA,h⟩
+    {a t z : ℕ} (hat : a ≤ t) (htz : t+1 < z) (hz : z ≤ N) (good : feasible x B t)
+    {A : Finset ι} (hA : A.card ≤ 1) (h : ∀ s, a ≤ s → s < z → touch x B θ s ⊆ A) :
+    False := by
   let n := (Fintype.card ι : ℝ)
   have hN : 1 ≤ (N : ℝ) := by exact_mod_cast (show 1 ≤ N by omega)
   have big : m ≤ total x B N := by
@@ -416,7 +397,7 @@ lemma row_count [DecidableEq ι] (x : ι → E) {B θ g m : ℝ} (u : E)
   have only (s : ℕ) (has : a ≤ s) (hsz : s < z) (k : ι) (hk : k ≠ i) : weight x B s k < θ := by
     by_contra! hk'
     have kA := h s has hsz (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk'⟩)
-    exact hk (Finset.card_le_one.mp (hA.trans hr) k kA i iA)
+    exact hk (Finset.card_le_one.mp hA k kA i iA)
   have rest_t : ∑ k ∈ Finset.univ.erase i, weight x B t k ≤ n*θ :=
     calc _ ≤ ∑ _k ∈ Finset.univ.erase i, θ :=
           Finset.sum_le_sum fun k hk => (only t hat (by omega) k (Finset.ne_of_mem_erase hk)).le
@@ -460,6 +441,36 @@ lemma row_count [DecidableEq ι] (x : ι → E) {B θ g m : ℝ} (u : E)
     linarith only [this, cap, score]
   have f := flat (t+1) fun k => if hk : k = i then hk ▸ off else only (t+1) (by omega) htz k hk
   linarith only [hmass (t+1) (by omega), f, tiny, mul_le_mul_of_nonneg_right g1' hm.le, hm]
+
+lemma row_count [DecidableEq ι] (x : ι → E) {B θ g m : ℝ} (u : E)
+    (hx : ∀ i, ‖x i‖ ≤ 1) (hu : ‖u‖ = 1) (hs : ∀ i, g ≤ ⟪u, x i⟫)
+    (hg : 0 < g) (hg' : g^2/2 ≤ 1) (hB : 0 < B) (hθ : 0 < θ) (hm : 0 < m) {K J N : ℕ}
+    (hmass : ∀ t < N, m ≤ ∑ i, weight x B t i)
+    (cap : 1/(B*θ) ≤ g^2*m/4)
+    (rest : total x B N*((Fintype.card ι : ℝ)*N*θ) ≤ g^2*m^2/4)
+    (top : total x B N < (1+g^2/2)^K*m)
+    (root : total x B N < (1+g^2/2)^J*∑ i, weight x B 0 i) :
+    (N:ℝ) ≤ 2*total x B N + (J*(2*volume K (Fintype.card ι-2))+1 : ℕ) := by
+  let P := fun (a z r : ℕ) => ∃ A : Finset ι, A.card ≤ r ∧
+    ∀ t, a ≤ t → t < z → touch x B θ t ⊆ A
+  apply layer_count x hB (by positivity) hg' hm hmass top root P
+  · exact fun _ _ _ _ _ => ⟨Finset.univ,by simp,fun _ _ _ => Finset.subset_univ _⟩
+  · rintro a b z r _ hb ⟨A,hA,h⟩
+    exact ⟨A,hA,fun t ht ht' => h t ht (ht'.trans_le hb)⟩
+  · rintro a b z r hab hb hz good _ low small ⟨A,hA,h⟩
+    obtain ⟨i,t,hat,htb,ht,high⟩ := high_row x u hx hu hs hg hθ hm rest hab (hb.trans hz) good low
+    have hi := h t hat (htb.trans_le hb) (Finset.mem_filter.mpr ⟨Finset.mem_univ i,ht⟩)
+    have skip (s : ℕ) (hbs : b ≤ s) (hsz : s < z) (hs : i ∈ touch x B θ s) : False := by
+      have score := margin_touched x hB hθ s i (Finset.mem_filter.mp hs).2
+      have move := (abs_le.mp (margin_move x B hx hbs i)).1
+      linarith only [high,small,move,score,cap,total_mono x B hsz.le,
+        mul_le_mul_of_nonneg_left low (sq_nonneg g)]
+    have pos := Finset.card_pos.mpr (show A.Nonempty from ⟨i,hi⟩)
+    refine ⟨r-1,by omega,A.erase i,by rw [Finset.card_erase_of_mem hi]; omega,?_⟩
+    intro t ht ht' j hj
+    exact Finset.mem_erase.mpr ⟨fun eq => skip t ht ht' (eq ▸ hj),h t (hab.le.trans ht) ht' hj⟩
+  rintro a t z r hr hat htz hz good ⟨A,hA,h⟩
+  exact no_single x u hx hu hs hg hB hθ hm hmass cap rest hat htz hz good (hA.trans hr) h
 
 lemma count_size {Q a : ℝ} {K d : ℕ} (ha : 0 ≤ a) (haQ : a+2 ≤ Q)
     (hK : (K:ℝ) ≤ Q) (hd : (d:ℝ)+1 ≤ Q) :

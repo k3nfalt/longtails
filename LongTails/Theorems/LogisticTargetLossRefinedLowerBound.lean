@@ -3,7 +3,7 @@ import LongTails.Proofs.SeparableLogisticDimension
 import LongTails.Proofs.LogisticTargetCubic
 import LongTails.Proofs.LogisticTargetExponential
 import LongTails.Proofs.LogisticTargetLarge
-import LongTails.Proofs.LogisticWordBudget
+import LongTails.Proofs.LogisticWordPairScale
 
 open LongTails.Proofs.LogisticTargetLoss
 open LongTails.Proofs.SeparableLogisticSquare
@@ -26,7 +26,10 @@ noncomputable def budget :
   let middle := ⌊Real.exp (L/2)⌋₊
   let cubic := ⌊κ*H/(2^18000*Real.exp (3*2^42))⌋₊
   let large := ⌊κ*H/2^720⌋₊
-  let samples := max ⌊Real.exp ((p.n : ℝ)/2^99)/2⌋₊ (max low word)
+  let d := (p.n:ℕ)/4
+  let Y := min (κ/(p.n:ℝ)) (Real.exp (L/(1000*d)))
+  let pairs := if 100 ≤ Y then ⌊Y/20⌋₊^d else 0
+  let samples := max (max ⌊Real.exp ((p.n : ℝ)/2^99)/2⌋₊ (max low word)) pairs
   (if H ≤ (p.n : ℝ) then low
   else if G ≤ (p.n : ℝ) then
     if κ < G then rank
@@ -63,8 +66,9 @@ theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec bu
         (proportional_scale hp fine hk le_rfl (hk.trans (le_of_not_ge hn)) hη t)
       simpa only [ite_eq_right coarse, ite_eq_right hn, ite_eq_left hk] using ht
     by_cases room : (p.R/p.γ)^2 < 1/Real.sqrt p.ε
-    · apply LongTails.Proofs.LogisticWord.combined hp fine hη t _
-        (proportional_scale hp fine le_rfl (le_of_not_ge hk) (le_of_not_ge hn) hη t)
+    · apply LongTails.Proofs.LogisticWord.extra hp fine hη t _
+        (LongTails.Proofs.LogisticWord.combined hp fine hη t _
+          (proportional_scale hp fine le_rfl (le_of_not_ge hk) (le_of_not_ge hn) hη t))
       simpa only [ite_eq_right coarse, ite_eq_right hn, ite_eq_right hk, ite_eq_left room] using ht
     · apply large_scale hp fine (le_of_not_gt room) hη t
       simpa only [ite_eq_right coarse, ite_eq_right hn, ite_eq_right hk, ite_eq_right room] using ht
