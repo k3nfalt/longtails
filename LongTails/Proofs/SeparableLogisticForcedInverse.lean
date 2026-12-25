@@ -3,22 +3,30 @@ import LongTails.Proofs.SeparableLogisticLiftedInverse
 
 namespace LongTails.Proofs.SeparableLogisticInverseForcing
 
-open LongTails.Proofs.SeparableLogisticInverseEnergy
 open scoped RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 lemma single (u x z f v : E) {a L q : ℝ} (hx : ‖x‖=1) (ha : 8 ≤ a) (hz : ‖z‖^2 ≤ L)
     (hinner : ⟪u,z⟫ ≤ L) (hq : q=a*⟪u,x⟫) (hv : v+f=u-(q • x+z)) :
-    q^2/4 ≤ ‖v‖^2-‖u‖^2+3*L+2*‖v‖*‖f‖+‖f‖^2 ∧
-      ‖u-v‖^2 ≤ 4*q^2+4*L+2*‖f‖^2 := by
-  obtain ⟨h₁,h₂⟩ := step u x z hx ha hz hinner hq
-  rw [← hv] at h₁
-  have hh := pow_le_pow_left₀ (norm_nonneg _) (norm_add_le v f) 2
-  have heq : u-v=q • x+z+f := by rw [eq_sub_iff_add_eq] at hv; rw [← hv]; abel
-  have hm := pow_le_pow_left₀ (norm_nonneg _) (norm_add_le (q • x+z) f) 2
-  rw [heq]
-  constructor <;> nlinarith only [hh,h₁,hm,h₂,sq_nonneg (‖q • x+z‖-‖f‖)]
+    ‖u‖^2+(q^2+‖u-v‖^2)/8 ≤ (‖v‖+‖f‖)^2+3*L+‖f‖^2 := by
+  let D := q • x+z
+  have sq (u v : E) : ‖u+v‖^2 ≤ 2*‖u‖^2+2*‖v‖^2 := by
+    linarith only [pow_le_pow_left₀ (norm_nonneg _) (norm_add_le u v) 2,sq_nonneg (‖u‖-‖v‖)]
+  have axis : q^2 ≤ 2*‖D‖^2+2*L := by
+    have h := sq D (-z)
+    rw [show D+ -z=q • x by unfold D; abel,norm_smul,hx,mul_one,Real.norm_eq_abs,sq_abs,norm_neg] at h
+    linarith only [h,hz]
+  have shift : ‖u-v‖^2 ≤ 2*‖D‖^2+2*‖f‖^2 := by
+    rw [show u-v=D+f by unfold D; rw [eq_sub_iff_add_eq] at hv; rw [← hv]; abel]
+    exact sq D f
+  have cross : 8*q*⟪u,x⟫ ≤ q^2 := by
+    rw [hq]
+    linarith only [mul_le_mul_of_nonneg_right ha (mul_nonneg (by linarith : 0 ≤ a) (sq_nonneg ⟪u,x⟫))]
+  have h := pow_le_pow_left₀ (norm_nonneg _) (norm_add_le v f) 2
+  rw [hv,norm_sub_sq_real,inner_add_right,real_inner_smul_right] at h
+  unfold D at axis shift
+  linarith only [axis,shift,cross,h,hinner,hz,sq_nonneg ‖z‖,sq_nonneg ‖f‖]
 
 end LongTails.Proofs.SeparableLogisticInverseForcing
 
@@ -68,8 +76,7 @@ lemma single (x : ι → E) (hx : ∀ i,‖x i‖=1) (a w : ι → ℝ) (j : ι)
     (hc : ∑ i,w i ≤ 1) (he : v+f=u-∑ i,(a i*⟪u,x i⟫) • x i) :
     let q := a j*⟪u,x j⟫
     let C := ∑ i,w i*⟪u,x i⟫^2
-    q^2/4 ≤ ‖v‖^2-‖u‖^2+3*C+2*‖v‖*‖f‖+‖f‖^2 ∧
-      ‖u-v‖^2 ≤ 4*q^2+4*C+2*‖f‖^2 := by
+    ‖u‖^2+(q^2+‖u-v‖^2)/8 ≤ (‖v‖+‖f‖)^2+3*C+‖f‖^2 := by
   let S := Finset.univ.erase j
   have hr : ∑ i ∈ S,a i ≤ 1 := (Finset.sum_le_sum (fun i hi => hrest i (Finset.mem_erase.mp hi).1)).trans
     ((Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ S) (fun i _ _ => hw i)).trans hc)
@@ -206,7 +213,7 @@ lemma stable (F : Model k) (x : ℕ → Node F) (T : ℕ) (o y z e : ℕ → Spa
         Finset.sum_nonneg fun i _ => mul_nonneg (envelope_pos F x i _) (sq_nonneg _)
       rw [show S (t+1)=S t+‖e t‖ by unfold S; rw [Finset.sum_range_succ,add_assoc]]
       dsimp only [P,j] at prev hstep hcharge ⊢
-      nlinarith only [prev,hstep.1,hstep.2,hcharge,hc,sq_nonneg (a (x (t+1)).p*⟪u (t+1),row (x (t+1)).p⟫),
+      nlinarith only [prev,hstep,hcharge,hc,sq_nonneg ‖u (t+1)-u t‖,sq_nonneg (a (x (t+1)).p*⟪u (t+1),row (x (t+1)).p⟫),
         mul_le_mul_of_nonneg_right hv (norm_nonneg (e t)),sq_nonneg ‖e t‖,mul_nonneg (hS t) (norm_nonneg (e t))]
   intro t ht
   have h : ‖u t‖ ≤ 2*S t := (sq_le_sq₀ (norm_nonneg _) (by have := hS t; positivity)).mp
@@ -260,5 +267,50 @@ lemma forced (F : Model k) (x : ℕ → Node F) (T : ℕ) (o e : ℕ → Space (
         · subst t; rw [hlast,heq]; dsimp only [z]; abel
         · rw [hearly (t+1) (by omega)]; exact he t (by omega)
   exact h T le_rfl
+
+lemma feedback (F : Model k) (x : ℕ → Node F) (T : ℕ) (o : ℕ → Space (Site k))
+    (hm : ∀ t < T,Move F (x t) (x (t+1))) (ho : ∀ t ≤ T,∀ i,⟪o t,rowVec F i⟫=score F (x t) i)
+    (hbase : ∀ t < T,forward (rowVec F) F.m (o (t+1))=o t)
+    (g : (ℕ → Space (Site k)) → ℕ → Space (Site k))
+    (small : ∀ y,(∀ t ≤ T,‖y t-o t‖ ≤ 1/8) → (∑ t ∈ Finset.range T,‖g y t‖) ≤ 1/128)
+    (lip : ∀ y z,(∀ t ≤ T,‖y t-o t‖ ≤ 1/8) → (∀ t ≤ T,‖z t-o t‖ ≤ 1/8) →
+      ∀ A : ℝ,0 ≤ A → (∀ t ≤ T,‖y t-z t‖ ≤ A) →
+        (∑ t ∈ Finset.range T,‖g y t-g z t‖) ≤ A/8) :
+    ∃ y : ℕ → Space (Site k),y 0=o 0 ∧ (∀ t ≤ T,‖y t-o t‖ ≤ 1/8) ∧
+      (∀ t < T,forward (rowVec F) F.m (y (t+1))=y t+g y t) := by
+  let c := fun t : Fin (T+1) => o t
+  let S := Metric.closedBall c (1/8)
+  let extend (u : S) (t : ℕ) := u.val ⟨min t T,by omega⟩
+  have near (u : S) (t : ℕ) (ht : t ≤ T) : ‖extend u t-o t‖ ≤ 1/8 := by
+    have h := (dist_pi_le_iff (by norm_num : (0:ℝ) ≤ 1/8)).mp
+      (Metric.mem_closedBall.mp u.property) ⟨t,Nat.lt_succ_of_le ht⟩
+    simpa only [extend,min_eq_left ht,dist_eq_norm,c] using h
+  choose y first close step using fun u : S => forced F x T o (g (extend u)) hm ho hbase
+    (small _ (near u))
+  let f : S → S := fun u => ⟨fun t => y u t,Metric.mem_closedBall.mpr
+    ((dist_pi_le_iff (by norm_num : (0:ℝ) ≤ 1/8)).mpr fun t => by
+      rw [dist_eq_norm]; exact close u t (Nat.le_of_lt_succ t.isLt))⟩
+  have contract : ContractingWith (1/2) f := by
+    refine ⟨by norm_num,LipschitzWith.of_dist_le_mul fun u v => ?_⟩
+    have h := lip _ _ (near u) (near v) (dist u v) dist_nonneg fun t _ => by
+      rw [← dist_eq_norm]; exact dist_le_pi_dist u.val v.val _
+    have b := stable F x T o (y u) (y v) (fun t => g (extend u) t-g (extend v) t)
+      hm ho (close u) (close v) (by intro t ht; rw [step u t ht,step v t ht]; abel)
+    change dist (f u).val (f v).val ≤ ((1/2:NNReal):ℝ)*dist u v
+    norm_num
+    apply (dist_pi_le_iff (by positivity)).mpr
+    intro t
+    have r := b t (Nat.le_of_lt_succ t.isLt)
+    rw [first,first,sub_self,norm_zero,zero_add] at r
+    change dist (y u t) (y v t) ≤ _
+    rw [dist_eq_norm]; linarith only [r,h]
+  let _ : Nonempty S := ⟨⟨c,Metric.mem_closedBall_self (by norm_num)⟩⟩
+  let u := ContractingWith.fixedPoint f contract
+  have fixed : f u = u := contract.fixedPoint_isFixedPt
+  have eq (t : ℕ) (ht : t ≤ T) : extend u t = y u t := by
+    have h := congrFun (congrArg Subtype.val fixed) (⟨t,Nat.lt_succ_of_le ht⟩ : Fin (T+1))
+    simp only [extend,min_eq_left ht]; exact h.symm
+  refine ⟨extend u,(eq 0 (Nat.zero_le _)).trans (first u),near u,fun t ht => ?_⟩
+  rw [eq (t+1) ht,eq t ht.le,step u t ht]
 
 end LongTails.Proofs.SeparableLogisticShootingStability

@@ -81,26 +81,25 @@ lemma scales {h g : ℝ} (hp : 1 ≤ h) (hg : 0 < g) (hb : (2^20:ℝ)^15 ≤ h^1
 
 lemma fits {k T : ℕ} {F : Model k} {B : Batch F} (N : Nominal B T)
     (hp : 2^16 ≤ B.h) (hg : 1 ≤ B.h*B.g) (hl : Real.log B.h ≤ B.h*B.g/2048)
-    (ht : (T:ℝ) ≤ B.h^3) (hm : N.M ≤ B.h^3) : E B*K T*L N ≤ 1/2 := by
+    (ht : (T:ℝ) ≤ B.h^3) (hm : N.M ≤ B.h^3) : E B*T*L N ≤ 1/256 := by
   have H : 1 ≤ B.h := by linarith
   have hh := B.hh
   have hc : B.h ≤ B.h^3 := by nlinarith only [mul_le_mul_of_nonneg_left (one_le_pow₀ H (n := 2)) hh.le]
   have hi : 1/B.g ≤ B.h := (div_le_iff₀ B.hg).mpr hg
-  have hK : K T ≤ 2048*B.h^3 := by dsimp only [K]; linarith only [ht,H,hc]
   have hL : L N ≤ 8*B.h^3 := by dsimp only [L]; nlinarith only [hm,hi,H,hc,show 2/B.g=2*(1/B.g) by ring]
   have hLp : 0 ≤ L N := by dsimp only [L]; positivity [Mpos N,B.hh,B.hg]
-  have h := mul_le_mul hK hL hLp (by positivity)
+  have h := mul_le_mul ht hL hLp (by positivity)
   have HH := mul_le_mul_of_nonneg_left h (Epos B).le
   have hexp : B.h^8 ≤ Real.exp (B.h*B.g/128) := by
     rw [← Real.exp_log hh,← Real.exp_nat_mul]
     rw [Real.exp_log hh]
     apply Real.exp_le_exp.mpr
     nlinarith only [hl,mul_nonneg hh.le B.hg.le]
-  have hh' : 2^15*B.h^7 ≤ Real.exp (B.h*B.g/128) := by
+  have hh' : 2^11*B.h^7 ≤ Real.exp (B.h*B.g/128) := by
     apply le_trans _ hexp
     nlinarith only [mul_le_mul_of_nonneg_right hp (pow_nonneg hh.le 7),pow_nonneg hh.le 7]
   dsimp only [E] at HH ⊢
-  have he : 2^15*B.h^7*Real.exp (-(B.h*B.g/128)) ≤ 1 := by
+  have he : 2^11*B.h^7*Real.exp (-(B.h*B.g/128)) ≤ 1 := by
     rw [Real.exp_neg,← div_eq_mul_inv,div_le_one (Real.exp_pos _)]
     exact hh'
   nlinarith only [HH,he]

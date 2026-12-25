@@ -4,33 +4,6 @@ import LongTails.Proofs.SeparableLogisticControlledSchedule
 import LongTails.Proofs.SeparableLogisticFiring
 import LongTails.Proofs.SeparableLogisticLiftedInverse
 
-namespace LongTails.Proofs.SeparableLogisticInverseEnergy
-
-open scoped RealInnerProductSpace
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-lemma step (u x z : E) {a L q : ℝ} (hx : ‖x‖=1) (ha : 8 ≤ a)
-    (hsmall : ‖z‖^2 ≤ L) (hz : ⟪u,z⟫ ≤ L) (hq : q=a*⟪u,x⟫) :
-    q^2/4 ≤ (‖u-(q • x+z)‖^2-‖u‖^2)+3*L ∧ ‖q • x+z‖^2 ≤ 2*q^2+2*L := by
-  have hx' : ‖q • x‖^2=q^2 := by rw [norm_smul,hx,mul_one,Real.norm_eq_abs,sq_abs]
-  have h₁ := sq_nonneg (‖q • x‖-‖z‖)
-  have h₂ := (abs_le.mp (abs_real_inner_le_norm (q • x) z))
-  have h₃ := (mul_le_mul_of_nonneg_right ha (sq_nonneg ⟪u,x⟫))
-  have h₄ : 8*q*⟪u,x⟫ ≤ q^2 := by
-    rw [hq]
-    nlinarith only [mul_le_mul_of_nonneg_left h₃ (by linarith : 0 ≤ a)]
-  have h₅ : q^2/2-‖z‖^2 ≤ ‖q • x+z‖^2 := by
-    rw [norm_add_sq_real]
-    nlinarith only [sq_nonneg (‖q • x‖-2*‖z‖),h₂.1,hx']
-  constructor
-  · rw [norm_sub_sq_real,inner_add_right,real_inner_smul_right]
-    nlinarith only [h₄,h₅,hsmall,hz]
-  · rw [norm_add_sq_real]
-    nlinarith only [h₁,h₂.2,hx',hsmall]
-
-end LongTails.Proofs.SeparableLogisticInverseEnergy
-
 namespace LongTails.Proofs.SeparableLogisticColdSchedule
 
 open LongTails.Proofs.SeparableLogisticPriority

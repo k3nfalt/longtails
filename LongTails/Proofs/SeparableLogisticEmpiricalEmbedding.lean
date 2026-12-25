@@ -103,15 +103,15 @@ open scoped RealInnerProductSpace
 
 variable {k T : ℕ} {F : Model k} {B : Batch F} {p : Params}
 
-lemma realize (N : Nominal B T) (hsmall : E B*K T*L N ≤ 1/2) (η : ℝ)
+lemma realize (N : Nominal B T) (hsmall : E B*T*L N ≤ 1/256) (η : ℝ)
     (hR : 0 < p.R) (hγ : p.R*B.g=p.γ) (hh : B.h=η*p.R^2)
     (hε : p.ε < F.b*F.M/(16*B.h)) (he : p.ε < Real.log 2)
     (c : Group k → ℕ) (hc : ∀ i,0 < c i) (hn : ∑ i,c i=(p.n:ℕ))
     (hw : ∀ i,c i/(p.n:ℝ)=weight B i) :
     ∃ I : Instance p,∀ t ≤ T,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
-  obtain ⟨q,e,y,cube,_,hy,hforce,hcal,hweak⟩ := SeparableLogisticExactShooting.solve N hsmall
+  obtain ⟨q,y,hq,hy,hcal,hforce⟩ := SeparableLogisticExactShooting.solve N hsmall
   let e' := SeparableLogisticGroupedData.index c (p := p) hn
-  have geom' := geometry B q cube.1
+  have geom' := geometry B q hq
   have geom₀ := geom F B.norm
   let S := Submodule.span ℝ (Set.range (rows B q))
   have huS : separator F ∈ S := by
@@ -148,10 +148,10 @@ lemma realize (N : Nominal B T) (hsmall : E B*K T*L N ≤ 1/2) (η : ℝ)
     cases t with
     | zero => simpa only [Function.iterate_zero,Function.id_def,(zero B q).2] using he
     | succ t =>
-      rw [at_time (update N q e y cube.1 hcal hforce hweak) t (by omega)]
+      rw [at_time (update N q y hq hcal hforce) t (by omega)]
       have heq : T-t=T-(t+1)+1 := by omega
       rw [heq]
-      exact hε.trans_le (loss_lower N q y cube.1 hy hcal (T-(t+1)) (by omega))
+      exact hε.trans_le (loss_lower N q y hq hy hcal (T-(t+1)) (by omega))
   refine ⟨⟨D,hD⟩,?_⟩
   intro t ht
   change p.ε < loss D ((stoppedStep D η)^[t] 0)
