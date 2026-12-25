@@ -11,7 +11,7 @@ open LongTails.Proofs.SeparableLogisticExecution
 
 namespace LongTails.Proofs.SeparableLogisticHardInstance
 
-lemma exists_hard (p : Params) (hn : 512 ≤ (p.n : ℕ)) (hε : 0 < p.ε) (he : p.ε ≤ 1/512)
+lemma exists_hard (p : Params) (hn : 5 ≤ (p.n : ℕ)) (hε : 0 < p.ε) (he : p.ε ≤ 1/512)
     (hR : 0 < p.R) (hγ : 0 < p.γ) (hratio : p.γ/p.R ≤ 1/8) :
     ∃ D : Instance p, ∀ η : ℝ, 0 < η → ∀ t : ℕ,
       (t : ℝ) ≤ min (p.n : ℝ) (Real.log (1/(16*p.ε))/p.ε) / (17179869184*(p.γ/p.R)^2) →
@@ -27,14 +27,12 @@ lemma exists_hard (p : Params) (hn : 512 ≤ (p.n : ℕ)) (hε : 0 < p.ε) (he :
     refine le_trans (le_of_lt (Real.exp_one_lt_three : Real.exp 1 < (3 : ℝ))) ?_
     rw [le_div_iff₀ (by positivity)]
     linarith
-  obtain ⟨k,r,hk,hrr,hsum,hm,hm',hα',hforce,hround⟩ := choose_counts p.n hn hε hL he
+  obtain ⟨k,r,hk,hrr,hsum,hm,hforce,hround⟩ := choose_counts p.n hn hε hL he
   obtain ⟨hc,D,run⟩ := sample p hk hrr hsum hR hγ hratio hm
   let m := (k : ℝ)/p.n
   let α := (r : ℝ)/p.n
   let c := m*slope g^2
   change 1/3 ≤ m at hm
-  change m ≤ 1/2 at hm'
-  change α ≤ 1/64 at hα'
   change 4*p.ε ≤ α*L at hforce
   change α ≤ 4*p.ε/L+2/(p.n : ℝ) at hround
   have hα : 0 < α := div_pos (by exact_mod_cast hrr) hr
@@ -46,7 +44,7 @@ lemma exists_hard (p : Params) (hn : 512 ≤ (p.n : ℕ)) (hε : 0 < p.ε) (he :
   intro j hj
   have hd := budget_mass (ε := p.ε) (L := L) (g := g) (α := α) p.n j hε (by linarith) hr hg
     hα.le hround ((Nat.cast_le.mpr hj).trans ht)
-  exact hard_horizon hg hc (by linarith) hm' hα hα' (mul_pos hη (sq_pos_of_pos hR))
+  exact hard_horizon hc (by linarith) hα (mul_pos hη (sq_pos_of_pos hR))
     hL hacc hforce j hd
 
 end LongTails.Proofs.SeparableLogisticHardInstance

@@ -16,10 +16,8 @@ lemma logs {ε : ℝ} (hp : 0 < ε) (he : ε < log 2) : 1 ≤ log (2/ε) ∧ ε 
     nlinarith only [mul_le_mul_of_nonneg_right h₁.le hp.le, h₀]
   · linarith
 
-lemma bounded_size {n ε : ℝ} (he : 0 < ε) (hh : n ≤ 512 ∨ 1/512 ≤ ε) :
+lemma bounded_size {n ε : ℝ} (he : 0 < ε) (h : 1/512 ≤ ε) :
     min n (log (2/ε)/ε) ≤ 8192 := by
-  rcases hh with h | h
-  · exact (min_le_left _ _).trans (h.trans (by norm_num))
   apply (min_le_right _ _).trans ((div_le_iff₀ he).mpr _)
   have hz : 2/ε ≤ (2:ℝ)^10 := (div_le_iff₀ he).mpr (by linarith only [h])
   have H := log_le_log (by positivity) hz
@@ -45,23 +43,20 @@ lemma practical {p : Params} (hp : spec.valid p)
     have h : 8 ≤ p.R/p.γ := le_of_sq_le_sq (by linarith only [hc]) (div_pos rp gp).le
     have h := (le_div_iff₀ gp).mp h
     exact (div_le_iff₀ rp).mpr (by linarith only [h])
-  by_cases rare : 512 ≤ (p.n : ℕ) ∧ p.ε ≤ 1/512
-  · obtain ⟨D, hD⟩ := SeparableLogisticHardInstance.exists_hard p rare.1 ep rare.2 rp gp hr
+  by_cases rare : p.ε ≤ 1/512
+  · obtain ⟨D, hD⟩ := SeparableLogisticHardInstance.exists_hard p n5 ep rare rp gp hr
     refine ⟨D, hD η hη t ?_⟩
     have h : t ≤ ⌊κ*M/2^35⌋₊ := ht.trans (Nat.floor_mono (by
       have h := mul_le_mul_of_nonneg_right d1 (mul_nonneg (sq_nonneg (p.R/p.γ)) mp)
       change Δ*(κ*M) ≤ 1*(κ*M) at h
       have h0 : 0 ≤ κ*M := mul_nonneg (sq_nonneg _) mp
       nlinarith only [h, h0]))
-    have h := h.trans (SeparableLogisticLowerExecution.profile_floor (by positivity) ep rare.2 rp gp)
+    have h := h.trans (SeparableLogisticLowerExecution.profile_floor (by positivity) ep rare rp gp)
     have hL : 0 ≤ log (1/(16*p.ε)) := log_nonneg (by
-      rw [le_div_iff₀ (by positivity)]; linarith only [rare.2])
+      rw [le_div_iff₀ (by positivity)]; linarith only [rare])
     exact (Nat.cast_le.mpr h).trans (Nat.floor_le
       (div_nonneg (le_min (by positivity) (div_nonneg hL ep.le)) (by positivity)))
-  have hM : M ≤ 8192 := bounded_size ep (by
-    by_cases hs : 512 ≤ (p.n : ℕ)
-    · exact Or.inr (le_of_not_ge fun h => rare ⟨hs, h⟩)
-    · exact Or.inl (by exact_mod_cast (le_of_not_ge hs)))
+  have hM : M ≤ 8192 := bounded_size ep (le_of_not_ge rare)
   have kd : 0 ≤ κ*Δ := mul_nonneg (sq_nonneg _) d0
   apply SeparableLogisticCoarseInstance.exists_coarse p (by omega) gp rp hr eu ep η hη t
   apply ((Nat.cast_le.mpr ht).trans (Nat.floor_le (by positivity))).trans
