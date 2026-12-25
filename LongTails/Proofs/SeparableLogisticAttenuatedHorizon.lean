@@ -274,20 +274,20 @@ lemma large {p : Params} {H h η g : ℝ} (hH : 1 ≤ H) (hh : H ≤ h) (hg : 0 
     have hcube : g^2*g ≤ 1 := (mul_le_mul hs hg' hg.le zero_le_one).trans_eq (one_mul _)
     nlinarith only [mul_le_mul_of_nonneg_left hw' (sq_nonneg g),mul_le_mul_of_nonneg_right hcube hp.le,hp.le]
 
-lemma hard {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g)
+lemma hard {p : Params} {g H η : ℝ} (hg : 0 < g)
     (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hη : 0 < η) (hε : 0 < p.ε) (he : p.ε < Real.log 2)
-    (hscale : p.ε*H^2=1) (hnH : (p.n:ℝ) ≤ H) (hH : 16 ≤ H)
+    (hscale : p.ε*H^2=1) (hnH : (p.n:ℝ) ≤ H)
     (hgap : 2^80*g^2*(1+Real.log H) ≤ 1)
     (hbig : 2^4096 ≤ H) (hwide : 1 ≤ H*g^2) (hXH : Real.exp (distance H g) ≤ Real.sqrt H)
     (hn : 128*(1+Real.log H) ≤ (p.n:ℝ)) :
     ∃ I : Instance p,∀ t ≤ ⌊H/(2^486*g^2*(Real.exp (distance H g))^3)⌋₊,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
-  have hH1 : 1 ≤ H := by linarith
+  have hH1 : 1 ≤ H := by linarith only [hbig]
   by_cases hh : H ≤ η*p.R^2
   · exact large hH1 hh hg hgap hbig hwide hXH hn (linear_accuracy hH1 hscale) he hR hγ rfl
   obtain ⟨hX,hs,_,_⟩ := regular hH1 hg hgap (k := 0) (by simpa using Real.log_nonneg hH1)
-  have hn' : 2 ≤ (p.n:ℕ) := by exact_mod_cast (show (2:ℝ) ≤ p.n by linarith only [hn,Real.log_nonneg hH1])
-  obtain ⟨I,hI⟩ := SeparableLogisticShortStep.at_scale P hg (by linarith only [hs]) hR hγ hη
-    hH hn' hnH hε he hscale (le_of_not_ge hh)
+  have hn' : 3 ≤ (p.n:ℕ) := by exact_mod_cast (show (3:ℝ) ≤ p.n by linarith only [hn,Real.log_nonneg hH1])
+  obtain ⟨I,hI⟩ := SeparableLogisticShortStep.at_scale hg (by linarith only [hs]) hR hγ hη
+    (by linarith only [hbig]) hn' hnH hε hscale (le_of_not_ge hh)
   refine ⟨I,fun t ht => hI t (ht.trans (Nat.floor_mono ?_))⟩
   apply div_le_div_of_nonneg_left (by linarith) (by positivity)
   have e := one_le_pow₀ (n := 3) (Real.one_le_exp hX)

@@ -97,8 +97,8 @@ lemma at_scale {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g)
       have a := (le_div_iff₀ (sq_pos_of_pos hg)).mp hcap
       have l : 0 ≤ 1+Real.log H := by linarith only [Real.log_nonneg hHp]
       nlinarith only [a,mul_nonneg (sq_nonneg g) l]
-    obtain ⟨I,hI⟩ := SeparableLogisticAttenuatedHorizon.hard P hg hR hγ hη hε he hscale hnH
-      (by linarith only [hH]) gap (by linarith only [hH]) room (attenuation hg hH hcap) hn
+    obtain ⟨I,hI⟩ := SeparableLogisticAttenuatedHorizon.hard hg hR hγ hη hε he hscale hnH
+      gap (by linarith only [hH]) room (attenuation hg hH hcap) hn
     refine ⟨I,hI t (ht.trans (Nat.floor_mono ?_))⟩
     change H/(2^18000*g^2*E) ≤ H/(2^486*g^2*(Real.exp X)^3)
     apply div_le_div_of_nonneg_left hp.le (by positivity)
