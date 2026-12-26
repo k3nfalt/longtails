@@ -1,116 +1,144 @@
-import LongTails.Proofs.SeparableLogisticTwoTypeHorizon
+import LongTails.Proofs.SeparableLogisticBalancedRows
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
-open LongTails.Proofs.SeparableLogisticTwoTypes
-open LongTails.Proofs.SeparableLogisticTwoTypeHorizon
+open LongTails.Proofs.SeparableLogisticRareGeometry
+open LongTails.Proofs.SeparableLogisticBalancedRows
 open LongTails.Proofs.SeparableLogisticModerate
-open LongTails.Proofs.SeparableLogisticRareScalar
-open LongTails.Proofs.SeparableLogisticActiveData
+open scoped RealInnerProductSpace
 
-namespace LongTails.Proofs.SeparableLogisticModerateHorizon
+namespace LongTails.Proofs.SeparableLogisticShortStep
 
-lemma risk_of_exp {x K w : ℝ} (hx : Real.exp x ≤ K) (hw : 0 ≤ w) (hk : w*(1+K)<1) :
-    w < Real.log (1+Real.exp (-x)) := by
-  apply lt_of_lt_of_le _ (sigmoid_le_loss x)
-  rw [Real.sigmoid,neg_neg,← one_div,lt_div_iff₀ (by positivity)]
-  nlinarith [mul_le_mul_of_nonneg_left hx hw]
+lemma initial_gap {p : Params} {m r : ℕ} (index : Groups m r ≃ Fin p.n) (e : Fin 3 ↪ Fin p.n)
+    {g t b B : ℝ} (hg : 0 < g) (ht : g ≤ t) (hu : t ≤ 3*g) (hR : 0 < p.R) (hB : 0 < B)
+    (hr : 0 < (r:ℝ)) (j : ℕ)
+    (gap : 5*(j:ℝ)*(B*(p.n:ℝ))*g^2 < Real.log 2-p.ε) :
+    let D := balanced index e g t b
+    let w := fun i : ℕ => (step D (B*(p.n:ℝ)/p.R^2))^[i] 0
+    (∀ i, ⟪w i,arm e g t b⟫ = ⟪w i,arm e g t (-b)⟫) → p.ε < loss D (w j) := by
+  intro D w eq
+  have hn : 2*(m:ℝ) + r = (p.n:ℝ) := by
+    have h := Fintype.card_congr index
+    simp only [Groups,Fintype.card_sum,Fintype.card_fin] at h
+    exact_mod_cast (show 2*m+r = (p.n:ℕ) by omega)
+  have mul (x z : ℝ) (hx : x ≤ 10*g^2) : x*Real.sigmoid z ≤ 10*g^2 :=
+    (mul_le_mul_of_nonneg_right hx (Real.sigmoid_nonneg z)).trans
+      (mul_le_of_le_one_right (by positivity) (Real.sigmoid_le_one z))
+  have score (s a : ℝ) (lo : -g ≤ s) (hi : s ≤ t) :
+      ⟪w j,arm e g s a⟫ ≤ j*(B*p.n)*(10*g^2) := by
+    have h₁ : g^2+t*s ≤ 10*g^2 := by
+      nlinarith only [mul_le_mul_of_nonneg_left hi (hg.le.trans ht),
+        pow_le_pow_left₀ (hg.le.trans ht) hu 2]
+    have h₂ : g^2-g*s ≤ 10*g^2 := by nlinarith [mul_le_mul_of_nonneg_left lo hg.le]
+    clear gap
+    induction j with
+    | zero => simp [w]
+    | succ j ih =>
+      rw [Nat.cast_succ,show w (j+1) = step D (B*(p.n:ℝ)/p.R^2) (w j) from
+        Function.iterate_succ_apply' _ _ _,score_update index e hR hr (eq j) s a]
+      rw [mul_assoc (2*(m:ℝ)/r) (g^2+t*s)]
+      calc
+        _ ≤ j*(B*p.n)*(10*g^2)+B*r*((2*m/r)*(10*g^2)+10*g^2) :=
+          add_le_add ih (mul_le_mul_of_nonneg_left (add_le_add
+            (mul_le_mul_of_nonneg_left (mul _ _ h₁) (by positivity)) (mul _ _ h₂)) (by positivity))
+        _ = _ := by rw [← hn]; field_simp
+  rw [loss,lt_div_iff₀ (by positivity)]
+  have one (i : Fin p.n) : p.ε < Real.log (1+Real.exp (-⟪w j,signed D i⟫)) := by
+    have h : ⟪w j,signed D i⟫ ≤ j*(B*p.n)*(10*g^2) := by
+      obtain ⟨k,rfl⟩ := index.surjective i
+      unfold D balanced; rw [signed_at]
+      rcases k with k | k | k
+      · exact score t b (by linarith) le_rfl
+      · exact score t (-b) (by linarith) le_rfl
+      · exact score (-g) 0 le_rfl (by linarith)
+    have tan := SeparableLogisticComparator.softplus_tangent 0 ⟪w j,signed D i⟫
+    norm_num [Real.sigmoid] at tan
+    linarith only [h,gap,tan]
+  simpa only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,mul_comm p.ε]
+    using Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty (fun i _ => one i)
 
+lemma hard {p : Params} (hn : 3 ≤ (p.n : ℕ)) {g B : ℝ}
+    (hg : 0 < g) (hg' : g ≤ 1/8) (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hB : 0 < B)
+    (hε : 0 < p.ε) (T : ℕ)
+    (horizon : ((p.n:ℝ)*p.ε ≤ 1/5 ∧ ((p.n:ℝ)*p.ε)*(T:ℝ)*(B*g^2) ≤ 1/4096) ∨
+      5*(T:ℝ)*(B*(p.n:ℝ))*g^2 < Real.log 2-p.ε) :
+    ∃ I : Instance p, ∀ j ≤ T,p.ε < loss I.val ((stoppedStep I.val (B*(p.n:ℝ)/p.R^2))^[j] 0) := by
+  classical
+  let m := ((p.n:ℕ)-1)/2
+  let r := (p.n:ℕ)-2*m
+  have hm : 0 < m := by omega
+  have hr : 0 < r := by omega
+  have rp : (0:ℝ) < r := by exact_mod_cast hr
+  have r2 : (r:ℝ) ≤ 2 := by exact_mod_cast (show r ≤ 2 by omega)
+  let k := 2*(m:ℝ)/r
+  have hk : 1 ≤ k := (le_div_iff₀ rp).mpr (by
+    rw [one_mul]; exact_mod_cast (show r ≤ 2*m by omega))
+  obtain ⟨t,ht,ht',hkt,hfirst⟩ := calibrate hg (mul_pos hB rp) hk
+  let b := Real.sqrt (1-g^2-t^2)
+  have t0 := hg.trans_le ht
+  have hunit : g^2+t^2+b^2=1 := by
+    have hs : 0 ≤ 1-g^2-t^2 := by
+      nlinarith only [pow_le_pow_left₀ hg.le hg' 2,pow_le_pow_left₀ t0.le ht' 2]
+    rw [show b^2=_ from Real.sq_sqrt hs]; ring
+  let e : Fin 3 ↪ Fin p.n := Fin.castLEEmb hn
+  let index : Groups m r ≃ Fin p.n := Fintype.equivOfCardEq (by simp [Groups]; omega)
+  let D := balanced index e g t b
+  let η := B*(p.n:ℝ)/p.R^2
+  let w (j : ℕ) := (step D η)^[j] 0
+  let X (j : ℕ) := ⟪w j,arm e g (-g) 0⟫
+  let Y (j : ℕ) := ⟪w j,arm e g t b⟫
+  have eq (j : ℕ) : ⟪w j,arm e g t b⟫ = ⟪w j,arm e g t (-b)⟫ := by
+    induction j with
+    | zero => simp [w]
+    | succ j ih =>
+      rw [show w (j+1) = step D η (w j) from Function.iterate_succ_apply' _ _ _]
+      exact (scores index e (B := B) hR rp ih).1
+  have angle : 3*(2*g^2-(g^2-t*g)) ≤ 2*k*((g^2+t^2)-(g^2-t*g)) := by
+    linarith only [mul_le_mul_of_nonneg_right hkt (add_pos hg t0).le]
+  have upper := growth (mul_pos hB rp) hk (by nlinarith only [ht,hg]) (by positivity)
+    angle hfirst X Y (by simp [X,w]) (by simp [Y,w]) (by
+      intro j
+      unfold X Y
+      rw [show w (j+1) = step D η (w j) from Function.iterate_succ_apply' _ _ _]
+      exact (scores index e (B := B) hR rp (eq j)).2)
+  have miss (j : ℕ) (hj : j ≤ T) : p.ε < loss D (w j) := by
+    rcases horizon with ⟨hnε,hbudget⟩ | gap
+    case inr =>
+      apply initial_gap index e hg ht ht' hR hB rp j _ eq
+      exact lt_of_le_of_lt (by gcongr) gap
+    apply lt_of_lt_of_le _ (SeparableLogisticActiveData.row_loss D (w j) (index (.inr (.inr ⟨0,hr⟩))))
+    rw [lt_div_iff₀ (by positivity),mul_comm,show signed D _ = arm e g (-g) 0 from
+      signed_at index _ _ _ (.inr (.inr ⟨0,hr⟩))]
+    change (p.n:ℝ)*p.ε < Real.sigmoid (-X j)
+    rw [Real.sigmoid_def,neg_neg,← one_div,lt_div_iff₀ (by positivity)]
+    have hj' : (j:ℝ) ≤ T := by exact_mod_cast hj
+    have h : 1+Real.exp (X j) ≤ 2+8*(T:ℝ)*(B*g^2) := by
+      have u := mul_le_mul hj' r2 rp.le (Nat.cast_nonneg T)
+      linarith only [upper j,mul_le_mul_of_nonneg_right u (show 0 ≤ B*g^2 by positivity)]
+    exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left h (by positivity)) (by linarith only [hbudget,hnε])
+  have hp := exact_params index e hm hr hg ht hunit hR hγ
+  refine ⟨⟨D,hp.1,hp.2⟩,fun j hj => ?_⟩
+  change p.ε < loss D ((stoppedStep D η)^[j] 0)
+  rw [stopped_of_miss D _ j (fun i hi => miss i (hi.le.trans hj))]
+  exact miss j hj
 
-lemma small {p : Params} {k : ℕ} (hk : 0 < k) (hn : k+1=(p.n : ℕ)) {g b B : ℝ}
-    (hg : 0 < g) (hb : 0 < b) (hgb : g ≤ b) (hunit : g^2+b^2=1)
-    (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hB : 0 < B) (hε : 0 < p.ε) (he : p.ε < Real.log 2)
-    (T : ℕ) (hT : ((p.n : ℝ)*p.ε)*(2+T*Real.exp (2*B*g^2)) < 1) :
-    ∃ I : Instance p, ∀ j ≤ T, p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
-  let s := g^2/b
-  have hs : 0 < s := by dsimp [s]; positivity
-  have hsg : s ≤ g := by
-    dsimp only [s]; rw [div_le_iff₀ hb]; nlinarith [mul_le_mul_of_nonneg_left hgb hg.le]
-  have hc : g^2-b*s=0 := by dsimp only [s]; field_simp; ring
-  let d := g^2+s^2
-  have hd : 0 < d := by dsimp [d]; positivity
-  have hd' : d ≤ 2*g^2 := by dsimp only [d]; nlinarith [pow_le_pow_left₀ hs.le hsg 2]
-  apply of_term hk hn hg hb hs (hsg.trans hgb) hunit hR hγ he T
-  dsimp only
-  rw [hc]; simp only [mul_zero,zero_add,add_zero,zero_mul]
-  let A := B*k/2
-  let Z := B*d/2
-  let q := coeff B A Z 0 d k
-  let f := fun t => Z+d*(q t).2
-  have hcost (t : ℕ) : Real.exp (f t) ≤ (t+1 : ℝ)*Real.exp (2*B*g^2) := by
-    have hBd := mul_le_mul_of_nonneg_left hd' hB.le
-    induction t with
-    | zero =>
-      change Real.exp (Z+d*0) ≤ _
-      simp only [mul_zero,add_zero,Nat.cast_zero,zero_add,one_mul]
-      apply Real.exp_le_exp.mpr
-      dsimp only [Z]; nlinarith [mul_pos hB hd]
-    | succ t ih =>
-      have hs' : f (t+1)=f t+B*d*Real.sigmoid (-(f t)) := by
-        dsimp only [f,q,coeff]; simp only [zero_mul,add_zero]; ring
-      rw [hs',Nat.cast_succ]
-      have hinc := exp_increment (x := f t) (b := B*d*Real.sigmoid (-(f t)))
-        (X := B*d) (mul_nonneg hB.le hd.le) le_rfl
-      linarith [Real.exp_le_exp.mpr (by linarith : B*d ≤ 2*B*g^2)]
-  intro t ht
-  change _ < Real.log (1+Real.exp (-(f t)))
-  apply risk_of_exp (hcost t) (by positivity)
-  have ht' : (t : ℝ)+1 ≤ T := by exact_mod_cast ht
-  have hw := mul_le_mul_of_nonneg_left
-    (mul_le_mul_of_nonneg_right ht' (Real.exp_pos (2*B*g^2)).le)
-    (show 0 ≤ (p.n : ℝ)*p.ε by positivity)
-  nlinarith only [hw,hT,show 0 ≤ (p.n : ℝ)*p.ε by positivity]
+lemma at_scale {p : Params} {g H η : ℝ} (hg : 0 < g) (hg' : g ≤ 1/8)
+    (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hη : 0 < η) (hH : 5 ≤ H) (hn : 3 ≤ (p.n : ℕ))
+    (hnH : (p.n:ℝ) ≤ H) (hε : 0 < p.ε) (hscale : p.ε*H^2=1) (hstep : η*p.R^2 ≤ H) :
+    ∃ I : Instance p, ∀ j ≤ ⌊H/(4096*g^2)⌋₊,p.ε < loss I.val ((stoppedStep I.val η)^[j] 0) := by
+  let T := ⌊H/(4096*g^2)⌋₊
+  let B := η*p.R^2/(p.n:ℝ)
+  have hB : 0 < B := by unfold B; positivity
+  have hB' : B*(p.n:ℝ)=η*p.R^2 := div_mul_cancel₀ _ (by positivity)
+  have hp : 0 < H := by linarith
+  have hT : (T:ℝ)*(4096*g^2) ≤ H := (le_div_iff₀ (by positivity)).mp (Nat.floor_le (by positivity))
+  have hs : (p.n:ℝ)*p.ε ≤ 1/5 := by
+    have h : 5*(p.n:ℝ) ≤ H*H := mul_le_mul hH hnH (by positivity) hp.le
+    linarith only [mul_le_mul_of_nonneg_right h hε.le,hscale]
+  obtain ⟨I,hI⟩ := hard hn hg hg' hR hγ hB hε T (Or.inl ⟨hs,by
+    have h := mul_le_mul hT (hB'.le.trans hstep) (by positivity) hp.le
+    linarith only [mul_le_mul_of_nonneg_right h hε.le,hscale]⟩)
+  have heq : B*(p.n:ℝ)/p.R^2=η := by rw [hB']; field_simp
+  exact ⟨I,by simpa only [heq] using hI⟩
 
-lemma tuned {p : Params} {k : ℕ} (hk : 0 < k) (hn : k+1=(p.n : ℕ)) {g b B : ℝ}
-    (hg : 0 < g) (hg' : g ≤ 1/8) (hb : 1/2 ≤ b) (hunit : g^2+b^2=1)
-    (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hB : 0 < B) (hX : 1 ≤ B*g^2)
-    (hε : 0 < p.ε) (he : p.ε < Real.log 2) (T : ℕ)
-    (hghost : T*(B*k*Real.exp (-(B*k/8))) ≤ 1)
-    (hroom : Real.log (1+T*(Real.exp 6-1)) ≤ B*k/8)
-    (hT : ((p.n : ℝ)*p.ε)*(1+B*g^2*(1+T*(Real.exp 6-1))) < 1) :
-    ∃ I : Instance p, ∀ j ≤ T, p.ε < loss I.val ((stoppedStep I.val (B*(p.n : ℝ)/p.R^2))^[j] 0) := by
-  let X := B*g^2
-  obtain ⟨s,hs,hc,hd',hZ⟩ := tune k hk hg hg' hb B hB hX
-  let c := g^2-b*s
-  let d := g^2+s^2
-  let A := B*(k+c)/2
-  have hd : 0 < d := by dsimp [d]; positivity
-  change d ≤ 2*g^2 at hd'
-  change c ≤ 0 at hc
-  have hsg : s ≤ g := by dsimp only [d] at hd'; nlinarith
-  have hk' : 1 ≤ (k : ℝ) := by exact_mod_cast hk
-  have hβ : B*(d+k*c)/2=Real.log X := hZ
-  have hcd : -c ≤ d := by
-    have hx := Real.log_nonneg hX
-    change 0 ≤ Real.log X at hx
-    have hz : 0 ≤ d+k*c := by
-      by_contra! h
-      nlinarith [mul_neg_of_pos_of_neg hB h]
-    nlinarith [mul_le_mul_of_nonpos_right hk' hc]
-  have hdu : d ≤ 1/2 := by nlinarith [pow_le_pow_left₀ hg.le hg' 2]
-  have hA : B*k/8 ≤ A/2 := by
-    dsimp only [A]
-    nlinarith [mul_le_mul_of_nonneg_left (show -((k : ℝ)/2) ≤ c by linarith) hB.le]
-  have hZ' : B*(k*c+d)/2=Real.log X := by rwa [add_comm]
-  let q := coeff B A (Real.log X) c d k
-  have hslow := slow_path (X := X) (A := A) (c := c) (d := d) k T hB hk' hX hd
-    (by dsimp only [X]; nlinarith [mul_le_mul_of_nonneg_left hd' hB.le])
-    hc hcd (by linarith) (fun t => (q t).1) (fun t => (q t).2) rfl rfl
-    (fun t => rfl) (fun t => rfl) (by
-      apply le_trans _ hghost
-      gcongr
-      ) (hroom.trans hA)
-  apply of_term hk hn hg (by linarith : 0 < b) hs (by linarith : s ≤ b) hunit hR hγ he T
-  dsimp only
-  change ∀ t < T, _ < Real.log (1+Real.exp (-(B*(k*c+d)/2+c*(coeff B A (B*(k*c+d)/2) c d k t).1+
-    d*(coeff B A (B*(k*c+d)/2) c d k t).2)))
-  rw [hZ']
-  intro t ht
-  apply risk_of_exp (hslow t ht.le) (by positivity)
-  have hC : 0 ≤ Real.exp 6-1 := sub_nonneg.mpr (Real.one_le_exp_iff.mpr (by norm_num))
-  have htt := mul_le_mul_of_nonneg_right (Nat.cast_le.mpr ht.le : (t : ℝ) ≤ T) hC
-  change (p.n : ℝ)*p.ε*(1+X*(1+T*(Real.exp 6-1))) < 1 at hT
-  apply lt_of_le_of_lt _ hT
-  gcongr
-
-end LongTails.Proofs.SeparableLogisticModerateHorizon
+end LongTails.Proofs.SeparableLogisticShortStep

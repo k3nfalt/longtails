@@ -2,12 +2,11 @@ import LongTails.Proofs.SeparableLogisticSimplexPath
 import LongTails.Proofs.SeparableLogisticInstances
 import LongTails.Proofs.SeparableLogisticNormalization
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticNormalization
 open LongTails.Proofs.SeparableLogisticInstances
 open LongTails.Proofs.SeparableLogisticTrajectory
-open LongTails.Proofs.SeparableLogisticHelper
 open LongTails.Proofs.SeparableLogisticSimplexPath
 open scoped RealInnerProductSpace
 
@@ -45,37 +44,6 @@ lemma exact_radius (index : (ι ⊕ Unit) ≃ Fin p.n) (y : ι → Point p) (h :
     | inr k => simpa [data,normalized,norm_smul,Real.norm_eq_abs,abs_of_nonneg hR]
         using (mul_le_mul_of_nonneg_left hh hR)
   · simp [data,normalized,norm_smul,Real.norm_eq_abs,abs_of_nonneg hR,hy]
-
-omit [DecidableEq ι] in
-lemma exact_margin (index : (ι ⊕ Unit) ≃ Fin p.n) (u : Point p) (v : ι → Point p) (t : ι → ℝ)
-    (R g : ℝ) (hR : 0 ≤ R) (hg : 0 ≤ g) (hu : ‖u‖=1) (ho : ∀ i, ⟪u,v i⟫=0) (ht : ∀ i,0 ≤ t i) :
-    margin (data index (fun i => g • u+v i) (make u v t g) R) = R*g := by
-  let y := fun i => g • u+v i
-  let h := make u v t g
-  let D := data index y h R
-  let c := (1+∑ i,t i)⁻¹
-  let q : ι ⊕ Unit → ℝ := Sum.elim (fun i => c*t i) (fun _ => c)
-  obtain ⟨hc,hq,hb⟩ := helper_bary u v t g ht
-  have hh : ⟪u,h⟫=g := by simp [h,make,inner_sub_right,inner_sum,real_inner_smul_right,hu,ho]
-  apply margin_of_barycenter D u index q (mul_nonneg hR hg) hu
-  · intro i
-    obtain ⟨j,rfl⟩ := index.surjective i
-    rw [show signed D (index j) = _ from signed_row index y h R (index j),real_inner_smul_right]
-    cases j with
-    | inl j => simp [normalized,y,inner_add_right,real_inner_smul_right,hu,ho]
-    | inr j => simp [normalized,hh]
-  · intro i
-    cases i with
-    | inl i => exact mul_nonneg hc.le (ht i)
-    | inr i => exact hc.le
-  · simpa [q,c,Fintype.sum_sum_type] using hq
-  · change (∑ i,q i • signed (data index y h R) (index i))=(R*g) • u
-    simp only [signed_row,normalized,Equiv.symm_apply_apply]
-    rw [Fintype.sum_sum_type]
-    simp only [q,Sum.elim_inl,Sum.elim_inr,Fintype.sum_unique]
-    calc
-      _ = R • ((∑ j,(c*t j) • y j)+c • h) := by simp [smul_add,Finset.smul_sum,smul_smul,mul_comm]
-      _ = _ := by rw [show (∑ j,(c*t j) • y j)+c • h = g • u from hb,smul_smul]
 
 omit [DecidableEq ι] in
 lemma normalized_path (index : (ι ⊕ Unit) ≃ Fin p.n) (y : ι → Point p) (h : Point p)

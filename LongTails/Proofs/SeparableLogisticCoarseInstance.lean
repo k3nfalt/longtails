@@ -1,73 +1,96 @@
-import LongTails.Proofs.SeparableLogisticPlaneHorizon
+import LongTails.Proofs.SeparableLogisticModerateHorizon
+import LongTails.Proofs.SeparableLogisticRareExecution
 
-open LongTails.Setups.SeparableLogisticLossGD
-open LongTails.Proofs.SeparableLogisticPlaneHorizon
-open LongTails.Proofs.SeparableLogisticPlanePath
-open LongTails.Proofs.SeparableLogisticPlane
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticRareGeometry
+open LongTails.Proofs.TunedSeparatorDynamics
+open LongTails.Proofs.SeparableLogisticRareHorizon
+open LongTails.Proofs.SeparableLogisticRareExecution
 
 namespace LongTails.Proofs.SeparableLogisticCoarseInstance
 
-lemma exists_coarse (p : Params) (hn : 2 ≤ (p.n : ℕ)) (hγ : 0 < p.γ) (hR : 0 < p.R)
+lemma oscillating_loss {g c m α h : ℝ} (hm : 1/3 ≤ m) (hm' : m ≤ 1/2)
+    (ha : 0 ≤ α) (hs : 2*m+α = 1) (hc : 1/16 ≤ c) (hk : 8192 ≤ h*c)
+    (t : ℕ) (ht : (t:ℝ)*g^2 ≤ 1/1048576) :
+    Real.log 2 ≤ risk g c m α h (path g c m α h t) := by
+  have hm0 : 0 ≤ m := by linarith
+  have hc0 : 0 < c := by linarith
+  let s := path g c m α h
+  have hb (j : ℕ) (hj : j ≤ t) : |axial g c (s j)| ≤ 1/32 := by
+    have hx : |(s j).x| ≤ 2*j := by
+      obtain ⟨h₁,h₂⟩ := prefix_bounds (g := g) (c := c) (η := h) hm0 ha (le_refl j)
+      rw [abs_le]
+      exact ⟨(neg_le_neg (mul_le_mul_of_nonneg_right (by linarith : α ≤ 2)
+        (Nat.cast_nonneg j))).trans h₁,h₂.trans (common_le hm0 hm' j)⟩
+    rw [axial,abs_div,abs_of_pos hc0,abs_mul,abs_of_nonneg (show 0 ≤ 2*g^2 by positivity),
+      div_le_iff₀ hc0]
+    have hxt := hx.trans (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr hj) (by norm_num))
+    nlinarith only [hc,ht,mul_le_mul_of_nonneg_left hxt (sq_nonneg g)]
+  cases t with
+  | zero =>
+    norm_num [risk,softplus,firstScore,secondScore,rareScore,path,axial]
+    linear_combination -(Real.log 2)*hs
+  | succ t =>
+    let v := s (t+1)
+    have drop : firstScore g c h v ≤ -1024 ∨ secondScore g c h v ≤ -1024 :=
+      common_drop hk t hb
+    have one (x : ℝ) (hx : x ≤ -1024) : Real.log 2 ≤ m*softplus x := by
+      have h := mul_le_mul_of_nonneg_left (show 1024 ≤ softplus x by linarith [neg_le_softplus x]) hm0
+      linarith [Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)]
+    change Real.log 2 ≤ risk g c m α h v
+    unfold risk
+    apply le_add_of_le_of_nonneg _ (mul_nonneg ha (softplus_nonneg _))
+    rcases drop with bad | bad
+    · exact le_add_of_le_of_nonneg (one _ bad) (mul_nonneg hm0 (softplus_nonneg _))
+    · exact le_add_of_nonneg_of_le (mul_nonneg hm0 (softplus_nonneg _)) (one _ bad)
+
+lemma exists_coarse (p : Params) (hn : 5 ≤ (p.n : ℕ)) (hγ : 0 < p.γ) (hR : 0 < p.R)
     (hg : p.γ/p.R ≤ 1/8) (he : p.ε < Real.log 2) (hε : 0 < p.ε)
     (η : ℝ) (hη : 0 < η) (t : ℕ)
     (ht : (t : ℝ) ≤ (Real.log 2-p.ε)*(p.R/p.γ)^2/1048576) :
     ∃ D : Instance p, p.ε < loss D.val ((stoppedStep D.val η)^[t] 0) := by
-  obtain ⟨k,r,hk,hs,hm,hsum⟩ := balanced_counts p.n hn
-  let e : Fin 2 ↪ Fin p.n := Fin.castLEEmb hn
-  let index : Groups k r ≃ Fin p.n := Fintype.equivOfCardEq (by simp [Groups]; omega)
-  let m := (k : ℝ)/p.n
-  let α := (r : ℝ)/p.n
-  change 1/3 ≤ m at hm
-  change 2*m+α=1 at hsum
-  have hα : 0 ≤ α := by dsimp [α]; positivity
-  let A := Real.sqrt (p.R^2-p.γ^2)
-  have hg' := (div_le_iff₀ hR).mp hg
-  have hsq := pow_le_pow_left₀ hγ.le hg' 2
-  have hpos : 0 < p.R^2-p.γ^2 := by nlinarith [sq_pos_of_pos hR]
-  have hA : 0 < A := Real.sqrt_pos.mpr hpos
-  have heq : p.γ^2+A^2=p.R^2 := by dsimp only [A]; rw [Real.sq_sqrt hpos.le]; ring
-  have htime (j : ℕ) (hj : j ≤ t) : 1048576*j*p.γ^2 ≤ (Real.log 2-p.ε)*p.R^2 := by
-    have h := (Nat.cast_le.mpr hj : (j : ℝ) ≤ t).trans ht
-    rw [div_pow] at h
-    apply (le_div_iff₀ (sq_pos_of_pos hγ)).mp
-    convert (mul_le_mul_of_nonneg_left h (by norm_num : (0:ℝ) ≤ 1048576)) using 1; ring
-  have make (b : ℝ) (hb : 0 < b) (hab : b ≤ A)
-      (miss : ∀ j ≤ t, p.ε < value p.γ A b m α (orbit p.γ A b m α η j)) :
-      ∃ D : Instance p, p.ε < loss D.val ((stoppedStep D.val η)^[t] 0) := by
-    let D := rows index e p.γ A b
-    refine ⟨⟨D,margin_rows index e hk hγ.le hA hb,radius_rows index e hk hR hb.le hab heq⟩,?_⟩
-    have hf (j : ℕ) (hj : j ≤ t) : p.ε < loss D ((step D η)^[j] 0) := by
-      change p.ε < loss (rows index e p.γ A b) _
-      rw [actual_path index e p.γ A b η j,plane_loss]
-      exact miss j hj
-    change p.ε < loss D ((stoppedStep D η)^[t] 0)
-    rw [stopped_of_miss D η t (fun j hj => hf j hj.le)]
-    exact hf t le_rfl
-  by_cases hstep : η*p.R^2 ≤ 262144
-  · apply make A hA le_rfl
-    intro j hj
-    apply lt_of_lt_of_le _ (balanced_value (a := A) hγ.le (by linarith : 0 ≤ m) hα hsum hη.le j)
-    have hj' := htime j hj
-    have hprod := mul_le_mul_of_nonneg_left hj' hη.le
-    have hδ := mul_le_mul_of_nonneg_left hstep (sub_nonneg.mpr he.le)
-    nlinarith
-  · let b := A/2
-    have hb : 0 < b := by dsimp [b]; positivity
-    have hab : 2*b=A := by dsimp [b]; ring
-    have hc : p.R^2 ≤ 16*(m*b^2) := by
-      have hmul := mul_le_mul_of_nonneg_right hm (sq_nonneg b)
-      dsimp only [b] at hmul ⊢
-      nlinarith [sq_pos_of_pos hR]
-    have hkappa : 8192 ≤ η*m*b^2 := by nlinarith [mul_le_mul_of_nonneg_left hc hη.le]
-    apply make b hb (by linarith)
-    intro j hj
-    rw [← hab]
-    apply he.trans_le (unbalanced_value hγ hb hm hα hsum hη hkappa j ?_)
-    have hj' := htime j hj
-    have hl := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)
-    have hz := mul_le_mul_of_nonneg_right (show Real.log 2-p.ε ≤ 1 by linarith) (sq_nonneg p.R)
-    nlinarith
+  let g := p.γ/p.R
+  let h := η*p.R^2
+  have g0 : 0 < g := div_pos hγ hR
+  have h0 : 0 < h := by unfold h; positivity
+  have np : 0 < (p.n:ℝ) := by positivity
+  have cost : (t:ℝ)*g^2 ≤ (Real.log 2-p.ε)/1048576 := by
+    refine (mul_le_mul_of_nonneg_right ht (sq_nonneg g)).trans_eq ?_
+    unfold g; field_simp
+  by_cases short : h ≤ 131072
+  · let B := h/(p.n:ℝ)
+    have hB : 0 < B := div_pos h0 np
+    have bn : B*(p.n:ℝ) = h := div_mul_cancel₀ _ np.ne'
+    have point : 5*(t:ℝ)*(B*(p.n:ℝ))*g^2 < Real.log 2-p.ε := by
+      rw [bn]
+      nlinarith only [he,cost,mul_le_mul_of_nonneg_right short (by positivity : 0 ≤ (t:ℝ)*g^2)]
+    obtain ⟨D,fail⟩ := SeparableLogisticShortStep.hard (p := p) (by omega)
+      g0 hg hR (by unfold g; field_simp) hB hε t (Or.inr point)
+    rw [bn,show h/p.R^2=η by unfold h; field_simp] at fail
+    exact ⟨D,fail t le_rfl⟩
+  let k := ((p.n:ℕ)-1)/2
+  let r := (p.n:ℕ)-2*k
+  have count : k+k+r=p.n := by omega
+  let m := (k:ℝ)/p.n
+  let α := (r:ℝ)/p.n
+  have hm : 1/3 ≤ m := by
+    unfold m
+    rw [div_le_div_iff₀ (by norm_num) np,one_mul,mul_comm]
+    exact_mod_cast (show (p.n:ℕ) ≤ 3*k by omega)
+  have hs : 2*m+α=1 := by
+    dsimp only [m,α]
+    rw [← mul_div_assoc,← add_div,div_eq_iff np.ne',one_mul]
+    exact_mod_cast (show 2*k+r = (p.n:ℕ) by omega)
+  have ha : 0 ≤ α := by unfold α; positivity
+  obtain ⟨hc,D,run⟩ := sample p (by omega) (by omega) count hR hγ hg hm
+  refine ⟨D,run η t ?_⟩
+  intro j hj
+  apply he.trans_le
+  have hk : 8192 ≤ h*(m*slope g^2) := by
+    nlinarith only [short,mul_le_mul_of_nonneg_left hc h0.le]
+  apply oscillating_loss hm (by linarith) ha hs hc hk j
+  have hj' := mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hj : (j:ℝ) ≤ t) (sq_nonneg g)
+  linarith only [hj',cost,hε,Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)]
 
 end LongTails.Proofs.SeparableLogisticCoarseInstance

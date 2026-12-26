@@ -6,7 +6,7 @@ import Mathlib.Analysis.Complex.Exponential
 
 namespace LongTails.Proofs.SeparableLogisticGroupedData
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticInstances
 open LongTails.Proofs.SeparableLogisticExecution
 open LongTails.Proofs.SeparableLogisticStable
@@ -87,7 +87,7 @@ end LongTails.Proofs.SeparableLogisticGroupedData
 
 namespace LongTails.Proofs.SeparableLogisticWeightedWitness
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticPriority
 open LongTails.Proofs.SeparableLogisticControlledTrace
 open LongTails.Proofs.SeparableLogisticCutEvolution
@@ -103,15 +103,15 @@ open scoped RealInnerProductSpace
 
 variable {k T : ℕ} {F : Model k} {B : Batch F} {p : Params}
 
-lemma realize (N : Nominal B T) (hsmall : E B*K T*L N ≤ 1/2) (η : ℝ)
+lemma realize (N : Nominal B T) (hsmall : E B*T*L N ≤ 1/256) (η : ℝ)
     (hR : 0 < p.R) (hγ : p.R*B.g=p.γ) (hh : B.h=η*p.R^2)
     (hε : p.ε < F.b*F.M/(16*B.h)) (he : p.ε < Real.log 2)
     (c : Group k → ℕ) (hc : ∀ i,0 < c i) (hn : ∑ i,c i=(p.n:ℕ))
     (hw : ∀ i,c i/(p.n:ℝ)=weight B i) :
     ∃ I : Instance p,∀ t ≤ T,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
-  obtain ⟨q,e,y,cube,_,hy,hforce,hcal,hweak⟩ := SeparableLogisticExactShooting.solve N hsmall
+  obtain ⟨q,y,hq,hy,hcal,hforce⟩ := SeparableLogisticExactShooting.solve N hsmall
   let e' := SeparableLogisticGroupedData.index c (p := p) hn
-  have geom' := geometry B q cube.1
+  have geom' := geometry B q hq
   have geom₀ := geom F B.norm
   let S := Submodule.span ℝ (Set.range (rows B q))
   have huS : separator F ∈ S := by
@@ -148,10 +148,10 @@ lemma realize (N : Nominal B T) (hsmall : E B*K T*L N ≤ 1/2) (η : ℝ)
     cases t with
     | zero => simpa only [Function.iterate_zero,Function.id_def,(zero B q).2] using he
     | succ t =>
-      rw [at_time (update N q e y cube.1 hcal hforce hweak) t (by omega)]
+      rw [at_time (update N q y hq hcal hforce) t (by omega)]
       have heq : T-t=T-(t+1)+1 := by omega
       rw [heq]
-      exact hε.trans_le (loss_lower N q y cube.1 hy hcal (T-(t+1)) (by omega))
+      exact hε.trans_le (loss_lower N q y hq hy hcal (T-(t+1)) (by omega))
   refine ⟨⟨D,hD⟩,?_⟩
   intro t ht
   change p.ε < loss D ((stoppedStep D η)^[t] 0)
@@ -159,69 +159,3 @@ lemma realize (N : Nominal B T) (hsmall : E B*K T*L N ≤ 1/2) (η : ℝ)
   exact hplain t ht
 
 end LongTails.Proofs.SeparableLogisticWeightedWitness
-
-namespace LongTails.Proofs.SeparableLogisticUniformShooting
-
-open LongTails.Proofs.SeparableLogisticControlledTrace
-open LongTails.Proofs.SeparableLogisticEndpointMap
-open LongTails.Proofs.SeparableLogisticReplayRange
-open LongTails.Proofs.SeparableLogisticForcingWeights
-
-lemma scales {h g : ℝ} (hg : 0 < g) (hg' : g ≤ 1) (hh : 0 < h) (hsize : 2^1024 ≤ h*g^4) :
-    2^128 ≤ h ∧ 2^24 ≤ h*g^2 ∧ 2^24 ≤ h*g ∧ Real.log h ≤ h*g/2048 := by
-  have hbase : 2^128 ≤ h*g^4 := (pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) (by decide : 128 ≤ 1024)).trans hsize
-  have hp : g^2 ≤ 1 := pow_le_one₀ hg.le hg'
-  have hp' : g^4 ≤ g^2 := by simpa only [show 4=2+2 by decide,pow_add,mul_one] using
-    (mul_le_mul_of_nonneg_left hp (sq_nonneg g))
-  have hh₀ := mul_le_mul_of_nonneg_left (hp'.trans hp) hh.le
-  have hh₁ := mul_le_mul_of_nonneg_left hp' hh.le
-  have hh₂ := mul_le_mul_of_nonneg_left (show g^2 ≤ g by nlinarith only [mul_le_mul_of_nonneg_left hg' hg.le]) hh.le
-  have hsq : (4096:ℝ)^2 ≤ (Real.sqrt h*g)^2 := by rw [mul_pow,Real.sq_sqrt hh.le]; nlinarith only [hh₁,hbase]
-  have ht : 0 ≤ Real.sqrt h*g := mul_nonneg (Real.sqrt_nonneg _) hg.le
-  have hr : 4096 ≤ Real.sqrt h*g := by nlinarith only [hsq,ht]
-  have hl : Real.log h ≤ 2*Real.sqrt h := by
-    conv_lhs => rw [← Real.sq_sqrt hh.le,Real.log_pow]
-    norm_num; linarith [Real.log_le_sub_one_of_pos (Real.sqrt_pos.mpr hh)]
-  have hscale := mul_le_mul_of_nonneg_right hr (Real.sqrt_nonneg h)
-  have heq : Real.sqrt h*g*Real.sqrt h=h*g := by rw [mul_right_comm,← sq,Real.sq_sqrt hh.le]
-  rw [heq] at hscale
-  norm_num1
-  exact ⟨by nlinarith only [hh₀,hbase],by nlinarith only [hh₁,hbase],by nlinarith only [hh₂,hh₁,hbase],by linarith only [hl,hscale]⟩
-
-lemma noise {h g : ℝ} (hh : 2^128 ≤ h) (hg : 0 < g) (hscale : 1 ≤ h*g^2) :
-    (2^15*h^5)*Real.exp (-(h*g/128)) ≤ 1 := by
-  let z := h*g/128
-  have hp : 0 < h := by linarith
-  have hzp : 0 < z := by dsimp only [z]; positivity
-  have hz2 : h ≤ 2^14*z^2 := by dsimp only [z]; nlinarith only [mul_le_mul_of_nonneg_left hscale hp.le]
-  have hz12 := pow_le_pow_left₀ hp.le hz2 6
-  have hE := Real.pow_div_factorial_le_exp z hzp.le 12
-  have H : 2^15*h^5 ≤ Real.exp z := by
-    have hcoeff : (2:ℝ)^15*(2^14)^6*Nat.factorial 12 ≤ h := by norm_num at hh ⊢; linarith only [hh]
-    have h₁ := mul_le_mul_of_nonneg_right hcoeff (pow_nonneg hp.le 5)
-    norm_num [mul_pow,← pow_mul] at hz12
-    norm_num at hE h₁
-    nlinarith only [h₁,hE,hz12]
-  change _*Real.exp (-z) ≤ _
-  rw [Real.exp_neg,← div_eq_mul_inv,div_le_one (Real.exp_pos z)]
-  exact H
-
-lemma fits {k T : ℕ} {F : Model k} {B : Batch F} (N : Nominal B T)
-    (hh : 2^128 ≤ B.h) (hsc : 1 ≤ B.h*B.g^2) (hT : (T:ℝ) ≤ B.h^2) (hM : N.M ≤ B.h^2) :
-    E B*K T*L N ≤ 1/2 := by
-  have hpos := B.hh
-  have hH : 1 ≤ B.h := by linarith
-  have hh₂ : B.h ≤ B.h^2 := by nlinarith only [mul_le_mul_of_nonneg_left hH B.hh.le]
-  have hinv : 1/B.g ≤ B.h := (div_le_iff₀ B.hg).mpr (by
-    nlinarith only [hsc,mul_le_mul_of_nonneg_left (show B.g^2 ≤ B.g by nlinarith only [mul_le_mul_of_nonneg_left B.small B.hg.le,B.hg.le]) hpos.le])
-  have hK : K T ≤ 2048*B.h^2 := by dsimp only [K]; linarith only [hT,hH,hh₂]
-  have hL : L N ≤ 8*B.h^2 := by
-    dsimp only [L]; nlinarith only [hM,hinv,hh₂,hH,show 2/B.g=2*(1/B.g) by ring]
-  have hLp : 0 ≤ L N := by dsimp only [L]; positivity [Mpos N,B.hh,B.hg]
-  have h := mul_le_mul hK hL hLp (by positivity)
-  have H := mul_le_mul_of_nonneg_left h (Epos B).le
-  have he := noise hh B.hg hsc
-  dsimp only [E] at H ⊢
-  nlinarith only [H,he]
-
-end LongTails.Proofs.SeparableLogisticUniformShooting

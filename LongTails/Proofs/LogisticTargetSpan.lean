@@ -1,7 +1,7 @@
 import LongTails.Proofs.SeparableLogisticReplication
 import Mathlib.Analysis.InnerProductSpace.Adjoint
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticExecution
 open scoped RealInnerProductSpace
 

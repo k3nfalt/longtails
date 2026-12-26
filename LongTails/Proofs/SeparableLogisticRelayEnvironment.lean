@@ -38,7 +38,7 @@ lemma balance (π : Fin (k+1) → ℝ) {s b : ℝ} (hp : ∀ i,0 < π i) (a : Si
   rw [hself,partner]; field_simp [(hp _).ne']; ring
 
 lemma partner_range (π : Fin (k+1) → ℝ) {s b : ℝ} (hs : 0 ≤ s) (hb : 0 ≤ b) (hb' : b ≤ 1/512)
-    (hp : ∀ i,0 < π i) (hr : ∀ i j : Fin (k+1),π j ≤ 2*((sep i j:ℕ)+1:ℝ)^2*π i)
+    (hp : ∀ i,0 < π i) (hr : ∀ i j : Fin (k+1),π j ≤ 2*4^(sep i j)*π i)
     (hsize : ∀ i,s ≤ π i/4) (i : Fin (k+1)) : 1/2 ≤ partner π s b i ∧ partner π s b i ≤ 1 := by
   have hnon (j : Fin (k+1)) : 0 ≤ π j*decay i j := mul_nonneg (hp j).le (by dsimp [decay]; positivity)
   have hsum := (Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset i Finset.univ)
@@ -251,7 +251,7 @@ lemma row (π : Fin (k+1) → ℝ) {s b : ℝ} (hb : 0 ≤ b) (hb' : b ≤ 1/512
   simp only [Finset.sum_ite_eq',Finset.mem_univ,ite_true] at hh
   have hsum : (∑ j : Fin (k+1),decay a.1 j) ≤ 48 := by
     simpa using weighted k (fun _ => (1:ℝ)) (fun _ => by norm_num) (fun i j => by
-      nlinarith [sq_nonneg ((sep i j:ℕ):ℝ),Nat.cast_nonneg (sep i j) (α := ℝ)]) a.1
+      linarith [one_le_pow₀ (by norm_num : (1:ℝ) ≤ 4) (n := sep i j)]) a.1
   nlinarith only [hh,mul_le_mul_of_nonneg_left hsum (mul_nonneg (by norm_num : (0:ℝ)≤2) hb),hb']
 
 lemma heat {b w : ℝ} (hb : 0 < b) (hw : 8 ≤ w) (hsize : 2^20 ≤ b^2*w) :
@@ -274,7 +274,7 @@ lemma heat {b w : ℝ} (hb : 0 < b) (hw : 8 ≤ w) (hsize : 2^20 ≤ b^2*w) :
 noncomputable def environment (π : Fin (k+1) → ℝ) (m : Site k → ℝ) {M s b : ℝ}
     (hb : 0 < b) (hb' : b ≤ 1/512) (hM : 8 ≤ M) (hfl : 2^20 ≤ b^2*M)
     (hscale : 1024 ≤ (b^2/4096)^2*M) (hs : 0 ≤ s) (hm : ∀ i,0 < m i)
-    (hp : ∀ i,0 < π i) (hr : ∀ i j : Fin (k+1),π j ≤ 2*((sep i j:ℕ)+1:ℝ)^2*π i)
+    (hp : ∀ i,0 < π i) (hr : ∀ i j : Fin (k+1),π j ≤ 2*4^(sep i j)*π i)
     (hs' : ∀ i,s ≤ π i/4) : Environment k := by
   have hMp : 0 < M := by linarith
   have hpartner := partner_range π hs hb.le hb' hp hr hs'

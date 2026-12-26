@@ -3,96 +3,6 @@ import LongTails.Proofs.SeparableLogisticCenteredInverse
 import Mathlib.Tactic
 import LongTails.Proofs.SeparableLogisticRelayCuts
 
-namespace LongTails.Proofs.SeparableLogisticMacroCharge
-
-lemma inside {P Q b r : ℝ} (hQ : 0 ≤ Q) (hb : 0 ≤ b) (hr : 0 ≤ r)
-    (hdec : Q+b*r ≤ P) (hamp : r ≤ 4*P) : Q^2+b*r^2/4 ≤ P^2 := by
-  have hPQ : Q ≤ P := by linarith [mul_nonneg hb hr]
-  have hP := hQ.trans hPQ
-  have h₁ := mul_le_mul_of_nonneg_right hdec hP
-  have h₂ := mul_le_mul_of_nonneg_right hamp (mul_nonneg hb hr)
-  have h₃ := mul_le_mul_of_nonneg_right hPQ hQ
-  nlinarith only [h₁,h₂,h₃]
-
-lemma before_cut (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) {j m : ℕ} {C d : ℝ}
-    (hC : 1 ≤ C) (hd : 0 ≤ d) (hr : ∀ t,0 ≤ r t) (hroot : ∀ i, j < i → P i 0 ≤ C)
-    (hup : ∀ t < m,∀ i, j+t < i → P i (t+1) ≤ P i t+d*(1+r t))
-    (hcap : ∀ t < m,r t ≤ 4*P (j+t) t) :
-    ∀ t ≤ m,0<t → ∀ i,j+t ≤ i →
-      P i t ≤ (C+d*(1+r 0))*(1+5*d)^(t-1) := by
-  intro t; induction t with
-  | zero => omega
-  | succ t ih =>
-    intro ht _ i hi
-    have htm : t < m := by omega
-    have hh := hup t htm i (by omega)
-    by_cases ht0 : t=0
-    · subst t; simp only [Nat.add_one_sub_one,pow_zero,mul_one]
-      linarith only [hh,hroot i (by omega)]
-    · have htp : 0 < t := by omega
-      let X := (C+d*(1+r 0))*(1+5*d)^(t-1)
-      have h₁ : P i t ≤ X := ih htm.le htp i (by omega)
-      have h₂ : r t ≤ 4*X := (hcap t htm).trans (mul_le_mul_of_nonneg_left (ih htm.le htp _ le_rfl) (by norm_num))
-      have hx' : 1 ≤ C+d*(1+r 0) := by linarith [mul_nonneg hd (by linarith [hr 0] : 0 ≤ 1+r 0)]
-      have hpow : 1 ≤ (1+5*d)^(t-1) := one_le_pow₀ (by linarith)
-      have hx : 1 ≤ X := one_le_mul_of_one_le_of_one_le hx' hpow
-      rw [Nat.add_one_sub_one,show t=(t-1)+1 by omega,pow_succ,← mul_assoc]
-      change P i (t-1+1+1) ≤ X*(1+5*d)
-      rw [show t-1+1=t by omega]
-      nlinarith only [h₁,h₂,hh,mul_le_mul_of_nonneg_right h₂ hd,mul_le_mul_of_nonneg_right hx hd]
-
-lemma account (P : ℕ → ℕ → ℝ) (r : ℕ → ℝ) (j m i : ℕ) {C d b : ℝ}
-    (hC : 1 ≤ C) (hd : 0 ≤ d) (hb : 0 ≤ b)
-    (hr : ∀ t,0 ≤ r t) (hp : ∀ t,0 ≤ P i t)
-    (hroot : ∀ i, j < i → P i 0 ≤ C)
-    (hup : ∀ t < m,∀ i, j+t < i → P i (t+1) ≤ P i t+d*(1+r t))
-    (hcap : ∀ t < m,r t ≤ 4*P (j+t) t)
-    (hdec : ∀ t < m,i ≤ j+t → P i (t+1)+(if i=j+t then b*r t else 0) ≤ P i t) :
-    (P i m)^2+(∑ t ∈ Finset.range m,if i=j+t then b*(r t)^2/4 else 0) ≤ (P i 0)^2+
-      (if j < i then ((C+d*(1+r 0))*(1+5*d)^(i-j))^2 else 0) := by
-  let h := min m (i-j)
-  have hhm : h ≤ m := Nat.min_le_left _ _
-  let q := fun t : ℕ => if i=j+t then b*(r t)^2/4 else 0
-  have he (t : ℕ) (ht : h ≤ t) (hm : t < m) : (P i (t+1))^2+q t ≤ (P i t)^2 := by
-    have hi : i ≤ j+t := by dsimp only [h] at ht; omega
-    have hh := hdec t hm hi
-    by_cases hit : i=j+t
-    · rw [ite_eq_left hit] at hh; rw [show q t=b*(r t)^2/4 by simp [q,hit]]
-      exact inside (hp _) hb (hr t) hh (by simpa only [hit] using hcap t hm)
-    · simp only [ite_eq_right hit,add_zero] at hh
-      simpa [q,hit] using pow_le_pow_left₀ (hp _) hh 2
-  have zeroes : (∑ t ∈ Finset.range h,q t)=0 := Finset.sum_eq_zero (fun t ht => by
-    have hlt := Finset.mem_range.mp ht
-    have hhi : h ≤ i-j := Nat.min_le_right _ _
-    exact ite_eq_right (by omega))
-  have hseg : (P i m)^2+(∑ t ∈ Finset.range m,q t) ≤ (P i h)^2 := by
-    have bound (u : ℕ) (hu : h+u ≤ m) :
-        (P i (h+u))^2+(∑ t ∈ Finset.range u,q (h+t)) ≤ (P i h)^2 := by
-      induction u with
-      | zero => simp
-      | succ t ih =>
-        rw [Finset.sum_range_succ,← Nat.add_assoc]
-        linarith only [ih (by omega),he (h+t) (by omega) (by omega)]
-    have H := bound (m-h) (by omega)
-    have hm : h+(m-h)=m := by omega
-    rw [hm] at H
-    rw [← hm,Finset.sum_range_add,zeroes,zero_add,hm]
-    exact H
-  change _+(∑ t ∈ Finset.range m,q t) ≤ _
-  apply hseg.trans
-  split
-  next hij =>
-    by_cases H : h=0
-    · rw [H]; linarith only [sq_nonneg ((C+d*(1+r 0))*(1+5*d)^(i-j))]
-    · have hh := before_cut P r hC hd hr hroot hup hcap h hhm (by omega) i (by dsimp only [h]; omega)
-      have hbase : 0 ≤ C+d*(1+r 0) := by linarith [mul_nonneg hd (by linarith [hr 0] : 0 ≤ 1+r 0)]
-      have hpow := pow_le_pow_right₀ (show 1 ≤ 1+5*d by linarith) (show h-1 ≤ i-j by dsimp only [h]; omega)
-      have hx := pow_le_pow_left₀ (hp h) (hh.trans (mul_le_mul_of_nonneg_left hpow hbase)) 2
-      linarith only [hx,sq_nonneg (P i 0)]
-  next hij => simp [h,Nat.sub_eq_zero_of_le (le_of_not_gt hij)]
-
-end LongTails.Proofs.SeparableLogisticMacroCharge
-
 namespace LongTails.Proofs.SeparableLogisticCutEnvelope
 
 open LongTails.Proofs.SeparableLogisticPriority
@@ -137,18 +47,11 @@ lemma propagate (C B d : ℝ) (w : Fin (k+1) → ℝ) (Y : Site k → ℝ)
 lemma capacity {M τ h B d : ℝ} (j : ℕ) (hh : 0 < h) (ht : 0 ≤ τ)
     (hB : 0 ≤ B) (hd : 0 ≤ d) (hd' : 1+5*d ≤ 2)
     (hsmall : 256*B*τ ≤ M) :
-    4*(B*(1+5*d)^j)*(h*τ*(1/8:ℝ)^j) ≤ (h*M/(j+1:ℝ)^2)/2 := by
+    4*(B*(1+5*d)^j)*(h*τ*(1/8:ℝ)^j) ≤ (h*M/4^j)/2 := by
   have ha : 0 ≤ 1+5*d := by linarith
-  have hn : (j:ℝ)+1 ≤ (2:ℝ)^j := by
-    induction j with
-    | zero => norm_num
-    | succ j ih =>
-      rw [Nat.cast_succ,pow_succ]; nlinarith [one_le_pow₀ (by norm_num : (1:ℝ)≤2) (n := j)]
-  have hsq := pow_le_pow_left₀ (by positivity : 0 ≤ (j:ℝ)+1) hn 2
-  have z : (1+5*d)^j*(1/8:ℝ)^j*((j:ℝ)+1)^2 ≤ 1 := calc
-    _ ≤ (2:ℝ)^j*(1/8:ℝ)^j*(2^j)^2 :=
-      mul_le_mul (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ ha hd' j) (by positivity)) hsq (by positivity) (by positivity)
-    _ = 1 := by rw [← pow_mul,show j*2=2*j by omega,pow_mul,← mul_pow,← mul_pow]; norm_num
+  have z : (1+5*d)^j*(1/8:ℝ)^j*4^j ≤ 1 := by
+    rw [← mul_pow,← mul_pow]
+    exact pow_le_one₀ (by positivity) (by linarith)
   rw [le_div_iff₀ (by norm_num),le_div_iff₀ (by positivity)]
   nlinarith only [mul_le_mul_of_nonneg_left z (mul_nonneg (mul_nonneg hh.le ht) hB),
     mul_le_mul_of_nonneg_left hsmall hh.le,mul_nonneg (mul_nonneg hh.le ht) hB]
@@ -385,16 +288,5 @@ noncomputable def initial (F : Model k) (D : ℝ) (hD : 0 ≤ D) (hB : 96+D/F.w 
         nlinarith only [hh,h₁,mul_le_mul_of_nonneg_right F.sizeBound (mul_nonneg (F.hp l).le (F.wp l).le)]
     apply hP.trans
     exact le_mul_of_one_le_right (by linarith [F.sizeBound]) (one_le_pow₀ (by linarith [F.hb]))
-
-lemma first_regular (F : Model k) (D : ℝ) (a : Site k) (h : Pick F.w (start F D) (previous k) a) :
-    regular F.w (start F D) a := by
-  cases h with
-  | ready hr _ => exact hr
-  | relay hdepth hh =>
-    obtain ⟨i,hi,hi'⟩ := hh
-    have hne : i ≠ root k := fun he => by subst i; change a.1.val < 0 at hi'; omega
-    change F.w i.1 ≤ start F D i at hi
-    rw [start,ite_eq_right hne,add_zero] at hi
-    nlinarith only [hi,F.wp i.1,mul_le_mul_of_nonneg_right (show F.b ≤ 1 by linarith [F.small]) (F.wp i.1).le]
 
 end LongTails.Proofs.SeparableLogisticInitialCharge

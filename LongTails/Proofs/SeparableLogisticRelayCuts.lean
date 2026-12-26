@@ -11,9 +11,9 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 def boundary (K : ι → ι → ℝ) (π : ι → ℝ) (S : Finset ι) (j : ι) : ℝ :=
   ∑ i ∈ S,π i*K i j
 
-lemma step (K : ι → ι → ℝ) (π q v : ι → ℝ) (S : Finset ι) {s : ℝ}
-    (hdiag : ∀ i,K i i=0) (hbalance : ∀ j,(∑ i,π i*K i j)=π j-s) :
-    (∑ i ∈ S,π i*(v i-q i+off K q i)) =
+lemma weightedStep (K : ι → ι → ℝ) (π a q v : ι → ℝ) (S : Finset ι) {s : ℝ}
+    (hdiag : ∀ i,K i i=0) (hbalance : ∀ j,(∑ i,π i*K i j)=π j*a j-s) :
+    (∑ i ∈ S,π i*(v i-a i*q i+off K q i)) =
       (∑ i ∈ S,π i*v i)+(∑ j ∈ Sᶜ,boundary K π S j*q j)-
       ∑ j ∈ S,(s+boundary K π Sᶜ j)*q j := by
   have hall (i : ι) : off K q i=∑ j,K i j*q j := by
@@ -22,15 +22,23 @@ lemma step (K : ι → ι → ℝ) (π q v : ι → ℝ) (S : Finset ι) {s : �
   have hcross : (∑ i ∈ S,π i*off K q i)=∑ j,boundary K π S j*q j := by
     simp_rw [hall,Finset.mul_sum,hg]; rw [Finset.sum_comm]
     apply Finset.sum_congr rfl; intro j _; rw [boundary,Finset.sum_mul]
-  have hc (j : ι) : boundary K π S j+boundary K π Sᶜ j=π j-s :=
+  have hc (j : ι) : boundary K π S j+boundary K π Sᶜ j=π j*a j-s :=
     (Finset.sum_add_sum_compl S _).trans (hbalance j)
-  have hd (j : ι) : boundary K π S j*q j-π j*q j= -((s+boundary K π Sᶜ j)*q j) := by
+  have hd (j : ι) : boundary K π S j*q j-π j*(a j*q j)= -((s+boundary K π Sᶜ j)*q j) := by
     nlinarith only [congrArg (fun x : ℝ => x*q j) (hc j)]
   simp only [mul_add,mul_sub,Finset.sum_add_distrib,Finset.sum_sub_distrib]
   rw [hcross,← Finset.sum_add_sum_compl S (fun j => boundary K π S j*q j)]
-  have heq : (∑ j ∈ S,boundary K π S j*q j)-(∑ j ∈ S,π j*q j)= -(∑ j ∈ S,(s+boundary K π Sᶜ j)*q j) := by
+  have heq : (∑ j ∈ S,boundary K π S j*q j)-(∑ j ∈ S,π j*(a j*q j))= -(∑ j ∈ S,(s+boundary K π Sᶜ j)*q j) := by
     rw [← Finset.sum_sub_distrib]; simp_rw [hd,Finset.sum_neg_distrib]
   linarith only [heq]
+
+lemma step (K : ι → ι → ℝ) (π q v : ι → ℝ) (S : Finset ι) {s : ℝ}
+    (hdiag : ∀ i,K i i=0) (hbalance : ∀ j,(∑ i,π i*K i j)=π j-s) :
+    (∑ i ∈ S,π i*(v i-q i+off K q i)) =
+      (∑ i ∈ S,π i*v i)+(∑ j ∈ Sᶜ,boundary K π S j*q j)-
+      ∑ j ∈ S,(s+boundary K π Sᶜ j)*q j := by
+  simpa only [one_mul] using weightedStep K π (fun _ => 1) q v S hdiag
+    (by simpa only [mul_one] using hbalance)
 
 lemma decrease (K : ι → ι → ℝ) (π q v : ι → ℝ) (S : Finset ι) {s : ℝ}
     (hK : ∀ i j,0 ≤ K i j) (hπ : ∀ i,0 ≤ π i) (hq : ∀ i,0 ≤ q i) (hs : 0 ≤ s)
@@ -57,23 +65,36 @@ open LongTails.Proofs.SeparableLogisticGramInverse
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+private lemma incoming (S : Finset ι) (K : ι → ι → ℝ) (π w q : ι → ℝ) (b : ℝ)
+    (hcross : ∀ i ∈ S, ∀ j ∉ S, K i j = b*w i/w j) :
+    (∑ j ∈ Sᶜ, boundary K π S j*q j) =
+      b*(∑ i ∈ S, π i*w i)*(∑ j ∈ Sᶜ, q j/w j) := by
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro j hj
+  have col : boundary K π S j = b*(∑ i ∈ S,π i*w i)/w j := by
+    unfold boundary
+    rw [Finset.mul_sum,Finset.sum_div]
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [hcross i hi j (Finset.mem_compl.mp hj)]
+    ring
+  rw [col]; ring
+
 lemma inflow (S : Finset ι) (K : ι → ι → ℝ) (π w q : ι → ℝ) {b δ M : ℝ}
     (hb : 0 ≤ b) (hπ : ∀ i,0 ≤ π i) (hw : ∀ i,0 < w i)
     (hcross : ∀ i ∈ S,∀ j ∉ S,K i j=b*w i/w j)
     (hq : ∀ j ∉ S,q j ≤ δ*M^2/w j) :
     (∑ j ∈ Sᶜ,boundary K π S j*q j) ≤
       b*(∑ i ∈ S,π i*w i)*(δ*M^2)*(∑ j ∈ Sᶜ,1/(w j)^2) := by
-  let P := ∑ i ∈ S,π i*w i
-  have hP : 0 ≤ P := Finset.sum_nonneg (fun i _ => mul_nonneg (hπ i) (hw i).le)
-  have H (j : ι) (hj : j ∉ S) : boundary K π S j=b*P/w j := by
-    dsimp only [boundary,P]; rw [Finset.mul_sum,Finset.sum_div]
-    apply Finset.sum_congr rfl; intro i hi; rw [hcross i hi j hj]; ring
+  rw [incoming S K π w q b hcross,mul_assoc (b*_)]
+  apply mul_le_mul_of_nonneg_left _ (mul_nonneg hb (Finset.sum_nonneg fun i _ => mul_nonneg (hπ i) (hw i).le))
   rw [Finset.mul_sum]
-  apply Finset.sum_le_sum; intro j hj
-  rw [H j (Finset.mem_compl.mp hj)]
-  have hh := mul_le_mul_of_nonneg_left (hq j (Finset.mem_compl.mp hj)) (div_nonneg (mul_nonneg hb hP) (hw j).le)
-  dsimp only [P] at hh
-  convert hh using 1; ring
+  apply Finset.sum_le_sum
+  intro j hj
+  calc
+    q j/w j ≤ (δ*M^2/w j)/w j := div_le_div_of_nonneg_right (hq j (Finset.mem_compl.mp hj)) (hw j).le
+    _ = _ := by ring
 
 lemma outside (S : Finset ι) (K : ι → ι → ℝ) (π w q v : ι → ℝ) {s b : ℝ}
     (a : ι) (ha : a ∉ S) (hK : ∀ i j,0 ≤ K i j) (hπ : ∀ i,0 ≤ π i) (hw : ∀ i,0 < w i)
@@ -85,11 +106,8 @@ lemma outside (S : Finset ι) (K : ι → ι → ℝ) (π w q v : ι → ℝ) {s
       (∑ i ∈ S,π i*v i)+b*(∑ i ∈ S,π i*w i)*(1+q a/w a) := by
   let W := ∑ i ∈ S,π i*w i
   have hW : 0 ≤ W := Finset.sum_nonneg (fun i _ => mul_nonneg (hπ i) (hw i).le)
-  have hh (j : ι) (hj : j ∈ Sᶜ) : boundary K π S j*q j = b*W*(q j/w j) := by
-    dsimp only [boundary,W]; rw [Finset.sum_mul,Finset.mul_sum,Finset.sum_mul]
-    apply Finset.sum_congr rfl; intro i hi; rw [hcross i hi j (Finset.mem_compl.mp hj)]; ring
   have hin : (∑ j ∈ Sᶜ,boundary K π S j*q j) ≤ b*W*(1+q a/w a) := by
-    rw [Finset.sum_congr rfl hh,← Finset.mul_sum]
+    rw [incoming S K π w q b hcross]
     apply mul_le_mul_of_nonneg_left _ (mul_nonneg hb hW)
     rw [← Finset.sum_erase_add Sᶜ _ (Finset.mem_compl.mpr ha)]
     linarith only [hghost]
@@ -257,7 +275,7 @@ lemma terminal_cap (f : Environment k) {Y : Site k → ℝ} {p : Site k} {r : �
     exact ⟨by linarith only [hh,hbound],Finset.sum_nonneg fun j _ => hn j⟩
 
 lemma weight_total (l : Fin (k+1)) {M : ℝ} (hM : 0 < M) (π : Fin (k+1) → ℝ)
-    (hp : ∀ i,0 ≤ π i) (hr : ∀ i j : Fin (k+1),π j ≤ 2*((sep i j:ℕ)+1:ℝ)^2*π i) :
+    (hp : ∀ i,0 ≤ π i) (hr : ∀ i j : Fin (k+1),π j ≤ 2*4^(sep i j)*π i) :
     (∑ i ∈ tail l,π i.1*size M i.1) ≤ 96*π l*size M l := by
   have hwp := hM.trans_le (minimum_size hM.le l)
   rw [total]
@@ -296,7 +314,7 @@ variable {k : ℕ}
 lemma all_decay (l : Fin (k+1)) : (∑ i : Site k,decay l i.1) ≤ 96 := by
   have h : (∑ j : Fin (k+1),decay l j) ≤ 48 := by
     simpa using weighted k (fun _ => (1:ℝ)) (fun _ => by norm_num) (fun i j => by
-      nlinarith [sq_nonneg ((sep i j:ℕ):ℝ),Nat.cast_nonneg (sep i j) (α := ℝ)]) l
+      linarith [one_le_pow₀ (by norm_num : (1:ℝ) ≤ 4) (n := sep i j)]) l
   rw [Fintype.sum_prod_type]
   simp only [Fintype.sum_bool,Finset.sum_add_distrib]
   linarith
@@ -369,7 +387,7 @@ structure Frame (k : ℕ) where
   b : ℝ
   π : Fin (k+1) → ℝ
   hp : ∀ i,0 < π i
-  ratio : ∀ i j : Fin (k+1),π j ≤ 2*((sep i j:ℕ)+1:ℝ)^2*π i
+  ratio : ∀ i j : Fin (k+1),π j ≤ 2*4^(sep i j)*π i
   hb : 0 < b
   small : b ≤ 1/512
   hM : 10 ≤ M
@@ -482,7 +500,6 @@ lemma export_inside (F : Frame k) (q v : Site k → ℝ) (a : Site k) (l : Fin (
     have hn' : 0 ≤ boundary F.K (fun i => F.π i.1) (tail l)ᶜ a := Finset.sum_nonneg fun j _ =>
       mul_nonneg (F.hp _).le (F.nonneg _ _)
     linarith only [hdec,mul_nonneg hn' (hn a)]
-
 
 lemma zero_tail : tail (0 : Fin (k+1))=Finset.univ :=
   Finset.eq_univ_of_forall (fun _i => (mem _ _).mpr (Fin.zero_le _))

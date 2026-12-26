@@ -1,18 +1,37 @@
-import LongTails.Proofs.SeparableLogisticRareDynamics
+import LongTails.Proofs.TunedSeparatorDynamics
 
-open LongTails.Proofs.SeparableLogisticRareDynamics
+open LongTails.Proofs.TunedSeparatorDynamics
 
 namespace LongTails.Proofs.SeparableLogisticRareHorizon
 
-lemma cumulative_rare {g c m α η : ℝ} (hm : 0 ≤ m) (hα : 0 ≤ α) (hη : 0 ≤ η)
-    (a b : ℕ) (hab : a ≤ b) :
-    rareScore g η (path g c m α η b) ≤ rareScore g η (path g c m α η a) +
-      4*η*g^2*α*(b-a : ℕ) := by
-  induction b, hab using Nat.le_induction with
-  | base => simp
-  | succ b hab ih =>
-    rw [path_succ, Nat.succ_sub hab, Nat.cast_succ]
-    linarith [rare_increment (g := g) (c := c) hm hα hη (path g c m α η b)]
+noncomputable def softplus (s : ℝ) : ℝ := Real.log (1 + Real.exp (-s))
+
+noncomputable def risk (g c m α η : ℝ) (s : State) : ℝ :=
+  m * softplus (firstScore g c η s) + m * softplus (secondScore g c η s) +
+    α * softplus (rareScore g η s)
+
+lemma softplus_nonneg (s : ℝ) : 0 ≤ softplus s :=
+  Real.log_nonneg (by linarith [Real.exp_pos (-s)])
+
+lemma neg_le_softplus (s : ℝ) : -s ≤ softplus s := by
+  calc
+    _ = Real.log (Real.exp (-s)) := (Real.log_exp _).symm
+    _ ≤ _ := Real.log_le_log (Real.exp_pos _) (by linarith)
+
+lemma softplus_anti {x y : ℝ} (h : x ≤ y) : softplus y ≤ softplus x :=
+  Real.log_le_log (by positivity) (by linarith [Real.exp_le_exp.mpr (neg_le_neg h)])
+
+lemma softplus_tail {L : ℝ} (hL : 0 ≤ L) : Real.exp (-L) / 2 ≤ softplus L := by
+  let z := Real.exp (-L)
+  have hz : 0 < z := Real.exp_pos _
+  have hz' : z ≤ 1 := Real.exp_le_one_iff.mpr (neg_nonpos.mpr hL)
+  have ht := Real.log_le_sub_one_of_pos (inv_pos.mpr (show 0 < 1+z by linarith))
+  rw [Real.log_inv] at ht
+  change z / 2 ≤ Real.log (1 + z)
+  have hh : z / 2 ≤ 1 - (1+z)⁻¹ := by
+    rw [← one_div, le_sub_comm, div_le_iff₀ (by linarith : 0 < 1+z)]
+    nlinarith [mul_nonneg hz.le (sub_nonneg.mpr hz')]
+  linarith
 
 lemma risk_ge_rare {g c m α η : ℝ} (hm : 0 ≤ m) (hα : 0 ≤ α) (s : State) :
     α*(-rareScore g η s) ≤ risk g c m α η s := by
@@ -21,66 +40,30 @@ lemma risk_ge_rare {g c m α η : ℝ} (hm : 0 ≤ m) (hα : 0 ≤ α) (s : Stat
     mul_nonneg hm (softplus_nonneg (firstScore g c η s)),
     mul_nonneg hm (softplus_nonneg (secondScore g c η s))]
 
-lemma risk_ge_misclassified {g c m α η : ℝ} (hm : 0 ≤ m) (hα : 0 ≤ α) (s : State)
-    (h : firstScore g c η s ≤ 0 ∨ secondScore g c η s ≤ 0) : m/2 ≤ risk g c m α η s := by
-  have h₀ := softplus_tail (L := 0) le_rfl
-  rw [neg_zero, Real.exp_zero] at h₀
-  have h₁ := mul_nonneg hm (softplus_nonneg (firstScore g c η s))
-  have h₂ := mul_nonneg hm (softplus_nonneg (secondScore g c η s))
-  have h₃ := mul_nonneg hα (softplus_nonneg (rareScore g η s))
-  unfold risk
-  rcases h with h | h <;> linarith [mul_le_mul_of_nonneg_left (h₀.trans (softplus_anti h)) hm]
-
-lemma hard_horizon {g c m α η L ε : ℝ} (hg : 0 < g) (hc : 1/16 ≤ c)
-    (hm : 1/4 ≤ m) (hm' : m ≤ 1/2) (hα : 0 < α) (hα' : α ≤ 1/64)
-    (hη : 0 < η) (hL : 1 ≤ L) (hacc : ε < m*(Real.exp (-L)/2))
+lemma hard_horizon {g c m α η L ε : ℝ} (hc : 1/16 ≤ c) (hm : 0 ≤ m)
+    (hα : 0 < α) (hη : 0 < η) (hL : 1 ≤ L) (hacc : ε < m*(Real.exp (-L)/2))
     (hr : 4*ε ≤ α*L) (t : ℕ) (ht : (t : ℝ)*α*g^2 ≤ 1/1073741824) :
     ε < risk g c m α η (path g c m α η t) := by
-  have hc' : 0 < c := by linarith
-  have hm₀ : 0 ≤ m := by linarith
-  have hα₁ : α ≤ 1 := by linarith
-  have hs : 0 ≤ (t : ℝ)*α*g^2 := by positivity
-  by_cases hsmall : η ≤ 8388608*L
-  · by_contra! hhit
-    have hh := small_step_cost hc' hm₀ hm' hα hα₁ hη.le (by linarith) hacc hr t hhit
-    nlinarith only [hh, hL, mul_le_mul_of_nonneg_right hsmall hs,
-      mul_le_mul_of_nonneg_left ht (by linarith : 0 ≤ 8388608*L)]
-  let K := ⌊c/(384*g^2)⌋₊
-  let T := 3*K+1
-  have hden : 0 < 384*g^2 := by positivity
-  have hk := Nat.floor_le (show 0 ≤ c/(384*g^2) by positivity)
-  have hk' := Nat.lt_floor_add_one (c/(384*g^2))
-  change (K : ℝ) ≤ _ at hk
-  change _ < (K : ℝ)+1 at hk'
-  rw [le_div_iff₀ hden] at hk
-  rw [div_lt_iff₀ hden] at hk'
-  have hrec : 128*g^2*(3*K : ℕ) ≤ c := by push_cast; linarith
-  have hburn : 1/6144 ≤ g^2*(T : ℝ) := by
-    dsimp only [T]
-    push_cast
-    nlinarith [mul_nonneg (Nat.cast_nonneg K : (0:ℝ) ≤ K) (sq_nonneg g)]
-  have hlarge : 8192 ≤ η*c := by
-    nlinarith [mul_le_mul_of_nonneg_left hc hη.le]
-  obtain ⟨hbad, hrare⟩ := prelude hm₀ hm' hα.le hα₁ hc' hη.le hlarge K hrec
-  by_cases hearly : t < T
-  · have htail : Real.exp (-L) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
-    have h := risk_ge_misclassified hm₀ hα.le _ (hbad t hearly)
-    nlinarith [mul_le_mul_of_nonneg_left htail hm₀]
-  · have htt : T ≤ t := by omega
-    have hh := cumulative_rare (g := g) (c := c) hm₀ hα.le hη.le T t htt
-    have hmα : 3/16 ≤ m-4*α := by linarith
-    have hcst : 1/32768 ≤ g^2*(T : ℝ)*(m-4*α) := by
-      nlinarith [mul_le_mul hburn hmα (by norm_num : (0:ℝ) ≤ 3/16)
-        (show 0 ≤ g^2*(T : ℝ) by positivity)]
-    change rareScore g η (path g c m α η T) ≤ -(η*g^2*(T:ℝ)*(m-4*α)) at hrare
-    have htime : ((t-T : ℕ) : ℝ) ≤ (t : ℝ) := by exact_mod_cast Nat.sub_le t T
-    have hafter : η/65536 ≤ -rareScore g η (path g c m α η t) := by
-      nlinarith only [hh, hrare, mul_le_mul_of_nonneg_left hcst hη.le,
-        mul_le_mul_of_nonneg_left ht hη.le,
-        mul_le_mul_of_nonneg_left htime (show 0 ≤ η*g^2*α by positivity), hη]
-    have htarget : ε < α*(η/65536) := by
-      nlinarith only [mul_lt_mul_of_pos_left (lt_of_not_ge hsmall) hα, hr,
-        mul_pos hα (lt_of_lt_of_le zero_lt_one hL)]
-    exact htarget.trans_le ((mul_le_mul_of_nonneg_left hafter hα.le).trans (risk_ge_rare hm₀ hα.le _))
+  by_contra! hit
+  let s := path g c m α η t
+  have hrare : -(L/4) ≤ rareScore g η s := by
+    have low := (risk_ge_rare hm hα.le s).trans hit
+    apply le_of_mul_le_mul_left _ hα
+    linarith only [low,hr]
+  have hu : 8*η*g^2*α*t+2*(L/4) ≤ max L (η/131072) := by
+    have half := mul_le_mul_of_nonneg_left ht hη.le
+    linarith only [half,hη,le_max_left L (η/131072),le_max_right L (η/131072)]
+  have bad := common_ceiling (g := g) hc hm hα.le hη hL (by linarith) t hrare hu t le_rfl
+  have cost (x : ℝ) (hx : x ≤ L) : ε < m*softplus x :=
+    hacc.trans_le (mul_le_mul_of_nonneg_left ((softplus_tail (by linarith : 0 ≤ L)).trans
+      (softplus_anti hx)) hm)
+  have hf := mul_nonneg hm (softplus_nonneg (firstScore g c η s))
+  have hs := mul_nonneg hm (softplus_nonneg (secondScore g c η s))
+  have hz := mul_nonneg hα.le (softplus_nonneg (rareScore g η s))
+  change risk g c m α η s ≤ ε at hit
+  unfold risk at hit
+  rcases bad with h | h
+  · linarith only [hit,hs,hz,cost (firstScore g c η s) h]
+  · linarith only [hit,hf,hz,cost (secondScore g c η s) h]
 
 end LongTails.Proofs.SeparableLogisticRareHorizon

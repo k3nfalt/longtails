@@ -3,7 +3,7 @@ import LongTails.Proofs.SeparableLogisticChainRoot
 import LongTails.Proofs.SeparableLogisticBinomialCount
 import LongTails.Proofs.SeparableLogisticFeasibleTimes
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticCriticalGeometry
 open LongTails.Proofs.SeparableLogisticReferenceChain
 open LongTails.Proofs.SeparableLogisticTrajectory
