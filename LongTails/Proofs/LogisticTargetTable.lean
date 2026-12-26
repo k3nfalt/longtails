@@ -41,8 +41,8 @@ lemma low_constants {p : Params} (hp : spec.valid p) (coarse : 1/sqrt p.ε ≤ (
     let M := min (p.n:ℝ) (log (2/p.ε)/p.ε)
     (1+c*Δ*M)/2^43 ≤ (optimal p : ℝ) ∧ (optimal p : ℝ) ≤ 2^17*(1+c*Δ*M) := by
   intro c Δ M
-  obtain ⟨lo,hi⟩ := refined_table hp
-  simp only [OracleTemplate.LogisticTargetLossRefinedLowerBound.budget, OracleTemplate.LogisticTargetLossRefined.budget,
+  obtain ⟨lo,hi⟩ := table hp
+  simp only [OracleTemplate.LogisticTargetLossLowerBound.budget, OracleTemplate.LogisticTargetLoss.budget,
     ite_eq_left coarse] at lo hi
   have he := hp.2.2.1
   have eu := hp.2.2.2.1
@@ -116,6 +116,90 @@ lemma combined_lower {p : Params} (hp : spec.valid p) :
       (LogisticTargetLossRefinedLowerBound.budget q (0 : Fin 1)) ≤ optimal p :=
   max_le (table hp).1 (refined_table hp).1
 
+private lemma attains {p : Params} (hp : spec.valid p) : sufficient p (optimal p) := by
+  let H := 1/sqrt p.ε
+  let h := max (p.n:ℝ) H
+  have ⟨_,_,ep,_,gp,gr⟩ := hp
+  have rp := gp.trans_le gr
+  have hn : 1 ≤ (p.n:ℝ) := by exact_mod_cast p.n.pos
+  have hpos : 0 < h := zero_lt_one.trans_le (hn.trans (le_max_left ..))
+  have nonempty : ∃ k, sufficient p k :=
+    ⟨_, h/p.R^2, by positivity, fun I =>
+      LongTails.Proofs.LogisticTargetDistance.descent I gp ep hn (le_max_left ..) (le_max_right ..)⟩
+  exact Nat.sInf_mem (s:={k | sufficient p k}) nonempty
+
+private lemma log_ceil {x y : ℝ} (xp : 0 < x) (large : 1 ≤ y) (hit : x ≤ ⌈y⌉₊) :
+    log x ≤ log 2+log y := by
+  have yp := zero_lt_one.trans_le large
+  rw [← log_mul (by norm_num) yp.ne']
+  exact log_le_log xp (by linarith only [hit,large,Nat.ceil_lt_add_one yp.le])
+
+lemma logarithmic_scale {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε) :
+    let n := (p.n:ℝ)
+    let κ := (p.R/p.γ)^2
+    let L := log (1/sqrt p.ε)
+    let A := κ*log (2+L/κ)
+    let B := min L (n*log (2+(κ+L)/n))
+    let R := log (n*κ)+min A B
+    R/2500 ≤ log (optimal p) ∧ log (optimal p) ≤ 32*R := by
+  intro n κ L A B R
+  let H := 1/sqrt p.ε
+  obtain ⟨η,hη,hit⟩ := attains hp
+  have ⟨two,lower⟩ := logarithmic_misses hp fine hη (t:=optimal p)
+    (by rintro ⟨I,fail⟩; exact fail.not_ge ((stopped_iff I _ _).mpr (hit I)))
+  refine ⟨by linarith only [lower],?_⟩
+  have tp : (0:ℝ) < optimal p := by linarith
+  have ep := hp.2.2.1
+  have hn : 5 ≤ n := by unfold n; exact_mod_cast hp.1
+  have hc : 64 ≤ κ := hp.2.1
+  have hl : 1 ≤ L := (precision ep hp.1 fine).1
+  have kp : 0 < κ := by linarith
+  have np : 0 < n := by linarith
+  have lp : 0 < L := by linarith
+  have nn : 0 ≤ log n := log_nonneg (by linarith)
+  have kh : log 2 ≤ log κ := log_le_log (by norm_num) (by linarith)
+  have ap : 0 ≤ A := mul_nonneg kp.le (log_nonneg (by linarith only [div_pos lp kp]))
+  have bp : 0 ≤ B := le_min lp.le
+    (mul_nonneg np.le (log_nonneg (by linarith only [div_pos (add_pos kp lp) np])))
+  have counts := fine_counts hp fine
+  unfold R
+  rw [log_mul np.ne' kp.ne']
+  by_cases high : κ < H
+  · rcases le_total A B with h | h
+    · rw [min_eq_left h]
+      have short := counts.trans ((min_le_right ..).trans (min_le_left ..))
+      have cap := (Nat.cast_le (α:=ℝ) |>.mpr short).trans ((LogisticTargetMisses.rank_count ep hp.1 fine hc).trans
+        (rank_rate hn hc hl).1)
+      have a := (log_le_iff_le_exp tp).mpr cap
+      linarith only [a,ap,nn,kh,log_two_gt_d9]
+    rw [min_eq_right h]
+    obtain ⟨I⟩ := instance_exists hp
+    have best : optimal p ≤ min (sampleCount p) (min (visitCount p) ⌈2144*κ*H⌉₊) := by
+      apply Nat.sInf_le (s := {K | sufficient p K})
+      exact ⟨bestStep p,(best_hit hp fine I le_rfl).1,fun J =>
+        (stopped_iff J _ _).mp (best_hit hp fine J le_rfl).2⟩
+    have vis := (best.trans (min_le_right ..)).trans (visits_rate hp fine high)
+    have hlog := log_ceil tp (one_le_exp (show 0 ≤ 32*B by positivity)) (Nat.cast_le.mpr vis)
+    rw [log_exp] at hlog
+    linarith only [hlog,nn,kh,log_two_gt_d9]
+  have hh : 0 < H := by unfold H; positivity
+  have bound : 1 ≤ 2144*κ*H := by nlinarith only [np,hn,hc,fine]
+  have a := log_ceil tp bound (Nat.cast_le.mpr (counts.trans (min_le_left ..)))
+  rw [log_mul (by positivity) hh.ne',log_mul (by norm_num) kp.ne'] at a
+  have c := log_le_log (by norm_num : (0:ℝ) < 2144) (by norm_num : (2144:ℝ) ≤ 2^12)
+  rw [log_pow] at c
+  push_cast at c
+  linarith only [a,c,log_le_log hh (le_of_not_gt high),nn,kh,log_two_gt_d9,le_min ap bp]
+
+private lemma last_miss {p : Params} (hp : spec.valid p) {x : ℝ}
+    (miss : ∀ η : ℝ, 0 < η → ∀ t : ℕ, t ≤ ⌊x⌋₊ →
+      ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0)) :
+    x ≤ (optimal p:ℝ) := by
+  obtain ⟨η,hη,hit⟩ := attains hp
+  by_contra! small
+  obtain ⟨I,fail⟩ := miss η hη _ (Nat.le_floor small.le)
+  exact fail.not_ge ((stopped_iff I η _).mpr (hit I))
+
 lemma middle_constants {p : Params} (hp : spec.valid p)
     (fine : (p.n:ℝ) < 1/sqrt p.ε) (hn : (2:ℝ)^91*log (1/sqrt p.ε) ≤ (p.n:ℝ))
     (gate : (2:ℝ)^91*log (1/sqrt p.ε) ≤ (p.R/p.γ)^2)
@@ -123,14 +207,10 @@ lemma middle_constants {p : Params} (hp : spec.valid p)
     let L := log (1/sqrt p.ε)
     exp (L/2) ≤ (optimal p : ℝ) ∧ (optimal p : ℝ) ≤ exp (2*L) := by
   intro L
-  obtain ⟨lo,hi⟩ := refined_table hp
-  simp only [OracleTemplate.LogisticTargetLossRefinedLowerBound.budget, OracleTemplate.LogisticTargetLossRefined.budget,
-    ite_eq_right fine.not_ge, ite_eq_left hn, ite_eq_right gate.not_gt, ite_eq_left band] at lo hi
-  refine ⟨(Nat.lt_floor_add_one _).le.trans (by exact_mod_cast lo), (Nat.cast_le.mpr hi).trans ?_⟩
-  exact Nat.floor_le (exp_pos _).le
-
-private lemma floor_bound (x : ℝ) {k : ℕ} (h : ⌊x⌋₊+1 ≤ k) : x ≤ (k:ℝ) :=
-  (Nat.lt_floor_add_one x).le.trans (by exact_mod_cast h)
+  have cube := (lt_min_iff.mp band).1
+  have hit := ((fine_counts hp fine).trans (min_le_left ..)).trans (LogisticTargetMisses.middle_count hp fine gate cube)
+  exact ⟨last_miss hp (fun _ => middle_scale hp fine hn gate cube),
+    (Nat.cast_le.mpr hit).trans (Nat.floor_le (exp_pos _).le)⟩
 
 lemma rank_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     (kn : (p.R/p.γ)^2 ≤ (p.n:ℝ)) (kg : (p.R/p.γ)^2 < (2:ℝ)^91*log (1/sqrt p.ε)) :
@@ -139,43 +219,21 @@ lemma rank_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt
     let L := log (1/sqrt p.ε)
     exp (c/2^99)/2 ≤ (optimal p:ℝ) ∧ (optimal p:ℝ) ≤ 5*n*c + (4+8*L/c)^(c+1) := by
   intro c n L
-  have nc : 0 < n := by dsimp only [n]; exact_mod_cast p.n.pos
-  have cp : 0 < c := by have h : 64 ≤ c := hp.2.1; linarith
-  have l1 : 1 ≤ L := (precision hp.2.2.1 hp.1 fine).1
-  have bounds : ⌊exp (c/2^99)/2⌋₊ + 1 ≤ optimal p ∧
-      optimal p ≤ min ⌊5*n*c + (4+8*L/c)^(c+1)⌋₊
-        ⌊5*n*c + c^2*(3+22*c*(L+log c)/(n-2))^((p.n : ℕ)-2)⌋₊ := by
-    have h := refined_table hp
-    by_cases hn : (2:ℝ)^91*log (1/sqrt p.ε) ≤ (p.n:ℝ)
-    · simp only [OracleTemplate.LogisticTargetLossRefinedLowerBound.budget, OracleTemplate.LogisticTargetLossRefined.budget,
-        ite_eq_right fine.not_ge, ite_eq_left hn, ite_eq_left kg] at h
-      exact ⟨(Nat.succ_le_succ (le_max_left _ _)).trans h.1,h.2⟩
-    · simp only [OracleTemplate.LogisticTargetLossRefinedLowerBound.budget, OracleTemplate.LogisticTargetLossRefined.budget,
-        ite_eq_right fine.not_ge, ite_eq_right hn, ite_eq_left kn] at h
-      exact ⟨(Nat.succ_le_succ (le_max_left _ _)).trans h.1,h.2⟩
-  exact ⟨floor_bound _ bounds.1, (Nat.cast_le.mpr (bounds.2.trans (min_le_left _ _))).trans
-    (Nat.floor_le (by positivity))⟩
+  have hit := ((fine_counts hp fine).trans (min_le_right ..)).trans (min_le_left ..)
+  exact ⟨last_miss hp (fun _ => LogisticWord.proportional_scale hp fine kn le_rfl kg.le),
+    (Nat.cast_le.mpr hit).trans (LogisticTargetMisses.rank_count hp.2.2.1 hp.1 fine hp.2.1)⟩
 
 lemma sample_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
-    (hn : (p.n:ℝ) < (2:ℝ)^91*log (1/sqrt p.ε)) (nk : (p.n:ℝ) < (p.R/p.γ)^2) (kh : (p.R/p.γ)^2 < 1/sqrt p.ε) :
+    (hn : (p.n:ℝ) < (2:ℝ)^91*log (1/sqrt p.ε)) (nk : (p.n:ℝ) < (p.R/p.γ)^2) (_kh : (p.R/p.γ)^2 < 1/sqrt p.ε) :
     let c := (p.R/p.γ)^2
     let n : ℝ := p.n
     let L := log (1/sqrt p.ε)
     exp (n/2^99)/2 ≤ (optimal p:ℝ) ∧
       (optimal p:ℝ) ≤ 5*n*c + c^2*(3+22*c*(L+log c)/(n-2))^((p.n : ℕ)-2) := by
   intro c n L
-  obtain ⟨lo,hi⟩ := refined_table hp
-  simp only [OracleTemplate.LogisticTargetLossRefinedLowerBound.budget, OracleTemplate.LogisticTargetLossRefined.budget,
-    ite_eq_right fine.not_ge, ite_eq_right hn.not_ge, ite_eq_right nk.not_ge, ite_eq_left kh] at lo hi
-  have l1 : 1 ≤ L := (precision hp.2.2.1 hp.1 fine).1
-  have nc : 0 < n := by dsimp only [n]; exact_mod_cast p.n.pos
-  have cp : 0 < c := by have h : 64 ≤ c := hp.2.1; linarith
-  have lc : 0 ≤ log c := log_nonneg (by have h : 64 ≤ c := hp.2.1; linarith)
-  have n2 : 0 < n-2 := by
-    have h : (5:ℝ) ≤ n := by dsimp only [n]; exact_mod_cast hp.1
-    linarith
-  exact ⟨floor_bound _ ((Nat.succ_le_succ ((le_max_left _ _).trans (le_max_left _ _))).trans lo),
-    (Nat.cast_le.mpr (hi.trans (min_le_left _ _))).trans (Nat.floor_le (by positivity))⟩
+  have hit := ((fine_counts hp fine).trans (min_le_right ..)).trans (min_le_right ..)
+  exact ⟨last_miss hp (fun _ => LogisticWord.proportional_scale hp fine le_rfl nk.le hn.le),
+    (Nat.cast_le.mpr hit).trans (LogisticTargetMisses.sample_count hp.2.2.1 hp.1 fine hp.2.1)⟩
 
 lemma linear_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     (h : 1/sqrt p.ε ≤ (p.R/p.γ)^2 ∨
@@ -186,31 +244,19 @@ lemma linear_constants {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sq
     let A := if H ≤ c then 2^720 else 2^18000*exp (3*2^42)
     c*H/A ≤ (optimal p:ℝ) ∧ (optimal p:ℝ) ≤ 2145*c*H := by
   intro c H A
-  let G := 2^91*log H
-  let B := min ((log H)^3) H
-  have bounds : ⌊c*H/A⌋₊+1 ≤ optimal p ∧ optimal p ≤ ⌈2144*c*H⌉₊ := by
-    have z := refined_table hp
-    by_cases big : H ≤ c
-    · have outside : ¬ c < B := not_lt.mpr ((min_le_right ..).trans big)
-      by_cases hn : G ≤ (p.n:ℝ)
-      · have hk : ¬ c < G := not_lt.mpr (hn.trans (fine.le.trans big))
-        dsimp only [G, B, H, c] at hn hk big outside
-        simpa only [A, H, c, OracleTemplate.LogisticTargetLossRefinedLowerBound.budget, OracleTemplate.LogisticTargetLossRefined.budget, ite_eq_right fine.not_ge, ite_eq_left hn,
-          ite_eq_right hk, ite_eq_right outside, ite_eq_right big.not_gt, ite_eq_left big] using z
-      · have hk : ¬ c ≤ (p.n:ℝ) := (fine.trans_le big).not_ge
-        dsimp only [G, H, c] at hn hk big
-        simpa only [A, H, c, OracleTemplate.LogisticTargetLossRefinedLowerBound.budget, OracleTemplate.LogisticTargetLossRefined.budget, ite_eq_right fine.not_ge, ite_eq_right hn,
-          ite_eq_right hk, ite_eq_right big.not_gt, ite_eq_left big] using z
-    · obtain ⟨hn, hc⟩ := h.resolve_left big
-      have outside : ¬ c < B := not_lt.mpr ((min_le_left ..).trans ((le_max_right ..).trans hc))
-      have hk : ¬ c < G := not_lt.mpr ((le_max_left ..).trans hc)
-      dsimp only [G, B, H, c] at hk outside big
-      simpa only [A, H, c, OracleTemplate.LogisticTargetLossRefinedLowerBound.budget, OracleTemplate.LogisticTargetLossRefined.budget, ite_eq_right fine.not_ge, ite_eq_left hn,
-        ite_eq_right hk, ite_eq_right outside, ite_eq_left (lt_of_not_ge big), ite_eq_right big] using z
+  have lower : c*H/A ≤ (optimal p:ℝ) := by
+    unfold A
+    split
+    · rename_i big
+      exact last_miss hp (fun _ => large_scale hp fine big)
+    · rename_i small
+      obtain ⟨hn,hk⟩ := h.resolve_left small
+      exact last_miss hp (fun _ => cubic_hard hp fine hn hk (lt_of_not_ge small))
+  have upper := (fine_counts hp fine).trans (min_le_left ..)
   have n1 : 1 ≤ (p.n:ℝ) := by exact_mod_cast p.n.pos
   have hc : 64 ≤ c := hp.2.1
   have h1 := one_le_mul_of_one_le_of_one_le (by linarith : 1 ≤ c) (n1.trans fine.le)
   have ce := Nat.ceil_lt_add_one (show 0 ≤ 2144*c*H by nlinarith only [h1])
-  exact ⟨floor_bound _ bounds.1, by nlinarith only [ce,h1,Nat.cast_le (α:=ℝ).mpr bounds.2]⟩
+  exact ⟨lower, by nlinarith only [ce,h1,Nat.cast_le (α:=ℝ).mpr upper]⟩
 
 end LongTails.Proofs.LogisticTargetLoss

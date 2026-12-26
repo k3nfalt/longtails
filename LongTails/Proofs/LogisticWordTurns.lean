@@ -20,12 +20,12 @@ lemma paths (S : ℕ → ℝ) {F : ℕ} (mono : Monotone S) {m : ℝ} (hm : 0 < 
     (gap : ∀ i j, i < j → j ≤ F → m ≤ S j-S i)
     (k s l : ℕ) (hend : s+l ≤ F) (span : S (s+l)-S s < 2^k*m) :
     ∃ read : ℕ → ℕ, read 0=s ∧ ∀ t, s ≤ t → t ≤ s+l →
-      ∃ P : Finset ℕ, P ⊆ range k ∧ (read (bits P)=t ∨ read (bits P)+1=t) ∧
-        ∀ i ∈ P, ∃ a, a+1<t ∧ 2^i*m ≤ S t-S a ∧ S t-S a < 2^(i+1)*m := by
+      ∃ P : Finset ℕ, P ⊆ range k ∧ read (bits P)=t ∧
+        ∀ i ∈ P, ∃ a, a<t ∧ 2^i*m ≤ S t-S a ∧ S t-S a < 2^(i+1)*m := by
   induction k generalizing s l with
   | zero =>
     rw [pow_zero,one_mul] at span
-    refine ⟨fun _ => s,rfl,fun t h b => ⟨∅,empty_subset _,.inl ?_,by simp⟩⟩
+    refine ⟨fun _ => s,rfl,fun t h b => ⟨∅,empty_subset _,?_,by simp⟩⟩
     exact le_antisymm h (le_of_not_gt (fun e => by linarith [gap s t e (by omega),mono b]))
   | succ k ih =>
     by_cases cut : 2^k*m ≤ S (s+l)-S s
@@ -40,8 +40,6 @@ lemma paths (S : ℕ → ℝ) {F : ℕ} (mono : Monotone S) {m : ℝ} (hm : 0 < 
       by_cases c : t ≤ s+u
       · obtain ⟨P,sub,val,w⟩ := hL t a c
         exact ⟨P,sub.trans (range_mono (by omega)),by simpa only [f,ite_eq_left (bits_lt sub)] using val,w⟩
-      by_cases e : t=s+1
-      · exact ⟨∅,empty_subset _,.inr (by simpa [bits,z] using e.symm),by simp⟩
       obtain ⟨P,sub,val,w⟩ := hR t (by omega) (by omega)
       have ne : k ∉ P := fun h => (lt_irrefl k) (mem_range.mp (sub h))
       refine ⟨insert k P,insert_subset (mem_range.mpr (by omega)) (sub.trans (range_mono

@@ -167,46 +167,24 @@ lemma word_hard (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
   exact plan_hard hp fine hm a (scale_eq (by positivity)) j
     (uniform_plan hm hr (by linarith) cap len) size hη t ht
 
-lemma combined (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
-    {η : ℝ} (hη : 0 < η) (t base : ℕ)
-    (old : t ≤ base → ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0)) :
-    let κ := (p.R/p.γ)^2
-    let m := if 16*(p.n:ℝ)^2 ≤ κ then (p.n:ℕ)-1 else min ((p.n:ℕ)/2) ⌊κ/8⌋₊
-    let r := ⌊log (1/sqrt p.ε)/(2000*(m:ℝ))⌋₊
-    let low := ⌊κ*(log 2-p.ε)*min (p.n:ℝ) (log (2/p.ε)/p.ε)/2^42⌋₊
-    t ≤ max base (max low (if 2 ≤ r then r^(m-1) else 0)) →
+lemma uniform_hard (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
+    {k : ℕ} (hk : 1 ≤ k) (big : 1600 ≤ log (1/sqrt p.ε)) (len : (k:ℝ) ≤ log (1/sqrt p.ε)/160)
+    (size : (2*(k+1) ≤ (p.n:ℕ) ∧ 8*((k:ℝ)+1) ≤ (p.R/p.γ)^2) ∨
+      (k+1 < (p.n:ℕ) ∧ 16*(p.n:ℝ)^2 ≤ (p.R/p.γ)^2))
+    {η : ℝ} (hη : 0 < η) (t : ℕ)
+    (ht : t ≤ ⌊log (1/sqrt p.ε)/(80*(k:ℝ))⌋₊^k) :
     ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
-  intro κ m r low ht
-  rcases le_max_iff.mp ht with h|h
-  · exact old h
-  rcases le_max_iff.mp h with h|h
-  · exact practical hp hη t h
-  split at h
-  · rename_i hr
-    have hc : 64 ≤ κ := hp.2.1
-    have hn := hp.1
-    have hm : 2 ≤ m := by
-      unfold m; split
-      · omega
-      · exact le_min (by omega) (Nat.le_floor (by push_cast; linarith))
-    have hl : 2000*(m:ℝ)*r ≤ log (1/sqrt p.ε) := by
-      have mp : 0 < (m:ℝ) := by exact_mod_cast (show 0 < m by omega)
-      have l := (precision hp.2.2.1 hn fine).1
-      rw [mul_comm,← le_div_iff₀ (by positivity)]
-      exact Nat.floor_le (div_nonneg (zero_le_one.trans l) (by positivity))
-    have m2 : 2 ≤ (m:ℝ) := by exact_mod_cast hm
-    have r2 : 2 ≤ (r:ℝ) := by exact_mod_cast hr
-    apply word_hard hp fine hm hr _ _ _ hη t h
-    · nlinarith
-    · push_cast [Nat.cast_sub (by omega : 1 ≤ m)]
-      nlinarith
-    · unfold m; split
-      · exact .inr ⟨by omega,by assumption⟩
-      · left
-        refine ⟨by omega,?_⟩
-        have lim : ((min ((p.n:ℕ)/2) ⌊κ/8⌋₊ : ℕ):ℝ) ≤ κ/8 :=
-          (Nat.cast_le.mpr (min_le_right _ _)).trans (Nat.floor_le (by linarith : 0 ≤ κ/8))
-        change _ ≤ κ; linarith only [lim]
-  · exact old (h.trans (Nat.zero_le _))
+  let L := log (1/sqrt p.ε)
+  let r := ⌊L/(80*(k:ℝ))⌋₊
+  have kp : 0 < (k:ℝ) := by exact_mod_cast hk
+  have hr : 2 ≤ r := Nat.le_floor (by
+    rw [le_div_iff₀ (by positivity : 0 < 80*(k:ℝ))]
+    push_cast; unfold L; linarith only [len])
+  have bound : (r:ℝ) ≤ L/(80*(k:ℝ)) := Nat.floor_le (div_nonneg (by linarith only [big]) (by positivity))
+  apply word_hard hp fine (m:=k+1) (by omega) hr big _ _ hη t
+  · rwa [Nat.add_sub_cancel]
+  · rw [Nat.add_sub_cancel]
+    linarith only [(le_div_iff₀ (by positivity : 0 < 80*(k:ℝ))).mp bound]
+  · push_cast; exact size
 
 end LongTails.Proofs.LogisticWord

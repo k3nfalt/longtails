@@ -57,21 +57,15 @@ lemma proportional_scale {p : Params} (hp : spec.valid p)
   rw [le_div_iff₀ (by positivity)]
   nlinarith only [e, room, wide, sq]
 
-lemma extra {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
-    {η : ℝ} (hη : 0 < η) (t base : ℕ)
-    (old : t ≤ base → ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0)) :
+lemma alternating_hard {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
+    (big : 1600 ≤ log (1/sqrt p.ε)) {η : ℝ} (hη : 0 < η) (t : ℕ) :
     let κ := (p.R/p.γ)^2
     let L := log (1/sqrt p.ε)
     let d := (p.n:ℕ)/4
-    let Y := min (κ/(p.n:ℝ)) (exp (L/(1000*d)))
-    t ≤ max base (if 100 ≤ Y then ⌊Y/20⌋₊^d else 0) →
+    let Y := min (κ/(p.n:ℝ)) (exp (L/(150*d)))
+    100 ≤ Y → t ≤ ⌊Y/20⌋₊^d →
     ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
-  intro κ L d Y h
-  rcases le_max_iff.mp h with h|h
-  · exact old h
-  split at h
-  case isFalse => exact old (h.trans (Nat.zero_le _))
-  rename_i hy
+  intro κ L d Y hy h
   let r := ⌊Y/20⌋₊
   let A := exp (L/50)
   have n5 := hp.1
@@ -88,23 +82,22 @@ lemma extra {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     rw [mul_comm]
     exact (mul_le_mul_of_nonneg_left (by exact_mod_cast dn : 4*(d:ℝ) ≤ (p.n:ℝ)) yp.le).trans
       ((le_div_iff₀ np).mp (min_le_left _ _))
-  have pow : Y^(10*d) ≤ A := calc
-    _ ≤ exp (L/(1000*d))^(10*d) := by gcongr; exact min_le_right _ _
+  have pow : Y^(3*d) ≤ A := calc
+    _ ≤ exp (L/(150*d))^(3*d) := by gcongr; exact min_le_right _ _
     _ ≤ A := by
       rw [← exp_nat_mul]; unfold A; apply exp_le_exp.mpr; push_cast
       have l : 1 ≤ L := (precision ep n5 fine).1
       field_simp
       linarith
-  have a : 2^44 ≤ A := calc
-    _ ≤ (100:ℝ)^10 := by norm_num
-    _ ≤ Y^(10*d) := by
-      exact (pow_le_pow_left₀ (by norm_num) hy 10).trans
-        (pow_le_pow_right₀ (by linarith) (by omega))
-    _ ≤ _ := pow
+  have a : 2^44 ≤ A := by
+    apply (log_le_iff_le_exp (by positivity)).mp
+    rw [log_pow]
+    push_cast
+    linarith only [log_two_lt_d9,big]
   have j : ((r^d:ℕ):ℝ) ≤ A := by
     push_cast
     exact (pow_le_pow_left₀ (by positivity) (by linarith : (r:ℝ) ≤ Y) d).trans
-      ((pow_le_pow_right₀ (by linarith : 1 ≤ Y) (by omega : d ≤ 10*d)).trans pow)
+      ((pow_le_pow_right₀ (by linarith : 1 ≤ Y) (by omega : d ≤ 3*d)).trans pow)
   apply plan_hard hp fine (by omega : 2 ≤ 2*d) a (scale_eq (by positivity)) j
     (alternating_plan hd hy hr ru cy pow) (.inl ⟨by omega,?_⟩) hη t h
   change _ ≤ κ; push_cast; nlinarith

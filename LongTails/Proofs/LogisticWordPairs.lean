@@ -37,7 +37,7 @@ lemma uniform_plan (hm : 2 ≤ m) (hr : 2 ≤ r) (a : 4 ≤ A)
   · exact_mod_cast (show J ≤ 2*(r+1)^(m-1) by omega)
 
 lemma alternating_plan (hd : 1 ≤ d) (hy : 100 ≤ Y) (hr : 2 ≤ r)
-    (ru : (r:ℝ) ≤ Y/20) (hyκ : 4*(d:ℝ)*Y ≤ κ) (cap : Y^(10*d) ≤ A) :
+    (ru : (r:ℝ) ≤ Y/20) (hyκ : 4*(d:ℝ)*Y ≤ κ) (cap : Y^(3*d) ≤ A) :
     Plan (2*d) (r^d) A κ := by
   intro ρ rp _ scale
   let b := 1/Y
@@ -103,13 +103,13 @@ lemma alternating_plan (hd : 1 ≤ d) (hy : 100 ≤ Y) (hr : 2 ≤ r)
   obtain ⟨J,w,lo,up⟩ := run (d-1) ⟨0,by omega⟩ rfl (by simp; omega)
   rw [Nat.sub_add_cancel hd] at w lo up
   have y1 : 1 ≤ Y := by linarith
-  have ya := (le_self_pow₀ y1 (by omega : 10*d ≠ 0)).trans cap
+  have ya := (le_self_pow₀ y1 (by omega : 3*d ≠ 0)).trans cap
   have qa : Q^d ≤ A := calc
-    _ ≤ (Y^10)^d := by
+    _ ≤ (Y^3)^d := by
       have : 0 ≤ Q := by linarith
       gcongr
-      exact (show Q ≤ Y^3 by unfold Q; nlinarith [mul_le_mul_of_nonneg_right hy (sq_nonneg Y)]).trans
-        (pow_le_pow_right₀ y1 (by decide))
+      unfold Q
+      nlinarith [mul_le_mul_of_nonneg_right hy (sq_nonneg Y)]
     _ ≤ _ := by rw [← pow_mul]; exact cap
   refine ⟨F,b,_,_,J,bp,by linarith,w,qa.trans ?_,lo,?_⟩
   · unfold b

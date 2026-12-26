@@ -81,42 +81,6 @@ lemma near (G : Medium F) (ha : a ∈ Range) (e : F.A a-F.d ≤ w.y) : √F.H �
     (show 0 < log F.H by linarith only [F.log_big])
   linarith only [m,x,p,G.β_le,F.log_big,congrArg (fun x => F.B*x) (w.mean_eq ha)]
 
-lemma overshoot (G : Medium F) (ha : a ∈ Range) (v : w.v ∈ F.I) (v' : (F.next a w).v ∈ F.I)
-    (e : w.y ≤ F.A a) : (F.next a w).y ≤ F.A a + (2/10)/F.B := by
-  by_cases E : w.y ≤ F.A a-F.d
-  · exact (F.drift a w).2.trans (by
-      linarith only [E,div_pos (by norm_num : (0:ℝ)<2/10) F.B0])
-  have U := G.near ha (not_le.mp E).le
-  have u := one_div_le_one_div_of_le (sqrt_pos.mpr F.H0) U
-  have either : w.p F.B a ≤ 1/√F.H ∨ w.q F.B ≤ 1/√F.H := by
-    rcases le_total w.v (w.mean a) with m | m
-    · left
-      apply (above (w := w) (a := a) ?_).trans u
-      unfold State.x
-      linarith only [w.mean_eq ha, mul_le_mul_of_nonneg_left m (by linarith only [ha.1] : 0 ≤ a)]
-    · exact Or.inr ((above m).trans u)
-  have r : 0 ≤ w.r F.B a := (wt_pos _).le
-  have p : 0 ≤ w.p F.B a := (wt_pos _).le
-  have bound : w.p F.B a ≤ 7*(1/√F.H+102*F.L) := by
-    rcases either with k | k
-    · linarith only [k,p,F.L0]
-    · have l : -2/F.B ≤ (F.next a w).v := v'.1
-      rw [neg_div,Plan.next_v] at l
-      have g : 2/F.B ≤ F.L := div_le_div_of_nonneg_right (by linarith only [F.log_big]) F.B0.le
-      linarith only [l,g,v.2,k,p,mul_le_mul_of_nonneg_right ha.1 (add_nonneg p r),r,F.L0]
-  have b : F.B*F.d*(1/√F.H) ≤ 1/10^20 := by
-    rw [← mul_div_assoc, mul_one,div_le_iff₀ (sqrt_pos.mpr F.H0)]
-    have g := log_le_sub_one_of_pos (sqrt_pos.mpr F.H0)
-    rw [log_sqrt F.H0.le] at g
-    linarith only [G.β_le,g,sqrt_pos.mpr F.H0]
-  have c : F.B*F.d*F.L ≤ 1/10^40 := by
-    linarith only [G.d_log,congrArg (fun x => F.d*x) F.L_eq]
-  have small : F.d*w.p F.B a ≤ (2/10)/F.B := by
-    rw [le_div_iff₀ F.B0]
-    linarith only [mul_le_mul_of_nonneg_left bound (mul_pos F.B0 F.d0).le,b,c]
-  rw [Plan.next_y]
-  linarith only [small,e,mul_nonneg F.d0.le r]
-
 lemma simple (h : w.y ≤ F.A a+(2/10)/F.B) : F.Bound j a w := by
   have e := mul_nonneg F.d0.le (abs_nonneg (w.gap a))
   have p : 0 ≤ 10*F.d*j/F.M :=
@@ -124,13 +88,25 @@ lemma simple (h : w.y ≤ F.A a+(2/10)/F.B) : F.Bound j a w := by
   unfold Plan.Bound Plan.Φ
   linarith only [h,e,p]
 
-lemma advance (G : Medium F) (ha : a ∈ Range) (v : w.v ∈ F.I) (v' : (F.next a w).v ∈ F.I)
+lemma advance (G : Medium F) (ha : a ∈ Range) (v : w.v ∈ F.I)
     (y : -(1/1000) ≤ w.y) (h : F.Bound j a w) (hj : j ≤ F.P) :
     F.Bound (j+1) a (F.next a w) := by
-  rcases le_total w.y (F.A a) with e | e
-  · exact simple (G.overshoot ha v v' e)
+  by_cases below : w.y ≤ F.A a-F.d
+  · exact simple ((F.drift a w).2.trans (by
+      linarith only [below,div_pos (by norm_num : (0:ℝ)<2/10) F.B0]))
   obtain ⟨hi,u⟩ := G.cap ha v h hj
   have g := G.gap ha (gap_le ha v y hi) u
+  rcases le_total w.y (F.A a) with e | e
+  · have near := G.near ha (not_le.mp below).le
+    have small : 10*F.d/F.U a w ≤ (2/10)/F.B := by
+      rw [div_le_div_iff₀ (F.U0 a w) F.B0]
+      have l := log_le_sub_one_of_pos (sqrt_pos.mpr F.H0)
+      rw [log_sqrt F.H0.le] at l
+      linarith only [near,G.β_le,l,sqrt_pos.mpr F.H0]
+    have add : 0 ≤ 10*F.d*(↑(j+1:ℕ):ℝ)/F.M := by have := F.d0; have := F.M0; positivity
+    unfold Plan.Bound
+    unfold Plan.Φ at g ⊢
+    linarith only [g,e,small,add,mul_nonneg F.d0.le (abs_nonneg (w.gap a))]
   have m : F.M ≤ F.U a w := by
     rw [Plan.U,← log_le_iff_le_exp F.M0]
     apply le_of_mul_le_mul_right _ (show 0 < 1+a by linarith only [ha.1])

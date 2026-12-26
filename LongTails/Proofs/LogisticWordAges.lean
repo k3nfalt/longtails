@@ -98,11 +98,9 @@ lemma Control.score (h : Control x u B θ g m N) {t : ℕ} (ht : t ≤ N)
   linarith only [rest,t2,mul_le_mul_of_nonneg_right t1
     (show 0 ≤ W from mp.le.trans mw),mul_nonneg d.le (mp.le.trans mw)]
 
-lemma Control.ages (h : Control x u B θ g m N) {t : ℕ} (tp : 0 < t) (ht : t ≤ N)
-    (n2 : 2 ≤ Fintype.card ι) :
-    ∃ (A : Finset ℝ) (z : ℝ), z ∈ A ∧ A.card ≤ Fintype.card ι-1 ∧
-      g^2*total x B t ≤ 2*z ∧
-      ∀ a, a+1<t → feasible x B a → ∃ D ∈ A, m ≤ D ∧ D ≤ total x B t-total x B a ∧
+lemma Control.ages (h : Control x u B θ g m N) {t : ℕ} (tp : 0 < t) (ht : t ≤ N) :
+    ∃ A : Finset ℝ, A.card ≤ Fintype.card ι ∧
+      ∀ a, a<t → ∃ D ∈ A, m ≤ D ∧ D ≤ total x B t-total x B a ∧
         ∀ c, feasible x B c → ⟪point x B t-point x B c,point x B t-point x B a⟫ ≤
           2*D*(total x B t-total x B a) := by
   classical
@@ -118,55 +116,33 @@ lemma Control.ages (h : Control x u B θ g m N) {t : ℕ} (tp : 0 < t) (ht : t �
       age i ≤ total x B t-total x B k :=
     sub_le_sub_left (total_mono x B (show k ≤ last i from le_max' _ _
       (mem_filter.mpr ⟨mem_range.mpr kt,on⟩))) _
-  have nu : (univ : Finset ι).Nonempty := card_pos.mp (by rw [card_univ]; omega)
-  obtain ⟨i,hi,young⟩ := univ.exists_min_image age nu
-  let A := (univ.erase i).image age
-  have sz := card_image_le (s:=univ.erase i) (f:=age)
-  rw [card_erase_of_mem hi,card_univ] at sz
-  have ane : A.Nonempty := (card_pos.mp (show 0 < (univ.erase i).card by
-    rw [card_erase_of_mem hi,card_univ]; omega)).image age
-  let z := A.max' ane
-  have za : z ∈ A := max'_mem _ _
-  have bound (k) : age k ≤ z := by
-    by_cases e : k=i
-    · obtain ⟨l,_,eq⟩ := mem_image.mp za
-      rw [e,← eq]; exact young l (mem_univ _)
-    exact le_max' _ _ (mem_image_of_mem age (mem_erase.mpr ⟨e,mem_univ _⟩))
-  refine ⟨A,z,za,sz,?_,?_⟩
-  · have high := h.score ht tp ((ma i).trans (bound i))
-      (fun j _ _ _ _ => ⟨last j,(info j).1,(info j).2,bound j⟩)
-      (c:=0) (by intro j; simp [point])
-    have low := h.along tp.le
-    have gap := h.gap tp ht
-    have zero : total x B 0=0 := by simp [total,coeff]
-    rw [zero,sub_zero] at high low gap
-    rw [real_inner_self_eq_norm_sq] at high
-    have big := low.trans ((real_inner_le_norm _ _).trans_eq (by rw [h.unit,one_mul]))
-    have p := h.mp.trans_le gap
-    apply le_of_mul_le_mul_right _ p
-    nlinarith only [high,pow_le_pow_left₀ (mul_nonneg h.gp.le p.le) big 2]
-  · intro a at' good
-    let W := total x B t-total x B a
-    let S := A.filter (· ≤ W)
-    have sn : S.Nonempty := by
-      by_contra empty
-      apply no_single x u h.norm h.unit h.sep h.gp h.bp h.tp h.mp h.mass h.cap h.rest
-        (a:=a) le_rfl at' ht good (A:={i}) (by simp)
-      intro k ak kt j hj
-      apply mem_singleton.mpr
-      by_contra ne'
-      have l := (seen j k kt (mem_filter.mp hj).2).trans (sub_le_sub_left (total_mono x B ak) _)
-      exact empty ⟨_,mem_filter.mpr ⟨mem_image_of_mem age (mem_erase.mpr ⟨ne',mem_univ _⟩),l⟩⟩
-    let D := S.max' sn
-    obtain ⟨da,dw⟩ := mem_filter.mp (show D ∈ S from max'_mem _ sn)
-    have md : m ≤ D := by obtain ⟨j,_,e⟩ := mem_image.mp da; exact (ma j).trans_eq e
-    refine ⟨D,da,md,dw,fun c gc => h.score ht (by omega) md ?_ gc⟩
-    intro j k ak kt on
-    refine ⟨last j,(info j).1,(info j).2,?_⟩
-    by_cases e : j=i
-    · obtain ⟨l,_,eq⟩ := mem_image.mp da
-      change age j ≤ D; rw [e,← eq]; exact young l (mem_univ _)
-    have l := (seen j k kt on).trans (sub_le_sub_left (total_mono x B ak) _)
-    exact le_max' S _ (mem_filter.mpr ⟨mem_image_of_mem age (mem_erase.mpr ⟨e,mem_univ _⟩),l⟩)
+  let A := univ.image age
+  refine ⟨A,card_image_le.trans_eq card_univ,?_⟩
+  intro a at'
+  let W := total x B t-total x B a
+  let S := A.filter (· ≤ W)
+  have active : ∃ i, θ ≤ weight x B a i := by
+    by_contra! none
+    have low := (h.mass a (at'.trans_le ht)).trans (sum_le_sum (s:=univ) (fun i _ => (none i).le))
+    rw [sum_const,card_univ,nsmul_eq_mul] at low
+    have top : m ≤ total x B N := (h.gap tp ht).trans
+      ((sub_le_self _ ((norm_nonneg _).trans (norm_point_le x B h.norm _))).trans (total_mono x B ht))
+    have high : m ≤ (Fintype.card ι:ℝ)*N*θ := by
+      rw [mul_right_comm]
+      exact low.trans (le_mul_of_one_le_right (h.mp.le.trans low)
+        (by exact_mod_cast (show 1 ≤ N by omega)))
+    nlinarith only [mul_le_mul top high h.mp.le (h.mp.le.trans top),h.rest,
+      mul_le_mul_of_nonneg_right h.gu (sq_nonneg m),sq_pos_of_pos h.mp]
+  obtain ⟨i,on⟩ := active
+  have sn : S.Nonempty := ⟨age i,mem_filter.mpr
+    ⟨mem_image_of_mem _ (mem_univ _),seen i a at' on⟩⟩
+  let D := S.max' sn
+  obtain ⟨da,dw⟩ := mem_filter.mp (show D ∈ S from max'_mem _ sn)
+  have md : m ≤ D := by obtain ⟨j,_,e⟩ := mem_image.mp da; exact (ma j).trans_eq e
+  refine ⟨D,da,md,dw,fun c gc => h.score ht at' md ?_ gc⟩
+  intro j k ak kt on
+  have le := (seen j k kt on).trans (sub_le_sub_left (total_mono x B ak) _)
+  exact ⟨last j,(info j).1,(info j).2,le_max' S _
+    (mem_filter.mpr ⟨mem_image_of_mem age (mem_univ j),le⟩)⟩
 
 end LongTails.Proofs.LogisticVisits
