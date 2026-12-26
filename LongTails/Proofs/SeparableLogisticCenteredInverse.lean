@@ -1,7 +1,7 @@
 import LongTails.Proofs.SeparableLogisticBoxInverse
 import LongTails.Proofs.SeparableLogisticGramInverse
 
-namespace LongTails.Proofs.SeparableLogisticWeightedInverse
+namespace LongTails.Proofs.SeparableLogisticBoxStep
 
 open LongTails.Proofs.SeparableLogisticBoxInverse
 open LongTails.Proofs.SeparableLogisticGramInverse
@@ -25,7 +25,8 @@ lemma exists_step (K : ι → ι → ℝ) (v m D : ι → ℝ) (a : ι) {l u : �
   let L := fun i => if i=a then l else 0
   let U := fun i => if i=a then u else D i
   let y := fun (q : ι → ℝ) i => v i-q i+off K q i
-  let F := fun q i => if i=a then v a+off K q a-odds (q a/m a) else m i*Real.sigmoid (-(y q i))
+  let next := fun q i => m i*Real.sigmoid (-(y q i))
+  let F := fun q i => if i=a then v a+off K (next q) a-odds (q a/m a) else next q i
   have hlp : 0 < l := by linarith
   have hlu' : L ≤ U := fun i => by by_cases hi : i=a <;> simp [L,U,hi,hlu,hD]
   have primary {q : ι → ℝ} (hq : q ∈ Set.Icc L U) : l ≤ q a ∧ q a ≤ u := by
@@ -44,10 +45,15 @@ lemma exists_step (K : ι → ι → ℝ) (v m D : ι → ℝ) (a : ι) {l u : �
   have qfrac {q : ι → ℝ} (hq : q ∈ Set.Icc L U) :
       l/m a ≤ q a/m a ∧ q a/m a ≤ u/m a :=
     ⟨div_le_div_of_nonneg_right (primary hq).1 (hm a).le,div_le_div_of_nonneg_right (primary hq).2 (hm a).le⟩
+  have small {q : ι → ℝ} (hq : q ∈ Set.Icc L U) (i : ι) (hi : i ≠ a) :
+      next q i ≤ D i :=
+    (mul_le_mul_of_nonneg_left ((sigmoid_neg_le_exp _).trans
+      (Real.exp_le_exp.mpr (neg_le_neg (cold hq i hi)))) (hm i).le).trans (hcold i hi)
+  have nn (q : ι → ℝ) (i : ι) : 0 ≤ next q i := mul_nonneg (hm i).le (Real.sigmoid_nonneg _)
   have fields {q : ι → ℝ} (hq : q ∈ Set.Icc L U) : l ≤ F q a ∧ F q a ≤ u := by
-    have hh := off_upper K q hK a (fun j hj => (secondary hq j hj).2.trans (hD' j))
+    have hh := off_upper K (next q) hK a (fun j hj => (small hq j hj).trans (hD' j))
     have ho := hh.trans (mul_le_mul_of_nonneg_right (hrows a) (by norm_num : 0 ≤ (1/64:ℝ)))
-    have hpos : 0 ≤ off K q a := Finset.sum_nonneg (fun j _ => mul_nonneg (hK _ _) (pos hq j))
+    have hpos : 0 ≤ off K (next q) a := Finset.sum_nonneg (fun j _ => mul_nonneg (hK _ _) (nn q j))
     obtain ⟨h₁,h₂⟩ := qfrac hq
     have ha := odds_order (div_pos hlp (hm a)) h₁ (h₂.trans_lt ufrac)
     have hb := odds_order ((div_pos hlp (hm a)).trans_le h₁) h₂ ufrac
@@ -55,90 +61,72 @@ lemma exists_step (K : ι → ι → ℝ) (v m D : ι → ℝ) (a : ι) {l u : �
     constructor <;> linarith only [ha,hb,hlo,hhi,ho,hpos]
   have hmap : Set.MapsTo F (Set.Icc L U) (Set.Icc L U) := by
     intro q hq
-    have hh (i : ι) (hi : i ≠ a) : 0 ≤ F q i ∧ F q i ≤ D i := by
-      simp only [F,ite_eq_right hi]
-      exact ⟨mul_nonneg (hm i).le (Real.sigmoid_nonneg _),(mul_le_mul_of_nonneg_left
-        ((sigmoid_neg_le_exp _).trans (Real.exp_le_exp.mpr (neg_le_neg (cold hq i hi)))) (hm i).le).trans (hcold i hi)⟩
-    constructor <;> intro i
-    · by_cases hi : i=a
-      · subst i; simpa only [L,ite_eq_left rfl] using (fields hq).1
-      · simpa only [L,ite_eq_right hi] using (hh i hi).1
-    · by_cases hi : i=a
-      · subst i; simpa only [U,ite_eq_left rfl] using (fields hq).2
-      · simpa only [U,ite_eq_right hi] using (hh i hi).2
-  have hcont : ∀ q ∈ Set.Icc L U, ∀ i, ContinuousAt (fun r => F r i) q := by
-    intro q hq i
-    by_cases hi : i=a
-    · simp only [F, ite_eq_left hi]
-      have quotient : Continuous (fun r : ι → ℝ => r a / m a) := (continuous_apply a).div_const _
-      have ho := (continuousAt_odds (div_pos (hlp.trans_le (primary hq).1) (hm a))
-        ((qfrac hq).2.trans_lt ufrac)).comp (f := fun r : ι → ℝ => r a / m a)
-          quotient.continuousAt
-      exact (continuousAt_const.add (continuous_off K a).continuousAt).sub ho
-    · simp only [F, ite_eq_right hi]
-      exact (continuous_const.mul (continuous_sigmoid.comp
-        ((continuous_const.sub (continuous_apply i)).add (continuous_off K i)).neg)).continuousAt
-  let c (i : ι) : ℝ := if i=a then 1 else 12
-  have ca : c a=1 := ite_eq_left rfl
-  have ci {i : ι} (hi : i ≠ a) : c i=12 := ite_eq_right hi
-  have contract {q r : ι → ℝ} (hq : q ∈ Set.Icc L U) (hr : r ∈ Set.Icc L U) {A : ℝ}
-      (h : ∀ i, c i*|q i-r i| ≤ A) (i : ι) : c i*|F q i-F r i| ≤ 3/4*A := by
-    have ha : |q a-r a| ≤ A := by have := h a; rwa [ca,one_mul] at this
-    have hj {j : ι} (hj : j ≠ a) : |q j-r j| ≤ A/12 := by have := h j; rw [ci hj] at this; linarith
-    have A0 := (abs_nonneg _).trans ha
-    by_cases hi : i=a
-    · subst i
-      have o := (off_close K q r hK a (fun j => hj)).trans
-        (mul_le_mul_of_nonneg_right (hrows a) (by linarith : 0 ≤ A/12))
-      have d := odds_close (m := m a) (hl.trans (primary hq).1) (hl.trans (primary hr).1)
-        ((primary hq).2.trans hu) ((primary hr).2.trans hu)
-      simp only [F,ite_eq_left rfl,ca,one_mul]
-      rw [show v a+off K q a-odds (q a/m a)-(v a+off K r a-odds (r a/m a))=
-        (off K q a-off K r a)-(odds (q a/m a)-odds (r a/m a)) by ring]
-      exact (abs_sub _ _).trans (by linarith)
-    · have all (j : ι) : |q j-r j| ≤ A := by
-        by_cases hja : j=a
-        · subst j; exact ha
-        · exact (hj hja).trans (by linarith)
-      have o := (off_close K q r hK i (fun j _ => all j)).trans
-        (mul_le_mul_of_nonneg_right (hrows i) A0)
-      have dy : |y q i-y r i| ≤ 37/12*A := by
+    constructor <;> intro i <;> by_cases hi : i=a
+    · subst i; exact (show L a=l from ite_eq_left rfl).le.trans (fields hq).1
+    · simpa only [L,F,ite_eq_right hi] using nn q i
+    · subst i; simpa only [U,ite_eq_left rfl] using (fields hq).2
+    · simpa only [U,F,ite_eq_right hi] using small hq i hi
+  have contract : ContractingWith (1/2) (hmap.restrict F (Set.Icc L U) (Set.Icc L U)) := by
+    refine ⟨by norm_num,LipschitzWith.of_dist_le_mul fun ⟨q,hq⟩ ⟨r,hr⟩ => ?_⟩
+    let A := dist q r
+    have hp : 0 ≤ A := dist_nonneg
+    have h (i : ι) : |q i-r i| ≤ A := by rw [← Real.dist_eq]; exact dist_le_pi_dist q r i
+    have tiny (i : ι) (hi : i ≠ a) : |next q i-next r i| ≤ A/16 := by
+      have o := (off_close K q r hK i (fun j _ => h j)).trans
+        (mul_le_mul_of_nonneg_right (hrows i) hp)
+      have dy : |y q i-y r i| ≤ 4*A := by
         dsimp only [y]
         rw [show v i-q i+off K q i-(v i-r i+off K r i)=(off K q i-off K r i)-(q i-r i) by ring]
-        exact (abs_sub _ _).trans (by linarith [hj hi])
+        exact (abs_sub _ _).trans (by linarith only [o,h i])
       have d := mul_le_mul_of_nonneg_left (sigmoid_close (cold hq i hi) (cold hr i hi)) (hm i).le
       rw [← mul_assoc] at d
       have d' := mul_le_mul ((hcold i hi).trans (hD' i)) dy (abs_nonneg _) (by norm_num)
-      simp only [F,ite_eq_right hi,ci hi]
+      unfold next
       rw [← mul_sub,abs_mul,abs_of_pos (hm i)]
-      linarith
-  let f (q : Set.Icc L U) : Set.Icc L U := ⟨F q.val,hmap q.property⟩
-  have fc : Continuous f := Continuous.subtype_mk (continuous_iff_continuousAt.mpr fun x =>
-    continuousAt_pi.mpr fun i => (hcont x.val x.property i).comp continuous_subtype_val.continuousAt) _
-  obtain ⟨⟨q,hq⟩,fix⟩ := contraction_fixed isCompact_Icc (Set.nonempty_Icc.mpr hlu') f fc c
-    (fun i => by by_cases hi : i=a <;> simp [c,hi])
-    (fun u v _ h i => contract u.property v.property h i)
-  have hf : F q=q := congrArg Subtype.val fix
+      linarith only [d,d']
+    change dist (F q) (F r) ≤ ((1/2:NNReal):ℝ)*A
+    norm_num
+    apply (dist_pi_le_iff (by positivity)).mpr
+    intro i
+    rw [Real.dist_eq]
+    by_cases hi : i=a
+    · subst i
+      have o := (off_close K (next q) (next r) hK a tiny).trans
+        (mul_le_mul_of_nonneg_right (hrows a) (by positivity : 0 ≤ A/16))
+      have d := odds_close (m:=m a) (hl.trans (primary hq).1) (hl.trans (primary hr).1)
+        ((primary hq).2.trans hu) ((primary hr).2.trans hu)
+      simp only [F,ite_eq_left rfl]
+      rw [sub_sub_sub_comm,add_sub_add_left_eq_sub]
+      exact (abs_sub _ _).trans (by linarith only [o,d,h a,hp])
+    · simp only [F,ite_eq_right hi]
+      linarith only [tiny i hi,hp]
+  obtain ⟨q,hq,fix,_⟩ := contract.exists_fixedPoint' isClosed_Icc.isComplete hmap
+    (Set.left_mem_Icc.mpr hlu') (edist_ne_top _ _)
+  have hf : F q=q := fix
+  have eq (i : ι) (hi : i ≠ a) : next q i=q i := by simpa only [F,ite_eq_right hi] using congrFun hf i
   refine ⟨q,(primary hq).1,(primary hq).2,secondary hq,?_⟩
   intro i
   by_cases hi : i=a
   · subst i
     have hf' := congrFun hf a
     simp only [F,ite_eq_left rfl] at hf'
+    have off_eq : off K (next q) a=off K q a := by
+      apply Finset.sum_congr rfl; intro j hj; rw [eq j (Finset.mem_erase.mp hj).1]
+    rw [off_eq] at hf'
     rw [show v a-q a+off K q a=odds (q a/m a) by linarith only [hf']]
     have hqp := div_pos (hlp.trans_le (primary hq).1) (hm a)
     rw [Real.sigmoid_def,neg_neg,odds,Real.exp_log (div_pos (by linarith [(qfrac hq).2]) hqp)]
     field_simp [(hm a).ne',(hlp.trans_le (primary hq).1).ne']
     ring
-  · simpa only [F,ite_eq_right hi,y] using (congrFun hf i).symm
+  · exact (eq i hi).symm
 
-end LongTails.Proofs.SeparableLogisticWeightedInverse
+end LongTails.Proofs.SeparableLogisticBoxStep
 
 namespace LongTails.Proofs.SeparableLogisticCenteredStep
 
 open LongTails.Proofs.SeparableLogisticBoxInverse
 open LongTails.Proofs.SeparableLogisticGramInverse
-open LongTails.Proofs.SeparableLogisticWeightedInverse
+open LongTails.Proofs.SeparableLogisticBoxStep
 
 noncomputable def offset (m w : ℝ) := Real.log (m/(8*w))
 

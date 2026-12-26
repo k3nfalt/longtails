@@ -27,9 +27,9 @@ lemma best_hit {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/Real.sqrt 
     (I : Instance p) {b : ℕ} (sc : sampleCount p ≤ b) :
     0 < bestStep p ∧ loss I.val ((stoppedStep I.val (bestStep p))^[
       min b (min (visitCount p) ⌈2144*(p.R/p.γ)^2*(1/Real.sqrt p.ε)⌉₊)] 0) ≤ p.ε := by
-  have ⟨n5, hc, ep, eu, gp, _⟩ := hp
+  have ⟨_, hc, ep, eu, gp, _⟩ := hp
   have e1 := eu.trans (by linarith only [Real.log_two_lt_d9] : Real.log 2 < 1)
-  obtain ⟨v,j,hj,good⟩ := visit_hit I (by omega) gp ep e1 (few_rows ep e1 fine)
+  obtain ⟨v,j,hj,good⟩ := visit_hit I gp ep e1 (few_rows ep e1 fine)
     (by linarith only [hc])
   obtain ⟨scalar,_,samples⟩ := fine_hits hp fine I
   have visits := choose_hit I ⟨v,stopped_reaches _ _ hj good⟩ scalar

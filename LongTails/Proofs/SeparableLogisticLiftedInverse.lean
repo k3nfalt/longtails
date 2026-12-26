@@ -89,57 +89,9 @@ lemma local_secant {x y o m : ℝ} (hm : 0 < m) (hx : |x-o| ≤ 1/8) (hy : |y-o|
 
 end LongTails.Proofs.SeparableLogisticSecants
 
-namespace LongTails.Proofs.SeparableLogisticRankInverse
-
-open scoped RealInnerProductSpace
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-noncomputable def rank (x : E) (d : ℝ) (v : E) := v-(d*⟪v,x⟫) • x
-
-noncomputable def inverse (x : E) (d : ℝ) (v : E) := rank x (d/(d-1)) v
-
-lemma add (x : E) (d : ℝ) (u v : E) : inverse x d (u+v)=inverse x d u+inverse x d v := by
-  simp only [inverse,rank,inner_add_left,mul_add,add_smul]; abel
-
-lemma sub (x : E) (d : ℝ) (u v : E) : inverse x d (u-v)=inverse x d u-inverse x d v := by
-  simp only [inverse,rank,inner_sub_left,mul_sub,sub_smul]; abel
-
-lemma axis (x : E) (d t : ℝ) (hx : ‖x‖=1) (hd : 1 < d) : inverse x d (t • x)=(-t/(d-1)) • x := by
-  rw [inverse,rank,real_inner_smul_left,real_inner_self_eq_norm_sq,hx,one_pow,mul_one,← sub_smul]
-  congr 1; field_simp [(by linarith : d-1 ≠ 0)]; ring
-
-lemma cancel (x : E) (d : ℝ) (hx : ‖x‖=1) (hd : 1 < d) (v : E) :
-    inverse x d (rank x d v)=v ∧ rank x d (inverse x d v)=v := by
-  have h (p q : ℝ) (hc : q+p*(1-q)=0) : rank x p (rank x q v)=v := by
-    rw [rank,rank,inner_sub_left,real_inner_smul_left,real_inner_self_eq_norm_sq,hx,one_pow,mul_one,
-      sub_sub,← add_smul,show q*⟪v,x⟫+p*(⟪v,x⟫-q*⟪v,x⟫)=(q+p*(1-q))*⟪v,x⟫ by ring,hc,zero_mul,zero_smul,sub_zero]
-  exact ⟨h _ _ (by field_simp [(by linarith : d-1 ≠ 0)]; ring),h _ _ (by field_simp [(by linarith : d-1 ≠ 0)]; ring)⟩
-
-lemma norm_le (x : E) (d : ℝ) (hx : ‖x‖=1) (hd : 2 ≤ d) (v : E) : ‖inverse x d v‖ ≤ ‖v‖ := by
-  let a := d/(d-1)
-  have hp : 0 ≤ a := div_nonneg (by linarith) (by linarith)
-  have ha : a ≤ 2 := (div_le_iff₀ (by linarith)).mpr (by linarith)
-  have hh : ‖inverse x d v‖^2 ≤ ‖v‖^2 := by
-    change ‖v-(a*⟪v,x⟫) • x‖^2 ≤ _
-    rw [norm_sub_sq_real,real_inner_smul_right,norm_smul,Real.norm_eq_abs,hx,mul_one,sq_abs]
-    nlinarith only [mul_nonneg (mul_nonneg hp (sub_nonneg.mpr ha)) (sq_nonneg ⟪v,x⟫)]
-  nlinarith only [hh,norm_nonneg v,norm_nonneg (inverse x d v)]
-
-omit [InnerProductSpace ℝ E] in
-lemma fixed_ball [CompleteSpace E] (f : E → E) (hzero : ‖f 0‖ ≤ 1/16)
-    (hlip : ∀ v,‖v‖ ≤ 1/8 → ∀ w,‖w‖ ≤ 1/8 → ‖f v-f w‖ ≤ (1/4)*‖v-w‖) :
-    ∃ v : E,‖v‖ ≤ 1/8 ∧ f v=v := by
-  apply SeparableLogisticExtremeMargin.FixedMain.fixed_point_in_ball f (r := 1/8) (by norm_num) (by linarith)
-  intro v w hv hw
-  linarith only [hlip v hv w hw,norm_nonneg (v-w)]
-
-end LongTails.Proofs.SeparableLogisticRankInverse
-
 namespace LongTails.Proofs.SeparableLogisticPhysicalInverse
 
 open LongTails.Proofs.SeparableLogisticSecants
-open LongTails.Proofs.SeparableLogisticRankInverse
 open scoped RealInnerProductSpace
 
 variable {ι E : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -165,85 +117,6 @@ lemma friction (x : ι → E) (m : ι → ℝ) (hm : ∀ i,0 < m i) (hx : ∀ i,
   refine ⟨a,fun i => ⟨hl i,hh i⟩,?_⟩
   intro i
   rw [grad,grad,← mul_sub,he i,inner_sub_left,inner_add_left,inner_add_left]; ring
-
-lemma rest_bound (x : ι → E) (hx : ∀ i,‖x i‖=1) (a : ι → ℝ) (ha : ∀ i,0 ≤ a i)
-    (i : ι) (u : E) :
-    ‖∑ j ∈ Finset.univ.erase i,(a j*⟪u,x j⟫) • x j‖ ≤ (∑ j ∈ Finset.univ.erase i,a j)*‖u‖ := by
-  apply (norm_sum_le ..).trans
-  rw [Finset.sum_mul]; apply Finset.sum_le_sum; intro j _
-  rw [norm_smul,Real.norm_eq_abs,hx,mul_one,abs_mul,abs_of_nonneg (ha j)]
-  apply mul_le_mul_of_nonneg_left _ (ha j)
-  simpa only [hx,mul_one] using abs_real_inner_le_norm u (x j)
-
-lemma decompose (x : ι → E) (m : ι → ℝ) (o u v : E) (a : ι → ℝ) (j : ι) (d : ℝ)
-    (he : ∀ i,grad x m (o+u) i-grad x m (o+v) i= -(a i*⟪u-v,x i⟫)) :
-    rank (x j) d (u-v)-(forward x m (o+u)-forward x m (o+v))=
-      ((a j-d)*⟪u-v,x j⟫) • x j +∑ i ∈ Finset.univ.erase j,(a i*⟪u-v,x i⟫) • x i := by
-  have hh (i : ι) : grad x m (o+u) i • x i-grad x m (o+v) i • x i= -((a i*⟪u-v,x i⟫) • x i) := by
-    rw [← sub_smul,he i,neg_smul]
-  have hsum : (∑ i,grad x m (o+u) i • x i)-(∑ i,grad x m (o+v) i • x i)= -∑ i,(a i*⟪u-v,x i⟫) • x i := by
-    rw [← Finset.sum_sub_distrib]; simp_rw [hh,Finset.sum_neg_distrib]
-  have hf : forward x m (o+u)-forward x m (o+v)= (u-v)+((∑ i,grad x m (o+u) i • x i)-(∑ i,grad x m (o+v) i • x i)) := by
-    dsimp only [forward]; abel
-  rw [hf,hsum,← Finset.sum_erase_add Finset.univ _ (Finset.mem_univ j),rank,sub_mul,sub_smul]; abel
-
-lemma inverse_lip (x : ι → E) (m : ι → ℝ) (hm : ∀ i,0 < m i) (hx : ∀ i,‖x i‖=1)
-    (o u v : E) (j : ι) (hu : ‖u‖ ≤ 1/8) (hv : ‖v‖ ≤ 1/8)
-    (hd : 16 ≤ curvature x m o j) (hc : (∑ i ∈ Finset.univ.erase j,curvature x m o i) ≤ 1/64) :
-    ‖(u-v)-inverse (x j) (curvature x m o j) (forward x m (o+u)-forward x m (o+v))‖ ≤
-      (1/4)*‖u-v‖ := by
-  let d := curvature x m o j
-  have hdp : 0 < d-1 := by change 0 < curvature x m o j-1; linarith
-  have hpos (i : ι) : 0 ≤ curvature x m o i := mul_nonneg (hm i).le (positive _).le
-  obtain ⟨a,ha,he⟩ := friction x m hm hx o u v hu hv
-  have ha' (i : ι) : 0 ≤ a i := (mul_nonneg (by norm_num) (hpos i)).trans (ha i).1
-  let z := ∑ i ∈ Finset.univ.erase j,(a i*⟪u-v,x i⟫) • x i
-  let c := (a j-d)*⟪u-v,x j⟫
-  have hmain : |a j-d|/(d-1) ≤ 1/6 := by
-    rw [div_le_iff₀ hdp,abs_le]; change 16 ≤ d at hd
-    have ha_j := ha j
-    change 7/8*d ≤ a j ∧ a j ≤ 8/7*d at ha_j
-    constructor <;> linarith only [hd,ha_j.1,ha_j.2]
-  have hnorm : ‖inverse (x j) d (c • x j)‖ ≤ (1/6)*‖u-v‖ := by
-    rw [axis _ _ _ (hx j) (by linarith),norm_smul,hx,mul_one,Real.norm_eq_abs,abs_div,abs_neg,abs_of_pos hdp]
-    dsimp only [c]; rw [abs_mul,mul_div_right_comm]
-    apply mul_le_mul hmain _ (abs_nonneg _) (by norm_num)
-    simpa only [hx,mul_one] using abs_real_inner_le_norm (u-v) (x j)
-  have hsum := Finset.sum_le_sum (s := Finset.univ.erase j) (fun i _ => (ha i).2)
-  rw [← Finset.mul_sum] at hsum
-  have hrest : ‖inverse (x j) d z‖ ≤ (1/28)*‖u-v‖ := by
-    apply (norm_le _ _ (hx j) (by dsimp only [d]; linarith) _).trans
-    apply (rest_bound x hx a ha' j _).trans
-    apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
-    linarith only [hsum,hc]
-  have hcomp := decompose x m o u v a j d he
-  change _=c • x j+z at hcomp
-  have hh := congrArg (inverse (x j) d) hcomp
-  rw [sub,(cancel _ _ (hx j) (by linarith) _).1,add] at hh
-  change ‖(u-v)-inverse (x j) d _‖ ≤ _
-  rw [hh]; exact (norm_add_le ..).trans (by linarith only [hnorm,hrest,norm_nonneg (u-v)])
-
-lemma solve [CompleteSpace E] (x : ι → E) (m : ι → ℝ) (hm : ∀ i,0 < m i) (hx : ∀ i,‖x i‖=1)
-    (o z : E) (j : ι) (hz : ‖z‖ ≤ 1/16) (hd : 16 ≤ curvature x m o j)
-    (hc : (∑ i ∈ Finset.univ.erase j,curvature x m o i) ≤ 1/64) :
-    ∃ u : E,‖u‖ ≤ 1/8 ∧ forward x m (o+u)=forward x m o+z := by
-  let d := curvature x m o j
-  let f := fun u => u-inverse (x j) d ((forward x m (o+u)-forward x m o)-z)
-  have hdiff (u v : E) : f u-f v=(u-v)-inverse (x j) d (forward x m (o+u)-forward x m (o+v)) := by
-    dsimp only [f]
-    simp only [SeparableLogisticRankInverse.sub]; abel
-  have hzero : ‖f 0‖ ≤ 1/16 := by
-    dsimp only [f]; rw [add_zero,sub_self,zero_sub,zero_sub,norm_neg]
-    exact (norm_le _ _ (hx j) (by dsimp only [d]; linarith) _).trans (by simpa using hz)
-  obtain ⟨u,hu,he⟩ := fixed_ball f hzero (fun u hu v hv => hdiff u v ▸ inverse_lip x m hm hx o u v j hu hv hd hc)
-  have hh : inverse (x j) d ((forward x m (o+u)-forward x m o)-z)=0 := by
-    change u-_=u at he; exact sub_eq_self.mp he
-  have h := (cancel (x j) d (hx j) (by dsimp only [d]; linarith) ((forward x m (o+u)-forward x m o)-z)).2
-  rw [hh,rank,inner_zero_left,mul_zero,zero_smul,sub_zero] at h
-  refine ⟨u,hu,?_⟩
-  calc
-    _ = ((forward x m (o+u)-forward x m o)-z)+(forward x m o+z) := by abel
-    _ = _ := by rw [← h,zero_add]
 
 end LongTails.Proofs.SeparableLogisticPhysicalInverse
 

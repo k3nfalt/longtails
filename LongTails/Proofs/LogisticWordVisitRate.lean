@@ -15,36 +15,13 @@ namespace LongTails.Proofs.LogisticTargetMisses
 noncomputable def visitCount (p : Params) : ℕ :=
   let κ := (p.R/p.γ)^2
   let K := ⌊Real.log (4*κ/p.ε)/Real.log 2⌋₊+1
-  let J := 3+⌈Real.log (8*κ^2)/Real.log 2⌉₊
   let n := (p.n : ℕ)
-  ⌈4*p.n*κ⌉₊+2*J*(K+(n-2)).choose (n-2)*(⌊64*κ⌋₊+(n-1)).choose (n-1)+1
+  ⌈4*p.n*κ⌉₊+(K+⌊20*κ⌋₊+2*n).choose (2*n)+1
 
 noncomputable def visitRate (p : Params) : ℝ :=
   256*((p.R/p.γ)^2)^3*visitCount p/p.ε^3/p.R^2
 
-lemma early_level {κ ε n : ℝ} (hc : 1 ≤ κ) (he : 0 < ε) (eu : ε < 1) (hn : 0 < n)
-    (i : ℕ) (large : n/(4*κ) < 2^(i+1)*(n*ε/2)) :
-    ⌊Real.log (4*κ/ε)/Real.log 2⌋₊+1-i < 3+⌈Real.log (8*κ^2)/Real.log 2⌉₊ := by
-  have kp := zero_lt_one.trans_le hc
-  have l := Real.log_pos (show (1:ℝ)<2 by norm_num)
-  have a : 1 ≤ 4*κ/ε := (le_div_iff₀ he).mpr (by linarith)
-  have low : (2:ℝ)^⌊Real.log (4*κ/ε)/Real.log 2⌋₊ ≤ 4*κ/ε := by
-    rw [← Real.log_le_log_iff (by positivity) (by positivity),Real.log_pow]
-    exact (le_div_iff₀ l).mp (Nat.floor_le (div_nonneg (Real.log_nonneg a) l.le))
-  have high : 8*κ^2 ≤ (2:ℝ)^⌈Real.log (8*κ^2)/Real.log 2⌉₊ := by
-    rw [← Real.log_le_log_iff (by positivity) (by positivity),Real.log_pow]
-    exact (div_le_iff₀ l).mp (Nat.le_ceil _)
-  have mid : 4*κ/ε < 2^(i+1)*(8*κ^2) := by
-    field_simp at large ⊢
-    linarith only [large]
-  have cmp := low.trans_lt (mid.trans_le (mul_le_mul_of_nonneg_left high (by positivity)))
-  rw [← pow_add] at cmp
-  have := (pow_lt_pow_iff_right₀ (by norm_num : (1:ℝ)<2)).mp cmp
-  omega
-
-variable {p : Params}
-
-lemma visit_hit (D : Instance p) (n2 : 2 ≤ (p.n : ℕ)) (hγ : 0 < p.γ) (hε : 0 < p.ε) (hu : p.ε < 1)
+lemma visit_hit (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (hu : p.ε < 1)
     (hm' : (p.n : ℝ)*p.ε/2 ≤ 1/2) (hκ : 1 ≤ (p.R/p.γ)^2) :
     0 < visitRate p ∧
       ∃ j ≤ visitCount p, loss D.val ((step D.val (visitRate p))^[j] 0) ≤ p.ε := by
@@ -57,9 +34,8 @@ lemma visit_hit (D : Instance p) (n2 : 2 ≤ (p.n : ℕ)) (hγ : 0 < p.γ) (hε 
   let h := 256*κ^3*N/p.ε^3
   let B := h/p.n
   let K := ⌊Real.log (4*κ/p.ε)/Real.log 2⌋₊+1
-  let J := 3+⌈Real.log (8*κ^2)/Real.log 2⌉₊
   let n := (p.n : ℕ)
-  let V := 2*J*(K+(n-2)).choose (n-2)*(⌊64*κ⌋₊+(n-1)).choose (n-1)
+  let V := (K+⌊20*κ⌋₊+2*n).choose (2*n)
   let θ := m^2/(8*κ^2*p.n^2*N)
   have hN : N = ⌈4*(p.n : ℝ)*κ⌉₊+V+1 := rfl
   have hN1 : (1:ℝ) ≤ N := by exact_mod_cast (show 1 ≤ N by omega)
@@ -104,21 +80,9 @@ lemma visit_hit (D : Instance p) (n2 : 2 ≤ (p.n : ℕ)) (hγ : 0 < p.γ) (hε 
     unfold θ
     rw [div_le_iff₀ (by positivity)]
     nlinarith only [high,pow_le_pow_left₀ hm.le hm' 2]
-  have w0 : ∑ i, weight x B 0 i = (p.n : ℝ)/2 := by
-    rw [Finset.sum_congr rfl fun i _ => show weight x B 0 i = 2⁻¹ by
-      simp [weight, point, Real.sigmoid_zero]]
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    ring
-  have base : (Fintype.card (Fin p.n) : ℝ)/2 ≤ total x B 1 := by
-    rw [Fintype.card_fin,total_succ,w0]
-    simp [total,coeff]
-  have early (i : ℕ) (l : (Fintype.card (Fin p.n):ℝ)/(4*κ) < 2^(i+1)*m) : K-i < J := by
-    rw [Fintype.card_fin] at l
-    exact early_level hκ hε hu (zero_lt_one.trans_le hn) i l
   have ctl : Control x u B θ (p.γ/p.R) m N :=
     ⟨hx,hu₁,hs,hg,rate,hB,hθ,tiny,hm,hmass,cap,rest⟩
-  have small := visit_count ctl (by rw [Fintype.card_fin]; exact n2) hκ hg2
-    (htotal.trans_lt top) (show 0 < J by unfold J; omega) early base
+  have small := visit_count ctl hκ hg2 (htotal.trans_lt top)
   rw [Fintype.card_fin] at small
   change (N:ℝ) ≤ 2*total x B N + V at small
   have e : (N : ℝ) = ⌈4*(p.n : ℝ)*κ⌉₊+V+1 := by exact_mod_cast hN

@@ -3,15 +3,13 @@ import LongTails.Proofs.LogisticWordRecords
 open Finset
 namespace LongTails.Proofs.LogisticVisits
 
-lemma masks {P : Finset ℕ} {K M J n t : ℕ} {read : ℕ → ℕ}
-    (sub : P ⊆ range K) (val : read (bits P)=t ∨ read (bits P)+1=t)
-    {A : Finset ℝ} {z : ℝ} (hz : z ∈ A) (sz : A.card ≤ n-1) (jp : 0 < J)
-    {m : ℝ} {W D : ℕ → ℝ}
-    (ages : ∀ i ∈ P, D i ∈ A) (top : ∀ i ∈ P, D i = z → K-i < J)
+lemma masks {P : Finset ℕ} {K n : ℕ} (sub : P ⊆ range K)
+    {A : Finset ℝ} (sz : A.card ≤ n) {m M : ℝ} {W D : ℕ → ℝ}
+    (ages : ∀ i ∈ P, D i ∈ A)
     (dp : ∀ i ∈ P, 0 < D i) (dw : ∀ i ∈ P, D i ≤ W i)
     (lo : ∀ i ∈ P, 2^i*m ≤ W i) (hi : ∀ i ∈ P, W i < 2^(i+1)*m)
-    (small : (∑ i ∈ P,2*(W i/D i)) ≤ (M:ℝ)) :
-    ∃ c ∈ library n K J M, Reads K M read c t := by
+    (small : (∑ i ∈ P,2*(W i/D i)) ≤ M) :
+    bits P ∈ records (2*n) (K+⌊M⌋₊) true := by
   classical
   have ex (a : ℝ) : ∃ l : ℕ, a ∈ P.image D →
       l ∈ P ∧ D l = a ∧ ∀ i ∈ P, D i = a → l ≤ i := by
@@ -32,13 +30,8 @@ lemma masks {P : Finset ℕ} {K M J n t : ℕ} {read : ℕ → ℕ}
     intro j h; obtain ⟨i,hi,rfl⟩ := mem_image.mp h
     exact sub (base i hi).1
   have sa : P.image D ⊆ A := image_subset_iff.mpr ages
-  have size : B.card ≤ n-1 := by rw [hB]; exact card_image_le.trans ((card_le_card sa).trans sz)
+  have size : B.card ≤ n := by rw [hB]; exact card_image_le.trans ((card_le_card sa).trans sz)
   let w := fun j => ∑ i ∈ P with f i=j, (2:ℕ)^(i-f i)
-  have pos (j) (hj : j ∈ B) : 0 < w j := by
-    obtain ⟨i,hi,eq⟩ := mem_image.mp hj
-    exact lt_of_lt_of_le (by positivity : 0 < (2:ℕ)^(i-f i))
-      (single_le_sum (f:=fun k => (2:ℕ)^(k-f k)) (fun _ _ => Nat.zero_le _)
-        (mem_filter.mpr ⟨hi,eq⟩ : i ∈ P.filter (fun k => f k=j)))
   have ms (i) (hi' : i ∈ P) : (2:ℝ)^(i-f i) ≤ 2*(W i/D i) := by
     obtain ⟨a,e,le⟩ := base i hi'
     have hh := (dw (f i) a).trans (hi _ a).le
@@ -50,7 +43,8 @@ lemma masks {P : Finset ℕ} {K M J n t : ℕ} {read : ℕ → ℕ}
         rw [show 2^(i-f i)*(2^(f i)*2*m) = 2*(2^(i-f i)*2^(f i)*m) by ring,
           ← pow_add,Nat.sub_add_cancel le]
       _ ≤ _ := by gcongr; exact lo _ hi'
-  have sum : ∑ j ∈ B,w j ≤ M := by
+  have sum : ∑ j ∈ B,w j ≤ ⌊M⌋₊ := by
+    apply Nat.le_floor
     unfold w
     rw [sum_fiberwise_of_maps_to (fun i h => mem_image_of_mem f h)]
     exact_mod_cast (sum_le_sum ms).trans small
@@ -62,21 +56,7 @@ lemma masks {P : Finset ℕ} {K M J n t : ℕ} {read : ℕ → ℕ}
     rw [mul_sum]; apply sum_congr rfl; intro i hi'
     obtain ⟨a,rfl⟩ := mem_filter.mp hi'
     rw [← pow_add,Nat.add_sub_of_le (base _ a).2.2]
-  apply record val size _ pos sum eq
-  have bound : ((P.image D).erase z).card ≤ n-2 := by
-    have h := card_le_card (erase_subset_erase z sa)
-    rw [card_erase_of_mem hz] at h
-    omega
-  by_cases h : z ∈ P.image D
-  · obtain ⟨p,e,_⟩ := hl z h
-    have lt := mem_range.mp (sub p)
-    refine ⟨K-l z,((P.image D).erase z).image l,top _ p e,
-      fun i hi' => sb (by rw [hB]; exact image_mono l (erase_subset _ _) hi'),
-      card_image_le.trans bound,?_⟩
-    rw [ite_eq_right (by omega : K-l z ≠ 0),show K-(K-l z)=l z by omega,hB,
-      union_comm,singleton_union,← image_insert,insert_erase h]
-  · refine ⟨0,B,jp,sb,?_,by simp⟩
-    rw [erase_eq_of_notMem h] at bound
-    rw [hB]; exact card_image_le.trans bound
+  simpa only [Nat.sub_zero,eq] using record size
+    (s:=0) (K:=K) (fun i h => ⟨Nat.zero_le _,(mem_range.mp (sb h)).le⟩) sum
 
 end LongTails.Proofs.LogisticVisits

@@ -51,9 +51,8 @@ lemma Stage.step (S : Stage F i j t l r) (G : Medium F) (ii : i ≤ F.N) (jj : j
   obtain ⟨l',r',h,c⟩ := S.follow G jj (by rw [le_div_iff₀ F.B0]; linarith only [F.B_big])
     F.window (by linarith only [F.L_le])
   refine ⟨l',r',h.trans S.sub,c,fun _ m => S.live G jj (h m),fun a m => ?_,fun a m => ?_⟩
-  · have v := c.inside a m
-    rw [Plan.orb_succ] at v ⊢
-    exact G.advance (S.sub (h m)) (S.cross.inside _ (h m)) v (S.low G ii jj (h m)) (S.y _ (h m)) jj
+  · rw [Plan.orb_succ]
+    exact G.advance (S.sub (h m)) (S.cross.inside _ (h m)) (S.low G ii jj (h m)) (S.y _ (h m)) jj
   · rw [Plan.orb_succ]
     have v := S.cross.inside a (h m)
     exact capZ_step (S.sub (h m)) (G.cap (S.sub (h m)) v (S.y _ (h m)) jj).1 v (S.z _ (h m))

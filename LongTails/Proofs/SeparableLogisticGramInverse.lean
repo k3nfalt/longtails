@@ -10,33 +10,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 noncomputable def off (K : ι → ι → ℝ) (q : ι → ℝ) (i : ι) : ℝ :=
   ∑ j ∈ Finset.univ.erase i, K i j*q j
 
-omit [DecidableEq ι] in
-lemma contraction_fixed {S : Set (ι → ℝ)} (compact : IsCompact S) (nonempty : S.Nonempty)
-    (f : S → S) (cont : Continuous f) (c : ι → ℝ) (hc : ∀ i, 0 < c i)
-    (h : ∀ (u v : S) (A : ℝ), (∀ i, c i*|u.val i-v.val i| ≤ A) →
-      ∀ i, c i*|(f u).val i-(f v).val i| ≤ 3/4*A) : ∃ u, f u = u := by
-  have := isCompact_iff_compactSpace.mp compact
-  have := nonempty.to_subtype
-  let D (u : S) := ‖fun i => c i*((f u).val i-u.val i)‖
-  have each (i : ι) : Continuous (fun u : S => c i*((f u).val i-u.val i)) :=
-    continuous_const.mul (((continuous_apply i).comp (continuous_subtype_val.comp cont)).sub
-      ((continuous_apply i).comp continuous_subtype_val))
-  have Dc : Continuous D := (continuous_pi each).norm
-  obtain ⟨u,_,least⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty Dc.continuousOn
-  have size (v : S) (i : ι) : c i*|(f v).val i-v.val i| ≤ D v := by
-    have := norm_le_pi_norm (fun i => c i*((f v).val i-v.val i)) i
-    rwa [Real.norm_eq_abs,abs_mul,abs_of_pos (hc i)] at this
-  have D0 : 0 ≤ D u := norm_nonneg _
-  have less : D (f u) ≤ 3/4*D u := by
-    refine (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun i => ?_
-    rw [Real.norm_eq_abs,abs_mul,abs_of_pos (hc i)]
-    exact h (f u) u (D u) (size u) i
-  have min : D u ≤ D (f u) := least (Set.mem_univ _)
-  refine ⟨u,Subtype.ext (funext fun i => ?_)⟩
-  have z : c i*|(f u).val i-u.val i| ≤ 0 := (size u i).trans (by linarith)
-  have z' : |(f u).val i-u.val i| ≤ 0 := by nlinarith [hc i,abs_nonneg ((f u).val i-u.val i)]
-  exact sub_eq_zero.mp (abs_nonpos_iff.mp z')
-
 lemma sigmoid_close {e x y : ℝ} (hx : e ≤ x) (hy : e ≤ y) :
     |Real.sigmoid (-x)-Real.sigmoid (-y)| ≤ Real.exp (-e)*|x-y| := by
   wlog o : x ≤ y generalizing x y
@@ -87,14 +60,6 @@ lemma odds_close {m q r : ℝ} (hq : 16 ≤ q) (hr : 16 ≤ r) (qm : q ≤ m/2) 
   rw [show Real.log (m-q)-Real.log q-(Real.log (m-r)-Real.log r)=
     (Real.log (m-q)-Real.log (m-r))-(Real.log q-Real.log r) by ring]
   exact (abs_sub _ _).trans (by linarith)
-
-lemma continuousAt_odds {x : ℝ} (hx : 0 < x) (hu : x < 1) : ContinuousAt odds x := by
-  unfold odds
-  exact ((continuousAt_const.sub continuousAt_id).div continuousAt_id hx.ne').log
-    (div_pos (sub_pos.mpr hu) hx).ne'
-
-lemma continuous_off (K : ι → ι → ℝ) (i : ι) : Continuous (fun q => off K q i) :=
-  continuous_finsetSum _ fun j _ => continuous_const.mul (continuous_apply j)
 
 lemma off_lower (K : ι → ι → ℝ) (q : ι → ℝ) (hK : ∀ i j, 0 ≤ K i j)
     (hq : ∀ j, 0 ≤ q j) (i j : ι) (h : j ≠ i) : K i j*q j ≤ off K q i := by
