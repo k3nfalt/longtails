@@ -49,7 +49,7 @@ lemma exists_coarse (p : Params) (hn : 5 ≤ (p.n : ℕ)) (hγ : 0 < p.γ) (hR :
     (hg : p.γ/p.R ≤ 1/8) (he : p.ε < Real.log 2) (hε : 0 < p.ε)
     (η : ℝ) (hη : 0 < η) (t : ℕ)
     (ht : (t : ℝ) ≤ (Real.log 2-p.ε)*(p.R/p.γ)^2/1048576) :
-    ∃ D : Instance p, p.ε < loss D.val ((stoppedStep D.val η)^[t] 0) := by
+    ∃ D : Hard p, p.ε < loss D.val ((stoppedStep D.val η)^[t] 0) := by
   let g := p.γ/p.R
   let h := η*p.R^2
   have g0 : 0 < g := div_pos hγ hR
@@ -83,7 +83,7 @@ lemma exists_coarse (p : Params) (hn : 5 ≤ (p.n : ℕ)) (hγ : 0 < p.γ) (hR :
     rw [← mul_div_assoc,← add_div,div_eq_iff np.ne',one_mul]
     exact_mod_cast (show 2*k+r = (p.n:ℕ) by omega)
   have ha : 0 ≤ α := by unfold α; positivity
-  obtain ⟨hc,D,run⟩ := sample p (by omega) (by omega) count hR hγ hg hm
+  obtain ⟨hc,D,run⟩ := sample p (by omega) (by omega) count (by omega) hR hγ hg hm
   refine ⟨D,run η t ?_⟩
   intro j hj
   apply he.trans_le

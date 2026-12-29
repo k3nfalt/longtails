@@ -48,11 +48,11 @@ variable {p : Params} {g : ℝ} {k : ℕ}
 def copies (m k : ℕ) : Index m → ℕ := Sum.elim (fun _ => 1) (fun _ => k)
 
 lemma embed (P : Lift F (g^2) k y) (hg : 0 < g) (hR : 0 < p.R) (hγ : p.R*g=p.γ)
-    (hm : 2 ≤ m) (hk : 1 ≤ k) (hn : m+k = (p.n:ℕ))
+    (hm : 2 ≤ m) (hk : 2 ≤ k) (hn : m+k = (p.n:ℕ))
     (v : Index m → Space (Index m)) (gram : ∀ i j, ⟪v i,v j⟫ = matrix F P.l P.a i j)
     (nv : ∀ i, ‖v i‖ ≤ 1) (unit : ∀ i, ‖v (.inl i)‖ = 1)
     (η : ℝ) (hB : B=η*p.R^2/(p.n:ℝ)) :
-    ∃ D : Instance p, ∃ x : ℕ → Index m → ℝ, (∀ i, x 0 i = 0) ∧
+    ∃ D : Hard p, ∃ x : ℕ → Index m → ℝ, (∀ i, x 0 i = 0) ∧
       (∀ t j, x (t+1) j = x t j + ∑ i, mult k i*sigmoid (-(B*x t i))*matrix F P.l P.a i j) ∧
       ∀ t, loss D.val ((step D.val η)^[t] 0) =
         ∑ i, (mult k i/(p.n:ℝ))*term (B*x t i) := by
@@ -108,7 +108,7 @@ lemma embed (P : Lift F (g^2) k y) (hg : 0 < g) (hR : 0 < p.R) (hγ : p.R*g=p.γ
       congr 3
       apply Finset.sum_congr rfl; intro i _
       rw [cm,real_inner_smul_left,smul_smul]; congr 1; rw [hB]; ring
-  refine ⟨⟨D,hD⟩,fun t i => ⟪W t,v i⟫,fun i => by simp [W],?_,?_⟩
+  refine ⟨⟨D,hD.1,hD.2,SeparableLogisticGroupedData.spare c e I v (by simp; omega)⟩,fun t i => ⟪W t,v i⟫,fun i => by simp [W],?_,?_⟩
   · intro t j
     dsimp only
     rw [show W (t+1) = U (W t) from Function.iterate_succ_apply' _ _ _]
@@ -119,18 +119,18 @@ lemma embed (P : Lift F (g^2) k y) (hg : 0 < g) (hR : 0 < p.R) (hγ : p.R*g=p.γ
     simp_rw [cm,real_inner_smul_left]
 
 lemma realize (P : Lift F (g^2) k y) (hg : 0 < g) (hR : 0 < p.R) (hγ : p.R*g=p.γ)
-    (hm : 2 ≤ m) (hk : 1 ≤ k) (hn : m+k = (p.n:ℕ)) (η : ℝ) (hB : B=η*p.R^2/(p.n:ℝ))
+    (hm : 2 ≤ m) (hk : 2 ≤ k) (hn : m+k = (p.n:ℕ)) (η : ℝ) (hB : B=η*p.R^2/(p.n:ℝ))
     {J : ℕ} {f : Fin m → ℝ} (w : Walk F B δ (g^2/100) f y J)
     (hy : ∀ i, 0 ≤ y i) (hd : 0 < δ) (ds : δ ≤ g^2/100) (du : δ ≤ 1)
     (nb : (p.n:ℝ) ≤ B) (budget : 8*B*err B δ J ≤ δ)
     (he : p.ε < log 2) (lossgap : p.ε*(p.n:ℝ) < δ/2) :
-    ∃ I : Instance p, ∀ t ≤ J, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p, ∀ t ≤ J, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   obtain ⟨v,gram,nv,unit⟩ := rows P (sq_nonneg _)
   obtain ⟨D,x,zero,stepx,riskx⟩ := embed P hg hR hγ hm hk hn v gram nv unit η hB
   have np : 0 < (p.n:ℝ) := by exact_mod_cast p.n.pos
   have n1 : 1 ≤ (p.n:ℝ) := by exact_mod_cast p.n.pos
   have R : Run P B δ J (fun t => x (t+1)) := by
-    refine ⟨hd,ds,du,n1.trans nb,by exact_mod_cast hk,?_,?_,budget,fun t => stepx (t+1)⟩
+    refine ⟨hd,ds,du,n1.trans nb,by exact_mod_cast (show 1 ≤ k by omega),?_,?_,budget,fun t => stepx (t+1)⟩
     · simpa only [← Nat.cast_add,hn] using nb
     · intro i j; rw [← gram]
       exact (abs_real_inner_le_norm _ _).trans

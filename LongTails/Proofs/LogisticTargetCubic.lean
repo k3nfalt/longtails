@@ -12,8 +12,8 @@ lemma cubic_hard {p : Params} (hp : spec.valid p)
     (gate : max (2^91*log (1/sqrt p.ε)) ((log (1/sqrt p.ε))^3) ≤ (p.R/p.γ)^2)
     (ch : (p.R/p.γ)^2 < 1/sqrt p.ε) {η : ℝ} (hη : 0 < η) (t : ℕ)
     (ht : t ≤ ⌊(p.R/p.γ)^2*(1/sqrt p.ε)/(2^18000*exp (3*2^42))⌋₊) :
-    ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
-  obtain ⟨I⟩ := instance_exists hp
+    ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+  obtain ⟨I⟩ := hard_exists hp
   obtain ⟨n5, hc, ep, _, gp, margin_le_radius⟩ := hp
   let H := 1/sqrt p.ε
   let L := log H

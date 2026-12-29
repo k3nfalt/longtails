@@ -30,6 +30,12 @@ noncomputable def margin {p : Params} (D : Data p) : ℝ :=
 
 def Instance (p : Params) := {D : Data p // margin D = p.γ ∧ radius D = p.R}
 
+def Spare {p : Params} (D : Data p) : Prop := ∃ u : Point p, ‖u‖ = 1 ∧ ∀ i, ⟪u, signed D i⟫ = 0
+
+def Hard (p : Params) := {D : Data p // margin D = p.γ ∧ radius D = p.R ∧ Spare D}
+
+def Hard.toInstance {p : Params} (I : Hard p) : Instance p := ⟨I.val, I.2.1, I.2.2.1⟩
+
 noncomputable def loss {p : Params} (D : Data p) (w : Point p) : ℝ :=
   (∑ i, Real.log (1 + Real.exp (-⟪w, signed D i⟫))) / (p.n : ℝ)
 
@@ -40,9 +46,10 @@ noncomputable def answer {p : Params} (D : Data p) (w : Point p) : Point p × Bo
   classical
   exact (gradient D w, decide (loss D w ≤ p.ε))
 
-noncomputable def gd (p : Params) (η : ℝ) : Algorithm (Point p) (Point p × Bool) (Point p) where
+noncomputable def gd (p : Params) (η : ℝ) (w₀ : Point p) :
+    Algorithm (Point p) (Point p × Bool) (Point p) where
   State := Point p
-  initial := fun _ => 0
+  initial := fun _ => w₀
   query := fun w => (0, w)
   update := fun w r => if r.2 then w else w - η • r.1
   output := id
@@ -59,7 +66,7 @@ noncomputable def spec : Setup where
     0 < p.ε ∧ p.ε < Real.log 2 ∧ 0 < p.γ ∧ p.γ ≤ p.R
   admissible _ D O :=
     ∀ history q seed, O.answer history q seed = answer D.val q.2
-  allowedAlgorithm p A := ∃ η : ℝ, 0 < η ∧ A = gd p η
+  allowedAlgorithm p A := ∃ η : ℝ, ∃ w₀ : Point p, 0 < η ∧ A = gd p η w₀
   successful p D out P := ∀ᵐ ω ∂(P : Measure _), loss D.val (out ω) ≤ p.ε
 
 end LongTails.Proofs.SeparableLogisticSquare

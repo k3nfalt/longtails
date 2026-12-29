@@ -14,7 +14,7 @@ lemma large_scale {p : Params} (hp : spec.valid p)
     (fine : (p.n : ℝ) < 1/sqrt p.ε) (large : 1/sqrt p.ε ≤ (p.R/p.γ)^2)
     {η : ℝ} (hη : 0 < η) (t : ℕ)
     (ht : t ≤ ⌊(p.R/p.γ)^2*(1/sqrt p.ε)/2^720⌋₊) :
-    ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   have ⟨n5, hc, ep, eu, gp, hR⟩ := hp
   have rp := gp.trans_le hR
   set H := 1/sqrt p.ε with hH
@@ -58,6 +58,7 @@ lemma large_scale {p : Params} (hp : spec.valid p)
     exact mul_le_of_le_one_left H0.le (by norm_num)
   have cbig : (10:ℝ)^201 ≤ c := small.le.trans large
   apply SeparableLogisticVariablePadding.realize 3 (by decide) (by change 3 < (p.n : ℕ); omega)
+    (by change 3+1 < (p.n : ℕ); omega)
     rp gp ep (c-1) (by linarith) (by linarith) η hη t
   dsimp only
   intro _ α hα _
@@ -107,7 +108,7 @@ lemma large_hard {p : Params} (hp : spec.valid p)
     (fine : (p.n : ℝ) < 1/sqrt p.ε) (large : 1/sqrt p.ε ≤ (p.R/p.γ)^2)
     {η : ℝ} (hη : 0 < η) (t : ℕ)
     (ht : t ≤ ⌊(p.R/p.γ)^2*(1/sqrt p.ε)/exp (10^34)⌋₊) :
-    ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   apply large_scale hp fine large hη t
   apply ht.trans (Nat.floor_mono _)
   apply div_le_div_of_nonneg_left (by positivity) (by positivity)

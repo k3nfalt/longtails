@@ -192,14 +192,13 @@ lemma signed_norm_square {q : Sq} (D : SeparableLogisticSquare.Data q) (i : Fin 
 
 lemma padded (hγ : 0 < p.γ) (hnd : (p.n : ℕ) ≤ p.d) (J : SeparableLogisticSquare.Data (square p))
     (hm : SeparableLogisticSquare.margin J = p.γ) (hr : SeparableLogisticSquare.radius J = p.R)
-    (ρ : SeparableLogisticLossGD.Point p ≃ₗᵢ[ℝ] SeparableLogisticLossGD.Point p)
-    (w₀ : SeparableLogisticLossGD.Point p) (hρ : ∀ i : Fin p.n, ρ w₀ (Fin.castLE hnd i) = 0) :
+    (ρ : SeparableLogisticLossGD.Point p ≃ₗᵢ[ℝ] SeparableLogisticLossGD.Point p) :
     ∃ (D' : SeparableLogisticLossGD.Data p)
       (Φ : SeparableLogisticLossGD.Point p →ₗ[ℝ] SeparableLogisticSquare.Point (square p)),
       SeparableLogisticLossGD.margin D' = p.γ ∧ SeparableLogisticLossGD.radius D' = p.R ∧
       (∀ w i, ⟪Φ w, SeparableLogisticSquare.signed J i⟫ = ⟪w, SeparableLogisticLossGD.signed D' i⟫) ∧
       (∀ i, Φ (SeparableLogisticLossGD.signed D' i) = SeparableLogisticSquare.signed J i) ∧
-      Φ w₀ = 0 := by
+      ∀ w, Φ w = pull (Fin.castLEEmb hnd) (ρ w) := by
   let e : Fin p.n ↪ Fin p.d := Fin.castLEEmb hnd
   let z : Fin p.n → EuclideanSpace ℝ (Fin p.n) := SeparableLogisticSquare.signed J
   let ψ : EuclideanSpace ℝ (Fin p.n) →ₗᵢ[ℝ] SeparableLogisticLossGD.Point p :=
@@ -240,9 +239,7 @@ lemma padded (hγ : 0 < p.γ) (hnd : (p.n : ℕ) ≤ p.d) (J : SeparableLogistic
     change pull e (ρ (ρ.symm (push e (z i)))) = z i
     rw [LinearIsometryEquiv.apply_symm_apply]
     exact pull_push e (z i)
-  · change pull e (ρ w₀) = 0
-    ext i
-    simp [pull, e, hρ]
+  · exact fun _ => rfl
 
 lemma projected (hγ : 0 < p.γ) (D' : SeparableLogisticLossGD.Data p)
     (hm : SeparableLogisticLossGD.margin D' = p.γ) (hr : SeparableLogisticLossGD.radius D' = p.R) :
@@ -360,24 +357,66 @@ lemma upper (U : SeparableLogisticLossGD.Params → ℕ) (η : Sq → ℝ)
     exact (hit _ (valid_square hp) ⟨J, hm, hr⟩).2
   · intro p hp
     obtain ⟨D⟩ := LongTails.Proofs.LogisticTargetLoss.instance_exists (valid_square hp)
-    exact ⟨_, 0, (hit _ (valid_square hp) D).1, Or.inr rfl, rfl⟩
+    exact ⟨_, 0, (hit _ (valid_square hp) D).1, rfl⟩
 
 lemma lower (B : SeparableLogisticLossGD.Params → ℕ)
     (hB : ∀ p : SeparableLogisticLossGD.Params, B p = B ⟨p.n, p.n, p.ε, p.γ, p.R⟩)
     (miss : ∀ q, SeparableLogisticSquare.spec.valid q → ∀ η : ℝ, 0 < η →
-      ∀ j < B ⟨q.n, q.n, q.ε, q.γ, q.R⟩, ∃ I : SeparableLogisticSquare.Instance q,
+      ∀ j < B ⟨q.n, q.n, q.ε, q.γ, q.R⟩, ∃ I : SeparableLogisticSquare.Hard q,
         q.ε < SeparableLogisticSquare.loss I.val ((SeparableLogisticExecution.stoppedStep I.val η)^[j] 0)) :
     NonConvergence SeparableLogisticLossGD.spec (fun p _ => B p) := by
-  rintro p hp _ ⟨η, w₀, hη, hw, rfl⟩ b hb
+  rintro p hp _ ⟨η, w₀, hη, rfl⟩ b hb
   obtain ⟨I, hI⟩ := miss _ (valid_square hp) η hη (b (0 : Fin 1)) ((hb (0 : Fin 1)).trans_le (hB p).le)
   obtain ⟨_, hnd, _, _, _, hγ, _⟩ := hp
-  obtain ⟨ρ, hρ⟩ := StartFrame.frame hnd w₀ hw
-  obtain ⟨D', Φ, hm, hr, h1, h2, h0⟩ := padded hγ hnd I.val I.2.1 I.2.2 ρ w₀ hρ
+  obtain ⟨u, hu, hz⟩ := I.2.2.2
+  let e : Fin p.n ↪ Fin p.d := Fin.castLEEmb hnd
+  obtain ⟨ρ, hρ⟩ := StartFrame.aim w₀ (push e u) ((push_norm e u).trans hu)
+  obtain ⟨D', Φ, hm, hr, h1, h2, h0⟩ := padded hγ hnd I.val I.2.1 I.2.2.1 ρ
   refine ⟨⟨D', hm, hr⟩, exactOracle ⟨D', hm, hr⟩, fun _ _ _ => rfl, misses ⟨D', hm, hr⟩ η w₀ b ?_⟩
+  have hΦ : Φ w₀ = ‖w₀‖ • u := by
+    refine (h0 w₀).trans ?_
+    change pullL e (ρ w₀) = _
+    rw [hρ]
+    exact (map_smul (pullL e) ‖w₀‖ (push e u)).trans (congrArg _ (pull_push e u))
   have key := iterate_map D' I.val Φ h1 h2 η (b (0 : Fin 1)) w₀
-  rw [h0] at key
-  exact hI.trans_eq ((congrArg (SeparableLogisticSquare.loss I.val) key).symm.trans
-    (loss_map D' I.val Φ h1 _))
+  rw [hΦ] at key
+  have shift := SeparableLogisticExecution.stopped_shift I.val η (u := ‖w₀‖ • u)
+    (fun i => by rw [real_inner_smul_left, hz i, mul_zero]) (b (0 : Fin 1)) 0
+  rw [add_zero] at shift
+  exact hI.trans_eq (shift.symm.trans ((congrArg (SeparableLogisticSquare.loss I.val) key).symm.trans
+    (loss_map D' I.val Φ h1 _)))
+
+lemma rotate {q : Sq} (I : SeparableLogisticSquare.Hard q) (w₀ : SeparableLogisticSquare.Point q)
+    (hγ : 0 < q.γ) :
+    ∃ J : SeparableLogisticSquare.Instance q, ∀ η K,
+      SeparableLogisticSquare.loss J.val ((SeparableLogisticExecution.stoppedStep J.val η)^[K] w₀) =
+        SeparableLogisticSquare.loss I.val ((SeparableLogisticExecution.stoppedStep I.val η)^[K] 0) := by
+  let p : SeparableLogisticLossGD.Params := ⟨q.n, q.n, q.ε, q.γ, q.R⟩
+  obtain ⟨u, hu, hz⟩ := I.2.2.2
+  let e : Fin p.n ↪ Fin p.d := Fin.castLEEmb le_rfl
+  obtain ⟨ρ, hρ⟩ := StartFrame.aim w₀ (push e u) ((push_norm e u).trans hu)
+  obtain ⟨D', Φ, hm, hr, h1, h2, h0⟩ := padded (p := p) hγ le_rfl I.val I.2.1 I.2.2.1 ρ
+  let J : SeparableLogisticSquare.Data q := ⟨D'.x, D'.positive⟩
+  let Ψ : SeparableLogisticLossGD.Point p →ₗ[ℝ] SeparableLogisticSquare.Point (square p) := LinearMap.id
+  have k1 : ∀ v i, ⟪Ψ v, SeparableLogisticSquare.signed J i⟫ =
+      ⟪v, SeparableLogisticLossGD.signed D' i⟫ := fun _ _ => rfl
+  have k2 : ∀ i, Ψ (SeparableLogisticLossGD.signed D' i) = SeparableLogisticSquare.signed J i :=
+    fun _ => rfl
+  have hΦ : Φ w₀ = ‖w₀‖ • u := by
+    rw [h0, hρ]
+    change pullL e (‖w₀‖ • push e u) = _
+    rw [map_smul]
+    exact congrArg _ (pull_push e u)
+  refine ⟨⟨J, hm, hr⟩, fun η K => ?_⟩
+  have hJ : (SeparableLogisticExecution.stoppedStep J η)^[K] w₀ = Ψ ((stoppedStep D' η)^[K] w₀) :=
+    (iterate_map D' J Ψ k1 k2 η K w₀).symm
+  have key := iterate_map D' I.val Φ h1 h2 η K w₀
+  rw [hΦ] at key
+  have shift := SeparableLogisticExecution.stopped_shift I.val η (u := ‖w₀‖ • u)
+    (fun i => by rw [real_inner_smul_left, hz i, mul_zero]) K 0
+  rw [add_zero] at shift
+  exact (congrArg (SeparableLogisticSquare.loss J) hJ).trans ((loss_map D' J Ψ k1 _).trans
+    ((loss_map D' I.val Φ h1 _).symm.trans ((congrArg (SeparableLogisticSquare.loss I.val) key).trans shift)))
 
 lemma valid_lift {q : Sq} (hq : SeparableLogisticSquare.spec.valid q) :
     SeparableLogisticLossGD.spec.valid ⟨q.n, q.n, q.ε, q.γ, q.R⟩ := by
@@ -391,60 +430,79 @@ lemma square_upper {U : SeparableLogisticLossGD.Params → Fin 1 → ℕ}
   obtain ⟨A, hh, ha⟩ := hi
   let η : Sq → ℝ := fun q =>
     if hq : SeparableLogisticSquare.spec.valid q then (ha _ (valid_lift hq)).choose else 1
+  let w : (q : Sq) → SeparableLogisticSquare.Point q := fun q =>
+    if hq : SeparableLogisticSquare.spec.valid q then (ha _ (valid_lift hq)).choose_spec.choose else 0
   have hη {q : Sq} (hq : SeparableLogisticSquare.spec.valid q) :
-      0 < η q ∧ A ⟨q.n, q.n, q.ε, q.γ, q.R⟩ = SeparableLogisticLossGD.gd ⟨q.n, q.n, q.ε, q.γ, q.R⟩ (η q) 0 := by
-    simp only [η, hq, dite_true]
-    obtain ⟨w₀, h1, h2, h3⟩ := (ha _ (valid_lift hq)).choose_spec
-    rcases h2 with h2 | rfl
-    · exact absurd h2 (lt_irrefl _)
-    · exact ⟨h1, h3⟩
-  refine ⟨fun q => SeparableLogisticSquare.gd q (η q), ?_, fun q hq => ⟨η q, (hη hq).1, rfl⟩⟩
+      0 < η q ∧ A ⟨q.n, q.n, q.ε, q.γ, q.R⟩ =
+        SeparableLogisticLossGD.gd ⟨q.n, q.n, q.ε, q.γ, q.R⟩ (η q) (w q) := by
+    have e1 : η q = (ha _ (valid_lift hq)).choose := dite_eq_left hq
+    have e2 : w q = (ha _ (valid_lift hq)).choose_spec.choose := dite_eq_left hq
+    rw [e1, e2]
+    exact (ha _ (valid_lift hq)).choose_spec.choose_spec
+  refine ⟨fun q => SeparableLogisticSquare.gd q (η q) (w q), ?_,
+    fun q hq => ⟨η q, w q, (hη hq).1, rfl⟩⟩
   intro q hq I O hO
   apply Filter.Eventually.of_forall
   intro ω
   let p : SeparableLogisticLossGD.Params := ⟨q.n, q.n, q.ε, q.γ, q.R⟩
   have hb : U p = fun _ => U p (0 : Fin 1) := funext fun i => by fin_cases i; rfl
   change SeparableLogisticSquare.loss I.val
-    (execute O (SeparableLogisticSquare.gd q (η q)) (U p) ω.1 ω.2) ≤ q.ε
+    (execute O (SeparableLogisticSquare.gd q (η q) (w q)) (U p) ω.1 ω.2) ≤ q.ε
   rw [hb]
   refine (congrArg (SeparableLogisticSquare.loss I.val)
-    (SeparableLogisticExecution.execute_stopped q I (η q) O hO (U p 0) ω.1 ω.2)).le.trans ?_
-  obtain ⟨D', Φ, hm, hr, h1, h2, -⟩ := padded (p := p) hq.2.2.2.2.1 le_rfl I.val I.2.1 I.2.2
-    (LinearIsometryEquiv.refl ℝ _) 0 (fun i => by simp)
+    (SeparableLogisticExecution.execute_stopped q I (η q) O hO (U p 0) (w q) ω.1 ω.2)).le.trans ?_
+  let D' : SeparableLogisticLossGD.Data p := ⟨I.val.x, I.val.positive⟩
+  have hm : SeparableLogisticLossGD.margin D' = p.γ := I.2.1
+  have hr : SeparableLogisticLossGD.radius D' = p.R := I.2.2
+  let Φ : SeparableLogisticLossGD.Point p →ₗ[ℝ] SeparableLogisticSquare.Point (square p) := LinearMap.id
+  have h1 : ∀ v i, ⟪Φ v, SeparableLogisticSquare.signed I.val i⟫ =
+      ⟪v, SeparableLogisticLossGD.signed D' i⟫ := fun _ _ => rfl
+  have h2 : ∀ i, Φ (SeparableLogisticLossGD.signed D' i) = SeparableLogisticSquare.signed I.val i :=
+    fun _ => rfl
   have hs := hh p (valid_lift hq) ⟨D', hm, hr⟩ (exactOracle ⟨D', hm, hr⟩) (fun _ _ _ => rfl)
   change ∀ᵐ ω ∂((A p).law : MeasureTheory.Measure _).prod ((exactOracle ⟨D', hm, hr⟩).law : MeasureTheory.Measure _),
     SeparableLogisticLossGD.loss D' (execute (exactOracle ⟨D', hm, hr⟩) (A p) (U p) ω.1 ω.2) ≤ p.ε at hs
   rw [(hη hq).2, hb] at hs
   obtain ⟨s, hs⟩ := hs.exists
-  rw [execute_stopped ⟨D', hm, hr⟩ (η q) 0 _ (fun _ _ _ => rfl) (U p 0) s.1 s.2] at hs
-  have hit := iterate_map D' I.val Φ h1 h2 (η q) (U p 0) 0
-  rw [map_zero] at hit
-  exact ((congrArg (SeparableLogisticSquare.loss I.val) hit).symm.trans (loss_map D' I.val Φ h1 _)).le.trans hs
+  rw [execute_stopped ⟨D', hm, hr⟩ (η q) (w q) _ (fun _ _ _ => rfl) (U p 0) s.1 s.2] at hs
+  have hit : (SeparableLogisticExecution.stoppedStep I.val (η q))^[U p 0] (w q) =
+      Φ ((stoppedStep D' (η q))^[U p 0] (w q)) :=
+    (iterate_map D' I.val Φ h1 h2 (η q) (U p 0) (w q)).symm
+  exact ((congrArg (SeparableLogisticSquare.loss I.val) hit).trans (loss_map D' I.val Φ h1 _)).le.trans hs
 
 lemma square_lower {B : SeparableLogisticLossGD.Params → Fin 1 → ℕ}
     (lo : NonConvergence SeparableLogisticLossGD.spec B) :
     NonConvergence SeparableLogisticSquare.spec (fun q => B ⟨q.n, q.n, q.ε, q.γ, q.R⟩) := by
-  rintro q hq _ ⟨η, hη, rfl⟩ b hb
+  rintro q hq _ ⟨η, w₀, hη, rfl⟩ b hb
   let p : SeparableLogisticLossGD.Params := ⟨q.n, q.n, q.ε, q.γ, q.R⟩
   obtain ⟨D', O, hO, hfail⟩ :=
-    lo p (valid_lift hq) (SeparableLogisticLossGD.gd p η 0) ⟨η, 0, hη, Or.inr rfl, rfl⟩ b hb
-  obtain ⟨J, Φ, hm, hr, h1, h2⟩ := projected hq.2.2.2.2.1 D'.val D'.2.1 D'.2.2
+    lo p (valid_lift hq) (SeparableLogisticLossGD.gd p η w₀) ⟨η, w₀, hη, rfl⟩ b hb
+  let J : SeparableLogisticSquare.Data q := ⟨D'.val.x, D'.val.positive⟩
+  have hm : SeparableLogisticSquare.margin J = q.γ := D'.2.1
+  have hr : SeparableLogisticSquare.radius J = q.R := D'.2.2
+  let Φ : SeparableLogisticLossGD.Point p →ₗ[ℝ] SeparableLogisticSquare.Point (square p) := LinearMap.id
+  have h1 : ∀ v i, ⟪Φ v, SeparableLogisticSquare.signed J i⟫ =
+      ⟪v, SeparableLogisticLossGD.signed D'.val i⟫ := fun _ _ => rfl
+  have h2 : ∀ i, Φ (SeparableLogisticLossGD.signed D'.val i) = SeparableLogisticSquare.signed J i :=
+    fun _ => rfl
   refine ⟨⟨J, hm, hr⟩, SeparableLogisticLowerExecution.exactOracle ⟨J, hm, hr⟩, fun _ _ _ => rfl,
-    SeparableLogisticLowerExecution.misses ⟨J, hm, hr⟩ η b ?_⟩
-  change p.ε < SeparableLogisticSquare.loss J ((SeparableLogisticExecution.stoppedStep J η)^[b (0 : Fin 1)] 0)
-  have hit := iterate_map D'.val J Φ h1 h2 η (b (0 : Fin 1)) 0
-  rw [map_zero] at hit
-  rw [← hit, loss_map D'.val J Φ h1]
+    SeparableLogisticLowerExecution.misses ⟨J, hm, hr⟩ η w₀ b ?_⟩
+  change p.ε < SeparableLogisticSquare.loss J ((SeparableLogisticExecution.stoppedStep J η)^[b (0 : Fin 1)] w₀)
+  have hit : (SeparableLogisticExecution.stoppedStep J η)^[b (0 : Fin 1)] w₀ =
+      Φ ((stoppedStep D'.val η)^[b (0 : Fin 1)] w₀) :=
+    (iterate_map D'.val J Φ h1 h2 η (b (0 : Fin 1)) w₀).symm
+  refine lt_of_lt_of_eq ?_ ((congrArg (SeparableLogisticSquare.loss J) hit).trans
+    (loss_map D'.val J Φ h1 _)).symm
   by_contra hle
   rw [not_lt] at hle
   apply hfail
   have hb' : b = fun _ => b (0 : Fin 1) := funext fun i => by fin_cases i; rfl
   apply Filter.Eventually.of_forall
   intro ω
-  change SeparableLogisticLossGD.loss D'.val (execute O (SeparableLogisticLossGD.gd p η 0) b ω.1 ω.2) ≤ p.ε
+  change SeparableLogisticLossGD.loss D'.val (execute O (SeparableLogisticLossGD.gd p η w₀) b ω.1 ω.2) ≤ p.ε
   rw [hb']
   exact (congrArg (SeparableLogisticLossGD.loss D'.val)
-    (execute_stopped D' η 0 O hO (b (0 : Fin 1)) ω.1 ω.2)).le.trans hle
+    (execute_stopped D' η w₀ O hO (b (0 : Fin 1)) ω.1 ω.2)).le.trans hle
 
 end Templates
 

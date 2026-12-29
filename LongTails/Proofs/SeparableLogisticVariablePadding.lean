@@ -20,13 +20,13 @@ lemma radius {p q : Params} (D : Instance p) (e : Fin p.n ↪ Fin q.n) (b : Fin 
     | inr z => simpa [rows,norm_smul,base,abs_of_pos pos] using le
   · simp [dataset,rows,same,eq,D.property.2]
 
-lemma realize {p : Params} (d : ℕ+) (hd : 2≤(d:ℕ)) (hn : (d:ℕ)<p.n)
+lemma realize {p : Params} (d : ℕ+) (hd : 2≤(d:ℕ)) (hn : (d:ℕ)<p.n) (hs : (d:ℕ)+1<p.n)
     (rp : 0<p.R) (gp : 0<p.γ) (ep : 0<p.ε) (u : ℝ) (u1 : 1≤u)
     (room : u+1≤(p.R/p.γ)^2) (η : ℝ) (hp : 0<η) (t : ℕ)
     (hard : let q : Params := ⟨d,2*p.ε,p.R/Real.sqrt u,p.R⟩
       ∀ _I : Instance q,∀ α : ℝ, η/2≤α → α≤η →
         ∃ D : Instance q,q.ε<loss D.val ((stoppedStep D.val α)^[t] 0)) :
-    ∃ I : Instance p,p.ε<loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p,p.ε<loss I.val ((stoppedStep I.val η)^[t] 0) := by
   let c:=(p.R/p.γ)^2
   let filler:=p.R/Real.sqrt (c-u)
   let q : Params := ⟨d,2*p.ε,p.R/Real.sqrt u,p.R⟩
@@ -67,7 +67,7 @@ lemma realize {p : Params} (d : ℕ+) (hd : 2≤(d:ℕ)) (hn : (d:ℕ)<p.n)
     apply (div_le_one np).mpr
     have o : (d:ℝ)*k≤(p.n:ℝ) := by exact_mod_cast (show (d:ℕ)*k≤(p.n:ℕ) by omega)
     linarith only [o]
-  obtain ⟨D,bad⟩ := hard I (η*μ) (by linarith only [mul_le_mul_of_nonneg_left mu hp.le])
+  obtain ⟨D,bad⟩ := hard I.toInstance (η*μ) (by linarith only [mul_le_mul_of_nonneg_left mu hp.le])
     (mul_le_of_le_one_right hp.le top)
   let raw := dataset D.val e b f
   let data : Data p := ⟨raw.x,raw.positive⟩
@@ -75,6 +75,14 @@ lemma realize {p : Params} (d : ℕ+) (hd : 2≤(d:ℕ)) (hn : (d:ℕ)<p.n)
   have rad := radius D e b f hk fp fr
   have risk := SeparableLogisticPaddedExecution.misses_core D e b ne f hk η t
     (show outer.ε≤μ*q.ε by change p.ε≤μ*(2*p.ε);nlinarith only [mul_le_mul_of_nonneg_right mu ep.le]) bad
-  exact ⟨⟨data,gm,rad⟩,risk⟩
+  have spare : Spare data := by
+    refine SeparableLogisticExecution.spare_of_factor data
+      (fun j => (f.symm j).elim (fun v => Sum.inl v.1) (fun _ => Sum.inr ()))
+      (Sum.elim (fun i => embed e (signed D.val i)) (fun _ => outer.R • base b))
+      (by simpa using hs) (fun j => ?_)
+    change (if raw.positive j then raw.x j else -raw.x j) = _
+    simp only [raw,dataset,ite_true]
+    rcases f.symm j with v | v <;> rfl
+  exact ⟨⟨data,gm,rad,spare⟩,risk⟩
 
 end LongTails.Proofs.SeparableLogisticVariablePadding

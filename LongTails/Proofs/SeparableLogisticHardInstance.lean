@@ -13,7 +13,7 @@ namespace LongTails.Proofs.SeparableLogisticHardInstance
 
 lemma exists_hard (p : Params) (hn : 5 ≤ (p.n : ℕ)) (hε : 0 < p.ε) (he : p.ε ≤ 1/512)
     (hR : 0 < p.R) (hγ : 0 < p.γ) (hratio : p.γ/p.R ≤ 1/8) :
-    ∃ D : Instance p, ∀ η : ℝ, 0 < η → ∀ t : ℕ,
+    ∃ D : Hard p, ∀ η : ℝ, 0 < η → ∀ t : ℕ,
       (t : ℝ) ≤ min (p.n : ℝ) (Real.log (1/(16*p.ε))/p.ε) / (17179869184*(p.γ/p.R)^2) →
       p.ε < loss D.val ((stoppedStep D.val η)^[t] 0) := by
   classical
@@ -28,7 +28,7 @@ lemma exists_hard (p : Params) (hn : 5 ≤ (p.n : ℕ)) (hε : 0 < p.ε) (he : p
     rw [le_div_iff₀ (by positivity)]
     linarith
   obtain ⟨k,r,hk,hrr,hsum,hm,hforce,hround⟩ := choose_counts p.n hn hε hL he
-  obtain ⟨hc,D,run⟩ := sample p hk hrr hsum hR hγ hratio hm
+  obtain ⟨hc,D,run⟩ := sample p hk hrr hsum (by omega) hR hγ hratio hm
   let m := (k : ℝ)/p.n
   let α := (r : ℝ)/p.n
   let c := m*slope g^2

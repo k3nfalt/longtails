@@ -78,7 +78,7 @@ lemma fixed_step_upper {p : Params} (hp : spec.valid p) :
   have hh : (p.n:ℝ) ≤ h := le_max_left _ _
   have hpos : 0 < h := lt_of_lt_of_le zero_lt_one (hn.trans hh)
   apply Nat.sInf_le (s := {K | sufficient p K})
-  exact ⟨h/p.R^2, by positivity, fun I =>
+  exact ⟨h/p.R^2, 0, by positivity, fun I =>
     LongTails.Proofs.LogisticTargetDistance.descent I gp ep hn hh (le_max_right _ _)⟩
 
 lemma fine_exponential_upper {p : Params} (hp : spec.valid p)
@@ -105,7 +105,7 @@ lemma fine_counts {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.
   have hit (η : ℝ) (N : ℕ) (all : ∀ J : Instance p, 0 < η ∧
       loss J.val ((stoppedStep J.val η)^[N] 0) ≤ p.ε) : optimal p ≤ N := by
     apply Nat.sInf_le (s := {K | sufficient p K})
-    exact ⟨η, (all I).1, fun J => (stopped_iff J η N).mp (all J).2⟩
+    exact ⟨η, 0, (all I).1, fun J => (stopped_iff J η N 0).mp (all J).2⟩
   exact le_min (by simpa only [max_eq_right fine.le] using fixed_step_upper hp)
     (le_min (hit (rankStep p) _ (fun J => (fine_hits hp fine J).2.1))
       (hit (sampleRate p) _ (fun J => (fine_hits hp fine J).2.2)))
@@ -124,7 +124,7 @@ private lemma attains {p : Params} (hp : spec.valid p) : sufficient p (optimal p
   have hn : 1 ≤ (p.n:ℝ) := by exact_mod_cast p.n.pos
   have hpos : 0 < h := zero_lt_one.trans_le (hn.trans (le_max_left ..))
   have nonempty : ∃ k, sufficient p k :=
-    ⟨_, h/p.R^2, by positivity, fun I =>
+    ⟨_, h/p.R^2, 0, by positivity, fun I =>
       LongTails.Proofs.LogisticTargetDistance.descent I gp ep hn (le_max_left ..) (le_max_right ..)⟩
   exact Nat.sInf_mem (s:={k | sufficient p k}) nonempty
 
@@ -144,9 +144,12 @@ lemma logarithmic_scale {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/s
     R/2500 ≤ log (optimal p) ∧ log (optimal p) ≤ 32*R := by
   intro n κ L A B R
   let H := 1/sqrt p.ε
-  obtain ⟨η,hη,hit⟩ := attains hp
-  have ⟨two,lower⟩ := logarithmic_misses hp fine hη (t:=optimal p)
-    (by rintro ⟨I,fail⟩; exact fail.not_ge ((stopped_iff I _ _).mpr (hit I)))
+  obtain ⟨η,w₀,hη,hit⟩ := attains hp
+  have ⟨two,lower⟩ := logarithmic_misses hp fine hη (t:=optimal p) (by
+    rintro ⟨I,fail⟩
+    obtain ⟨J,hJ⟩ := SeparableLogisticDimension.rotate I w₀ hp.2.2.2.2.1
+    rw [← hJ] at fail
+    exact fail.not_ge ((stopped_iff J _ _ w₀).mpr (hit J)))
   refine ⟨by linarith only [lower],?_⟩
   have tp : (0:ℝ) < optimal p := by linarith
   have ep := hp.2.2.1
@@ -176,8 +179,8 @@ lemma logarithmic_scale {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/s
     obtain ⟨I⟩ := instance_exists hp
     have best : optimal p ≤ min (sampleCount p) (min (visitCount p) ⌈2144*κ*H⌉₊) := by
       apply Nat.sInf_le (s := {K | sufficient p K})
-      exact ⟨bestStep p,(best_hit hp fine I le_rfl).1,fun J =>
-        (stopped_iff J _ _).mp (best_hit hp fine J le_rfl).2⟩
+      exact ⟨bestStep p,0,(best_hit hp fine I le_rfl).1,fun J =>
+        (stopped_iff J _ _ 0).mp (best_hit hp fine J le_rfl).2⟩
     have vis := (best.trans (min_le_right ..)).trans (visits_rate hp fine high)
     have hlog := log_ceil tp (one_le_exp (show 0 ≤ 32*B by positivity)) (Nat.cast_le.mpr vis)
     rw [log_exp] at hlog
@@ -193,12 +196,14 @@ lemma logarithmic_scale {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/s
 
 private lemma last_miss {p : Params} (hp : spec.valid p) {x : ℝ}
     (miss : ∀ η : ℝ, 0 < η → ∀ t : ℕ, t ≤ ⌊x⌋₊ →
-      ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0)) :
+      ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0)) :
     x ≤ (optimal p:ℝ) := by
-  obtain ⟨η,hη,hit⟩ := attains hp
+  obtain ⟨η,w₀,hη,hit⟩ := attains hp
   by_contra! small
   obtain ⟨I,fail⟩ := miss η hη _ (Nat.le_floor small.le)
-  exact fail.not_ge ((stopped_iff I η _).mpr (hit I))
+  obtain ⟨J,hJ⟩ := SeparableLogisticDimension.rotate I w₀ hp.2.2.2.2.1
+  rw [← hJ] at fail
+  exact fail.not_ge ((stopped_iff J η _ w₀).mpr (hit J))
 
 lemma middle_constants {p : Params} (hp : spec.valid p)
     (fine : (p.n:ℝ) < 1/sqrt p.ε) (hn : (2:ℝ)^91*log (1/sqrt p.ε) ≤ (p.n:ℝ))

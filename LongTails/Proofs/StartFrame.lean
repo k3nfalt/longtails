@@ -24,4 +24,9 @@ lemma frame {k m : ℕ} (h : k ≤ m) (w₀ : EuclideanSpace ℝ (Fin m)) (hw : 
     simp [u, hne]
   · exact ⟨LinearIsometryEquiv.refl ℝ _, fun i => by simp⟩
 
+lemma aim {m : ℕ} (w₀ v : EuclideanSpace ℝ (Fin m)) (hv : ‖v‖ = 1) :
+    ∃ ρ : EuclideanSpace ℝ (Fin m) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin m), ρ w₀ = ‖w₀‖ • v := by
+  have hu : ‖w₀‖ = ‖‖w₀‖ • v‖ := by rw [norm_smul, norm_norm, hv, mul_one]
+  exact ⟨(ℝ ∙ (w₀ - ‖w₀‖ • v))ᗮ.reflection, Submodule.reflection_sub hu⟩
+
 end LongTails.Proofs.StartFrame

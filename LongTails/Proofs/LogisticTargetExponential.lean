@@ -14,8 +14,8 @@ lemma exponential_hard {p : Params} (hp : spec.valid p)
     (sH : s ≤ log (1/sqrt p.ε)) (sn : 256*s ≤ (p.n : ℝ))
     (sc : 2^90*s ≤ (p.R/p.γ)^2) {η : ℝ} (hη : 0 < η) (t : ℕ)
     (ht : t ≤ ⌊exp (3*s/4)/2^18000⌋₊) :
-    ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
-  obtain ⟨I⟩ := instance_exists hp
+    ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+  obtain ⟨I⟩ := hard_exists hp
   have ⟨n5, hc, ep, _, gp, margin_le_radius⟩ := hp
   let Y := exp s
   have yp : 0 < Y := exp_pos _
@@ -96,7 +96,7 @@ lemma middle_scale {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p
     (hn : 2^91*log (1/sqrt p.ε) ≤ (p.n:ℝ)) (hc : 2^91*log (1/sqrt p.ε) ≤ (p.R/p.γ)^2)
     (band : (p.R/p.γ)^2 < (log (1/sqrt p.ε))^3)
     {η : ℝ} (hη : 0 < η) (t : ℕ) (ht : t ≤ ⌊exp (log (1/sqrt p.ε)/2)⌋₊) :
-    ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   have l1 := (precision hp.2.2.1 hp.1 fine).1
   have deep := middle_depth l1 hc band
   apply exponential_hard hp fine l1 le_rfl
@@ -107,7 +107,7 @@ lemma proportional_hard {p : Params} (hp : spec.valid p)
     (fine : (p.n:ℝ) < 1/sqrt p.ε) {x : ℝ} (xz : 0 ≤ x) (xn : x ≤ p.n)
     (xc : x ≤ (p.R/p.γ)^2) (xl : x ≤ 2^91*log (1/sqrt p.ε))
     {η : ℝ} (hη : 0 < η) (t : ℕ) (ht : t ≤ ⌊exp (x/2^94)/2^18000⌋₊) :
-    ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   by_cases wide : 1 ≤ x/2^91
   · apply exponential_hard hp fine wide (by linarith) (by linarith) (by linarith) hη t
     apply ht.trans (Nat.floor_mono _)
@@ -121,7 +121,7 @@ lemma middle_hard {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.
     (hn : 2^91*log (1/sqrt p.ε) ≤ (p.n:ℝ)) (hc : 2^91*log (1/sqrt p.ε) ≤ (p.R/p.γ)^2)
     (band : (p.R/p.γ)^2 < (log (1/sqrt p.ε))^3)
     {η : ℝ} (hη : 0 < η) (t : ℕ) (ht : t ≤ ⌊exp (((p.R/p.γ)^2)^(1/3:ℝ)/2)/2^18000⌋₊) :
-    ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   have l1 := (precision hp.2.2.1 hp.1 fine).1
   have root : ((p.R/p.γ)^2)^(1/3:ℝ) ≤ log (1/sqrt p.ε) := by
     have h := rpow_le_rpow (sq_nonneg _) band.le (by norm_num : (0:ℝ) ≤ 1/3)

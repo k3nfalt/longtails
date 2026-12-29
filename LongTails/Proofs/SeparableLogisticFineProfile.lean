@@ -40,11 +40,11 @@ lemma attenuated_discount {X : ℝ} :
   have h' := mul_le_mul_of_nonneg_right hsmall (Real.exp_pos (3*max 0 (X-4))).le
   linarith only [he,h',Real.exp_pos (3*max 0 (X-4))]
 
-lemma small_at {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g)
+lemma small_at {p : Params} {g H η : ℝ} (P : Hard p) (hg : 0 < g)
     (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hη : 0 < η) (hε : 0 < p.ε) (he : p.ε < Real.log 2)
     (hscale : p.ε*H^2=1) (hnH : (p.n:ℝ) ≤ H) (hn : 128*(1+Real.log H) ≤ (p.n:ℝ))
     (hH : H ≤ 2^16384) (t : ℕ) (ht : t ≤ ⌊H/(2^18000*g^2)⌋₊) :
-    ∃ I : Instance p,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   have hn' : 1 ≤ (p.n:ℝ) := by exact_mod_cast p.n.pos
   have hHp := hn'.trans hnH
   have hp : 0 < H := by linarith only [hHp]
@@ -71,13 +71,13 @@ lemma small_at {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g)
     have ht₀ : t=0 := Nat.eq_zero_of_le_zero (ht.trans_eq (Nat.floor_eq_zero.mpr hz))
     exact ⟨P,by simpa only [ht₀,Function.iterate_zero_apply,loss_zero] using he⟩
 
-lemma at_scale {p : Params} {g H η : ℝ} (P : Instance p) (hg : 0 < g)
+lemma at_scale {p : Params} {g H η : ℝ} (P : Hard p) (hg : 0 < g)
     (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hη : 0 < η) (hε : 0 < p.ε) (he : p.ε < Real.log 2)
     (hscale : p.ε*H^2=1) (hnH : (p.n:ℝ) ≤ H) (hn : 128*(1+Real.log H) ≤ (p.n:ℝ))
     (hcap : 81*2^78*(1+Real.log H) ≤ 1/g^2) (room : 1 ≤ H*g^2) (t : ℕ) :
     let X := SeparableLogisticAttenuatedHorizon.distance H g
     t ≤ ⌊H/(2^18000*g^2*Real.exp (3*max 0 (X-4)))⌋₊ →
-    ∃ I : Instance p,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   let c := 1/g^2
   let L := 1+Real.log H
   let X := SeparableLogisticAttenuatedHorizon.distance H g
@@ -108,10 +108,10 @@ def retarget {p : Params} (D : Data p) (ε : ℝ) : Data {p with ε := ε} :=
   ⟨D.x,D.positive⟩
 
 lemma transfer {p : Params} {ε η : ℝ} (hε : p.ε ≤ ε) {t : ℕ}
-    (D : Instance {p with ε := ε})
+    (D : Hard {p with ε := ε})
     (hD : ε < loss D.val ((stoppedStep D.val η)^[t] 0)) :
-    ∃ I : Instance p,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
-  let I : Instance p := ⟨retarget D.val p.ε,D.property⟩
+    ∃ I : Hard p,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+  let I : Hard p := ⟨retarget D.val p.ε,D.property⟩
   have hf (j : ℕ) (hj : j ≤ t) : ε < loss I.val ((step I.val η)^[j] 0) := by
     apply lt_of_not_ge
     intro hitt
@@ -120,7 +120,7 @@ lemma transfer {p : Params} {ε η : ℝ} (hε : p.ε ≤ ε) {t : ℕ}
   rw [stopped_of_miss I.val η t (fun j hj => lt_of_le_of_lt hε (hf j hj.le))]
   exact lt_of_le_of_lt hε (hf t le_rfl)
 
-lemma at_smaller_scale {p : Params} {g H Y η : ℝ} (P : Instance p)
+lemma at_smaller_scale {p : Params} {g H Y η : ℝ} (P : Hard p)
     (hg : 0 < g) (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hη : 0 < η)
     (hH : 0 < H) (hscale : p.ε*H^2=1) (hYH : Y ≤ H) (hnY : (p.n:ℝ) ≤ Y)
     (hn : 128*(1+Real.log Y) ≤ (p.n:ℝ)) (hc : 81*2^78*(1+Real.log Y) ≤ 1/g^2)
@@ -128,7 +128,7 @@ lemma at_smaller_scale {p : Params} {g H Y η : ℝ} (P : Instance p)
     let c := 1/g^2
     let X := SeparableLogisticAttenuatedHorizon.distance Y g
     t ≤ ⌊c*Y/(2^18000*Real.exp (3*max 0 (X-4)))⌋₊ →
-    ∃ I : Instance p,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   intro c X ht
   have y1 := (show 1 ≤ (p.n:ℝ) by exact_mod_cast p.n.pos).trans hnY
   have y128 : 128 ≤ Y := by linarith only [Real.log_nonneg y1,hn,hnY]
@@ -141,7 +141,7 @@ lemma at_smaller_scale {p : Params} {g H Y η : ℝ} (P : Instance p)
     nlinarith only [mul_le_mul Real.log_two_gt_d9.le
       (pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 128) y128 2)
       (by positivity) (show 0 ≤ Real.log 2 by positivity)]
-  let Q : Instance {p with ε := 1/Y^2} := ⟨retarget P.val _,P.property⟩
+  let Q : Hard {p with ε := 1/Y^2} := ⟨retarget P.val _,P.property⟩
   obtain ⟨I,miss⟩ := at_scale Q hg hR hγ hη (by change 0 < 1/Y^2; positivity) belowStart
     (show 1/Y^2*Y^2=1 by field_simp) hnY hn hc ((div_le_iff₀ (sq_pos_of_pos hg)).mp cY) t (ht.trans (Nat.floor_mono (by
       dsimp only [c,X]; exact le_of_eq (by ring))))

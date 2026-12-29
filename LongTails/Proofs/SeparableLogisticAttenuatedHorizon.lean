@@ -34,7 +34,7 @@ lemma witness {p : Params} {H h η g : ℝ} (F : Model k)
     (hcap : ∀ l,4*(F.B*(1+5*(96*F.b))^l.val)*size F.M l ≤ F.m (l,false)/4)
     (hdecay : Real.sqrt F.B ≤ 2^11*4^k)
     (hunits : ∀ l,2*F.s*F.w l ≤ F.π l*(F.π 0*(h/2^20))) :
-    ∃ I : Instance p,∀ t ≤ ⌊H/(2^486*g^2*(Real.exp X)^3)⌋₊,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p,∀ t ≤ ⌊H/(2^486*g^2*(Real.exp X)^3)⌋₊,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   let D := h/2^20
   let z := 1/(20*((k:ℝ)+1))
   have hHp : 0 < H := by linarith
@@ -101,7 +101,7 @@ lemma witness {p : Params} {H h η g : ℝ} (F : Model k)
     apply (mul_lt_mul_iff_of_pos_right hHp).mp
     nlinarith only [mul_le_mul_of_nonneg_right hε (show 0≤16*h by positivity),h₁,hp]
   obtain ⟨I,hI⟩ := SeparableLogisticWeightedWitness.realize N hcost η hR hγ hη heps he
-    (count k p.n) hfrac.1 hfrac.2.1 (by
+    (count k p.n) hfrac.1 hfrac.2.1 (by omega) (by
       intro i; cases i with
       | inl i => change _=activeFraction k p.n*F.π i.1; rw [hprob]; exact hfrac.2.2.2.2 i
       | inr i => cases i
@@ -195,7 +195,7 @@ lemma large {p : Params} {H h η g : ℝ} (hH : 1 ≤ H) (hh : H ≤ h) (hg : 0 
     (hbig : 2^4096 ≤ H) (hwide : 1 ≤ H*g^2) (hXH : Real.exp (distance H g) ≤ Real.sqrt H)
     (hn : 128*(1+Real.log H) ≤ (p.n:ℝ))
     (hε : p.ε*H≤1) (he : p.ε < Real.log 2) (hR : 0 < p.R) (hγ : p.R*g=p.γ) (hη : h=η*p.R^2) :
-    ∃ I : Instance p,∀ t ≤ ⌊H/(2^486*g^2*(Real.exp (distance H g))^3)⌋₊,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p,∀ t ≤ ⌊H/(2^486*g^2*(Real.exp (distance H g))^3)⌋₊,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   let X := distance H g
   let d := 1/Real.sqrt H
   have hHp : 0 < H := by linarith
@@ -280,12 +280,12 @@ lemma hard {p : Params} {g H η : ℝ} (hg : 0 < g)
     (hgap : 2^80*g^2*(1+Real.log H) ≤ 1)
     (hbig : 2^4096 ≤ H) (hwide : 1 ≤ H*g^2) (hXH : Real.exp (distance H g) ≤ Real.sqrt H)
     (hn : 128*(1+Real.log H) ≤ (p.n:ℝ)) :
-    ∃ I : Instance p,∀ t ≤ ⌊H/(2^486*g^2*(Real.exp (distance H g))^3)⌋₊,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p,∀ t ≤ ⌊H/(2^486*g^2*(Real.exp (distance H g))^3)⌋₊,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   have hH1 : 1 ≤ H := by linarith only [hbig]
   by_cases hh : H ≤ η*p.R^2
   · exact large hH1 hh hg hgap hbig hwide hXH hn (linear_accuracy hH1 hscale) he hR hγ rfl
   obtain ⟨hX,hs,_,_⟩ := regular hH1 hg hgap (k := 0) (by simpa using Real.log_nonneg hH1)
-  have hn' : 3 ≤ (p.n:ℕ) := by exact_mod_cast (show (3:ℝ) ≤ p.n by linarith only [hn,Real.log_nonneg hH1])
+  have hn' : 3 < (p.n:ℕ) := by exact_mod_cast (show (3:ℝ) < p.n by linarith only [hn,Real.log_nonneg hH1])
   obtain ⟨I,hI⟩ := SeparableLogisticShortStep.at_scale hg (by linarith only [hs]) hR hγ hη
     (by linarith only [hbig]) hn' hnH hε hscale (le_of_not_ge hh)
   refine ⟨I,fun t ht => hI t (ht.trans (Nat.floor_mono ?_))⟩

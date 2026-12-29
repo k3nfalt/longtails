@@ -30,7 +30,7 @@ lemma practical {p : Params} (hp : spec.valid p)
     let Δ := log 2 - p.ε
     let M := min (p.n : ℝ) (log (2/p.ε)/p.ε)
     t ≤ ⌊κ*Δ*M/2^42⌋₊ →
-      ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+      ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   obtain ⟨n5, hc, ep, eu, gp, gR⟩ := hp
   have rp := gp.trans_le gR
   intro κ Δ M ht

@@ -11,14 +11,14 @@ lemma proportional_scale {p : Params} (hp : spec.valid p)
     (fine : (p.n:ℝ) < 1/sqrt p.ε) {x : ℝ} (xn : x ≤ p.n)
     (xc : x ≤ (p.R/p.γ)^2) (xl : x ≤ 2^91*log (1/sqrt p.ε))
     {η : ℝ} (hη : 0 < η) (t : ℕ) (ht : t ≤ ⌊exp (x/2^99)/2⌋₊) :
-    ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   by_cases large : 1600 ≤ x/2^91
   · let k := ⌊x/(160*2^91)⌋₊
     have pos : 0 ≤ x/(160*2^91) := by linarith
     have lo : 1 ≤ k := Nat.le_floor (by push_cast; linarith)
     have bound : (k:ℝ) ≤ x/(160*2^91) := Nat.floor_le pos
     apply word_hard hp fine (m:=k+1) (r:=2) (by omega) le_rfl
-      (by linarith only [large,xl]) _ (.inl ⟨?_,?_⟩) hη t
+      (by linarith only [large,xl]) _ ⟨?_,?_⟩ hη t
     · apply ht.trans
       rw [Nat.add_sub_cancel]
       refine le_trans (Nat.floor_mono (show exp (x/2^99)/2 ≤ ((2^k:ℕ):ℝ) from ?_)) (by rw [Nat.floor_natCast])
@@ -64,7 +64,7 @@ lemma alternating_hard {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sq
     let d := (p.n:ℕ)/4
     let Y := min (κ/(p.n:ℝ)) (exp (L/(150*d)))
     100 ≤ Y → t ≤ ⌊Y/20⌋₊^d →
-    ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   intro κ L d Y hy h
   let r := ⌊Y/20⌋₊
   let A := exp (L/50)
@@ -99,7 +99,7 @@ lemma alternating_hard {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sq
     exact (pow_le_pow_left₀ (by positivity) (by linarith : (r:ℝ) ≤ Y) d).trans
       ((pow_le_pow_right₀ (by linarith : 1 ≤ Y) (by omega : d ≤ 3*d)).trans pow)
   apply plan_hard hp fine (by omega : 2 ≤ 2*d) a (scale_eq (by positivity)) j
-    (alternating_plan hd hy hr ru cy pow) (.inl ⟨by omega,?_⟩) hη t h
+    (alternating_plan hd hy hr ru cy pow) ⟨by omega,?_⟩ hη t h
   change _ ≤ κ; push_cast; nlinarith
 
 end LongTails.Proofs.LogisticWord

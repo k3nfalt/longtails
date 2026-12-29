@@ -33,13 +33,13 @@ lemma path_loss {p : Params} {k r : ℕ} (index : Groups k r ≃ Fin p.n)
   dsimp only [m,α,s]
   ring
 
-lemma sample (p : Params) {k r : ℕ} (hk : 0 < k) (hr : 0 < r) (count : k+k+r=p.n)
+lemma sample (p : Params) {k r : ℕ} (hk : 0 < k) (hr : 0 < r) (count : k+k+r=p.n) (hn : 3 < (p.n : ℕ))
     (hR : 0 < p.R) (hγ : 0 < p.γ) (hg : p.γ/p.R ≤ 1/8) (hm : 1/3 ≤ (k:ℝ)/p.n) :
     let g := p.γ/p.R
     let m := (k:ℝ)/p.n
     let α := (r:ℝ)/p.n
     let c := m*slope g^2
-    1/16 ≤ c ∧ ∃ D : Instance p, ∀ (η : ℝ) (t : ℕ),
+    1/16 ≤ c ∧ ∃ D : Hard p, ∀ (η : ℝ) (t : ℕ),
       (∀ j ≤ t, p.ε < risk g c m α (η*p.R^2) (path g c m α (η*p.R^2) j)) →
         p.ε < loss D.val ((stoppedStep D.val η)^[t] 0) := by
   intro g m α c
@@ -54,7 +54,7 @@ lemma sample (p : Params) {k r : ℕ} (hk : 0 < k) (hr : 0 < r) (count : k+k+r=p
   have marginD : margin D = p.γ := by
     rw [show margin D = p.R*g from rare_margin index hk hr e hR.le g0.le]
     unfold g; field_simp
-  refine ⟨hc,⟨D,marginD,rare_radius index hk e hR g0.le hg⟩,?_⟩
+  refine ⟨hc,⟨D,marginD,rare_radius index hk e hR g0.le hg,spare_data index _ _ _ hn⟩,?_⟩
   intro η t miss
   have hc' : ((k:ℝ)/p.n)*slope g^2 ≠ 0 := (by linarith : 0 < c).ne'
   have hf (j : ℕ) (hj : j ≤ t) : p.ε < loss D ((step D η)^[j] 0) := by

@@ -16,39 +16,29 @@ variable {m r : ℕ} {g A B : ℝ} {p : Params}
 lemma long_step {J : ℕ} (hm : 2 ≤ m) (hg : 0 < g)
     (hc : 64 ≤ 1/g^2) (a : 2^44 ≤ A) (b : A^40 ≤ B)
     (n : (p.n:ℝ) ≤ A^2) (c : 1/g^2 ≤ A^2)
-    (size : (2*m ≤ (p.n:ℕ) ∧ 8*(m:ℝ) ≤ 1/g^2) ∨
-      (m < (p.n:ℕ) ∧ 16*(p.n:ℝ)^2 ≤ 1/g^2))
+    (size : 2*m ≤ (p.n:ℕ) ∧ 8*(m:ℝ) ≤ 1/g^2)
     (plan : Plan m J A (1/g^2))
     (hR : 0 < p.R) (hγ : p.R*g=p.γ) (η : ℝ) (hB : B=η*p.R^2/(p.n:ℝ))
     (he : p.ε < log 2) (lossgap : p.ε*(p.n:ℝ) < (1/A^8)/2) :
-    ∃ I : Instance p, ∀ t ≤ J, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p, ∀ t ≤ J, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   have a1 : 1 ≤ A := by linarith
   have ap : 0 < A := by linarith
-  have mn : m < (p.n:ℕ) := by rcases size with h|h <;> omega
+  have mn : m < (p.n:ℕ) := by omega
   let k := (p.n:ℕ)-m
   have kn : m+k = (p.n:ℕ) := by unfold k; omega
-  have kp : 1 ≤ k := by omega
-  have k1 : (1:ℝ) ≤ k := by exact_mod_cast kp
+  have kp : 2 ≤ k := by omega
+  have k1 : (1:ℝ) ≤ k := by exact_mod_cast (show 1 ≤ k by omega)
   have m2 : (2:ℝ) ≤ m := by exact_mod_cast hm
   have nm : (m:ℝ) ≤ (p.n:ℝ) := by exact_mod_cast mn.le
   have g64 := (le_div_iff₀ (sq_pos_of_pos hg)).mp hc
   have fit : 8*(m:ℝ) ≤ 1/g^2 ∧ 2*g^2*(1+2*m/k)*(1+m/k) ≤ 1 := by
-    rcases size with h|h
-    · have mk : (m:ℝ) ≤ k := by exact_mod_cast (show m ≤ k by omega)
-      have e := (div_le_iff₀ (by linarith : 0 < (k:ℝ))).mpr (by simpa using mk : (m:ℝ) ≤ 1*k)
-      refine ⟨h.2,?_⟩
-      rw [mul_div_assoc]
-      calc
-        _ ≤ 2*g^2*(1+2*1)*(1+1) := by gcongr
-        _ ≤ 1 := by linarith [sq_nonneg g]
-    · have e := (div_le_self (Nat.cast_nonneg (α:=ℝ) m) k1).trans nm
-      have n2 := m2.trans nm
-      refine ⟨le_trans (by nlinarith) h.2,?_⟩
-      rw [mul_div_assoc]
-      calc
-        _ ≤ 2*g^2*(3*(p.n:ℝ))*(2*(p.n:ℝ)) := by gcongr <;> linarith
-        _ ≤ 1 := by nlinarith only [(le_div_iff₀ (sq_pos_of_pos hg)).mp h.2,
-          mul_nonneg (sq_nonneg g) (sq_nonneg (p.n:ℝ))]
+    have mk : (m:ℝ) ≤ k := by exact_mod_cast (show m ≤ k by omega)
+    have e := (div_le_iff₀ (by linarith : 0 < (k:ℝ))).mpr (by simpa using mk : (m:ℝ) ≤ 1*k)
+    refine ⟨size.2,?_⟩
+    rw [mul_div_assoc]
+    calc
+      _ ≤ 2*g^2*(1+2*1)*(1+1) := by gcongr
+      _ ≤ 1 := by linarith [sq_nonneg g]
   let ρ := 2*m*g^2
   have rp : 0 < ρ := by unfold ρ; positivity
   have ru : ρ ≤ 1/4 := by unfold ρ; linarith only [(le_div_iff₀ (sq_pos_of_pos hg)).mp fit.1]
@@ -85,10 +75,9 @@ lemma long_step {J : ℕ} (hm : 2 ≤ m) (hg : 0 < g)
 lemma plan_hard {J : ℕ} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     (hm : 2 ≤ m) (a : 2^44 ≤ A) (ha : 1/sqrt p.ε = A^50) (j : (J:ℝ) ≤ A)
     (plan : Plan m J A ((p.R/p.γ)^2))
-    (size : (2*m ≤ (p.n:ℕ) ∧ 8*(m:ℝ) ≤ (p.R/p.γ)^2) ∨
-      (m < (p.n:ℕ) ∧ 16*(p.n:ℝ)^2 ≤ (p.R/p.γ)^2))
+    (size : 2*m ≤ (p.n:ℕ) ∧ 8*(m:ℝ) ≤ (p.R/p.γ)^2)
     {η : ℝ} (hη : 0 < η) (t : ℕ) (ht : t ≤ J) :
-    ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   have ⟨n5,hc,ep,eu,gp,gR⟩ := hp
   let H := 1/sqrt p.ε
   let c := (p.R/p.γ)^2
@@ -154,10 +143,9 @@ lemma plan_hard {J : ℕ} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
 lemma word_hard (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     (hm : 2 ≤ m) (hr : 2 ≤ r) (big : 1600 ≤ log (1/sqrt p.ε))
     (hl : 80*(r:ℝ)*(m-1:ℕ) ≤ log (1/sqrt p.ε))
-    (size : (2*m ≤ (p.n:ℕ) ∧ 8*(m:ℝ) ≤ (p.R/p.γ)^2) ∨
-      (m < (p.n:ℕ) ∧ 16*(p.n:ℝ)^2 ≤ (p.R/p.γ)^2))
+    (size : 2*m ≤ (p.n:ℕ) ∧ 8*(m:ℝ) ≤ (p.R/p.γ)^2)
     {η : ℝ} (hη : 0 < η) (t : ℕ) (ht : t ≤ r^(m-1)) :
-    ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   obtain ⟨a,cap,len⟩ := scales big hl
   have j : ((r^(m-1):ℕ):ℝ) ≤ exp (log (1/sqrt p.ε)/50) := by
     push_cast
@@ -169,11 +157,10 @@ lemma word_hard (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
 
 lemma uniform_hard (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     {k : ℕ} (hk : 1 ≤ k) (big : 1600 ≤ log (1/sqrt p.ε)) (len : (k:ℝ) ≤ log (1/sqrt p.ε)/160)
-    (size : (2*(k+1) ≤ (p.n:ℕ) ∧ 8*((k:ℝ)+1) ≤ (p.R/p.γ)^2) ∨
-      (k+1 < (p.n:ℕ) ∧ 16*(p.n:ℝ)^2 ≤ (p.R/p.γ)^2))
+    (size : 2*(k+1) ≤ (p.n:ℕ) ∧ 8*((k:ℝ)+1) ≤ (p.R/p.γ)^2)
     {η : ℝ} (hη : 0 < η) (t : ℕ)
     (ht : t ≤ ⌊log (1/sqrt p.ε)/(80*(k:ℝ))⌋₊^k) :
-    ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   let L := log (1/sqrt p.ε)
   let r := ⌊L/(80*(k:ℝ))⌋₊
   have kp : 0 < (k:ℝ) := by exact_mod_cast hk

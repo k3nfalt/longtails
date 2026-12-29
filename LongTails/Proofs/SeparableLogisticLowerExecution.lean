@@ -14,22 +14,22 @@ namespace LongTails.Proofs.SeparableLogisticLowerExecution
 noncomputable def exactOracle {p : Params} (D : Instance p) : Oracle (Point p) (Point p × Bool) where
   answer _ q _ := answer D.val q.2
 
-lemma misses {p : Params} (D : Instance p) (η : ℝ) (b : Fin 1 → ℕ)
-    (hf : p.ε < loss D.val ((stoppedStep D.val η)^[b 0] 0)) :
+lemma misses {p : Params} (D : Instance p) (η : ℝ) (w₀ : Point p) (b : Fin 1 → ℕ)
+    (hf : p.ε < loss D.val ((stoppedStep D.val η)^[b 0] w₀)) :
     let O := exactOracle D
-    let A := gd p η
+    let A := gd p η w₀
     let out := fun s : A.Seed × ((k : ℕ) → O.Seed k) => execute O A b s.1 s.2
     ¬ spec.successful p D out ⟨(A.law : Measure _).prod (O.law : Measure _), inferInstance⟩ := by
   have hb : b = fun _ => b 0 := funext fun i => by fin_cases i; rfl
   have hO : spec.admissible p D (exactOracle D) := fun _ _ _ => rfl
   dsimp only
   intro hh
-  change ∀ᵐ s ∂((gd p η).law : Measure _).prod ((exactOracle D).law : Measure _),
-    loss D.val (execute (exactOracle D) (gd p η) b s.1 s.2) ≤ p.ε at hh
+  change ∀ᵐ s ∂((gd p η w₀).law : Measure _).prod ((exactOracle D).law : Measure _),
+    loss D.val (execute (exactOracle D) (gd p η w₀) b s.1 s.2) ≤ p.ε at hh
   obtain ⟨s,hs⟩ := hh.exists
-  change loss D.val (execute (exactOracle D) (gd p η) b s.1 s.2) ≤ p.ε at hs
+  change loss D.val (execute (exactOracle D) (gd p η w₀) b s.1 s.2) ≤ p.ε at hs
   rw [hb] at hs
-  have he := congrArg (loss D.val) (execute_stopped p D η _ hO (b 0) s.1 s.2)
+  have he := congrArg (loss D.val) (execute_stopped p D η _ hO (b 0) w₀ s.1 s.2)
   exact hf.not_ge (he.symm.le.trans hs)
 
 lemma profile_floor {n ε R γ : ℝ} (hn : 0 ≤ n) (hε : 0 < ε) (he : ε ≤ 1/512)

@@ -31,6 +31,13 @@ lemma signed_at (c : ι → ℕ) (e : (Σ i,Fin (c i)) ≃ Fin p.n)
     (I : EuclideanSpace ℝ J →ₗ[ℝ] Point p) (x : ι → EuclideanSpace ℝ J) (j : Fin p.n) :
     signed (data p c e I x) j=p.R • I (x (e.symm j).1) := rfl
 
+omit [Fintype J] in
+lemma spare (c : ι → ℕ) (e : (Σ i,Fin (c i)) ≃ Fin p.n)
+    (I : EuclideanSpace ℝ J →ₗ[ℝ] Point p) (x : ι → EuclideanSpace ℝ J) (h : Fintype.card ι < p.n) :
+    Spare (data p c e I x) :=
+  SeparableLogisticExecution.spare_of_factor _ (fun j => (e.symm j).1) (fun i => p.R • I (x i)) h
+    (fun _ => rfl)
+
 omit [Fintype ι] in
 lemma exact (c : ι → ℕ) (e : (Σ i,Fin (c i)) ≃ Fin p.n) (hc : ∀ i,0 < c i)
     (I : EuclideanSpace ℝ J →ₗ[ℝ] Point p) (x : ι → EuclideanSpace ℝ J) (u : EuclideanSpace ℝ J)
@@ -106,9 +113,9 @@ variable {k T : ℕ} {F : Model k} {B : Batch F} {p : Params}
 lemma realize (N : Nominal B T) (hsmall : E B*T*L N ≤ 1/256) (η : ℝ)
     (hR : 0 < p.R) (hγ : p.R*B.g=p.γ) (hh : B.h=η*p.R^2)
     (hε : p.ε < F.b*F.M/(16*B.h)) (he : p.ε < Real.log 2)
-    (c : Group k → ℕ) (hc : ∀ i,0 < c i) (hn : ∑ i,c i=(p.n:ℕ))
+    (c : Group k → ℕ) (hc : ∀ i,0 < c i) (hn : ∑ i,c i=(p.n:ℕ)) (hk : 2*k+4 < (p.n:ℕ))
     (hw : ∀ i,c i/(p.n:ℝ)=weight B i) :
-    ∃ I : Instance p,∀ t ≤ T,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p,∀ t ≤ T,p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   obtain ⟨q,y,hq,hy,hcal,hforce⟩ := SeparableLogisticExactShooting.solve N hsmall
   let e' := SeparableLogisticGroupedData.index c (p := p) hn
   have geom' := geometry B q hq
@@ -152,7 +159,7 @@ lemma realize (N : Nominal B T) (hsmall : E B*T*L N ≤ 1/256) (η : ℝ)
       have heq : T-t=T-(t+1)+1 := by omega
       rw [heq]
       exact hε.trans_le (loss_lower N q y hq hy hcal (T-(t+1)) (by omega))
-  refine ⟨⟨D,hD⟩,?_⟩
+  refine ⟨⟨D,hD.1,hD.2,SeparableLogisticGroupedData.spare c e' I _ (by simp [SeparableLogisticFullOrbit.Group,SeparableLogisticPriority.Site]; omega)⟩,?_⟩
   intro t ht
   change p.ε < loss D ((stoppedStep D η)^[t] 0)
   rw [stopped_of_miss D η t (fun j hj => hplain j (by omega))]

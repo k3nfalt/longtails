@@ -10,7 +10,7 @@ namespace LongTails.Proofs.LogisticTargetLoss
 open TunedSeparatorDynamics SeparableLogisticRareHorizon in
 lemma first_miss {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     {η : ℝ} (hη : 0 < η) (t : ℕ) (ht : t ≤ 1) :
-    ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
+    ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0) := by
   obtain ⟨hn,hc,ep,_,gp,gr⟩ := hp
   have rp := gp.trans_le gr
   have np : 0 < (p.n:ℝ) := by positivity
@@ -40,7 +40,7 @@ lemma first_miss {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.�
     rw [div_mul_eq_mul_div, one_mul, lt_div_iff₀ np]
     nlinarith only [u, mul_le_mul_of_nonneg_right n5 (mul_pos ep np).le, log_two_gt_d9]
   obtain ⟨_,I,run⟩ := SeparableLogisticRareExecution.sample p (k:=k) (r:=r)
-    (by omega) (by omega) (by omega) rp gp hg hm
+    (by omega) (by omega) (by omega) (by omega) rp gp hg hm
   refine ⟨I,run η t ?_⟩
   intro j hj
   have rare : rareScore g h (path g c m α h j) ≤ 0 := by
@@ -89,7 +89,7 @@ private lemma repetitions {k t : ℕ} {L x : ℝ} (kp : 1 ≤ (k:ℝ)) (len : (k
 
 private lemma cycle_rate {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     {η : ℝ} (hη : 0 < η) {t : ℕ}
-    (hit : ¬ ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0))
+    (hit : ¬ ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0))
     (ht : 2 ≤ (t:ℝ)) (long : 2400*log t < log (1/sqrt p.ε)) :
     let x := min (p.n:ℝ) ((p.R/p.γ)^2)
     let L := log (1/sqrt p.ε)
@@ -110,7 +110,7 @@ private lemma cycle_rate {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/
   have len : (k:ℝ) ≤ L/160 := (Nat.cast_le.mpr
     ((min_le_right ..).trans (min_le_right ..))).trans (Nat.floor_le (by linarith))
   have cost := lt_of_not_ge (fun h => hit (uniform_hard hp fine kp big len
-    (.inl ⟨by omega,by linarith only [size,hc]⟩) hη t h))
+    ⟨by omega,by linarith only [size,hc]⟩ hη t h))
   have ki : 1 ≤ (k:ℝ) := by exact_mod_cast kp
   have kx : (k:ℝ) ≤ x := le_min (by exact_mod_cast (show k ≤ (p.n:ℕ) by omega)) (by linarith)
   obtain ⟨lg,rate⟩ := repetitions ki len kx cost
@@ -128,14 +128,14 @@ private lemma cycle_rate {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/
 
 private lemma at_least_two {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     {η : ℝ} (hη : 0 < η) {t : ℕ}
-    (hit : ¬ ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0)) :
+    (hit : ¬ ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0)) :
     2 ≤ (t:ℝ) := by
   have h : ¬ t ≤ 1 := fun h => hit (first_miss hp fine hη t h)
   exact_mod_cast (show 2 ≤ t by omega)
 
 lemma size_rate {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     {η : ℝ} (hη : 0 < η) {t : ℕ}
-    (hit : ¬ ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0)) :
+    (hit : ¬ ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0)) :
     2 ≤ (t:ℝ) ∧ log ((p.n:ℝ)*((p.R/p.γ)^2)) ≤ 44*log t := by
   have ht := at_least_two hp fine hη hit
   have hlog := log_le_log (by norm_num) ht
@@ -155,7 +155,7 @@ lemma size_rate {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε
 
 lemma word_rate {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     {η : ℝ} (hη : 0 < η) {t : ℕ}
-    (hit : ¬ ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0))
+    (hit : ¬ ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0))
     {x : ℝ} (hx : x = min (p.n:ℝ) ((p.R/p.γ)^2)) (gate : x ≤ 2^91*log (1/sqrt p.ε)) :
     let L := log (1/sqrt p.ε)
     2 ≤ (t:ℝ) ∧ log p.n + x*log (2+L/x) ≤ 2^104*log t := by
@@ -226,7 +226,7 @@ private lemma split_scale {n κ L : ℝ} {d : ℕ} (np : 0 < n) (nk : n ≤ κ) 
 
 lemma pair_rate {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     {η : ℝ} (hη : 0 < η) {t : ℕ}
-    (hit : ¬ ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0))
+    (hit : ¬ ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0))
     (nk : (p.n:ℝ) ≤ (p.R/p.γ)^2) :
     let n := (p.n:ℝ)
     let κ := (p.R/p.γ)^2
@@ -267,7 +267,7 @@ lemma pair_rate {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε
 
 lemma logarithmic_misses {p : Params} (hp : spec.valid p) (fine : (p.n:ℝ) < 1/sqrt p.ε)
     {η : ℝ} (hη : 0 < η) {t : ℕ}
-    (hit : ¬ ∃ I : Instance p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0)) :
+    (hit : ¬ ∃ I : Hard p, p.ε < loss I.val ((stoppedStep I.val η)^[t] 0)) :
     let n := (p.n:ℝ)
     let κ := (p.R/p.γ)^2
     let L := log (1/sqrt p.ε)

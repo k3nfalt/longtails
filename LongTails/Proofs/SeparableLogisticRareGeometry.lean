@@ -1,5 +1,6 @@
 import LongTails.Proofs.SeparableLogisticInstances
 import LongTails.Proofs.TunedSeparatorGeometry
+import LongTails.Proofs.SeparableLogisticExecution
 
 open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Proofs.SeparableLogisticInstances
@@ -37,6 +38,13 @@ noncomputable def data {p : Params} {m r : ℕ} (index : Groups m r ≃ Fin p.n)
 lemma signed_at {p : Params} {m r : ℕ} (index : Groups m r ≃ Fin p.n)
     (x y z : Point p) (i : Groups m r) :
     signed (data index x y z) (index i) = row x y z i := by simp [signed, data]
+
+lemma spare_data {p : Params} {m r : ℕ} (index : Groups m r ≃ Fin p.n)
+    (x y z : Point p) (hn : 3 < (p.n : ℕ)) : Spare (data index x y z) := by
+  refine SeparableLogisticExecution.spare_of_factor _ (fun j => (index.symm j).elim (fun _ => (0 : Fin 3))
+    (Sum.elim (fun _ => 1) (fun _ => 2))) ![x, y, z] (by simpa using hn) (fun j => ?_)
+  simp only [signed, data, ite_true]
+  rcases index.symm j with _ | _ | _ <;> rfl
 
 lemma sum_rows {p : Params} {m r : ℕ} (index : Groups m r ≃ Fin p.n)
     (x y z : Point p) {M : Type*} [AddCommMonoid M] (f : Point p → M) :

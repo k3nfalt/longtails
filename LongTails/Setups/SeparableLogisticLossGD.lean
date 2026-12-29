@@ -61,7 +61,7 @@ noncomputable def spec : Setup where
     0 < p.ε ∧ p.ε < Real.log 2 ∧ 0 < p.γ ∧ p.γ ≤ p.R
   admissible _ D O :=
     ∀ history q seed, O.answer history q seed = answer D.val q.2
-  allowedAlgorithm p A := ∃ η : ℝ, ∃ w₀ : Point p, 0 < η ∧ ((p.n : ℕ) < p.d ∨ w₀ = 0) ∧ A = gd p η w₀
+  allowedAlgorithm p A := ∃ η : ℝ, ∃ w₀ : Point p, 0 < η ∧ A = gd p η w₀
   successful p D out P := ∀ᵐ ω ∂(P : Measure _), loss D.val (out ω) ≤ p.ε
 
 end LongTails.Setups.SeparableLogisticLossGD
