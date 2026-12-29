@@ -165,13 +165,13 @@ lemma radius_rotate {p : Params} (ρ : Point p ≃ₗᵢ[ℝ] Point p) (z : Data
     radius (fun i => ρ.symm (z i)) = radius z := by
   simp [radius]
 
-lemma hard_instance (p : Params) (hd : 3 ≤ (p.d : ℕ)) (hn : 128 ≤ (p.n : ℕ))
-    (hγ : 0 < p.γ) (hγR : 8*p.γ ≤ p.R) (w₀ : Point p) (hw : 3 < (p.d : ℕ) ∨ w₀ = 0) :
+lemma hard_instance (p : Params) (hd : 3 < (p.d : ℕ)) (hn : 128 ≤ (p.n : ℕ))
+    (hγ : 0 < p.γ) (hγR : 8*p.γ ≤ p.R) (w₀ : Point p) :
     ∃ D : Instance p, ∀ η : ℝ, 0 < η → ∀ t : ℕ,
       (t : ℝ) ≤ p.n * (p.R/p.γ)^2 * max (1/2097152) (Real.log (p.n/32)/(16*η*p.R^2)) →
       ¬ Separates D.val ((TunedSeparatorGDUpper.step η D.val)^[t] w₀) := by
-  obtain ⟨D₀, hsupp, hD₀⟩ := hard_zero p hd hn hγ hγR
-  obtain ⟨ρ, hρ⟩ := StartFrame.frame hd w₀ hw
+  obtain ⟨D₀, hsupp, hD₀⟩ := hard_zero p hd.le hn hγ hγR
+  obtain ⟨ρ, hρ⟩ := StartFrame.frame hd.le w₀ (Or.inl hd)
   have horth := hsupp (ρ w₀) hρ
   refine ⟨⟨fun i => ρ.symm (D₀.val i), (margin_rotate ρ D₀.val).trans D₀.2.1,
     (radius_rotate ρ D₀.val).trans D₀.2.2⟩, fun η hη t ht hsep => hD₀ η hη t ht fun i => ?_⟩

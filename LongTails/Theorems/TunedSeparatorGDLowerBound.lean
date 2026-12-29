@@ -14,8 +14,8 @@ theorem result : NonConvergence LongTails.Setups.TunedSeparatorGD.spec budget :=
   intro p hp A hA b hb
   simp only [budget, Nat.lt_succ_iff] at hb
   obtain ⟨hd, hn, hγ, hR⟩ := hp
-  obtain ⟨η, w₀, hη, hw, rfl⟩ := hA
-  obtain ⟨D,hD⟩ := hard_instance p hd hn hγ hR w₀ hw
+  obtain ⟨η, w₀, hη, rfl⟩ := hA
+  obtain ⟨D,hD⟩ := hard_instance p hd hn hγ hR w₀
   refine ⟨D, exactOracle D.val, fun _ _ _ => rfl, fails_execution D η w₀ b (hD η hη _ ?_)⟩
   have H : b (0 : Fin 1) ≤ ⌊p.n * (p.R / p.γ) ^ 2 / 2 ^ 21⌋₊ := hb (0 : Fin 1)
   have h := (Nat.cast_le.mpr H : (b (0 : Fin 1) : ℝ) ≤ _).trans (Nat.floor_le (by positivity))

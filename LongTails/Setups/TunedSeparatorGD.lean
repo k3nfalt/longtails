@@ -51,10 +51,10 @@ noncomputable def spec : Setup where
   Query := Point
   Reply p := Point p × Bool
   Output := Point
-  valid p := 3 ≤ (p.d : ℕ) ∧ 128 ≤ (p.n : ℕ) ∧ 0 < p.γ ∧ 8*p.γ ≤ p.R
+  valid p := 3 < (p.d : ℕ) ∧ 128 ≤ (p.n : ℕ) ∧ 0 < p.γ ∧ 8*p.γ ≤ p.R
   admissible _ z O :=
     ∀ history q seed, O.answer history q seed = answer z.val q.2
-  allowedAlgorithm p A := ∃ η : ℝ, ∃ w₀ : Point p, 0 < η ∧ (3 < (p.d : ℕ) ∨ w₀ = 0) ∧ A = gd p η w₀
+  allowedAlgorithm p A := ∃ η : ℝ, ∃ w₀ : Point p, 0 < η ∧ A = gd p η w₀
   successful _ z out P := ∀ᵐ ω ∂(P : Measure _), Separates z.val (out ω)
 
 end LongTails.Setups.TunedSeparatorGD

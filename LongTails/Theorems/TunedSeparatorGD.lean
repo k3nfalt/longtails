@@ -20,6 +20,6 @@ theorem result : Convergence LongTails.Setups.TunedSeparatorGD.spec budget := by
     obtain ⟨_, _, hγ, hR⟩ := hp
     have h : 0 < p.R := by linarith
     exact ⟨_, 0, div_pos (mul_pos (by norm_num) (zero_lt_one.trans_le (logTerm_ge_one p))) (sq_pos_of_pos h),
-      Or.inr rfl, rfl⟩
+      rfl⟩
 
 end OracleTemplate.TunedSeparatorGD
