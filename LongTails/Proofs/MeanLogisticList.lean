@@ -22,7 +22,7 @@ namespace Plan
 variable (P : Plan p) (hp : spec.valid p)
 
 def sample (i : Test (size p)) : Instance p :=
-  let f := frame hp i.1
+  let f := frame hp.2 i.1
   let h := data_bounds hp
   match i.2 with
   | .inl (b, _) => ⟨(P.tiny f b).rows, (P.tiny f b).valid h.1 h.2.1⟩
@@ -32,11 +32,11 @@ lemma many (ht : T < depth p) (s : Seed p) :
     ∃ F : Fin (size p) → Test (size p), Function.Injective F ∧
       ∀ i, charge p T (s.1.val*p.R^2) ≤ risk (P.sample hp (F i)).val T s := by
   classical
-  obtain ⟨a,ha⟩ := orient hp s.2
-  rcases P.cover (frame hp a) hp ha s.1.property ht with ⟨b,h⟩|⟨k,hk,h⟩
+  obtain ⟨a,ha⟩ := orient hp.2 s.2
+  rcases P.cover (frame hp.2 a) hp ha s.1.property ht with ⟨b,h⟩|⟨k,hk,h⟩
   · exact ⟨fun i => (a, .inl (b,i)), by intro i j e; simpa using e, fun _ => h⟩
   let bad (i : Fin (size p)) :=
-    charge p T (s.1.val*p.R^2) ≤ risk (P.mid (frame hp a) (leftIndex i)).rows T s
+    charge p T (s.1.val*p.R^2) ≤ risk (P.mid (frame hp.2 a) (leftIndex i)).rows T s
   let F := fun i => if bad i then (false,leftIndex i) else (true,rightIndex k hk i)
   refine ⟨fun i => (a, .inr (F i)), ?_, ?_⟩
   · intro i j hij

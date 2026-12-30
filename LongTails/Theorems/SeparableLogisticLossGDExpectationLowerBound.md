@@ -4,7 +4,7 @@
 
 ## What the lower bound rules out
 
-Take signed rows $x_i\in\mathbb R^d$ with exact maximum norm $R$ and exact maximum unit-vector margin $\gamma$. The public inputs satisfy $d\ge n\ge5$, $0<\gamma\le R$, $\kappa=(R/\gamma)^2\ge64$ and $0<\varepsilon<\log 2$. The objective is
+Take signed rows $x_i\in\mathbb R^d$ with exact maximum norm $R$ and exact maximum unit-vector margin $\gamma$. The public inputs satisfy $n\ge5$, $d\ge4$, $0<\gamma\le R$, $\kappa=(R/\gamma)^2\ge64$ and $0<\varepsilon<\log 2$. The objective is
 $$
 F(w)=\frac1n\sum_i\log(1+\exp(-\langle w,x_i\rangle)).
 $$

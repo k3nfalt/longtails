@@ -12,7 +12,7 @@ R=\max_i\|x_i\|,\qquad
 \gamma=\max_{\|u\|=1}\min_i\langle u,x_i\rangle.
 $$
 
-Both geometric quantities are exact, $d\ge n\ge5$, $0<\gamma\le R$, $\kappa=(R/\gamma)^2\ge64$ and $0<\varepsilon<\log 2$. Arbitrary signed rows with those parameters are allowed, including repetitions, dependencies and the interacting four-row family in the [lower bound](SeparableLogisticLossGDExpectationLowerBound.md).
+Both geometric quantities are exact, $n\ge5$, $d\ge4$, $0<\gamma\le R$, $\kappa=(R/\gamma)^2\ge64$ and $0<\varepsilon<\log 2$. Arbitrary signed rows with those parameters are allowed, including repetitions, dependencies and the interacting four-row family in the [lower bound](SeparableLogisticLossGDExpectationLowerBound.md).
 
 Before seeing the rows, choose a joint Borel law on a positive step $\eta$ and start $w_0$. A call gives the exact full gradient and the bit $F(w_t)\le\varepsilon$. A hit freezes the iterate. On every miss take $w_{t+1}=w_t-\eta\nabla F(w_t)$ with the same step. The [execution proof](../Proofs/MeanLogisticExecution.lean) counts all $T$ calls, even repeats after freezing. Return $w_T$, including the last update without a further check.
 

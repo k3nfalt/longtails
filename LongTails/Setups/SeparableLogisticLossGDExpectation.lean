@@ -56,7 +56,7 @@ noncomputable def spec : Setup where
   Reply p := Point p × Bool
   Output := Point
   valid p := (5 ≤ (p.n : ℕ) ∧ 64 ≤ (p.R / p.γ)^2 ∧
-    0 < p.ε ∧ p.ε < Real.log 2 ∧ 0 < p.γ ∧ p.γ ≤ p.R) ∧ (p.n : ℕ) ≤ p.d
+    0 < p.ε ∧ p.ε < Real.log 2 ∧ 0 < p.γ ∧ p.γ ≤ p.R) ∧ 4 ≤ (p.d : ℕ)
   admissible _ x O := ∀ history q seed, O.answer history q seed = answer x.val q.2
   allowedAlgorithm p A := ∃ P, A = gd p P
   successful p x out P :=

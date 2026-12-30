@@ -20,7 +20,7 @@ namespace Plan
 variable (P : Plan p) (hp : spec.valid p)
 
 def trial (i : Trial (size p)) : Instance p :=
-  let f := frame hp (0,false,fun _ => false)
+  let f := frame hp.2 (0,false,fun _ => false)
   match i with
   | .inl j => P.sample hp j
   | .inr (false, _) => P.base hp f
@@ -33,7 +33,7 @@ lemma misses (ht : T < depth p) (s : Seed p) :
   by_cases high : p.ε < charge p T B
   · obtain ⟨F,inj,h⟩ := P.many hp ht s
     exact ⟨fun i => .inl (F i), fun _ _ e => inj (Sum.inl.inj e), fun i => high.trans_le (h i)⟩
-  let f := frame hp (0,false,fun _ => false)
+  let f := frame hp.2 (0,false,fun _ => false)
   have pair := P.sum_bound hp f T s
   have dp := sub_pos.mpr hp.1.2.2.2.1
   have slow : (T:ℝ)*B*(p.γ/p.R)^2 ≤ Real.log 2-p.ε := by

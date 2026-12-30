@@ -25,7 +25,7 @@ lemma lower (hp : spec.valid p) (μ : ProbabilityMeasure (Seed p)) (b : Fin 1 �
     let O : Oracle (Point p) (Point p × Bool) := { answer := fun _ q _ => answer I.val q.2 }
     have ho : spec.admissible p I O := fun _ _ _ => rfl
     exact (risk_run I μ O ho b).mp (by by_contra h; exact good I O ho h)
-  let f := frame hp (0,false,fun _ => false)
+  let f := frame hp.2 (0,false,fun _ => false)
   let A := P.base hp f
   let C := P.base hp (Plan.flip f)
   let pair := fun s => risk A.val T s + risk C.val T s

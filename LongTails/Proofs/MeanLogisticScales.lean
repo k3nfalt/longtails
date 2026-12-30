@@ -29,10 +29,12 @@ lemma data_bounds (hp : spec.valid p) :
   · exact_mod_cast p.n.pos
   · exact div_pos (zero_lt_one.trans_le hl) te
 
-structure Plan (p : Params) where
+structure Shape (p : Params) where
   G : Groups p
   mass : 1/8 ≤ G.m
   order : G.m ≤ G.β
+
+structure Plan (p : Params) extends Shape p where
   rare : (target p) ≤ 16 * G.α * L p
   fine : (target p) ≤ 1/512 → 16*(target p) ≤ G.α*L p
   cost : G.α * M p ≤ 17
@@ -79,7 +81,7 @@ lemma plan_exists (hp : spec.valid p) : Nonempty (Plan p) := by
         rw [div_mul_eq_mul_div,le_div_iff₀ np]
         linarith
       exact ⟨by linarith, fun _ => h₁⟩
-  refine ⟨⟨G,lo,ord,hr.1,hr.2,?_⟩⟩
+  refine ⟨⟨⟨G,lo,ord⟩,hr.1,hr.2,?_⟩⟩
   have hceil : (r:ℝ) < x+1 :=
     (Nat.cast_le.mpr (min_le_right _ _)).trans_lt (Nat.ceil_lt_add_one xp.le)
   have mn : M p ≤ (n:ℝ) := min_le_left _ _

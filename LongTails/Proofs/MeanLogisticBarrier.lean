@@ -82,6 +82,22 @@ lemma progress (rp : 0 < p.R) (bp : 0 < B) (eq : B = η*p.R^2)
     exact ⟨by linarith only [ih.1,h], by linarith only [ih.2.1,h,h1,h2],
       by linarith only [ih.2.2,h3]⟩
 
+def Near (B : ℝ) (v : Point p) : Prop :=
+  -B/2^29 ≤ ⟪v,D.A⟫ ∧ -B/2^29 ≤ ⟪v,D.C⟫ ∧ -B/2^32 ≤ ⟪v,D.rare⟫
+
+lemma near (bp : 0 < B) {v : Point p} (hit : loss D.rows v ≤ D.G.α*B/2^32) : D.Near B v := by
+  have ⟨a,c,r⟩ := D.needed hit
+  have ar : D.G.α ≤ 1 := by
+    have np : (0:ℝ) < p.n := by exact_mod_cast p.n.pos
+    unfold Groups.α
+    rw [div_le_iff₀ np, one_mul]
+    exact_mod_cast (show D.G.r ≤ (p.n:ℕ) by rw [← D.G.total]; omega)
+  have common (s : ℝ) (hs : D.G.m * softplus s ≤ D.G.α*B/2^32) : -B/2^29 ≤ s := by
+    linarith only [hs, mul_le_mul_of_nonneg_right ar bp.le, mul_le_mul_of_nonneg_right D.mass (softplus_nonneg s),
+      neg_le_softplus s]
+  have h : -⟪v,D.rare⟫ ≤ B/2^32 := le_of_mul_le_mul_left (by linarith only [r]) D.freq.2.2.2
+  exact ⟨common _ a, common _ c, by linarith only [h]⟩
+
 structure Large (D : Family p) (B : ℝ) (w : Point p) (t : ℕ) : Prop where
   rp : 0 < p.R
   big : 2^40 ≤ B
@@ -92,30 +108,20 @@ structure Large (D : Family p) (B : ℝ) (w : Point p) (t : ℕ) : Prop where
   hu : D.U B w ≤ 0
 
 lemma barrier {t : ℕ} (L : D.Large B w t) (eq : B = η*p.R^2)
-    (hit : loss D.rows ((step D.rows η)^[t] w) ≤ D.G.α*B/2^32) :
+    (hit : D.Near B ((step D.rows η)^[t] w)) :
     D.Z B w ≥ -(1/2^26) ∧
     |D.Y B ((step D.rows η)^[t] w)| < 1/128 ∧
     ∀ j ≤ t, |D.X B ((step D.rows η)^[j] w)| ≤ 1/2^26 := by
   let v := (step D.rows η)^[t] w
   have big := L.big
   have bp : 0 < B := by linarith
-  have ⟨a,c,r⟩ := D.needed hit
-  have ar : D.G.α ≤ 1 := by
-    have np : (0:ℝ) < p.n := by exact_mod_cast p.n.pos
-    unfold Groups.α
-    rw [div_le_iff₀ np, one_mul]
-    exact_mod_cast (show D.G.r ≤ (p.n:ℕ) by rw [← D.G.total]; omega)
-  have common (s : ℝ) (hs : D.G.m * softplus s ≤ D.G.α*B/2^32) : -B/2^29 ≤ s := by
-    linarith only [hs, mul_le_mul_of_nonneg_right ar bp.le, mul_le_mul_of_nonneg_right D.mass (softplus_nonneg s),
-      neg_le_softplus s]
+  obtain ⟨ca,cc,r⟩ := hit
   have sc := D.scores B v bp
-  have ca := common _ a
-  have cc := common _ c
   rw [sc.1] at ca
   rw [sc.2.1] at cc
   rw [sc.2.2.1] at r
   have rr : D.X B v - D.Z B v ≤ 1/2^32 := by
-    apply (mul_le_mul_iff_right₀ (mul_pos D.freq.2.2.2 bp)).mp
+    apply (mul_le_mul_iff_right₀ bp).mp
     linarith only [r]
   have ax : -(1/2^29) ≤ 2*D.X B v + D.k*D.Y B v := by
     apply (mul_le_mul_iff_right₀ bp).mp

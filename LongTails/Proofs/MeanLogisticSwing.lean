@@ -66,8 +66,8 @@ lemma locked (L : D.Large B w t) (eq : B = η*p.R^2)
     (k j : ℕ) (kt : k ≤ t)
     (first : band (B*D.k) j (D.Y B ((step D.rows η)^[k] w)))
     (quiet : D.c = 0 ∨ (5*D.k ≤ D.U B ((step D.rows η)^[k] w) ∧ j ≤ 1)) :
-    D.G.α*B/2^32 < loss D.rows ((step D.rows η)^[t] w) := by
-  by_contra! hit
+    ¬ D.Near B ((step D.rows η)^[t] w) := by
+  intro hit
   obtain ⟨_,small,hx⟩ := D.barrier L eq hit
   have bp : 0 < B := by linarith [L.big]
   have kp : 0 < D.k := by linarith [D.k_bounds.1]

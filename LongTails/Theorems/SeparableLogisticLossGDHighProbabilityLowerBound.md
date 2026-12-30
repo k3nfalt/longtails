@@ -4,7 +4,7 @@
 
 ## Guarantee
 
-For signed rows $x_i$ in $\mathbb R^d$, use average logistic loss $F(w)=n^{-1}\sum_i\log(1+e^{-\langle w,x_i\rangle})$. As in [PR #323](https://github.com/k3nfalt/longtails/blob/e38531daac573676411a06fec38cf872238f7aee/LongTails/Setups/SeparableLogisticLossGD.lean), the exact maximum row norm $R$ and exact maximum unit-vector margin $\gamma$ are public, with $0<\gamma\le R$, $\kappa=(R/\gamma)^2\ge64$, $d\ge n\ge5$ and $0<\varepsilon<\log 2$. Absorbing labels preserves both the radius and all signed scores.
+For signed rows $x_i$ in $\mathbb R^d$, use average logistic loss $F(w)=n^{-1}\sum_i\log(1+e^{-\langle w,x_i\rangle})$. As in [PR #323](https://github.com/k3nfalt/longtails/blob/e38531daac573676411a06fec38cf872238f7aee/LongTails/Setups/SeparableLogisticLossGD.lean), the exact maximum row norm $R$ and exact maximum unit-vector margin $\gamma$ are public. Assume $0<\gamma\le R$, $\kappa=(R/\gamma)^2\ge64$, $n\ge5$, $d\ge4$ (PR #323 assumes $d\ge n$) and $0<\varepsilon<\log 2$. Absorbing labels preserves both the radius and all signed scores.
 
 For each public parameter choice, including $0<\delta<1/1024$, allow any data-independent joint Borel law of $(\eta,w_0)$ with $\eta>0$. Each call gives the full gradient and the bit $F(w)\le\varepsilon$. GD takes the same step $\eta$ on every miss, freezes on a hit and returns the state after the last call. Write $\Delta=\log 2-\varepsilon$, $L=\log(2/\varepsilon)$ and $M=\min\{n,L/\varepsilon\}$. For every such law and every integer budget
 

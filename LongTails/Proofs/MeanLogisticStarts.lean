@@ -14,9 +14,9 @@ variable {p : Params}
 
 def size (p : Params) := ⌈2^10*(p.R/p.γ)⌉₊
 
-namespace Plan
+namespace Shape
 
-variable (P : Plan p) (f : Frame p)
+variable (P : Shape p) (f : Frame p)
 
 def tiny (b : Bool) : Family p :=
   ⟨P.G, f, 1/8, if b then 1/2 else 1/8, by norm_num, le_rfl,
@@ -26,21 +26,18 @@ def mid (i : Fin (2*size p)) : Family p :=
   ⟨P.G, f, pitch i, 0, (pitch_range i).1, (pitch_range i).2,
     le_rfl, by norm_num, P.mass, P.order⟩
 
-end Plan
+end Shape
 
 namespace Family
 
 variable (D : Family p) {w : Point p} {B η : ℝ} {t : ℕ}
 
-lemma large (hp : spec.valid p) (ornt : Oriented D.f w)
-    (big : 2^40*L p ≤ B) (ht : t < depth p) (P : Plan p) (eq : D.G = P.G) :
-    D.Large B w t := by
-  have ⟨gp,ra,rp,_,_,lp,eu,_⟩ := data_bounds hp
-  have b : 2^40 ≤ B := by linarith
+lemma oriented (ornt : Oriented D.f w) (gp : 0 < p.γ) (rp : 0 < p.R) (b : 2^40 ≤ B)
+    (time : (t:ℝ)*D.G.α*(p.γ/p.R)^2 ≤ 1/2^60) : D.Large B w t := by
   have bp : 0 < B := by linarith
   have ap : 0 < D.a := by linarith [D.low]
   have hm := D.freq.1
-  refine ⟨rp,b,by rw [eq]; exact work hp P ht,?_,?_,?_,?_⟩
+  refine ⟨rp,b,time,?_,?_,?_,?_⟩
   · exact div_nonpos_of_nonpos_of_nonneg
       (mul_nonpos_of_nonneg_of_nonpos gp.le ornt.hx) bp.le
   · apply div_le_div_of_nonneg_right _ bp.le
@@ -52,19 +49,25 @@ lemma large (hp : spec.valid p) (ornt : Oriented D.f w)
     exact div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos
       (mul_nonneg hb rp.le) ornt.hu) bp.le
 
+lemma large (hp : spec.valid p) (ornt : Oriented D.f w)
+    (big : 2^40*L p ≤ B) (ht : t < depth p) (P : Plan p) (eq : D.G = P.G) :
+    D.Large B w t := by
+  have ⟨gp,_,rp,_,_,lp,_⟩ := data_bounds hp
+  exact D.oriented ornt gp rp (by linarith) (by rw [eq]; exact work hp P ht)
+
 lemma far_miss (Lh : D.Large B w t) (eq : B = η*p.R^2)
     (hc : D.c = 0) (away : Away (D.Y B w)) :
-    D.G.α*B/2^32 < loss D.rows ((step D.rows η)^[t] w) := by
+    ¬ D.Near B ((step D.rows η)^[t] w) := by
   obtain ⟨j,lo,hi⟩ := away
   have hk : 2^24 ≤ B*D.k := by
     linarith only [mul_le_mul Lh.big D.k_bounds.1 (by norm_num) (by linarith [Lh.big] : 0 ≤ B)]
   exact D.locked Lh eq 0 j (Nat.zero_le _) (band_start hk lo hi) (Or.inl hc)
 
-lemma tiny_miss (ht : 0 < t) (hp : spec.valid p) (Lh : D.Large B w t) (eq : B = η*p.R^2)
-    (ornt : Oriented D.f w) (hy : D.Y B w < 1/8)
+lemma tiny_miss (ht : 0 < t) (gp : 0 < p.γ) (ra : 8*p.γ ≤ p.R) (Lh : D.Large B w t)
+    (eq : B = η*p.R^2) (ornt : Oriented D.f w) (hy : D.Y B w < 1/8)
     (away : Away (D.Y B (step D.rows η w))) :
-    D.G.α*B/2^32 < loss D.rows ((step D.rows η)^[t] w) := by
-  have ⟨gp,ra,rp,_,eu,_⟩ := data_bounds hp
+    ¬ D.Near B ((step D.rows η)^[t] w) := by
+  have rp := Lh.rp
   have bp : 0 < B := by linarith [Lh.big]
   obtain ⟨j,lo,hi⟩ := away
   have hk : 2^24 ≤ B*D.k := by

@@ -11,7 +11,7 @@ F(w)=\frac1n\sum_i\log(1+\exp(-\langle w,x_i\rangle)),\qquad
 R=\max_i\|x_i\|,\qquad \gamma=\max_{\|u\|=1}\min_i\langle u,x_i\rangle.
 $$
 
-As in [PR #323 at e38531da](https://github.com/k3nfalt/longtails/blob/e38531daac573676411a06fec38cf872238f7aee/LongTails/Setups/SeparableLogisticLossGD.lean), assume $d\ge n\ge5$, $0<\gamma\le R$, $\kappa=(R/\gamma)^2\ge64$ and $0<\varepsilon<\log 2$. Both geometric parameters are exact. No rank, generic position or distribution hypothesis is imposed. The public parameters also include $0<\delta<1/1024$.
+[PR #323 at e38531da](https://github.com/k3nfalt/longtails/blob/e38531daac573676411a06fec38cf872238f7aee/LongTails/Setups/SeparableLogisticLossGD.lean) assumes $d\ge n\ge5$. Here assume only $n\ge5$, $d\ge4$, $0<\gamma\le R$, $\kappa=(R/\gamma)^2\ge64$ and $0<\varepsilon<\log 2$. Both geometric parameters are exact. No rank, generic position or distribution hypothesis is imposed. The public parameters also include $0<\delta<1/1024$.
 
 Before observing data, GD may draw **any joint Borel law** of $(\eta,w_0)$ with $\eta>0$. The same step is used throughout. A call at $w$ returns the full gradient and the bit $F(w)\le\varepsilon$. GD freezes on a hit and otherwise takes $w-\eta\nabla F(w)$. After $T$ calls the returned point includes the last update. Success means $\Pr[F(w_T)>\varepsilon]<\delta$, including a hit on the final update without another query. [Execution and measurability](../Proofs/MeanLogisticExecution.lean)
 
@@ -25,7 +25,7 @@ The [lower theorem](SeparableLogisticLossGDHighProbabilityLowerBound.lean) rules
 
 The [high-probability setup](../Setups/SeparableLogisticLossGDHighProbability.lean) extends the [expectation setup](../Setups/SeparableLogisticLossGDExpectation.lean) with $\delta$. The [shared algorithm](../Algorithms/JointLogistic.lean) uses this value for tuning. The [joint proof](../Proofs/MeanLogisticUpper.lean) guarantees both $\Pr[F(w_T)>\varepsilon]<\delta$ and $\mathbb E F(w_T)\le\varepsilon$ on that run. The [expectation theorem](SeparableLogisticLossGDExpectation.lean) fixes the tuning constant at $1/2048$ internally. Only the high-probability theorem takes a confidence input.
 
-Let $H=1/\sqrt\varepsilon$. For $n\ge H$, use zero initialization and the [existing coarse step](../Algorithms/LogisticTargetLoss.lean). This is $1/(8R^2)$ when $\Delta\le1/32$, and otherwise $n/R^2$ for $n\le\log(2/\varepsilon)/\varepsilon$ or $2\log(2/\varepsilon)/R^2$ for larger $n$. The [row-span representation](../Proofs/LogisticTargetSpan.lean) transfers the zero-start result to $d\ge n$. We use it only in this branch.
+Let $H=1/\sqrt\varepsilon$. For $n\ge H$, use zero initialization and the [existing coarse step](../Algorithms/LogisticTargetLoss.lean). This is $1/(8R^2)$ when $\Delta\le1/32$, and otherwise $n/R^2$ for $n\le\log(2/\varepsilon)/\varepsilon$ or $2\log(2/\varepsilon)/R^2$ for larger $n$. The [row-span representation](../Proofs/LogisticTargetSpan.lean) transfers the zero-start result to every dimension $d$. We use it only in this branch.
 
 For $n<H$ we have $M=n$ and $\Delta$ bounded away from zero. The [joint algorithm](../Algorithms/JointLogistic.lean) takes a public step $\eta=nq$ and draws $w_0$ uniformly in the ball of radius $qR$. The [mean note](SeparableLogisticLossGDExpectation.md) explains how a second visit near a decision boundary becomes rare enough to pay for large losses.
 
