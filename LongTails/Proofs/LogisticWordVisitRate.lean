@@ -21,17 +21,17 @@ noncomputable def visitCount (p : Params) : ℕ :=
 noncomputable def visitRate (p : Params) : ℝ :=
   256*((p.R/p.γ)^2)^3*visitCount p/p.ε^3/p.R^2
 
-lemma visit_hit (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (hu : p.ε < 1)
-    (hm' : (p.n : ℝ)*p.ε/2 ≤ 1/2) (hκ : 1 ≤ (p.R/p.γ)^2) :
-    0 < visitRate p ∧
-      ∃ j ≤ visitCount p, loss D.val ((step D.val (visitRate p))^[j] 0) ≤ p.ε := by
+lemma visit_hit_of (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (hu : p.ε < 1)
+    (hm' : (p.n : ℝ)*p.ε/2 ≤ 1/2) (hκ : 1 ≤ (p.R/p.γ)^2) {h : ℝ}
+    (hh : 256*((p.R/p.γ)^2)^3*visitCount p/p.ε^3 ≤ h) :
+    ∃ j ≤ visitCount p, loss D.val ((step D.val (h/p.R^2))^[j] 0) ≤ p.ε := by
   have hR := radius_pos D hγ
   have hn : 1 ≤ (p.n : ℝ) := by exact_mod_cast p.n.pos
   let κ := (p.R/p.γ)^2
   have hk : 0 < κ := by positivity
   let N := visitCount p
   let m := (p.n : ℝ)*p.ε/2
-  let h := 256*κ^3*N/p.ε^3
+  let h₀ := 256*κ^3*N/p.ε^3
   let B := h/p.n
   let K := ⌊Real.log (4*κ/p.ε)/Real.log 2⌋₊+1
   let n := (p.n : ℕ)
@@ -40,14 +40,16 @@ lemma visit_hit (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (hu : p.ε < 
   have hN : N = ⌈4*(p.n : ℝ)*κ⌉₊+V+1 := rfl
   have hN1 : (1:ℝ) ≤ N := by exact_mod_cast (show 1 ≤ N by omega)
   have hm : 0 < m := by positivity
-  have hp : 0 < h := by positivity
+  have hp₀ : 0 < h₀ := by positivity
+  have hp : 0 < h := hp₀.trans_le hh
   have hB : 0 < B := by positivity
   have hθ : 0 < θ := by positivity
-  refine ⟨by change 0 < h/p.R^2; positivity, ?_⟩
   by_contra! miss
   have hkN : 1 ≤ κ^3*N := one_le_mul_of_one_le_of_one_le (one_le_pow₀ hκ) hN1
   have big : 4/p.ε ≤ h := by
-    dsimp only [h]
+    refine le_trans ?_ hh
+    change 4/p.ε ≤ h₀
+    dsimp only [h₀]
     rw [div_le_div_iff₀ hε (by positivity)]
     have e2 : p.ε^2 ≤ 1 := pow_le_one₀ hε.le hu.le
     nlinarith only [mul_le_mul_of_nonneg_right hkN hε.le, mul_le_mul_of_nonneg_left e2 hε.le, hε]
@@ -63,8 +65,11 @@ lemma visit_hit (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (hu : p.ε < 
     have e : 2*(p.n : ℝ)*κ = 4*κ/p.ε*m := by dsimp only [m]; field_simp; ring
     rw [e]; exact mul_lt_mul_of_pos_right h hm
   have cap : 1/(B*θ) ≤ (p.γ/p.R)^2*m/4 := by
-    rw [hg2]; apply le_of_eq
-    dsimp only [B,h,θ,m]; field_simp; ring
+    have e : 1/((h₀/p.n)*θ) = (p.γ/p.R)^2*m/4 := by
+      rw [hg2]; dsimp only [h₀,θ,m]; field_simp; ring
+    rw [← e]
+    exact one_div_le_one_div_of_le (by positivity)
+      (mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right hh (by positivity)) hθ.le)
   have rest : total x B N*((Fintype.card (Fin p.n):ℝ)*N*θ) ≤ (p.γ/p.R)^2*m^2/4 := by
     rw [Fintype.card_fin,hg2]
     calc
@@ -87,5 +92,13 @@ lemma visit_hit (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (hu : p.ε < 
   change (N:ℝ) ≤ 2*total x B N + V at small
   have e : (N : ℝ) = ⌈4*(p.n : ℝ)*κ⌉₊+V+1 := by exact_mod_cast hN
   linarith only [small,htotal,e,Nat.le_ceil (4*(p.n : ℝ)*κ)]
+
+lemma visit_hit (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (hu : p.ε < 1)
+    (hm' : (p.n : ℝ)*p.ε/2 ≤ 1/2) (hκ : 1 ≤ (p.R/p.γ)^2) :
+    0 < visitRate p ∧
+      ∃ j ≤ visitCount p, loss D.val ((step D.val (visitRate p))^[j] 0) ≤ p.ε := by
+  have hR := radius_pos D hγ
+  have hN : (1:ℝ) ≤ visitCount p := by exact_mod_cast (show 1 ≤ visitCount p from Nat.le_add_left 1 _)
+  exact ⟨by unfold visitRate; positivity, visit_hit_of D hγ hε hu hm' hκ le_rfl⟩
 
 end LongTails.Proofs.LogisticTargetMisses

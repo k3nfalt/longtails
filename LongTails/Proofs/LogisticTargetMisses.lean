@@ -97,16 +97,17 @@ lemma row_separator (D : Instance p) (hγ : 0 < p.γ) :
   rw [row, real_inner_smul_right, div_eq_inv_mul]
   exact mul_le_mul_of_nonneg_left (hs i) (inv_nonneg.mpr (radius_pos D hγ).le)
 
-lemma rank_hit (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (hu : p.ε < 1)
-    (hm' : (p.n : ℝ)*p.ε/2 ≤ 1/2) (hκ : 1 ≤ (p.R/p.γ)^2) :
-    0 < rankStep p ∧ ∃ j ≤ rankCount p, loss D.val ((step D.val (rankStep p))^[j] 0) ≤ p.ε := by
+lemma rank_hit_of (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (hu : p.ε < 1)
+    (hm' : (p.n : ℝ)*p.ε/2 ≤ 1/2) (hκ : 1 ≤ (p.R/p.γ)^2) {h : ℝ}
+    (hh : 32*(p.R/p.γ)^2*rankCount p/p.ε^2 ≤ h) :
+    ∃ j ≤ rankCount p, loss D.val ((step D.val (h/p.R^2))^[j] 0) ≤ p.ε := by
   have hR := radius_pos D hγ
   have hn : 1 ≤ (p.n : ℝ) := by exact_mod_cast p.n.pos
   let κ := (p.R/p.γ)^2
   have hk : 0 < κ := by positivity
   let N := rankCount p
   let m := (p.n : ℝ)*p.ε/2
-  let h := 32*κ*N/p.ε^2
+  let h₀ := 32*κ*N/p.ε^2
   let B := h/p.n
   let K := ⌊Real.log (4*κ/p.ε)/Real.log 2⌋₊+1
   let d := ⌊κ⌋₊+1
@@ -114,12 +115,14 @@ lemma rank_hit (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (hu : p.ε < 1
   have hN : N = ⌈4*(p.n : ℝ)*κ⌉₊+V+1 := rfl
   have hN1 : (1:ℝ) ≤ N := by exact_mod_cast (show 1 ≤ N by omega)
   have hm : 0 < m := by positivity
-  have hp : 0 < h := by positivity
+  have hp₀ : 0 < h₀ := by positivity
+  have hp : 0 < h := hp₀.trans_le hh
   have hB : 0 < B := by positivity
-  refine ⟨by change 0 < h/p.R^2; positivity, ?_⟩
   by_contra! miss
   have big : 4/p.ε ≤ h := by
-    dsimp only [h]
+    refine le_trans ?_ hh
+    change 4/p.ε ≤ h₀
+    dsimp only [h₀]
     rw [div_le_div_iff₀ hε (by positivity)]
     have hkN : 1 ≤ κ*N := one_le_mul_of_one_le_of_one_le hκ hN1
     nlinarith only [mul_le_mul_of_nonneg_right hkN hε.le, mul_le_mul_of_nonneg_left hu.le hε.le, hε]
@@ -154,13 +157,24 @@ lemma rank_hit (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (hu : p.ε < 1
     field_simp
     exact le_rfl
   have work : 2*(Fintype.card (Fin p.n):ℝ)*N/B ≤ δ*m^2 := by
-    rw [Fintype.card_fin]; apply le_of_eq
-    dsimp only [B,h,δ,m]; field_simp; ring
+    rw [Fintype.card_fin]
+    have e : 2*(p.n:ℝ)*N/(h₀/p.n) = δ*m^2 := by
+      dsimp only [h₀,δ,m]; field_simp; ring
+    rw [← e]
+    exact div_le_div_of_nonneg_left (by positivity) (by positivity)
+      (div_le_div_of_nonneg_right hh (by positivity))
   have small := direction_count x hB hm (by unfold δ; positivity : 0 ≤ δ) hx hmass
     (htotal.trans_lt top) work _ sep room
   change (N:ℝ) ≤ 2*total x B N + V at small
   have e : (N : ℝ) = ⌈4*(p.n : ℝ)*κ⌉₊+V+1 := by exact_mod_cast hN
   linarith only [small,htotal,e,Nat.le_ceil (4*(p.n : ℝ)*κ)]
+
+lemma rank_hit (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (hu : p.ε < 1)
+    (hm' : (p.n : ℝ)*p.ε/2 ≤ 1/2) (hκ : 1 ≤ (p.R/p.γ)^2) :
+    0 < rankStep p ∧ ∃ j ≤ rankCount p, loss D.val ((step D.val (rankStep p))^[j] 0) ≤ p.ε := by
+  have hR := radius_pos D hγ
+  have hN : (1:ℝ) ≤ rankCount p := by exact_mod_cast (show 1 ≤ rankCount p from Nat.le_add_left 1 _)
+  exact ⟨by unfold rankStep; positivity, rank_hit_of D hγ hε hu hm' hκ le_rfl⟩
 
 lemma sample_hit (D : Instance p) (hγ : 0 < p.γ) (hε : 0 < p.ε) (hu : p.ε < 1)
     (hm' : (p.n : ℝ)*p.ε/2 ≤ 1/2) (hκ : 1 ≤ (p.R/p.γ)^2) :
