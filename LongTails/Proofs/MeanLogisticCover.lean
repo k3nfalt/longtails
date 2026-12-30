@@ -27,11 +27,10 @@ namespace Shape
 
 variable (P : Shape p) (f : Frame p) {B : ℝ}
 
-def y := (P.tiny f false).Y
+def y (B : ℝ) (w : Point p) : ℝ := p.R * f.coord w 1 / (B*P.G.m*(1/8))
 
-lemma pitch_score (i : Fin (2*size p)) (B : ℝ) (w : Point p) :
-    (P.mid f i).Y B w = P.y f B w * mesh i := by
-  have mh : 0 < mesh i := zero_lt_one.trans_le (mesh_range i).1
+lemma pitch_score (c : Bool) (i : Fin (2*size p)) (B : ℝ) (w : Point p) :
+    (P.pair f c i).Y B w = P.y f B w * mesh i := by
   change p.R * f.coord w 1 / (B*P.G.m*pitch i) =
     p.R * f.coord w 1 / (B*P.G.m*(1/8)) * mesh i
   rw [pitch, ← mul_div_assoc, div_div_eq_mul_div, div_mul_eq_mul_div]
@@ -51,22 +50,47 @@ lemma bounded (gp : 0 < p.γ) (rp : 0 < p.R) (o : Oriented f w) (bp : 0 < B)
   field_simp
   linarith only [ub,mul_le_mul_of_nonneg_left P.mass bp.le,bp]
 
-lemma choose (eq : B = η*p.R^2) (a : (P.tiny f false).Large B w T)
-    (b : (P.tiny f true).Large B w T) :
-    ∃ b, Away ((P.tiny f b).Y B (step (P.tiny f b).rows η w)) := by
-  let D := P.tiny f false
-  let E := P.tiny f true
-  have bp : 0 < B := by linarith [a.big]
-  have e := start_choice
-    (u:=swing (B*D.k) (D.H B w) (D.Y B w))
-    (D.launch_weight a) (Real.sigmoid_le_one _) (E.launch_weight b) (Real.sigmoid_le_one _)
-  rcases e with e|e
+lemma choose (i : Fin (2*size p)) (eq : B = η*p.R^2) (b : (P.pair f true i).Large B w T) :
+    ∃ c, Away ((P.pair f c i).Y B (step (P.pair f c i).rows η w)) := by
+  let D := P.pair f false i
+  let E := P.pair f true i
+  have bp : 0 < B := by linarith [b.big]
+  rcases start_split (u:=swing (B*D.k) (D.H B w) (D.Y B w))
+    (E.launch_weight b) (Real.sigmoid_le_one _) with e|e
   · refine ⟨false, ?_⟩
-    rw [Family.moveY _ a.rp bp eq]
+    rw [Family.moveY _ b.rp bp eq, show (P.pair f false i).c = 0 from rfl, zero_mul, neg_zero,
+      add_zero]
     exact e
   · refine ⟨true, ?_⟩
-    rw [Family.moveY _ a.rp bp eq]
+    rw [Family.moveY _ b.rp bp eq, show (P.pair f true i).c = 1/2 from rfl]
     exact e
+
+variable (Q : Family p → Prop) (eq : B = η*p.R^2)
+  (L : ∀ c j {t}, t ≤ T → (P.pair f c j).Large B w t)
+  (h : ∀ c j, (∀ t, 0 < t → t ≤ T → ¬ (P.pair f c j).Near B ((step (P.pair f c j).rows η)^[t] w)) →
+    Q (P.pair f c j))
+
+include eq L h in
+lemma far (j : Fin (2*size p)) (hi : Away (P.y f B w * mesh j)) : Q (P.pair f false j) := by
+  rw [← P.pitch_score f false] at hi
+  exact h false j fun t _ ht => (P.pair f false j).far_miss (L false j ht) eq rfl hi
+
+include eq L h in
+lemma rescue (o : Oriented f w) (gp : 0 < p.γ) (ra : 8*p.γ ≤ p.R) (j : Fin (2*size p))
+    (hy : P.y f B w < 1/8) : Q (P.pair f false j) ∨ Q (P.pair f true j) := by
+  by_cases ha : Away (P.y f B w * mesh j)
+  · exact Or.inl (P.far f Q eq L h j ha)
+  have y0 := (L false j (le_refl T)).hy
+  rw [P.pitch_score f false] at y0
+  have m := mesh_range j
+  have yp : 0 ≤ P.y f B w := by nlinarith
+  have small := small_near y0 (by nlinarith) ha
+  obtain ⟨c,hc⟩ := P.choose f j eq (L true j le_rfl)
+  have hyD : (P.pair f c j).Y B w < 1/8 := by rw [P.pitch_score]; exact small
+  have e := h c j fun t pt ht => (P.pair f c j).tiny_miss pt gp ra (L c j ht) eq o hyD hc
+  cases c
+  · exact Or.inl e
+  · exact Or.inr e
 
 end Shape
 
@@ -108,20 +132,22 @@ lemma costly (hp : spec.valid p) (big : 2^40*L p ≤ B) (pos : 0 < T) :
 
 lemma cover (hp : spec.valid p) (o : Oriented f w) (ep : 0 < η) (ht : T < depth p) :
     let poor := fun x => charge p T (η*p.R^2) ≤ loss x ((stopped x η)^[T] w)
-    (∃ b, poor (P.tiny f b).rows) ∨
+    (∀ i : Fin (size p), poor (P.pair f false (leftIndex i)).rows ∨
+      poor (P.pair f true (leftIndex i)).rows) ∨
     (∃ k, ∃ hk : k ≤ size p, ∀ i : Fin (size p),
-      poor (P.mid f (leftIndex i)).rows ∨ poor (P.mid f (rightIndex k hk i)).rows) := by
+      poor (P.pair f false (leftIndex i)).rows ∨ poor (P.pair f false (rightIndex k hk i)).rows) := by
   intro poor
-  have ⟨gp,_,rp,_⟩ := data_bounds hp
+  have ⟨gp,ra,rp,_⟩ := data_bounds hp
   let B := η*p.R^2
   have bp : 0 < B := by unfold B; positivity
   by_cases pos : T = 0
-  · exact Or.inl ⟨false, by unfold poor charge; rw [ite_eq_left pos]; exact loss_nonneg _ _⟩
+  · exact Or.inl fun _ => Or.inl (by unfold poor charge; rw [ite_eq_left pos]; exact loss_nonneg _ _)
   by_cases big : 2^40*L p ≤ B
   swap
   · left
-    refine ⟨false, ?_⟩
-    let D := P.tiny f false
+    intro i
+    left
+    let D := P.pair f false (leftIndex i)
     unfold poor charge
     rw [ite_eq_right pos, ite_eq_right big]
     split
@@ -151,26 +177,21 @@ lemma cover (hp : spec.valid p) (o : Oriented f w) (ep : 0 < η) (ht : T < depth
       lt_of_not_ge fun hit => h T (Nat.pos_of_ne_zero pos) le_rfl (D.near bp hit)
     rw [eq] at u
     exact ch.2.trans u.le
+  have L (c : Bool) (j : Fin (2*size p)) {t : ℕ} (h : t ≤ T) : (P.pair f c j).Large B w t :=
+    (P.pair f c j).large hp o big (h.trans_lt ht) P rfl
+  have fails (c : Bool) (j : Fin (2*size p))
+      (h : ∀ t, 0 < t → t ≤ T → ¬ (P.pair f c j).Near B ((step (P.pair f c j).rows η)^[t] w)) :
+      poor (P.pair f c j).rows := strong _ rfl rfl h
   by_cases hy : P.y f B w < 1/8
-  · obtain ⟨b,ha⟩ := P.choose f (η:=η) (B:=B) rfl ((P.tiny f false).large hp o big ht P rfl)
-      ((P.tiny f true).large hp o big ht P rfl)
-    let D := P.tiny f b
-    exact Or.inl ⟨b, strong D rfl rfl fun t pt h =>
-      D.tiny_miss pt gp (data_bounds hp).2.1 (D.large hp o big (h.trans_lt ht) P rfl) rfl o hy ha⟩
+  · exact Or.inl fun i => P.rescue f (fun D => poor D.rows) rfl L fails o gp ra _ hy
   right
   by_cases hz : -(1/2^26) ≤ √3 * p.γ * f.coord w 2 / B
-  · have mid (i : Fin (2*size p)) (hi : Away (P.y f B w * mesh i)) :
-        poor (P.mid f i).rows := by
-      rw [← P.pitch_score] at hi
-      let D := P.mid f i
-      exact strong D rfl rfl fun t _ h =>
-        D.far_miss (D.large hp o big (h.trans_lt ht) P rfl) rfl rfl hi
-    obtain ⟨k,hk,h⟩ := paired (le_of_not_gt hy) (P.bounded f gp rp o bp hz)
-    exact ⟨k,hk, fun i => (h i).imp (mid _) (mid _)⟩
-  refine ⟨0,Nat.zero_le _,fun i => Or.inl (strong (P.mid f (leftIndex i)) rfl rfl ?_)⟩
+  · obtain ⟨k,hk,h⟩ := paired (le_of_not_gt hy) (P.bounded f gp rp o bp hz)
+    exact ⟨k,hk, fun i => (h i).imp (P.far f (fun D => poor D.rows) rfl L fails _)
+      (P.far f (fun D => poor D.rows) rfl L fails _)⟩
+  refine ⟨0,Nat.zero_le _,fun i => Or.inl (fails false (leftIndex i) ?_)⟩
   intro t _ h
-  let D := P.mid f (leftIndex i)
-  exact fun hit => hz (D.barrier (D.large hp o big (h.trans_lt ht) P rfl) (η:=η) rfl hit).1
+  exact fun hit => hz ((P.pair f false (leftIndex i)).barrier (L false _ h) (η:=η) rfl hit).1
 
 end Plan
 

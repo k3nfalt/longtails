@@ -18,13 +18,9 @@ namespace Shape
 
 variable (P : Shape p) (f : Frame p)
 
-def tiny (b : Bool) : Family p :=
-  ⟨P.G, f, 1/8, if b then 1/2 else 1/8, by norm_num, le_rfl,
+def pair (c : Bool) (i : Fin (2*size p)) : Family p :=
+  ⟨P.G, f, pitch i, if c then 1/2 else 0, (pitch_range i).1, (pitch_range i).2,
     by split <;> norm_num, by split <;> norm_num, P.mass, P.order⟩
-
-def mid (i : Fin (2*size p)) : Family p :=
-  ⟨P.G, f, pitch i, 0, (pitch_range i).1, (pitch_range i).2,
-    le_rfl, by norm_num, P.mass, P.order⟩
 
 end Shape
 

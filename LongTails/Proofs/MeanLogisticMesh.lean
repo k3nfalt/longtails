@@ -33,10 +33,21 @@ lemma away_pair {x y : ℝ} (lo : 1/16 ≤ y-x) (hi : y-x ≤ 3/4) : Away x ∨ 
   have bj : j < i+1 := by exact_mod_cast b
   omega
 
-lemma start_choice {u a b : ℝ} (ha : 1/2 ≤ a) (ha' : a ≤ 1)
-    (hb : 1/2 ≤ b) (hb' : b ≤ 1) :
-    Away (u + -(1/8*a)) ∨ Away (u + -(1/2*b)) :=
-  (away_pair (x:=u + -(1/2*b)) (y:=u + -(1/8*a)) (by linarith) (by linarith)).symm
+lemma start_split {u b : ℝ} (hb : 1/2 ≤ b) (hb' : b ≤ 1) :
+    Away u ∨ Away (u + -(1/2*b)) :=
+  (away_pair (x:=u + -(1/2*b)) (y:=u) (by linarith) (by linarith)).symm
+
+lemma small_near {y : ℝ} (h0 : 0 ≤ y) (h1 : y < 1/4) (h : ¬ Away y) : y < 1/8 := by
+  obtain ⟨i,hi⟩ := near_integer h
+  rw [abs_le] at hi
+  have a : (i:ℝ) < 1 := by linarith
+  have b : (-1:ℝ) < i := by linarith
+  have e : i = 0 := by
+    have : i < 1 := by exact_mod_cast a
+    have : -1 < i := by exact_mod_cast b
+    omega
+  rw [e, Int.cast_zero] at hi
+  linarith
 
 variable {N : ℕ}
 

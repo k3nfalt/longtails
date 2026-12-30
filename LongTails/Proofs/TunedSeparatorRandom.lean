@@ -238,8 +238,8 @@ def sample (i : Test (size (base p))) : Instance p :=
   have gp : 0 < p.γ := hp.2.2.1
   have ra : 8*p.γ ≤ p.R := hp.2.2.2.1
   match i.2 with
-  | .inl (b, _) => ⟨((shape hp.2.1).tiny f b).rows, ((shape hp.2.1).tiny f b).valid gp ra⟩
-  | .inr (_, j) => ⟨((shape hp.2.1).mid f j).rows, ((shape hp.2.1).mid f j).valid gp ra⟩
+  | .inl (_, j) => ⟨((shape hp.2.1).pair f false j).rows, ((shape hp.2.1).pair f false j).valid gp ra⟩
+  | .inr j => ⟨((shape hp.2.1).pair f true j).rows, ((shape hp.2.1).pair f true j).valid gp ra⟩
 
 lemma misses {T : ℕ} (ht : T < horizon p) (s : Seed p) :
     ∃ F : Fin (size (base p)) → Test (size (base p)), Function.Injective F ∧
@@ -272,8 +272,10 @@ lemma misses {T : ℕ} (ht : T < horizon p) (s : Seed p) :
     · exact h t pt ht' (D.near_of bp hsep)
   by_cases big : 2^40 ≤ B
   swap
-  · refine ⟨fun i => (a, .inl (false,i)), by intro i j e; simpa using e, fun i => ?_⟩
-    let D := S.tiny f false
+  · refine ⟨fun i => (a, .inl (false, leftIndex i)), ?_, fun i => ?_⟩
+    · intro i j e
+      simpa [leftIndex, Fin.ext_iff] using e
+    let D := S.pair f false (leftIndex i)
     show ¬ Separates D.rows ((halt D.rows s.1.val)^[T] s.2)
     refine halt_of _ _ _ _ fun t ht' hsep => ?_
     have r : 0 < ⟪(step D.rows η)^[t] w, D.rare⟫ := (D.positive hsep).2.2
@@ -282,36 +284,45 @@ lemma misses {T : ℕ} (ht : T < horizon p) (s : Seed p) :
     have : 0 ≤ (t:ℝ)*S.G.α*(p.γ/p.R)^2 :=
       mul_nonneg (mul_nonneg (Nat.cast_nonneg t) D.freq.2.2.2.le) (sq_nonneg _)
     nlinarith
-  have L (D : Family (base p)) (hf : D.f = f) (hg : D.G = S.G) {t : ℕ} (h : t ≤ T) :
-      D.Large B w t :=
-    D.oriented (by rw [hf]; exact o) gp rp big (by rw [hg]; exact tm h)
+  have L (c : Bool) (j : Fin (2*size (base p))) {t : ℕ} (h : t ≤ T) :
+      (S.pair f c j).Large B w t :=
+    (S.pair f c j).oriented o gp rp big (tm h)
+  have F (c : Bool) (j : Fin (2*size (base p)))
+      (h : ∀ t, 0 < t → t ≤ T → ¬ (S.pair f c j).Near B ((step (S.pair f c j).rows η)^[t] w)) :
+      s ∈ failure (S.pair f c j).rows T := fails _ rfl rfl h
+  let Q := fun D : Family (base p) => s ∈ failure D.rows T
+  let bad (i : Fin (size (base p))) := s ∈ failure (S.pair f false (leftIndex i)).rows T
   by_cases hy : S.y f B w < 1/8
-  · obtain ⟨b,hb⟩ := S.choose f (η:=η) (B:=B) rfl (L _ rfl rfl le_rfl) (L _ rfl rfl le_rfl)
-    exact ⟨fun i => (a, .inl (b,i)), by intro i j e; simpa using e, fun i =>
-      fails (S.tiny f b) rfl rfl fun t pt h =>
-        (S.tiny f b).tiny_miss pt gp ra (L _ rfl rfl h) rfl o hy hb⟩
-  by_cases hz : -(1/2^26) ≤ √3 * p.γ * f.coord w 2 / B
-  · have mid (i : Fin (2*size (base p))) (hi : Away (S.y f B w * mesh i)) :
-        s ∈ failure (S.mid f i).rows T := by
-      rw [← S.pitch_score] at hi
-      exact fails _ rfl rfl fun t _ h => (S.mid f i).far_miss (L _ rfl rfl h) rfl rfl hi
-    obtain ⟨k,hk,h⟩ := paired (le_of_not_gt hy) (S.bounded f gp rp o bp hz)
-    let bad (i : Fin (size (base p))) := s ∈ failure (S.mid f (leftIndex i)).rows T
-    let F := fun i => if bad i then (false,leftIndex i) else (true,rightIndex k hk i)
-    refine ⟨fun i => (a, .inr (F i)), ?_, ?_⟩
+  · let G := fun i => if bad i then Sum.inl (false,leftIndex i) else Sum.inr (leftIndex i)
+    refine ⟨fun i => (a, G i), ?_, ?_⟩
     · intro i j hij
-      have e : F i = F j := Sum.inr.inj (congrArg Prod.snd hij)
-      unfold F at e
+      have e : G i = G j := congrArg Prod.snd hij
+      unfold G at e
+      split_ifs at e <;> simp [leftIndex] at e <;> exact Fin.ext e
+    · intro i
+      change s ∈ failure (sample hp (a, G i)).val T
+      by_cases hb : bad i
+      · rw [show G i = Sum.inl (false,leftIndex i) from ite_eq_left hb]
+        exact hb
+      · rw [show G i = Sum.inr (leftIndex i) from ite_eq_right hb]
+        exact (S.rescue f Q rfl L F o gp ra _ hy).resolve_left hb
+  by_cases hz : -(1/2^26) ≤ √3 * p.γ * f.coord w 2 / B
+  · obtain ⟨k,hk,h⟩ := paired (le_of_not_gt hy) (S.bounded f gp rp o bp hz)
+    let G := fun i => if bad i then (false,leftIndex i) else (true,rightIndex k hk i)
+    refine ⟨fun i => (a, .inl (G i)), ?_, ?_⟩
+    · intro i j hij
+      have e : G i = G j := Sum.inl.inj (congrArg Prod.snd hij)
+      unfold G at e
       split_ifs at e <;> simp [leftIndex,rightIndex] at e <;> exact Fin.ext e
     · intro i
-      change s ∈ failure (sample hp (a, .inr (F i))).val T
+      change s ∈ failure (sample hp (a, .inl (G i))).val T
       by_cases hb : bad i
-      · rw [show F i = (false,leftIndex i) from ite_eq_left hb]
+      · rw [show G i = (false,leftIndex i) from ite_eq_left hb]
         exact hb
-      · rw [show F i = (true,rightIndex k hk i) from ite_eq_right hb]
-        exact (h i).elim (fun l => absurd (mid _ l) hb) (mid _)
-  refine ⟨fun i => (a, .inr (false, leftIndex i)), ?_, fun i =>
-    fails _ rfl rfl fun t _ h hit => hz ((S.mid f (leftIndex i)).barrier (L _ rfl rfl h) (η:=η) rfl hit).1⟩
+      · rw [show G i = (true,rightIndex k hk i) from ite_eq_right hb]
+        exact (h i).elim (fun l => absurd (S.far f Q rfl L F _ l) hb) (S.far f Q rfl L F _)
+  refine ⟨fun i => (a, .inl (false, leftIndex i)), ?_, fun i =>
+    F false _ fun t _ h hit => hz ((S.pair f false (leftIndex i)).barrier (L false _ h) (η:=η) rfl hit).1⟩
   intro i j e
   simpa [leftIndex, Fin.ext_iff] using e
 
