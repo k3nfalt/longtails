@@ -58,7 +58,7 @@ j+1/128\le|Y|\le j+1-1/128-e^{-K/4}-(1-e^{-j})/256
 $$
 holds with $j$ decreasing to $0$ and staying there, so $|Y_t|\ge1/128$. [Swing](../Proofs/MeanLogisticSwing.lean)
 
-**Step 4.** If both $D_0$ and $D_{1/2}$ hit, then $|Y_0-q|<1/64$ for an integer $q\ge1$: $q=0$ is excluded because the two values of $Y_1$ differ by $V_0/2\in[1/4,1/2]$. [First update](../Proofs/MeanLogisticStarts.lean)
+**Step 4.** If both $D_0$ and $D_{1/2}$ hit, then $|Y_0-q|<1/64$ for an integer $q\ge1$: $q=0$ is excluded because the two values of $Y_1$ differ by $V_0/2\in[1/4,1/2]$, so one of them is at distance at least $1/8$ from every integer (`far_split`), hence at least $1/64$. [First update](../Proofs/MeanLogisticStarts.lean)
 
 **Step 5.** $Y_0=\rho Y_*$ with $Y_*$ independent of $\rho$, so the windows $|\rho Y_*-q|<1/64$, $q\ge1$, have total measure at most $1/8$. For every $(\eta,w_0)$ the random sample fails with probability at least $\frac3{384}\cdot\frac78\cdot\frac13>\frac1{512}$. The failure set is jointly measurable in $(\eta,w_0,\rho)$, so Tonelli's theorem gives a fixed member of the family with failure probability at least $1/512>\delta$.
 

@@ -102,6 +102,24 @@ lemma axes (D : Family p) {w : Point p} (o : Good D.f w) (gp : 0 < p.γ) {B : �
   linarith only [mul_le_mul_of_nonpos_right h (mul_nonpos_of_nonneg_of_nonpos gp.le
     (o.hz.trans o.hx)), mul_le_mul_of_nonneg_left o.hz gp.le]
 
+def Far (y : ℝ) : Prop := ∀ i : ℤ, 1/8 ≤ |y - i|
+
+lemma far_away {y : ℝ} (h : Far y) : Away y := by
+  by_contra h'
+  obtain ⟨i, hi⟩ := near_integer h'
+  linarith [h i]
+
+lemma far_split {u b : ℝ} (hb : 1/2 ≤ b) (hb' : b ≤ 1) : Far u ∨ Far (u + -(1/2*b)) := by
+  by_contra! h
+  simp only [Far, not_forall, not_le] at h
+  obtain ⟨⟨i, hi⟩, ⟨j, hj⟩⟩ := h
+  rw [abs_lt] at hi hj
+  have a : (j:ℝ) < i := by linarith
+  have c : (i:ℝ) < j+1 := by linarith
+  have a' : j < i := by exact_mod_cast a
+  have c' : i < j+1 := by exact_mod_cast c
+  omega
+
 lemma positive (S : Shape p) (n4 : 4 ≤ (p.d:ℕ)) (gp : 0 < p.γ) (ra : 8*p.γ ≤ p.R) {T : ℕ}
     (s : Seed p) (σ : Sign) (good : Good (signFrame n4 σ) s.2) (ρ : ℝ)
     (big : 2^40 ≤ s.1.val*p.R^2) (time : (T:ℝ)*S.G.α*(p.γ/p.R)^2 ≤ 1/2^60)
@@ -140,8 +158,8 @@ lemma positive (S : Shape p) (n4 : 4 ≤ (p.d:ℕ)) (gp : 0 < p.γ) (ra : 8*p.γ
   have small : Y0 < 1/8 := by linarith
   let D := four S n4 σ ρ false
   let E := four S n4 σ ρ true
-  rcases start_split (u := swing (B*D.k) (D.H B w) (D.Y B w))
-    (E.launch_weight (L true h1)) (Real.sigmoid_le_one _) with e|e
+  rcases (far_split (u := swing (B*D.k) (D.H B w) (D.Y B w))
+    (E.launch_weight (L true h1)) (Real.sigmoid_le_one _)).imp far_away far_away with e|e
   · refine absurd n0 (D.tiny_miss p0 gp ra (L false h0) hB good small ?_)
     rw [Family.moveY _ rp bp hB, show D.c = 0 from rfl, zero_mul, neg_zero, add_zero]
     exact e

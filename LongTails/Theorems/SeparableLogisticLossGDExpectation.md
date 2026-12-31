@@ -31,7 +31,7 @@ The [mean lower theorem](SeparableLogisticLossGDExpectationLowerBound.lean) and 
 
 ## Why failure probability alone is insufficient
 
-The [finite grid argument](SeparableLogisticLossGDHighProbability.md) gives the same call count for the probability criterion. It approximates a batch perceptron from a random grid start. With $N$ grid values per coordinate it bounds the probability of a bad score gap by $n(T+1)^n/N$. The scale $q$ in its step $nq$ grows at least quadratically in $N$ for fixed other inputs. Bounding the loss by $O(q)$ on that event gives a growing upper estimate for its contribution to the mean. Even $q$ of order $N\log N$ would leave a logarithm. This identifies a gap in that estimate. It does not show that the grid algorithm fails. Reducing the target also changes the stopping bit. Clipping, restarting, averaging or selecting another iterate would change the prescribed GD run.
+The [ball-start argument](SeparableLogisticLossGDHighProbability.md) gives the same call count for the probability criterion. It approximates a batch perceptron from a uniform start in a ball of radius $Q/R$. It bounds the probability of a small perceptron score by $\delta/2$ through slabs of width $4\tau/g$, so its scale satisfies $Q\ge1/\tau\gtrsim1/\delta$. Bounding the loss by $O(Q)$ on that event gives a contribution of order $Q\delta$ to the mean, which does not tend to zero as $\delta\to0$. This identifies a gap in that estimate. It does not show that the ball algorithm fails. Reducing the target also changes the stopping bit. Clipping, restarting, averaging or selecting another iterate would change the prescribed GD run.
 
 ## Algorithm and proof
 
