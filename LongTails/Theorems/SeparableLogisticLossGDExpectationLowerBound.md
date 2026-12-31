@@ -21,7 +21,7 @@ The [expectation setup](../Setups/SeparableLogisticLossGDExpectation.lean) has n
 
 ## From a probability obstruction to a mean obstruction
 
-The [probability proof](SeparableLogisticLossGDHighProbabilityLowerBound.md) shows that for each seed at least one test in $770$ fails. Counting failures alone gives a lower estimate of only $\varepsilon/770$ for the average loss. We need to know **how much** the failing tests lose.
+The [probability proof](SeparableLogisticLossGDHighProbabilityLowerBound.md) shows that for each seed the random sample fails with probability at least $1/512$. Counting failures alone gives a lower estimate of only $\varepsilon/512$ for the average loss. We need to know **how much** the failing tests lose.
 
 For small $\varepsilon$, we can raise the threshold in the proof to $4096\varepsilon$ while the algorithm still freezes at $\varepsilon$. Near $\log 2$ this idea breaks down because the zero start already achieves the raised threshold. Instead we combine two types of sample. A small step makes too little progress on a balanced pair. A large step incurs a loss proportional to the step on a family with four distinct rows. A weighted sum captures this tradeoff for every realized step and start, before taking expectations.
 
@@ -65,6 +65,10 @@ TBg^2\le\Delta/2+\Delta h(B)/2048,\qquad
 NP+\Delta S/2048\ge N(2\log 2-\Delta/2).
 $$
 Indeed $M\le2^{32}$ here, so $Tg^2<\Delta/2^{68}$. For $B<2^{40}L$ we have $L\le12$ and hence $TBg^2\le\Delta/2$. For larger $B$ we have $\alpha\ge2^{-11}$, so the four-row lower estimate $\alpha B/2^{32}$ pays at least $B/2^{43}$ on each of $N$ labels. If every sample had integrable loss with mean at most $\varepsilon$, the expectation on the left of the second inequality would be at most $N(2\varepsilon+3\Delta\varepsilon/8)$, strictly too small. [Integrating only the finite sum of risks](../Proofs/MeanLogisticLower.lean) avoids assuming integrability of $B$ or $w_0$.
+
+## Paper
+
+Appendix F.5 (Theorem F.9) of the paper states this theorem and outlines this proof, step by step.
 
 ## Scope
 

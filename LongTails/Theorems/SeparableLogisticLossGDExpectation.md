@@ -68,6 +68,10 @@ in these units. Here $A(K)$ is the algorithm's **factor**, independent of $m,J$.
 
 Finally $F(w_T)\le qC$ for $C=2+(1+Tn)R^2$. The schedule gives $\Pr(F(w_T)>\varepsilon/2)\le1/8$ and $qC\Pr(F(w_T)>\varepsilon)\le\varepsilon c/16$. [Integrating these two bounds](../Proofs/MeanLogisticRisk.lean) pays for the entire tail while leaving room for the frozen outputs.
 
+## Paper
+
+Appendix F.5 (Theorem F.9) of the paper states this theorem and outlines this proof, step by step.
+
 ## Comparison and limits
 
 [Tyurin, Theorems 3.2–3.3](https://arxiv.org/pdf/2412.08424v1) relates the infinite-step zero-start limit to a batch perceptron under noncollision. [Musat and Boumal, Theorem 5.1 and (21)](https://arxiv.org/pdf/2610.26748v1) use a dataset-dependent gap for a finite step. Their Theorem 5.2 concerns nonuniformity of stable entry and a one-step target. Their Corollary 4.2 and Appendix A give a public zero-start bound of order $\kappa\max(n,1/\sqrt\varepsilon)$. [Gong and Li, Theorem 2.2 and Corollary 2.3](https://arxiv.org/pdf/2610.06675v1) obtain polylogarithmic dependence at fixed sample and margin parameters. [Wen, Wen and Teng, Theorem 1 and Corollary 2](https://arxiv.org/pdf/2610.01459v1) study zero-start transition times at a step-dependent threshold for fixed $n$ and sufficiently small normalized margin. These arXiv comparisons do not supply a uniform mean bound for randomized starts.
