@@ -12,6 +12,7 @@ structure Entry where
   online : Bool
   lower : Bool
   timed : Bool
+  privateConv : Bool
 
 def inspect : MetaM (Array Entry) := do
   let env ← getEnv
@@ -27,6 +28,7 @@ def inspect : MetaM (Array Entry) := do
         pure (body.isAppOfArity `OracleTemplate.Convergence 2 ||
           body.isAppOfArity `OracleTemplate.OnlineConvergence 2 ||
           body.isAppOfArity `OracleTemplate.NonConvergence 2 ||
+          body.isAppOfArity `OracleTemplate.PrivateConvergence 2 ||
           body.isAppOfArity `DistributedTemplate.TimedConvergence 2)
       if isConvergence then found := found.push theoremInfo
     unless found.size == 1 do
@@ -37,8 +39,10 @@ def inspect : MetaM (Array Entry) := do
     let online := theoremInfo.type.isAppOfArity `OracleTemplate.OnlineConvergence 2
     let lower := theoremInfo.type.isAppOfArity `OracleTemplate.NonConvergence 2
     let timed := theoremInfo.type.isAppOfArity `DistributedTemplate.TimedConvergence 2
-    unless timed || lower || online || theoremInfo.type.isAppOfArity `OracleTemplate.Convergence 2 do
-      throwError "{moduleName}: result must have type Convergence setup budget or OnlineConvergence setup bound or NonConvergence setup budget or TimedConvergence setup budget without extra hypotheses"
+    let privateConv := theoremInfo.type.isAppOfArity `OracleTemplate.PrivateConvergence 2
+    unless timed || lower || online || privateConv ||
+        theoremInfo.type.isAppOfArity `OracleTemplate.Convergence 2 do
+      throwError "{moduleName}: result must have type Convergence setup budget or OnlineConvergence setup bound or NonConvergence setup budget or PrivateConvergence setup budget or TimedConvergence setup budget without extra hypotheses"
     let args := theoremInfo.type.getAppArgs
     let .const setupName _ := args[0]! |
       throwError "{moduleName}: expected a named setup spec"
@@ -55,7 +59,8 @@ def inspect : MetaM (Array Entry) := do
       throwError "{moduleName}: expected {parameterName} in the result namespace"
     let .defnInfo _ ← getConstInfo budgetName |
       throwError "{moduleName}: budget must be a definition"
-    entries := entries.push ⟨moduleName, theoremInfo.name, setupName, budgetName, online, lower, timed⟩
+    entries := entries.push
+      ⟨moduleName, theoremInfo.name, setupName, budgetName, online, lower, timed, privateConv⟩
   return entries
 
 end ConvergenceMetadata
