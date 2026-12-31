@@ -66,10 +66,6 @@ NP+\Delta S/2048\ge N(2\log 2-\Delta/2).
 $$
 Indeed $M\le2^{32}$ here, so $Tg^2<\Delta/2^{68}$. For $B<2^{40}L$ we have $L\le12$ and hence $TBg^2\le\Delta/2$. For larger $B$ we have $\alpha\ge2^{-11}$, so the four-row lower estimate $\alpha B/2^{32}$ pays at least $B/2^{43}$ on each of $N$ labels. If every sample had integrable loss with mean at most $\varepsilon$, the expectation on the left of the second inequality would be at most $N(2\varepsilon+3\Delta\varepsilon/8)$, strictly too small. [Integrating only the finite sum of risks](../Proofs/MeanLogisticLower.lean) avoids assuming integrability of $B$ or $w_0$.
 
-## Paper
-
-Appendix F.5 (Theorem F.9) of the paper states this theorem and outlines this proof, step by step.
-
 ## Scope
 
 [Zhang et al., arXiv 2504.04105v2, Theorem 3.2](https://arxiv.org/pdf/2504.04105v2) give a fixed-start batch span lower bound of order $\min\{\log n,1/g^2\}$ for finding a separator when $n>16$ and $0<g<1/6$. [Crawshaw and Liu, COLT 2026, Theorem 3.1](https://arxiv.org/pdf/2602.12471v2) give $\Omega(n/g+1/g^2)$ for stable entry in dimension two from zero at sufficiently large steps with a step-dependent threshold. Each concerns a different task. The [PR #323 deterministic zero-start table](https://github.com/k3nfalt/longtails/blob/e38531daac573676411a06fec38cf872238f7aee/LongTails/Theorems/LogisticTargetLossRefinedLowerBound.lean) can require much more at $n<1/\sqrt\varepsilon$. The present lower bound allows correlated random steps and starts and matches the joint upper bound throughout that region. It places no restriction on what other optimizers can achieve. In particular [Zhang et al., arXiv 2504.04105v2, Theorem 2.1](https://arxiv.org/pdf/2504.04105v2) obtain $O(\kappa)$ iterations with loss-adaptive steps and averaging.
