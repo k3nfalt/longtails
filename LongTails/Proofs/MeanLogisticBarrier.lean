@@ -109,9 +109,9 @@ structure Large (D : Family p) (B : ℝ) (w : Point p) (t : ℕ) : Prop where
 
 lemma barrier {t : ℕ} (L : D.Large B w t) (eq : B = η*p.R^2)
     (hit : D.Near B ((step D.rows η)^[t] w)) :
-    D.Z B w ≥ -(1/2^26) ∧
+    D.Z B w ≥ -(1/2^29) ∧
     |D.Y B ((step D.rows η)^[t] w)| < 1/128 ∧
-    ∀ j ≤ t, |D.X B ((step D.rows η)^[j] w)| ≤ 1/2^26 := by
+    ∀ j ≤ t, |D.X B ((step D.rows η)^[j] w)| ≤ 1/2^29 := by
   let v := (step D.rows η)^[t] w
   have big := L.big
   have bp : 0 < B := by linarith
@@ -133,7 +133,7 @@ lemma barrier {t : ℕ} (L : D.Large B w t) (eq : B = η*p.R^2)
     have pr := (D.progress L.rp bp eq w t).1
     change D.Z B v ≤ _ at pr
     linarith only [pr, L.time]
-  have z0 : -(1/2^28) ≤ D.Z B w := by linarith
+  have z0 : -(3/2^31) ≤ D.Z B w := by linarith
   have xv : D.X B v ≤ 1/2^30 := by linarith only [rr,zv,L.hz,L.hx]
   refine ⟨by linarith, ?_, ?_⟩
   · change |D.Y B v| < _

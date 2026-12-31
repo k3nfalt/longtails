@@ -1,7 +1,8 @@
+import LongTails.TemplateLowerBound
 import LongTails.Setups.SeparableLogisticLossGDHighProbability
 import LongTails.Proofs.RandomLogisticLower
 
-open LongTails.Proofs.MeanLogistic
+open LongTails.Proofs.RandomLower
 
 namespace OracleTemplate.SeparableLogisticLossGDHighProbabilityLowerBound
 

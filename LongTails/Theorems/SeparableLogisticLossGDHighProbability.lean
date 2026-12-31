@@ -1,8 +1,8 @@
 import LongTails.Setups.SeparableLogisticLossGDHighProbability
-import LongTails.Proofs.MeanLogisticUpper
+import LongTails.Proofs.RandomLogisticShadow
 
-open LongTails.Setups.SeparableLogisticLossGDHighProbability LongTails.Algorithms.JointLogistic
-open LongTails.Proofs.MeanLogistic
+open LongTails.Setups.SeparableLogisticLossGDHighProbability LongTails.Algorithms.RandomLogisticBall
+open LongTails.Proofs.MeanLogistic LongTails.Proofs.RandomLogistic
 
 namespace OracleTemplate.SeparableLogisticLossGDHighProbability
 
@@ -14,10 +14,9 @@ noncomputable def budget :
   ⌈2^17 * κ * Δ * min (p.n : ℝ) (Real.log (2 / p.ε) / p.ε)⌉₊
 
 theorem result : Convergence LongTails.Setups.SeparableLogisticLossGDHighProbability.spec budget := by
-  refine ⟨fun p => algorithm p.toParams p.δ (budget p (0 : Fin 1)), ?_,
-    fun p _ => ⟨law p.toParams p.δ (budget p (0 : Fin 1)), rfl⟩⟩
+  refine ⟨fun p => algorithm p.toParams p.δ, ?_, fun p _ => ⟨law p.toParams p.δ, rfl⟩⟩
   intro p hp I O hO
-  exact (joint_run I (law p.toParams p.δ (budget p (0 : Fin 1))) O hO (budget p)
-    (upper I hp.1 hp.2)).2
+  exact (failure_run p.δ I (law p.toParams p.δ) O hO (budget p)).mpr
+    (probability_upper I hp.1 hp.2.1)
 
 end OracleTemplate.SeparableLogisticLossGDHighProbability

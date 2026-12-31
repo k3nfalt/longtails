@@ -12,9 +12,9 @@ noncomputable section
 
 variable {p : Params}
 
-namespace Plan
+namespace Shape
 
-variable (P : Plan p) (f : Frame p)
+variable (P : Shape p) (f : Frame p)
 
 def edge (p : Params) := √(p.R^2-p.γ^2)
 def left := f.vec p.γ (edge p) 0 0
@@ -102,7 +102,7 @@ lemma pair_bound (w : Point p) (η : ℝ) (ep : 0 < η) (gp : 0 < p.γ) (t : ℕ
   apply le_trans _ (P.balanced_score f _)
   linarith only [mul_le_mul_of_nonneg_left (hb t) gp.le]
 
-end Plan
+end Shape
 
 lemma tail_target (hp : spec.valid p) (fine : (target p) ≤ 1/2048) :
     16*(target p) < exp (-(L p/2)) := by

@@ -87,7 +87,7 @@ lemma rescue (o : Oriented f w) (gp : 0 < p.γ) (ra : 8*p.γ ≤ p.R) (j : Fin (
   have small := small_near y0 (by nlinarith) ha
   obtain ⟨c,hc⟩ := P.choose f j eq (L true j le_rfl)
   have hyD : (P.pair f c j).Y B w < 1/8 := by rw [P.pitch_score]; exact small
-  have e := h c j fun t pt ht => (P.pair f c j).tiny_miss pt gp ra (L c j ht) eq o hyD hc
+  have e := h c j fun t pt ht => (P.pair f c j).tiny_miss pt gp ra (L c j ht) eq o.toGood hyD hc
   cases c
   · exact Or.inl e
   · exact Or.inr e
@@ -191,7 +191,7 @@ lemma cover (hp : spec.valid p) (o : Oriented f w) (ep : 0 < η) (ht : T < depth
       (P.far f (fun D => poor D.rows) rfl L fails _)⟩
   refine ⟨0,Nat.zero_le _,fun i => Or.inl (fails false (leftIndex i) ?_)⟩
   intro t _ h
-  exact fun hit => hz ((P.pair f false (leftIndex i)).barrier (L false _ h) (η:=η) rfl hit).1
+  exact fun hit => hz ((le_trans (by norm_num) ((P.pair f false (leftIndex i)).barrier (L false _ h) (η:=η) rfl hit).1))
 
 end Plan
 

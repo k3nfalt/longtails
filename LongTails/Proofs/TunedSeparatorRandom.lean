@@ -1,5 +1,5 @@
 import LongTails.Setups.TunedSeparatorGDHighProbability
-import LongTails.Proofs.MeanLogisticList
+import LongTails.Proofs.RandomLogisticSigns
 import LongTails.Proofs.Execution
 
 open MeasureTheory OracleTemplate
@@ -19,15 +19,6 @@ lemma sigmoid_quarter : 1/4 ≤ sigmoid (-1) := by
   linarith
 
 variable {p : Params} (D : Family p) {η B : ℝ}
-
-lemma signs {w : Point p}
-    (o : Oriented D.f w) (gp : 0 < p.γ) (bp : 0 < B) :
-    D.X B w ≤ 0 ∧ D.Z B w ≤ D.X B w := by
-  refine ⟨div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos gp.le o.hx) bp.le,
-    div_le_div_of_nonneg_right ?_ bp.le⟩
-  have h : 1 ≤ √3 := by norm_num
-  linarith only [mul_le_mul_of_nonpos_right h (mul_nonpos_of_nonneg_of_nonpos gp.le
-    (o.hz.trans o.hx)),mul_le_mul_of_nonneg_left o.hz gp.le]
 
 lemma positive {v : Point p}
     (h : ∀ i, 0 < ⟪v, D.rows i⟫) : 0 < ⟪v,D.A⟫ ∧ 0 < ⟪v,D.C⟫ ∧ 0 < ⟪v,D.rare⟫ := by
@@ -233,134 +224,124 @@ lemma time {T : ℕ} (ht : T < horizon p) {t : ℕ} (hT : t ≤ T) :
   rw [e, div_le_iff₀ (mul_pos np (pow_pos (div_pos rp gp) 2))]
   linarith
 
-def sample (i : Test (size (base p))) : Instance p :=
-  let f := frame (p := base p) hp.1 i.1
-  have gp : 0 < p.γ := hp.2.2.1
-  have ra : 8*p.γ ≤ p.R := hp.2.2.2.1
-  match i.2 with
-  | .inl (_, j) => ⟨((shape hp.2.1).pair f false j).rows, ((shape hp.2.1).pair f false j).valid gp ra⟩
-  | .inr j => ⟨((shape hp.2.1).pair f true j).rows, ((shape hp.2.1).pair f true j).valid gp ra⟩
+abbrev Trip (p : Params) := ((Fin p.n → Point p) × Seed p) × Point p
 
-lemma misses {T : ℕ} (ht : T < horizon p) (s : Seed p) :
-    ∃ F : Fin (size (base p)) → Test (size (base p)), Function.Injective F ∧
-      ∀ i, s ∈ failure (sample hp (F i)).val T := by
-  classical
+lemma sep_meas : MeasurableSet {z : (Fin p.n → Point p) × Point p | Separates (p := p) z.1 z.2} := by
+  have e : {z : (Fin p.n → Point p) × Point p | Separates (p := p) z.1 z.2} =
+      ⋂ i, {z : (Fin p.n → Point p) × Point p | 0 < ⟪z.2, z.1 i⟫} := by
+    ext; simp [Separates]
+  rw [e]
+  exact MeasurableSet.iInter fun i => measurableSet_lt measurable_const
+    (by fun_prop : Continuous fun z : (Fin p.n → Point p) × Point p => ⟪z.2, z.1 i⟫).measurable
+
+lemma trip_sep : MeasurableSet {z : Trip p | Separates (p := p) z.1.1 z.2} := by
+  have e : {z : Trip p | Separates (p := p) z.1.1 z.2} =
+      ⋂ i, {z : Trip p | 0 < ⟪z.2, z.1.1 i⟫} := by
+    ext; simp [Separates]
+  rw [e]
+  exact MeasurableSet.iInter fun i => measurableSet_lt measurable_const
+    (by fun_prop : Continuous fun z : Trip p => ⟪z.2, z.1.1 i⟫).measurable
+
+open Classical in
+lemma halt_fun : (fun z : Trip p => halt (p := p) z.1.1 z.1.2.1.val z.2) =
+    fun z => if Separates (p := p) z.1.1 z.2 then z.2 else
+      z.2 - z.1.2.1.val • gradient (p := p) z.1.1 z.2 :=
+  funext fun _ => halt_eq _ _ _
+
+lemma grad_meas : Measurable (fun z : Trip p => gradient (p := p) z.1.1 z.2) := by
+  have g : Continuous (fun z : (Fin p.n → Point p) × Point p => gradient (p := p) z.1 z.2) := by
+    unfold gradient; fun_prop
+  exact g.measurable.comp (f := fun z : Trip p => (z.1.1, z.2))
+    ((measurable_fst.comp measurable_fst).prodMk measurable_snd)
+
+lemma eta_meas : Measurable (fun z : Trip p => z.1.2.1.val) :=
+  measurable_subtype_coe.comp (measurable_fst.comp (measurable_snd.comp measurable_fst))
+
+open Classical in
+lemma halt_meas : Measurable (fun z : Trip p => halt (p := p) z.1.1 z.1.2.1.val z.2) := by
+  rw [halt_fun]
+  exact Measurable.ite trip_sep measurable_snd (measurable_snd.sub (eta_meas.smul grad_meas))
+
+lemma joint_fail (K : ℕ) :
+    MeasurableSet {z : (Fin p.n → Point p) × Seed p | z.2 ∈ failure z.1 K} := by
+  have s (k : ℕ) : Measurable
+      (fun z : (Fin p.n → Point p) × Seed p => (halt z.1 z.2.1.val)^[k] z.2.2) := by
+    induction k with
+    | zero => exact measurable_snd.comp measurable_snd
+    | succ k ih =>
+      simp only [Function.iterate_succ_apply']
+      exact halt_meas.comp (f := fun z : (Fin p.n → Point p) × Seed p =>
+        (z, (halt z.1 z.2.1.val)^[k] z.2.2)) (measurable_id.prodMk ih)
+  exact (MeasurableSet.preimage sep_meas (measurable_fst.prodMk (s K))).compl
+
+lemma separated {x : Data p} {η : ℝ} {w : Point p} {K : ℕ} (h : ¬ ¬ Separates x ((halt x η)^[K] w)) :
+    ∃ t ≤ K, Separates x ((advance x η)^[t] w) := by
+  by_contra! h'
+  exact h (halt_of x η w K h')
+
+def sample (σ : RandomLower.Sign) (ρ : ℝ) (c : Bool) : Instance p :=
+  ⟨(RandomLower.four (shape hp.2.1) hp.1 σ ρ c).rows,
+    (RandomLower.four (shape hp.2.1) hp.1 σ ρ c).valid hp.2.2.1 hp.2.2.2.1⟩
+
+def Fails (T : ℕ) (σ : RandomLower.Sign) (c : Bool) : Set (Seed p × ℝ) :=
+  (fun z : Seed p × ℝ => (((RandomLower.four (shape hp.2.1) hp.1 σ z.2 c).rows : Data p), z.1)) ⁻¹'
+    {z : (Fin p.n → Point p) × Seed p | z.2 ∈ failure z.1 T}
+
+lemma fails_meas (T : ℕ) (σ : RandomLower.Sign) (c : Bool) : MeasurableSet (Fails hp T σ c) :=
+  (joint_fail T).preimage
+    (((RandomLower.four_cont (shape hp.2.1) hp.1 σ c).measurable.comp measurable_snd).prodMk
+      measurable_fst)
+
+lemma all_sep {T : ℕ} (ht : T < horizon p) (s : Seed p) (σ : RandomLower.Sign)
+    (good : Good (RandomLower.signFrame (p := base p) hp.1 σ) s.2) {ρ : ℝ}
+    (hρ : ρ ∈ Set.Icc (1:ℝ) 2)
+    (hit : ∀ c, s ∉ failure (RandomLower.four (shape hp.2.1) hp.1 σ ρ c).rows T) :
+    ρ ∈ RandomLower.window (shape hp.2.1) hp.1 s σ := by
   have gp : 0 < p.γ := hp.2.2.1
   have ra : 8*p.γ ≤ p.R := hp.2.2.2.1
   have rp : 0 < p.R := by linarith
-  let S := shape hp.2.1
   have h8 := (groups_bounds hp.2.1).2.2.2
-  let w : LongTails.Setups.SeparableLogisticLossGDExpectation.Point (base p) := s.2
-  obtain ⟨a,o⟩ := orient (p := base p) hp.1 w
-  let f := frame (p := base p) hp.1 a
-  let η := s.1.val
-  let B := η*p.R^2
+  set B := s.1.val*p.R^2 with hB
   have bp : 0 < B := mul_pos s.1.property (by positivity)
-  have tm {t : ℕ} (h : t ≤ T) : (t:ℝ)*S.G.α*(p.γ/p.R)^2 ≤ 1/2^60 := time hp ht h
-  have slow (D : Family (base p)) (hf : D.f = f) (hg : D.G = S.G) {t : ℕ} (ht' : t ≤ T)
-      (small : 8*B*((t:ℝ)*S.G.α*(p.γ/p.R)^2) ≤ 1) : ⟪(step D.rows η)^[t] w, D.rare⟫ ≤ 0 := by
-    have ⟨hx,hz⟩ := D.signs (w := w) (by rw [hf]; exact o) gp bp
-    exact D.slow_rare rp bp rfl hx hz (by rw [hg]; exact h8) t (by rw [hg]; exact small)
-  have fails (D : Family (base p)) (hf : D.f = f) (hg : D.G = S.G)
-      (h : ∀ t, 0 < t → t ≤ T → ¬ D.Near B ((step D.rows η)^[t] w)) :
-      s ∈ failure D.rows T := by
-    show ¬ Separates D.rows ((halt D.rows s.1.val)^[T] s.2)
-    refine halt_of _ _ _ _ fun t ht' hsep => ?_
-    have r : 0 < ⟪(step D.rows η)^[t] w, D.rare⟫ := (D.positive hsep).2.2
-    rcases Nat.eq_zero_or_pos t with rfl|pt
-    · exact (slow D hf hg ht' (by simp)).not_gt r
-    · exact h t pt ht' (D.near_of bp hsep)
-  by_cases big : 2^40 ≤ B
-  swap
-  · refine ⟨fun i => (a, .inl (false, leftIndex i)), ?_, fun i => ?_⟩
-    · intro i j e
-      simpa [leftIndex, Fin.ext_iff] using e
-    let D := S.pair f false (leftIndex i)
-    show ¬ Separates D.rows ((halt D.rows s.1.val)^[T] s.2)
-    refine halt_of _ _ _ _ fun t ht' hsep => ?_
-    have r : 0 < ⟪(step D.rows η)^[t] w, D.rare⟫ := (D.positive hsep).2.2
-    refine (slow D rfl rfl ht' ?_).not_gt r
-    have := tm ht'
-    have : 0 ≤ (t:ℝ)*S.G.α*(p.γ/p.R)^2 :=
-      mul_nonneg (mul_nonneg (Nat.cast_nonneg t) D.freq.2.2.2.le) (sq_nonneg _)
+  have sep (c : Bool) := separated (hit c)
+  have slow (c : Bool) {t : ℕ} (ht' : t ≤ T)
+      (hs : Separates (RandomLower.four (shape hp.2.1) hp.1 σ ρ c).rows
+        ((advance (RandomLower.four (shape hp.2.1) hp.1 σ ρ c).rows s.1.val)^[t] s.2)) :
+      1 < 8*B*((t:ℝ)*(groups hp.2.1).α*(p.γ/p.R)^2) := by
+    let D := RandomLower.four (shape hp.2.1) hp.1 σ ρ c
+    have r : 0 < ⟪(step D.rows s.1.val)^[t] s.2, D.rare⟫ := (D.positive hs).2.2
+    have ⟨hx, hz⟩ := RandomLower.axes D good gp bp
+    by_contra! h
+    exact (D.slow_rare rp bp hB hx hz h8 t h).not_gt r
+  obtain ⟨t0, h0, s0⟩ := sep false
+  have big : 2^40 ≤ B := by
+    by_contra! h
+    have := slow false h0 s0
+    have := time hp ht h0
+    have ap : 0 ≤ (groups hp.2.1).α := by rw [(groups_bounds hp.2.1).2.2.1]; positivity
+    have : 0 ≤ (t0:ℝ)*(groups hp.2.1).α*(p.γ/p.R)^2 :=
+      mul_nonneg (mul_nonneg (Nat.cast_nonneg _) ap) (sq_nonneg _)
     nlinarith
-  have L (c : Bool) (j : Fin (2*size (base p))) {t : ℕ} (h : t ≤ T) :
-      (S.pair f c j).Large B w t :=
-    (S.pair f c j).oriented o gp rp big (tm h)
-  have F (c : Bool) (j : Fin (2*size (base p)))
-      (h : ∀ t, 0 < t → t ≤ T → ¬ (S.pair f c j).Near B ((step (S.pair f c j).rows η)^[t] w)) :
-      s ∈ failure (S.pair f c j).rows T := fails _ rfl rfl h
-  let Q := fun D : Family (base p) => s ∈ failure D.rows T
-  let bad (i : Fin (size (base p))) := s ∈ failure (S.pair f false (leftIndex i)).rows T
-  by_cases hy : S.y f B w < 1/8
-  · let G := fun i => if bad i then Sum.inl (false,leftIndex i) else Sum.inr (leftIndex i)
-    refine ⟨fun i => (a, G i), ?_, ?_⟩
-    · intro i j hij
-      have e : G i = G j := congrArg Prod.snd hij
-      unfold G at e
-      split_ifs at e <;> simp [leftIndex] at e <;> exact Fin.ext e
-    · intro i
-      change s ∈ failure (sample hp (a, G i)).val T
-      by_cases hb : bad i
-      · rw [show G i = Sum.inl (false,leftIndex i) from ite_eq_left hb]
-        exact hb
-      · rw [show G i = Sum.inr (leftIndex i) from ite_eq_right hb]
-        exact (S.rescue f Q rfl L F o gp ra _ hy).resolve_left hb
-  by_cases hz : -(1/2^26) ≤ √3 * p.γ * f.coord w 2 / B
-  · obtain ⟨k,hk,h⟩ := paired (le_of_not_gt hy) (S.bounded f gp rp o bp hz)
-    let G := fun i => if bad i then (false,leftIndex i) else (true,rightIndex k hk i)
-    refine ⟨fun i => (a, .inl (G i)), ?_, ?_⟩
-    · intro i j hij
-      have e : G i = G j := Sum.inl.inj (congrArg Prod.snd hij)
-      unfold G at e
-      split_ifs at e <;> simp [leftIndex,rightIndex] at e <;> exact Fin.ext e
-    · intro i
-      change s ∈ failure (sample hp (a, .inl (G i))).val T
-      by_cases hb : bad i
-      · rw [show G i = (false,leftIndex i) from ite_eq_left hb]
-        exact hb
-      · rw [show G i = (true,rightIndex k hk i) from ite_eq_right hb]
-        exact (h i).elim (fun l => absurd (S.far f Q rfl L F _ l) hb) (S.far f Q rfl L F _)
-  refine ⟨fun i => (a, .inl (false, leftIndex i)), ?_, fun i =>
-    F false _ fun t _ h hit => hz ((S.pair f false (leftIndex i)).barrier (L false _ h) (η:=η) rfl hit).1⟩
-  intro i j e
-  simpa [leftIndex, Fin.ext_iff] using e
+  refine RandomLower.in_window (shape hp.2.1) hp.1 rp s σ hρ (RandomLower.positive (shape hp.2.1)
+    hp.1 gp ra s σ good ρ big (time hp ht le_rfl) fun c => ?_)
+  obtain ⟨t, ht', hs⟩ := sep c
+  refine ⟨t, Nat.pos_of_ne_zero fun e => ?_, ht', (RandomLower.four (shape hp.2.1) hp.1 σ ρ c).near_of bp hs⟩
+  subst e
+  have := slow c ht' hs
+  norm_num at this
 
 include hp in
 lemma hard {T : ℕ} (ht : T < horizon p) (μ : ProbabilityMeasure (Seed p)) :
     ∃ I : Instance p, ENNReal.ofReal p.δ ≤ (μ : Measure _) (failure I.val T) := by
-  classical
-  by_contra! good
-  have hδ : 0 < p.δ ∧ p.δ < 1/1024 := hp.2.2.2.2
-  have rp : 0 < p.R := by linarith [hp.2.2.1, hp.2.2.2.1]
-  let N := size (base p)
-  let E (a : Test N) := failure (sample hp a).val T
-  let φ (a : Test N) := (E a).indicator (fun _ => (1:ℝ))
-  have he (a) : MeasurableSet (E a) := failure_measurable _ _
-  have hi (a) : Integrable (φ a) (μ : Measure _) := (integrable_const _).indicator (he a)
-  have low (s : Seed p) : (N:ℝ) ≤ ∑ a, φ a s := by
-    obtain ⟨F,inj,h⟩ := misses hp ht s
-    rw [show (N:ℝ) = ∑ _i : Fin N, (1:ℝ) by simp]
-    apply Finset.sum_le_sum_of_injOn F
-    · exact inj.injOn
-    · exact Finset.subset_univ _
-    · intro i _
-      exact le_of_eq (Set.indicator_of_mem (show s ∈ E (F i) from h i) (fun _ => (1:ℝ))).symm
-    · intro i _ _
-      exact Set.indicator_nonneg (fun _ _ => zero_le_one) _
-  have upper (a) : (∫ s, φ a s ∂(μ : Measure _)) ≤ p.δ := by
-    have eq : φ a = (E a).indicator (1 : Seed p → ℝ) := rfl
-    rw [eq, integral_indicator_one (he a), measureReal_def]
-    apply (ENNReal.toReal_mono ENNReal.ofReal_ne_top (good (sample hp a)).le).trans
-    rw [ENNReal.toReal_ofReal hδ.1.le]
-  have avg := integral_mono (integrable_const _) (integrable_finsetSum _ fun a _ => hi a) low
-  rw [integral_const, probReal_univ, one_smul, integral_finsetSum _ fun a _ => hi a] at avg
-  have bad := avg.trans (Finset.sum_le_sum fun a _ => upper a)
-  rw [Finset.sum_const, Finset.card_univ, count, nsmul_eq_mul, Nat.cast_mul] at bad
-  have np : (0:ℝ) < N := by
-    exact_mod_cast Nat.ceil_pos.mpr (mul_pos (by norm_num) (div_pos rp hp.2.2.1))
-  norm_num at bad
-  linarith only [bad,np,mul_lt_mul_of_pos_left hδ.2 np]
+  obtain ⟨σ, c, ρ, h⟩ := RandomLower.average (μ : Measure (Seed p)) (Fails hp T) (fails_meas hp T)
+    (by simp) (RandomLower.window (shape hp.2.1) hp.1) (RandomLower.window_meas (shape hp.2.1) hp.1)
+    (RandomLower.window_small (shape hp.2.1) hp.1)
+    (fun s σ => Good (RandomLower.signFrame (p := base p) hp.1 σ) s.2)
+    (fun s => RandomLower.three_good (p := base p) hp.1 s.2)
+    (fun s σ good ρ hρ hw => by
+      by_contra! h
+      exact hw (all_sep hp ht s σ good hρ h))
+  exact ⟨sample hp σ ρ c, (ENNReal.ofReal_le_ofReal (by linarith [hp.2.2.2.2.2])).trans h⟩
 
 include hp in
 lemma lower (μ : ProbabilityMeasure (Seed p)) (b : Fin 1 → ℕ) (hb : b 0 < horizon p) :

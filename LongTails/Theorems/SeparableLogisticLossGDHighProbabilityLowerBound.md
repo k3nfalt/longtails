@@ -1,6 +1,6 @@
 # A logistic GD lower bound uniform over joint laws of step and initialization
 
-[Lower theorem](SeparableLogisticLossGDHighProbabilityLowerBound.lean) · [Setup and permitted algorithms](../Setups/SeparableLogisticLossGDHighProbability.lean) · [Upper theorem](SeparableLogisticLossGDHighProbability.lean) · [Upper algorithm](../Algorithms/JointLogistic.lean)
+[Lower theorem](SeparableLogisticLossGDHighProbabilityLowerBound.lean) · [Setup and permitted algorithms](../Setups/SeparableLogisticLossGDHighProbability.lean) · [Upper theorem](SeparableLogisticLossGDHighProbability.lean) · [Upper algorithm](../Algorithms/RandomLogisticBall.lean)
 
 ## Guarantee
 
@@ -12,7 +12,7 @@ $$
 T<\left\lceil\kappa\Delta M/2^{100}\right\rceil,
 $$
 
-some fixed sample has $\Pr[F(w_T)>\varepsilon]\ge\delta$. The [execution proof](../Proofs/MeanLogisticExecution.lean) includes time zero and the final update, and relates failure to missing at **all** times through $T$ on the unfrozen path. Thus the [upper cost](SeparableLogisticLossGDHighProbability.md) $\lceil 2^{17}\kappa\Delta M\rceil$ confirms the conjectured order $\Theta(1+\kappa\Delta M)$ for the full accuracy range at high confidence. The constants are loose. The confidence cutoff is sufficient and may be improvable. At $\delta=1$, a Gaussian start gives strictly positive success probability at zero calls on every sample by continuity and separability.
+some fixed sample has $\Pr[F(w_T)>\varepsilon]\ge1/512>\delta$. The [execution proof](../Proofs/MeanLogisticExecution.lean) includes time zero and the final update, and relates failure to missing at **all** times through $T$ on the unfrozen path. Thus the [upper cost](SeparableLogisticLossGDHighProbability.md) $\lceil 2^{17}\kappa\Delta M\rceil$ confirms the conjectured order $\Theta(1+\kappa\Delta M)$ for the full accuracy range at high confidence. The constants are loose. The confidence cutoff is sufficient and may be improvable. At $\delta=1$, a Gaussian start gives strictly positive success probability at zero calls on every sample by continuity and separability.
 
 ## What changes from the zero-start lower bound?
 
@@ -20,7 +20,7 @@ The rare row and slow progress in its private direction come from [the three-row
 
 The [old dynamics](https://github.com/k3nfalt/longtails/blob/e38531daac573676411a06fec38cf872238f7aee/LongTails/Proofs/TunedSeparatorDynamics.lean) use common slopes $2b,-b$. Their initial sigmoid weights are exactly $1/2$, placing the normalized transverse coordinate at $1/2$ after one update. With an arbitrary start the two weights may be nearly zero and one, so this starting condition disappears. Translating the iterate to zero introduces offsets in the logistic scores. A hard sample chosen separately for each offset also gives no probability bound for any one sample.
 
-We use symmetric common slopes, a fourth row with its own coordinate, and a finite set of slopes and orientations. A new invariant treats both a long initial approach from an unknown transverse coordinate and the subsequent oscillation. A constant fraction of the resulting list defeats **each pair** $(\eta,w_0)$. This allows arbitrary correlation, unbounded support and atoms.
+We use symmetric common slopes, a fourth row with its own coordinate, a random signed permutation of the first four coordinates and a random slope. A new invariant treats both a long initial approach from an unknown transverse coordinate and the subsequent oscillation. For **each pair** $(\eta,w_0)$ the random sample defeats the run with probability above $1/512$. This allows arbitrary correlation, unbounded support and atoms.
 
 ### Why rotating the three old rows can fail
 
@@ -32,48 +32,35 @@ These signs hold for sufficiently large $\eta$ for each such $s$. Every absolute
 
 ## Construction and proof
 
-Use the same samples and the same loss estimates as the [expectation lower bound](SeparableLogisticLossGDExpectationLowerBound.md). Put $g=\gamma/R$, $B=\eta R^2$, $e=\min\{2^{-11},4096\varepsilon\}$ and $\ell=\log(2/e)$. Set $r=\min\{\lfloor n/5\rfloor,\lceil16ne/\ell\rceil\}$, $\alpha=r/n$, $m=\lfloor(n-r)/3\rfloor/n$ and $\beta=1-2m-\alpha$. The [multiplicity bounds](../Proofs/MeanLogisticScales.lean) give $\beta\ge m\ge1/8$, $16e\le\alpha\ell$ and $t\alpha g^2\le2^{-60}$ through time $T$. In a signed coordinate frame take the following rows divided by $R$, with respective frequencies $m,m,\alpha,\beta$.
+The proof is Appendix F.3 of the paper; the Lean steps carry the same numbers. Put $g=\gamma/R$, $h=\eta R^2$ and $\lambda=\log(2/\varepsilon)$. [Parameters](../Proofs/RandomLogisticLower.lean):
 
 $$
-(2g,a,0,0),\quad(2g,-a,0,0),\quad(-g,0,\sqrt3g,0),\quad(2g,-qa,0,b_0).
+r=\min\{\lfloor n/5\rfloor,\lceil16n\varepsilon/\lambda\rceil\},\quad \alpha=\frac rn,\quad m=\frac{\lfloor(n-r)/3\rfloor}n,\quad\beta=1-2m-\alpha .
 $$
 
-Write $D_c(a)$ for this sample. Here $1/16\le a\le1/8$, $c\in\{0,1/2\}$, $q=cm/\beta$ and $b_0=\sqrt{1-4g^2-(qa)^2}$. The fourth row has unit normalized norm. All four have projection $g$ on $v=(1/2,0,\sqrt3/2,0)$, and weights $1/4,1/4,1/2$ on the first three give $gv$. This proves [exact radius and margin](../Proofs/MeanLogisticFamily.lean). These interacting nonlinear examples embed in every allowed dimension. Among [128 frames](../Proofs/MeanLogisticOrientations.lean) one puts the initial coordinates $(x,y,z,u)$ in the region $z\le x\le0$, $-z\ge y\ge-u\ge0$ by signs and permutations of the first four coordinates.
-
-**Small steps.** Suppose $B<2^{40}\ell$ and $\varepsilon\le 2^{-23}$. A loss at most $e=4096\varepsilon$ requires both common scores at least $\ell/2$. Thus $\gamma x_t\ge\ell/4$. The rare score must be at least $-\ell/16$ since $16e\le\alpha\ell$. But $\sqrt3\gamma z_t\le3Bt\alpha g^2\le\ell/16$, so the rare score is at most $-3\ell/16$. [Small-step proof](../Proofs/MeanLogisticSmallSteps.lean) For larger targets we will use two balanced samples below.
-
-**Large steps.** For $B\ge 2^{40}\ell$ use coordinates
+They give $m\ge1/8$, $\beta\ge m$, $\varepsilon\le16\alpha\lambda$, $16\varepsilon\le\alpha\lambda$ for $\varepsilon\le2^{-11}$, and $T\alpha g^2\le2^{-60}$. For a slope $1/16\le a\le1/8$ and $c\in\{0,1/2\}$, the sample $D_c$ has the rows, divided by $R$, with frequencies $m,m,\alpha,\beta$,
 
 $$
-X=\gamma x/B,\qquad Z=\sqrt3\gamma z/B,\qquad Y=Ry/(Bma),\qquad U=b_0Ru/B.
+(2g,a,0,0),\quad(2g,-a,0,0),\quad(-g,0,\sqrt3g,0),\quad(2g,-sa,0,b),\qquad s=cm/\beta,\ b=\sqrt{1-4g^2-s^2a^2}.
 $$
 
-Put $k=ma^2$, $K=Bk$ and $H=2X/k$. The scores are $B(2X\pm kY)$, $B(-X+Z)$ and $B(2X-qkY+U)$. Each update increases $Z$ by at most $3\alpha g^2$, decreases $X$ by at most $\alpha g^2$ and never decreases $U$. A loss at most $\alpha B/2^{32}$ would force the two common scores to be at least $-B/2^{29}$ and the rare score at least $-B/2^{32}$. Using $Z_0\le X_0\le0$, the [resulting bounds](../Proofs/MeanLogisticBarrier.lean) force $Z_0\ge-2^{-26}$, $|Y_t|<1/128$ and $|X_j|\le2^{-26}$ for **every** $j\le t$. Thus $|H|\le1/1024$ throughout that prefix.
+All four have score $g$ along $(1/2,0,\sqrt3/2,0)$, which gives [exact radius and margin](../Proofs/MeanLogisticFamily.lean). The balanced sample $D_{\rm bal}$ uses the rows $(g,\pm\sqrt{1-g^2},0,0)$ and $(g,0,0,0)$ with the same multiplicities.
 
-With $V$ the sigmoid of the negative fourth score, the [transverse update](../Proofs/MeanLogisticDynamics.lean) is
+**Random choices.** Independently of $(\eta,w_0)$: a uniform signed permutation of the first four coordinates (384 of them), $\rho$ uniform on $[1,2]$ with $a=1/(8\rho)$, and a uniform sample among $D_0,D_{1/2}$, and $D_{\rm bal}$ if $\varepsilon\ge2^{-11}$. For every $w_0$, at least three signed permutations are good: $z_0\le x_0\le0\le-u_0\le y_0$. [Signs](../Proofs/RandomLogisticSigns.lean)
 
+**Step 1 (huge step).** If all runs hit by time $T$ on a good signed permutation, then $h>2^{40}\lambda$. For $\varepsilon\ge2^{-11}$ the balanced sample gives $2\Delta\le Thg^2$, impossible for $h\le2^{40}\lambda$. For $\varepsilon<2^{-11}$ a hit on $D_0$ needs both common scores at least $\lambda/2$ and the rare score at least $-\lambda/16$, while $\sqrt3gz_t\le3h t\alpha g^2$.
+
+**Step 2.** With $h>2^{40}\lambda$, a hit forces the common scores to be at least $-h/2^{29}$ and the rare score at least $-h/2^{32}$. The [barrier](../Proofs/MeanLogisticBarrier.lean) then gives $|Y_t|<1/128$ and $|X_j|\le2^{-29}$ for all $j\le t$, in the units $X=gx/h$, $Y=y/(hma)$, $Z=\sqrt3gz/h$, $U=bu/h$.
+
+**Step 3.** With $k=ma^2$ and $K=hk\ge2^{29}$, the [transverse update](../Proofs/MeanLogisticDynamics.lean) is $Y'=Y+\sigma(-K(H+Y))-\sigma(-K(H-Y))-cV$ with $|H|\le1/1024$. If $j+1/64\le|Y|\le j+1-1/64$, the [band invariant](../Proofs/MeanLogisticOscillation.lean)
 $$
-Y'=Y+\sigma(-K(H+Y))-\sigma(-K(H-Y))-cV.
+j+1/128\le|Y|\le j+1-1/128-e^{-K/4}-(1-e^{-j})/256
 $$
+holds with $j$ decreasing to $0$ and staying there, so $|Y_t|\ge1/128$. [Swing](../Proofs/MeanLogisticSwing.lean)
 
-Suppose $|Y|$ lies in $[j+1/64,j+1-1/64]$ for some integer $j\ge0$, with either $c=0$ or both $j\le1$ and $U\ge5k$. On the putative prefix, the [oscillation proof](../Proofs/MeanLogisticOscillation.lean) maintains
+**Step 4.** If both $D_0$ and $D_{1/2}$ hit, then $|Y_0-q|<1/64$ for an integer $q\ge1$: $q=0$ is excluded because the two values of $Y_1$ differ by $V_0/2\in[1/4,1/2]$. [First update](../Proofs/MeanLogisticStarts.lean)
 
-$$
-j+1/128\le |Y|\le j+1-1/128-e^{-K/4}-(1-e^{-j})/256
-$$
-
-as $j$ decreases by one down to zero and stays there. Indeed $K\ge2^{24}$ and [the fourth term](../Proofs/MeanLogisticSwing.lean) has magnitude at most $e^{-K(|Y|+1)}$. Writing $|Y'|=\big||Y|-1+D\big|$, the residual satisfies $e^{-K(|Y|+1/1024)}/4\le D\le3e^{-K(|Y|-1/1024)}$. The $j$-dependent slack absorbs the errors on the way down. At $j=0$ the lower bound on $D$ near the left endpoint and the upper bound near the right keep the reflection inside the interval indefinitely. This contradicts the necessary final bound on $|Y_t|$.
-
-**Entering the interval and counting failures.** Let $N=\lceil 2^{10}/g\rceil$ and use the slopes $a_i=(1/8)/(1+i/(2N))$ for $0\le i<2N$. The samples $D_0(a_i)$ and $D_{1/2}(a_i)$ share $X,Y,Z$ and differ only in the fourth row. Let $y_*$ be $Y_0$ at $a=1/8$, so that $Y_0=y_*(1+i/(2N))$ at $a_i$.
-
-* If $y_*<1/8$, then $0\le Y_0<1/4$ at every slope. If $Y_0$ is at least $1/64$ from every integer, $D_0(a_i)$ fails from time zero. Otherwise $Y_0\le1/64$. Compare the first updates of $D_0(a_i)$ and $D_{1/2}(a_i)$. The initial fourth weight is at least $1/2$, so the two values of $Y_1$ differ by between $1/4$ and $1/2$, and one is at least $1/64$ from every integer. Here $U_1\ge5k$ and $|Y_1|\le2$. Time zero already fails by the tangent inequality. So one of the two samples fails at each slope. [First update](../Proofs/MeanLogisticStarts.lean) · [Choice](../Proofs/MeanLogisticCover.lean)
-* Otherwise use $D_0(a_i)$. If $Z_0<-2^{-26}$ the barrier rules out every slope. Otherwise orientation gives $4y_*\le N$. Pair each $i<N$ with $i+\min\{N,\lceil N/(2y_*)\rceil\}$. The initial transverse coordinates differ by between $1/16$ and $3/4$, so one member of each pair fails. [Pairing](../Proofs/MeanLogisticMesh.lean) · [Coverage](../Proofs/MeanLogisticCover.lean)
-
-**From one draw to a fixed sample.** For each of the 128 frames and each of the $2N$ slopes list two copies of $D_0(a_i)$ and one copy of $D_{1/2}(a_i)$. In total this gives $768N$ labels. The [shared counting lemma](../Proofs/MeanLogisticList.lean) gives at least $N$ labels with loss at least $h(B)$, as defined in the [mean proof](SeparableLogisticLossGDExpectationLowerBound.md). Set $h(B)=0$ at $T=0$.
-
-Add $N$ copies each of a balanced sample and its negation, using one fixed frame. If $h(B)>\varepsilon$ the first list already supplies $N$ failures. Otherwise either $T=0$ or $\varepsilon>2^{-23}$. The compensation estimate then gives $TBg^2\le\Delta$ since $h(B)\le\varepsilon<1$. The two balanced losses sum to at least $2\log 2-TBg^2>2\varepsilon$, so one of the two samples supplies $N$ failures.
-
-At least $N$ of the $770N$ labels therefore fail for **each** draw. [Integrating the sum of failure indicators](../Proofs/RandomLogisticLower.lean) gives average failure at least $1/770$. Since $\delta<1/1024$, some fixed sample has failure probability at least $\delta$ under the chosen law. The sample is independent of the realized draw.
+**Step 5.** $Y_0=\rho Y_*$ with $Y_*$ independent of $\rho$, so the windows $|\rho Y_*-q|<1/64$, $q\ge1$, have total measure at most $1/8$. For every $(\eta,w_0)$ the random sample fails with probability at least $\frac3{384}\cdot\frac78\cdot\frac13>\frac1{512}$. The failure set is jointly measurable in $(\eta,w_0,\rho)$, so Tonelli's theorem gives a fixed member of the family with failure probability at least $1/512>\delta$.
 
 ## Scope relative to other lower bounds
 

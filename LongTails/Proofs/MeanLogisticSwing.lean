@@ -95,7 +95,7 @@ lemma locked (L : D.Large B w t) (eq : B = η*p.R^2)
         have h0 : exp (-((j-(i-k):ℕ):ℝ)) ≤ 1 := exp_le_one_iff.mpr (by simp)
         linarith only [h0,hj',show 0 < tail (B*D.k) (1/4) from exp_pos _]
       rw [show j-(i+1-k) = j-(i-k)-1 by omega, Function.iterate_succ_apply', D.moveY L.rp bp eq]
-      exact band_next hk hh ih (D.weak bp xv he)
+      exact band_next hk hh ih (D.weak bp (xv.trans (by norm_num)) he)
   have lo := (hb t kt le_rfl).1
   linarith [Nat.cast_nonneg (α:=ℝ) (j-(t-k))]
 

@@ -22,13 +22,15 @@ def frame (n4 : 4 ≤ (p.d:ℕ)) (i : Pose) : Frame p where
   s j := if i.2.2 j then 1 else -1
   unit j := by split <;> norm_num
 
-structure Oriented (f : Frame p) (w : Point p) : Prop where
+structure Good (f : Frame p) (w : Point p) : Prop where
   hx : f.coord w 0 ≤ 0
   hy : 0 ≤ f.coord w 1
   hz : f.coord w 2 ≤ f.coord w 0
   hu : f.coord w 3 ≤ 0
-  large : f.coord w 1 ≤ -f.coord w 2
   side : -f.coord w 3 ≤ f.coord w 1
+
+structure Oriented (f : Frame p) (w : Point p) : Prop extends Good f w where
+  large : f.coord w 1 ≤ -f.coord w 2
 
 lemma orient (n4 : 4 ≤ (p.d:ℕ)) (w : Point p) : ∃ i : Pose, Oriented (frame n4 i) w := by
   let f := fun i : Fin 4 => |w (Fin.castLEEmb n4 i)|
@@ -56,8 +58,7 @@ lemma orient (n4 : 4 ≤ (p.d:ℕ)) (w : Point p) : ∃ i : Pose, Oriented (fram
       · simp [s,hk,ht,abs_of_nonpos ht]
       · simp [s,hk,ht,abs_of_pos (lt_of_not_ge ht)]
   change |u 3| ≤ |u 1| at hb
-  refine ⟨i, ?_⟩
-  constructor <;> simp [he, h, hb]
+  refine ⟨i, ⟨?_,?_,?_,?_,?_⟩,?_⟩ <;> simp [he, h, hb]
 
 end
 

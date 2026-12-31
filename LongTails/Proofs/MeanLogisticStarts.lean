@@ -28,7 +28,7 @@ namespace Family
 
 variable (D : Family p) {w : Point p} {B η : ℝ} {t : ℕ}
 
-lemma oriented (ornt : Oriented D.f w) (gp : 0 < p.γ) (rp : 0 < p.R) (b : 2^40 ≤ B)
+lemma oriented (ornt : Good D.f w) (gp : 0 < p.γ) (rp : 0 < p.R) (b : 2^40 ≤ B)
     (time : (t:ℝ)*D.G.α*(p.γ/p.R)^2 ≤ 1/2^60) : D.Large B w t := by
   have bp : 0 < B := by linarith
   have ap : 0 < D.a := by linarith [D.low]
@@ -49,7 +49,7 @@ lemma large (hp : spec.valid p) (ornt : Oriented D.f w)
     (big : 2^40*L p ≤ B) (ht : t < depth p) (P : Plan p) (eq : D.G = P.G) :
     D.Large B w t := by
   have ⟨gp,_,rp,_,_,lp,_⟩ := data_bounds hp
-  exact D.oriented ornt gp rp (by linarith) (by rw [eq]; exact work hp P ht)
+  exact D.oriented ornt.toGood gp rp (by linarith) (by rw [eq]; exact work hp P ht)
 
 lemma far_miss (Lh : D.Large B w t) (eq : B = η*p.R^2)
     (hc : D.c = 0) (away : Away (D.Y B w)) :
@@ -60,7 +60,7 @@ lemma far_miss (Lh : D.Large B w t) (eq : B = η*p.R^2)
   exact D.locked Lh eq 0 j (Nat.zero_le _) (band_start hk lo hi) (Or.inl hc)
 
 lemma tiny_miss (ht : 0 < t) (gp : 0 < p.γ) (ra : 8*p.γ ≤ p.R) (Lh : D.Large B w t)
-    (eq : B = η*p.R^2) (ornt : Oriented D.f w) (hy : D.Y B w < 1/8)
+    (eq : B = η*p.R^2) (ornt : Good D.f w) (hy : D.Y B w < 1/8)
     (away : Away (D.Y B (step D.rows η w))) :
     ¬ D.Near B ((step D.rows η)^[t] w) := by
   have rp := Lh.rp
