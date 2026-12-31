@@ -12,7 +12,7 @@ $$
 
 some fixed dataset has $\Pr[w_T\text{ does not separate}]\ge1/512>\delta$. The dataset depends on the law and on $T$, but not on the draw.
 
-**Matching upper bound.** The [deterministic upper theorem](TunedSeparatorGD.md) gives $\lfloor3n\kappa\rfloor$ calls with a step computed from the public parameters and $w_0=0$, with almost-sure success. Its setup assumes $d\ge3$ and $n\ge128$. In the present setup that algorithm is the point-mass law at $(\eta,0)$, and almost-sure success gives failure probability $0<\delta$. So for $d\ge4$ and $n\ge128$ the high-probability complexity of separation is $\Theta(n\kappa)$. This transfer is not formalized here.
+**Matching upper bound.** The [deterministic upper theorem](TunedSeparatorGD.md) gives $\lfloor3n\kappa\rfloor$ calls with a step computed from the public parameters and $w_0=0$, with almost-sure success. Its assumptions hold for $d\ge4$ and $n\ge128$. In the present setup that algorithm is the point-mass law at $(\eta,0)$, and almost-sure success gives failure probability $0<\delta$. So for $d\ge4$ and $n\ge128$ the high-probability complexity of separation is $\Theta(n\kappa)$. This transfer is not formalized here.
 
 ## Construction
 
@@ -26,4 +26,4 @@ Use the samples $D_0,D_{1/2}$ of the [high-probability loss lower bound](Separab
 
 ## Scope
 
-The datasets use four coordinates, so only $d\ge4$ is needed. The lower bound is specific to constant-step GD with a frozen output. The [deterministic lower bound](TunedSeparatorGDLowerBound.md) $\lfloor n\kappa/2^{21}\rfloor+1$ has a better constant. Its witness assumes $w_0=0$. A random start may correlate with any fixed dataset, so here the start is handled by a random signed permutation, a random slope and a fourth row, at the cost of the constant.
+The datasets use four coordinates, so only $d\ge4$ is needed. The lower bound is specific to constant-step GD with a frozen output. The [deterministic lower bound](TunedSeparatorGDLowerBound.md) $\lfloor n\kappa/2^{21}\rfloor+1$ has a better constant. Its witness is chosen knowing the start. A random start may correlate with any fixed dataset, so here the start is handled by a random signed permutation, a random slope and a fourth row, at the cost of the constant.

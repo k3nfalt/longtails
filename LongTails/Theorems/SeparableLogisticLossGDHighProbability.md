@@ -38,7 +38,7 @@ There are no extra queries for the initialization or the tuning. The [expectatio
 
 **Zero start.** For $n>\lambda/\varepsilon$ the step is the [existing coarse step](../Algorithms/LogisticTargetLoss.lean), and the [zero-start bound](../Proofs/MeanLogisticUpper.lean) applies within the budget.
 
-**Ball start.** Write $u_0=Rw_0/Q$, uniform in the unit ball. Consider the batch perceptron $v\mapsto v+\sum_{i:\langle v,x_i\rangle\le0}x_i$ from $Ru_0$. Any state after at most $T_*$ updates is $Ru_0+\sum_ic_ix_i$ with counts $c\in\{0,\ldots,T_*\}^n$.
+**Ball start.** Write $u_0=Rw_0/Q$, uniform in the unit ball. Consider the batch perceptron $v\mapsto v+\sum_{i:\langle v,x_i\rangle<0}x_i$ from $Ru_0$. Any state after at most $T_*$ updates is $Ru_0+\sum_ic_ix_i$ with counts $c\in\{0,\ldots,T_*\}^n$.
 
 1. [Hitting](../Proofs/RandomLogisticPerceptron.lean): with an exact unit separator $u$, the squared distance to $(nR^2/\gamma)u$ drops by at least $nR^2$ at every update with a nonempty active set. Since $\|Ru_0\|\le R$, the active set is empty after fewer than $T_*$ updates.
 2. [Slabs](../Proofs/RandomLogisticSlab.lean): for a fixed vector $a\ne0$ the unit ball meets the slab $|\langle y,a\rangle-c|<w$ in a fraction at most $w\sqrt d/\|a\|$. This uses $\omega_{d-1}/\omega_d\le\sqrt d/2$, from the log-convexity of $\Gamma$. A union bound over the $n(T_*+1)^n$ pairs (row, counts) shows that, with probability at least $1-\delta/2$, every such state has every score at least $2\tau R^2$ in absolute value.
