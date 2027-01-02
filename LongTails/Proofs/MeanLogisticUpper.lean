@@ -14,21 +14,21 @@ lemma coarse (I : Instance p) (hp : spec.valid p) (room : 1/Real.sqrt p.ε ≤ (
     let T := ⌈2^17*(p.R/p.γ)^2*(Real.log 2-p.ε)*min (p.n : ℝ) (Real.log (2/p.ε)/p.ε)⌉₊
     (positive (LogisticTargetLoss.lowStep (zeroStartParams p)), (0 : Point p)) ∉ failure I.val T := by
   intro T
-  have valid : SeparableLogisticLossGD.spec.valid (zeroStartParams p) := hp.1
+  have valid : SeparableLogisticSquare.spec.valid (zeroStartParams p) := hp.1
   have ⟨_, _, _, _, gp, gr⟩ := valid
   obtain ⟨D, eq⟩ := LogisticTargetSpan.represent (p:=(zeroStartParams p)) I.val I.property.1
     I.property.2 gp (gp.trans_le gr)
   obtain ⟨hr, h⟩ := LogisticTargetLoss.low_hit _ valid room D
   let η := LogisticTargetLoss.lowStep (zeroStartParams p)
-  have exists_hit (k : ℕ) (w : SeparableLogisticLossGD.Point (zeroStartParams p))
-      (h : SeparableLogisticLossGD.loss D.val
+  have exists_hit (k : ℕ) (w : SeparableLogisticSquare.Point (zeroStartParams p))
+      (h : SeparableLogisticSquare.loss D.val
         ((SeparableLogisticExecution.stoppedStep D.val η)^[k] w) ≤ p.ε) :
-      ∃ j ≤ k, SeparableLogisticLossGD.loss D.val
+      ∃ j ≤ k, SeparableLogisticSquare.loss D.val
         ((SeparableLogisticExecution.step D.val η)^[j] w) ≤ p.ε := by
     induction k generalizing w with
     | zero => exact ⟨0, le_rfl, h⟩
     | succ k ih =>
-      by_cases hw : SeparableLogisticLossGD.loss D.val w ≤ (zeroStartParams p).ε
+      by_cases hw : SeparableLogisticSquare.loss D.val w ≤ (zeroStartParams p).ε
       · exact ⟨0, Nat.zero_le _, hw⟩
       rw [Function.iterate_succ_apply, SeparableLogisticExecution.stoppedStep, ite_eq_right hw] at h
       obtain ⟨j,hj,hv⟩ := ih _ h

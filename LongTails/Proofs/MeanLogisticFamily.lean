@@ -1,7 +1,7 @@
 import LongTails.Proofs.MeanLogisticFrame
 
 open LongTails.Setups.SeparableLogisticLossGDExpectation
-open LongTails.Proofs.SeparableLogisticRareDynamics (softplus)
+open LongTails.Proofs.SeparableLogisticRareHorizon (softplus)
 open scoped RealInnerProductSpace
 open Real
 
