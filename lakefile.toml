@@ -3,6 +3,11 @@ version = "0.1.0"
 defaultTargets = ["LongTails"]
 
 [[require]]
+name = "LeanCertificates"
+git = "https://github.com/parrilo/QuickSilverLean.git"
+rev = "5b479eb663d8d78831bed6d95952cbaf8892fd66"
+
+[[require]]
 name = "atlas"
 git = "https://github.com/facebookresearch/atlas-lean"
 rev = "5cf485caafa7e15346bbd096a9e81dccd67aeee9"
