@@ -10,7 +10,7 @@ open LongTails.Setups.TunedSeparatorGD
 
 variable {p : Params} {η : ℝ}
 
-noncomputable def step (η : ℝ) (z : Data p) (w : Point p) : Point p := (gd p η).update w (answer z w)
+noncomputable def step (η : ℝ) (z : Data p) (w : Point p) : Point p := (gd p η 0).update w (answer z w)
 
 lemma step_of_separates {z : Data p} {w : Point p} (h : Separates z w) : step η z w = w := by
   classical
@@ -341,17 +341,17 @@ lemma iterate_stable {z : Data p} {t : ℕ} (hs : Separates z ((step η z)^[t] 0
   | succ K _ ih => rw [Function.iterate_succ_apply', ih, step_of_separates hs]
 
 lemma execute_eq (z : Data p) (O : Oracle (Point p) (Point p × Bool))
-    (hO : ∀ history q seed, O.answer history q seed = answer z q.2) (K : ℕ)
-    (seed : (gd p η).Seed) (ξ : (k : ℕ) → O.Seed k) :
-    execute O (gd p η) (fun _ => K) seed ξ = (step η z)^[K] 0 := by
+    (hO : ∀ history q seed, O.answer history q seed = answer z q.2) (K : ℕ) (w₀ : Point p)
+    (seed : (gd p η w₀).Seed) (ξ : (k : ℕ) → O.Seed k) :
+    execute O (gd p η w₀) (fun _ => K) seed ξ = (step η z)^[K] w₀ := by
   rw [execute_eq_of_answer_eq O (answer z) (fun k q s => hO k (0, q) s), execute_iterate]
   rfl
 
 lemma tuned_output (p : Params) (hp : 0 < p.γ) (hr : 0 < p.R) (z : Instance p)
     (O : Oracle (Point p) (Point p × Bool))
     (hO : ∀ history q seed, O.answer history q seed = answer z.val q.2)
-    (seed : (gd p (8*logTerm p/p.R^2)).Seed) (ξ : (k : ℕ) → O.Seed k) :
-    Separates z.val (execute O (gd p (8*logTerm p/p.R^2))
+    (seed : (gd p (8*logTerm p/p.R^2) 0).Seed) (ξ : (k : ℕ) → O.Seed k) :
+    Separates z.val (execute O (gd p (8*logTerm p/p.R^2) 0)
       (fun _ => ⌊3*p.n*(p.R/p.γ)^2⌋₊) seed ξ) := by
   let η := 8*logTerm p/p.R^2
   have hL : 0 < logTerm p := lt_of_lt_of_le zero_lt_one (logTerm_ge_one p)
@@ -364,7 +364,7 @@ lemma tuned_output (p : Params) (hp : 0 < p.γ) (hr : 0 < p.R) (z : Instance p)
     dsimp [η]
     field_simp
     ring
-  change Separates z.val (execute O (gd p η) _ seed ξ)
+  change Separates z.val (execute O (gd p η 0) _ seed ξ)
   rw [execute_eq z.val O hO, iterate_stable hs _ hbudget]
   exact hs
 

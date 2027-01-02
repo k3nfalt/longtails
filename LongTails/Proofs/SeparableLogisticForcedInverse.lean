@@ -1,64 +1,28 @@
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import LongTails.Proofs.SeparableLogisticDormantCurvature
 import LongTails.Proofs.SeparableLogisticLiftedInverse
 
 namespace LongTails.Proofs.SeparableLogisticInverseForcing
 
-open LongTails.Proofs.SeparableLogisticInverseEnergy
 open scoped RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-lemma single (u x z f v : E) {a L q : ℝ} (hx : ‖x‖=1) (ha : 8 ≤ a) (hz : ‖z‖^2 ≤ L)
-    (hinner : ⟪u,z⟫ ≤ L) (hq : q=a*⟪u,x⟫) (hv : v+f=u-(q • x+z)) :
-    q^2/4 ≤ ‖v‖^2-‖u‖^2+3*L+2*‖v‖*‖f‖+‖f‖^2 ∧
-      ‖u-v‖^2 ≤ 4*q^2+4*L+2*‖f‖^2 := by
-  obtain ⟨h₁,h₂⟩ := step u x z hx ha hz hinner hq
-  rw [← hv] at h₁
-  have hh := pow_le_pow_left₀ (norm_nonneg _) (norm_add_le v f) 2
-  have heq : u-v=q • x+z+f := by rw [eq_sub_iff_add_eq] at hv; rw [← hv]; abel
-  have hm := pow_le_pow_left₀ (norm_nonneg _) (norm_add_le (q • x+z) f) 2
-  rw [heq]
-  constructor <;> nlinarith only [hh,h₁,hm,h₂,sq_nonneg (‖q • x+z‖-‖f‖)]
-
-lemma forced (size active cold travel e : ℕ → ℝ) (T : ℕ) (hs : ∀ j,0 ≤ size j)
-    (ha : ∀ j,0 ≤ active j) (he : ∀ j,0 ≤ e j)
-    (hg : ∀ t < T,active t/4 ≤ (size t)^2-(size (t+1))^2+3*cold t+2*size t*e t+(e t)^2)
-    (hm : ∀ t < T,travel t ≤ 4*active t+4*cold t+2*(e t)^2)
-    (hc : ∀ t ≤ T,(∑ j ∈ Finset.range t,cold j) ≤ ((size 0)^2+
-        (∑ j ∈ Finset.range t,active j)+∑ j ∈ Finset.range t,travel j)/100) :
-    ∀ t ≤ T,size t ≤ 4*(size 0+∑ j ∈ Finset.range T,e j) := by
-  let D := ∑ j ∈ Finset.range T,e j
-  have hD : 0 ≤ D := Finset.sum_nonneg (fun j _ => he j)
-  have hn : (Finset.range (T+1)).Nonempty := ⟨0,by simp⟩
-  obtain ⟨t,ht,hmx⟩ := Finset.exists_max_image _ size hn
-  have hT := Nat.lt_succ_iff.mp (Finset.mem_range.mp ht)
-  have htD : (∑ j ∈ Finset.range t,e j) ≤ D :=
-    Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hT) (fun j _ _ => he j)
-  have heD (j : ℕ) (hj : j ∈ Finset.range t) : e j ≤ D :=
-    (Finset.single_le_sum (fun j _ => he j) hj).trans htD
-  have hbound (j : ℕ) (hj : j ∈ Finset.range t) : size j ≤ size t :=
-    hmx j (Finset.range_mono (by omega : t ≤ T+1) hj)
-  have hsq : (∑ j ∈ Finset.range t,(e j)^2) ≤ D^2 := by
-    calc
-      _ ≤ ∑ j ∈ Finset.range t,D*e j := Finset.sum_le_sum fun j hj => by
-        rw [sq]; exact mul_le_mul_of_nonneg_right (heD j hj) (he j)
-      _ ≤ _ := by rw [← Finset.mul_sum,sq]; exact mul_le_mul_of_nonneg_left htD hD
-  have hse : (∑ j ∈ Finset.range t,2*size j*e j) ≤ 2*size t*D := by
-    apply le_trans (Finset.sum_le_sum (s := Finset.range t) (fun j hj =>
-      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hbound j hj) (by norm_num : (0:ℝ) ≤ 2)) (he j)))
-    rw [← Finset.mul_sum]; exact mul_le_mul_of_nonneg_left htD (mul_nonneg (by norm_num) (hs t))
-  have h₁ := Finset.sum_le_sum (s := Finset.range t) (fun j hj => hg j ((Finset.mem_range.mp hj).trans_le hT))
-  have h₂ := Finset.sum_le_sum (s := Finset.range t) (fun j hj => hm j ((Finset.mem_range.mp hj).trans_le hT))
-  simp only [← Finset.sum_div,Finset.sum_add_distrib,Finset.sum_range_sub',← Finset.mul_sum] at h₁ h₂
-  have hst : size t ≤ 4*(size 0+D) := by
-    by_contra! hh
-    have hpos : 0 < size t := by linarith [hs 0]
-    have hec := mul_le_mul_of_nonneg_right (show 4*D ≤ size t by linarith [hs 0]) hD
-    have hex := mul_le_mul_of_nonneg_right (show 4*size 0 ≤ size t by linarith) (hs 0)
-    nlinarith only [h₁,h₂,hse,hsq,hc t hT,Finset.sum_nonneg (s := Finset.range t) (fun j _ => ha j),
-      mul_lt_mul_of_pos_right hh hpos,hec,hex]
-  intro j hj
-  exact (hmx j (Finset.mem_range.mpr (by omega))).trans hst
+lemma single (u x z v : E) {a L q : ℝ} (hx : ‖x‖=1) (ha : 8 ≤ a) (hz : ‖z‖^2 ≤ L)
+    (hinner : ⟪u,z⟫ ≤ L) (hq : q=a*⟪u,x⟫) (hv : v=u-(q • x+z)) :
+    ‖u‖^2+(q^2+‖u-v‖^2)/8 ≤ ‖v‖^2+4*L := by
+  let D := q • x+z
+  have axis : q^2 ≤ 2*‖D‖^2+2*L := by
+    have h := pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le D z) 2
+    rw [show D-z=q • x by unfold D; abel,norm_smul,hx,mul_one,Real.norm_eq_abs,sq_abs] at h
+    linarith only [h,hz,sq_nonneg (‖D‖-‖z‖)]
+  have cross : 8*q*⟪u,x⟫ ≤ q^2 := by
+    rw [hq]
+    linarith only [mul_le_mul_of_nonneg_right ha (mul_nonneg (by linarith : 0 ≤ a) (sq_nonneg ⟪u,x⟫))]
+  rw [hv,sub_sub_cancel,norm_sub_sq_real,inner_add_right,real_inner_smul_right]
+  unfold D at axis
+  linarith only [axis,cross,hinner,hz,sq_nonneg ‖z‖,sq_nonneg ‖q • x+z‖]
 
 end LongTails.Proofs.SeparableLogisticInverseForcing
 
@@ -103,13 +67,12 @@ lemma coefficients (x : ι → E) (m : ι → ℝ) (hm : ∀ i,0 < m i) (hx : �
   rw [show u+(∑ i,grad x m u i • x i)-(v+∑ i,grad x m v i • x i)=
       (u-v)+((∑ i,grad x m u i • x i)-(∑ i,grad x m v i • x i)) by abel,hsum]; abel
 
-lemma single (x : ι → E) (hx : ∀ i,‖x i‖=1) (a w : ι → ℝ) (j : ι) (u v f : E)
+lemma single (x : ι → E) (hx : ∀ i,‖x i‖=1) (a w : ι → ℝ) (j : ι) (u v : E)
     (ha : ∀ i,0 ≤ a i) (hd : 8 ≤ a j) (hw : ∀ i,0 ≤ w i) (hrest : ∀ i ≠ j,a i ≤ w i)
-    (hc : ∑ i,w i ≤ 1) (he : v+f=u-∑ i,(a i*⟪u,x i⟫) • x i) :
+    (hc : ∑ i,w i ≤ 1) (he : v=u-∑ i,(a i*⟪u,x i⟫) • x i) :
     let q := a j*⟪u,x j⟫
     let C := ∑ i,w i*⟪u,x i⟫^2
-    q^2/4 ≤ ‖v‖^2-‖u‖^2+3*C+2*‖v‖*‖f‖+‖f‖^2 ∧
-      ‖u-v‖^2 ≤ 4*q^2+4*C+2*‖f‖^2 := by
+    ‖u‖^2+(q^2+‖u-v‖^2)/8 ≤ ‖v‖^2+4*C := by
   let S := Finset.univ.erase j
   have hr : ∑ i ∈ S,a i ≤ 1 := (Finset.sum_le_sum (fun i hi => hrest i (Finset.mem_erase.mp hi).1)).trans
     ((Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ S) (fun i _ _ => hw i)).trans hc)
@@ -118,7 +81,7 @@ lemma single (x : ι → E) (hx : ∀ i,‖x i‖=1) (a w : ι → ℝ) (j : ι)
     (Finset.sum_le_sum (fun i hi => mul_le_mul_of_nonneg_right (hrest i (Finset.mem_erase.mp hi).1) (sq_nonneg _))).trans
       (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ S) (fun i _ _ => mul_nonneg (hw i) (sq_nonneg _)))
   rw [← Finset.sum_erase_add Finset.univ _ (Finset.mem_univ j),add_comm (∑ i ∈ Finset.univ.erase j,_)] at he
-  exact SeparableLogisticInverseForcing.single u (x j) _ f v (hx j) hd (hR.1.trans hL) (hR.2.le.trans hL) rfl he
+  exact SeparableLogisticInverseForcing.single u (x j) _ v (hx j) hd (hR.1.trans hL) (hR.2.le.trans hL) rfl he
 
 end LongTails.Proofs.SeparableLogisticSecantEnergy
 
@@ -127,7 +90,6 @@ namespace LongTails.Proofs.SeparableLogisticColdEnergy
 open LongTails.Proofs.SeparableLogisticPriority
 open LongTails.Proofs.SeparableLogisticControlledTrace
 open LongTails.Proofs.SeparableLogisticColdSchedule
-open LongTails.Proofs.SeparableLogisticAgeCharge
 open scoped RealInnerProductSpace
 
 variable {k : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -137,66 +99,238 @@ lemma proj_bound (u v x : E) (hx : ‖x‖=1) : (⟪u,x⟫-⟪v,x⟫)^2 ≤ ‖u
   rw [hx,mul_one,inner_sub_left] at h
   simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) h 2
 
-lemma primary (u : ℝ) {a : ℝ} (ha : 8 ≤ a) : u^2 ≤ (a*u)^2 := by
-  have hh := mul_le_mul_of_nonneg_right (show 1 ≤ a^2 by nlinarith [sq_nonneg (a-1)]) (sq_nonneg u)
-  nlinarith only [hh]
+lemma scalar {w A B u v L : ℝ} (hw : 8 ≤ w) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (cap : A ≤ 1/w^4)
+    (h : u^2 ≤ L ∨ (w+1)*A ≤ w*B ∧ (u-v)^2 ≤ L) :
+    (8*w+4)*A*u^2 ≤ 8*w*B*v^2+32/w^2*L := by
+  have wp : 0 < w := by linarith
+  have hcap : 4*(2*w+2)*(2*w+1)*A ≤ 32/w^2 := by
+    apply (mul_le_mul_of_nonneg_left cap (by positivity : 0 ≤ 4*(2*w+2)*(2*w+1))).trans
+    field_simp
+    nlinarith only [hw,sq_nonneg (w-8)]
+  rcases h with h | ⟨h,d⟩
+  · have a : (8*w+4)*A ≤ 32/w^2 := by
+      refine le_trans (mul_le_mul_of_nonneg_right ?_ hA) hcap
+      nlinarith only [hw,sq_nonneg w]
+    exact le_add_of_nonneg_left (by positivity) |>.trans' (mul_le_mul a h (sq_nonneg _) (by positivity))
+  · have sq := mul_nonneg hA (sq_nonneg ((2*w+2)*v-(2*w+1)*u))
+    linarith only [sq,mul_le_mul_of_nonneg_right h (sq_nonneg v),
+      mul_le_mul hcap d (sq_nonneg _) (by positivity)]
 
-lemma charge (F : Model k) (x : ℕ → Node F) (row : Site k → E) (hx : ∀ i,‖row i‖=1)
-    (u : ℕ → E) (a : ℕ → ℝ) (T n : ℕ) (hn : n ≤ T) (hm : ∀ t < T,Move F (x t) (x (t+1)))
-    (ha : ∀ t < n,8 ≤ a t) :
-    let A := fun t => (a t*⟪u (t+1),row (x (t+1)).p⟫)^2
-    let C := fun t => ∑ i,envelope F x i (t+1)*⟪u (t+1),row i⟫^2
-    let V := fun t => ‖u (t+1)-u t‖^2
-    (∑ t ∈ Finset.range n,C t) ≤ ((‖u 0‖)^2+(∑ t ∈ Finset.range n,A t)+∑ t ∈ Finset.range n,V t)/100 := by
-  classical
-  let A := fun t => (a t*⟪u (t+1),row (x (t+1)).p⟫)^2
-  let V := fun t => ‖u (t+1)-u t‖^2
-  let B := ‖u 0‖^2+(∑ t ∈ Finset.range n,A t)+∑ t ∈ Finset.range n,V t
-  have hB : 0 ≤ B := by dsimp only [B,A,V]; positivity
-  have hrow (i : Site k) : (∑ t ∈ Finset.range n,envelope F x i (t+1)*⟪u (t+1),row i⟫^2) ≤ delta F i*B := by
-    let v := fun t => ⟪u (min t n),row i⟫
-    let w := envelope F x i
-    have hδ : 0 ≤ delta F i := div_nonneg (by norm_num) (sq_nonneg _)
-    have h := partition v w (fired x i) (n+1) (delta F i) hδ (envelope_pos F x i)
-      (fun s m hs hm' hstart hno => block F x hm i s m hs (by omega) hstart hno)
-    have hz : (v 0)^2 ≤ ‖u 0‖^2 := by
-      have hh := abs_real_inner_le_norm (u 0) (row i)
-      rw [hx,mul_one] at hh
-      simpa only [v,Nat.zero_min,sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hh 2
-    have hsel : (∑ t ∈ Finset.range (n+1),if fired x i t then (v t)^2 else 0) ≤
-        ∑ t ∈ Finset.range n,A t := by
-      rw [Finset.sum_range_succ',ite_eq_right (show ¬fired x i 0 from fun h => Nat.lt_irrefl 0 h.1),add_zero]
-      apply Finset.sum_le_sum
-      intro t ht; have htn := Finset.mem_range.mp ht
-      dsimp only [v]; rw [Nat.min_eq_left htn]
-      split
-      next h =>
-        rw [h.2]; exact primary _ (ha t htn)
-      next => exact sq_nonneg _
-    have htravel : (∑ t ∈ Finset.range (n+1),(v (t+1)-v t)^2) ≤ ∑ t ∈ Finset.range n,V t := by
-      rw [Finset.sum_range_succ]
-      have hend : v (n+1)=v n := by dsimp only [v]; rw [Nat.min_eq_right (by omega),Nat.min_self]
-      rw [hend,sub_self,zero_pow (by decide),add_zero]
-      apply Finset.sum_le_sum; intro t ht
-      have htn := Finset.mem_range.mp ht
-      dsimp only [v,V]; rw [Nat.min_eq_left htn,Nat.min_eq_left htn.le]
-      exact proj_bound _ _ _ (hx i)
-    have heq : (∑ j ∈ Finset.range (n+1),w j*(v j)^2)=(∑ t ∈ Finset.range n,envelope F x i (t+1)*⟪u (t+1),row i⟫^2) := by
-      have hw : w 0=0 := by dsimp only [w,envelope]; simp
-      rw [Finset.sum_range_succ',hw,zero_mul,add_zero]; apply Finset.sum_congr rfl
-      intro j hj; simp only [w,v,Nat.min_eq_left (Finset.mem_range.mp hj)]
-    rw [← heq]
-    apply h.trans; exact mul_le_mul_of_nonneg_left (add_le_add (add_le_add hz hsel) htravel) hδ
-  dsimp only; rw [Finset.sum_comm]
-  apply (Finset.sum_le_sum (s := Finset.univ) (fun i _ => hrow i)).trans
-  rw [← Finset.sum_mul]
-  have h := mul_le_mul_of_nonneg_right (SeparableLogisticColdSchedule.total F) hB
-  change _ ≤ B/100
-  linarith only [h]
+noncomputable def energy (F : Model k) (x : Node F) (row : Site k → E) (u : E) :=
+  ‖u‖^2 + ∑ i,8*F.w i.1*envelope F x i*⟪u,row i⟫^2
+
+lemma norm_sq_le (F : Model k) (x : Node F) (row : Site k → E) (u : E) :
+    ‖u‖^2 ≤ energy F x row u :=
+  le_add_of_nonneg_right (Finset.sum_nonneg fun i _ =>
+    mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) (F.wp _).le) (envelope_pos F _ i)) (sq_nonneg _))
+
+lemma shift (F : Model k) (x : Node F) (row : Site k → E) (hx : ∀ i,‖row i‖=1)
+    (u f : E) {R : ℝ} (hr : 0 ≤ R) (hu : energy F x row u ≤ R^2) :
+    energy F x row (u+f) ≤ (R+2*‖f‖)^2 := by
+  have un := (sq_le_sq₀ (norm_nonneg _) hr).mp ((norm_sq_le F x row u).trans hu)
+  let L := 2*R*‖f‖+‖f‖^2
+  have lp : 0 ≤ L := by unfold L; positivity
+  let w := fun i => 8*F.w i.1*envelope F x i
+  have step (i : Site k) : w i*⟪u+f,row i⟫^2 ≤ w i*⟪u,row i⟫^2+delta F i*L := by
+    have wp := F.wp i.1
+    have wn : 0 ≤ w i := mul_nonneg (by positivity) (envelope_pos F x i)
+    have wc : w i ≤ delta F i := by
+      apply (mul_le_mul_of_nonneg_left (cap F x i) (by positivity : 0 ≤ 8*F.w i.1)).trans
+      dsimp only [delta]
+      field_simp
+      have hw : 8 ≤ F.w i.1 := SeparableLogisticWarmState.weight F.env i.1
+      linarith only [hw]
+    have aux (v : E) : |⟪v,row i⟫| ≤ ‖v‖ := by simpa only [hx,mul_one] using abs_real_inner_le_norm v (row i)
+    have d : ⟪u+f,row i⟫^2 ≤ ⟪u,row i⟫^2+L := by
+      have h := (le_abs_self _).trans ((abs_mul ..).le.trans
+        (mul_le_mul ((aux u).trans un) (aux f) (abs_nonneg _) hr))
+      rw [inner_add_left]
+      unfold L
+      have hf : ⟪f,row i⟫^2 ≤ ‖f‖^2 := by simpa using proj_bound f 0 (row i) (hx i)
+      nlinarith only [h,hf]
+    exact (mul_le_mul_of_nonneg_left d wn).trans (by rw [mul_add]; gcongr)
+  have h := Finset.sum_le_sum (s := Finset.univ) fun i _ => step i
+  rw [Finset.sum_add_distrib,← Finset.sum_mul] at h
+  have a := pow_le_pow_left₀ (norm_nonneg _) (norm_add_le u f) 2
+  dsimp only [energy] at hu ⊢
+  dsimp only [w,L] at h
+  nlinarith only [h,hu,a,mul_le_mul_of_nonneg_right (total F) lp,
+    mul_le_mul_of_nonneg_right un (norm_nonneg f),mul_nonneg hr (norm_nonneg f),sq_nonneg ‖f‖]
+
+lemma nonexpanding (F : Model k) {x y : Node F} (hm : Move F x y)
+    (row : Site k → E) (hx : ∀ i,‖row i‖=1) (u v : E) {a : Site k → ℝ}
+    (ha : ∀ i,0 ≤ a i) (hj : 8 ≤ a y.p) (hw : ∀ i ≠ y.p,a i ≤ envelope F y i)
+    (hs : ∑ i,envelope F y i ≤ 1) (he : v=u-∑ i,(a i*⟪u,row i⟫) • row i) :
+    energy F y row u ≤ energy F x row v := by
+  let q := a y.p*⟪u,row y.p⟫
+  let L := q^2+‖u-v‖^2
+  have lp : 0 ≤ L := by unfold L; positivity
+  have hstep := SeparableLogisticSecantEnergy.single row hx a (envelope F y)
+    y.p u v ha hj (envelope_pos F y) hw hs he
+  have hi (i : Site k) : (8*F.w i.1+4)*envelope F y i*⟪u,row i⟫^2 ≤
+      8*F.w i.1*envelope F x i*⟪v,row i⟫^2 + delta F i*L := by
+    apply scalar (SeparableLogisticWarmState.weight F.env _) (envelope_pos F _ _) (envelope_pos F _ _) (cap F _ _)
+    by_cases h : i = y.p
+    · subst i
+      left
+      unfold L q
+      nlinarith only [mul_le_mul_of_nonneg_right
+        (show 1 ≤ a y.p^2 by nlinarith only [hj,sq_nonneg (a y.p-8)]) (sq_nonneg ⟪u,row y.p⟫),sq_nonneg ‖u-v‖]
+    exact .inr ⟨decay F hm i h,(proj_bound u v (row i) (hx i)).trans
+      (le_add_of_nonneg_left (sq_nonneg q))⟩
+  have h := Finset.sum_le_sum (s := Finset.univ) fun i _ => hi i
+  simp only [add_mul,mul_assoc,Finset.sum_add_distrib,← Finset.mul_sum,← Finset.sum_mul] at h
+  have d := (mul_le_mul_of_nonneg_right (total F) lp).trans
+    (mul_le_mul_of_nonneg_right (by norm_num : (1:ℝ)/100 ≤ 1/8) lp)
+  unfold energy
+  simp only [mul_assoc,← Finset.mul_sum]
+  dsimp only [L,q] at h d
+  linarith only [h,hstep,d]
 
 end LongTails.Proofs.SeparableLogisticColdEnergy
 
+namespace LongTails.Proofs.SeparableLogisticPathError
+
+open Filter Topology
+
+variable {ι V : Type*} [Fintype ι] [NormedAddCommGroup V]
+
+noncomputable def cost (u : ι → V) := ∑ i,‖u i‖
+
+lemma cost_cont : Continuous (cost (ι:=ι) (V:=V)) := by unfold cost; fun_prop
+
+lemma cost_add (u v : ι → V) : cost (u+v) ≤ cost u+cost v := by
+  unfold cost
+  rw [← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum fun i _ => norm_add_le (u i) (v i)
+
+lemma cost_scale [NormedSpace ℝ V] {t : ℝ} (ht : 0 ≤ t) (u : ι → V) : cost (t • u)=t*cost u := by
+  simp only [cost,Pi.smul_apply,norm_smul_of_nonneg ht,Finset.mul_sum]
+
+lemma cost_dom (u : ι → V) : ‖u‖ ≤ cost u := by
+  rw [← dist_zero_right]
+  apply (dist_pi_le_iff (show 0 ≤ cost u from Finset.sum_nonneg fun _ _ => norm_nonneg _)).mpr
+  intro i
+  rw [Pi.zero_apply,dist_zero_right]
+  exact Finset.single_le_sum (fun j _ => norm_nonneg (u j)) (Finset.mem_univ i)
+
+lemma cost_neg (u : ι → V) : cost (-u)=cost u := by simp [cost]
+
+lemma minimize [NormedSpace ℝ V] [FiniteDimensional ℝ V] (A g : (ι → V) → ι → V) (o : ι → V)
+    (diff : Differentiable ℝ A) (zero : A o=0)
+    (stable : ∀ u ∈ Metric.closedBall o (1/8),∀ v ∈ Metric.closedBall o (1/8),
+      ‖u-v‖ ≤ 2*cost (A u-A v))
+    (small : ∀ u ∈ Metric.closedBall o (1/8),cost (g u) ≤ 1/128)
+    (lip : ∀ u ∈ Metric.closedBall o (1/8),∀ v ∈ Metric.closedBall o (1/8),
+      cost (g u-g v) ≤ ‖u-v‖/8) :
+    ∃ y ∈ Metric.closedBall o (1/8),A y=g y := by
+  let S := Metric.closedBall o (1/8)
+  let R := fun u => A u-g u
+  have gl : LipschitzOnWith 1 g S := by
+    apply LipschitzOnWith.of_dist_le_mul
+    intro u hu v hv
+    rw [dist_eq_norm,dist_eq_norm,NNReal.coe_one,one_mul]
+    exact (cost_dom _).trans ((lip u hu v hv).trans (by linarith only [norm_nonneg (u-v)]))
+  have ho : o ∈ S := Metric.mem_closedBall_self (by norm_num)
+  have cont : ContinuousOn (fun u => cost (R u)) S :=
+    cost_cont.comp_continuousOn (diff.continuous.continuousOn.sub gl.continuousOn)
+  obtain ⟨y,hy,hmin⟩ := (isCompact_closedBall o (1/8)).exists_isMinOn ⟨o,ho⟩ cont
+  have rsmall : cost (R y) ≤ 1/128 := by
+    apply (hmin ho).trans
+    dsimp only [R]
+    rw [zero,zero_sub,cost_neg]
+    exact small o ho
+  have interior : S ∈ 𝓝 y := by
+    have h := stable y hy o ho
+    rw [zero,sub_zero,show A y=R y+g y by exact (sub_add_cancel _ _).symm] at h
+    apply Metric.closedBall_mem_nhds_of_mem
+    rw [Metric.mem_ball,dist_eq_norm]
+    linarith only [h,rsmall,cost_add (R y) (g y),small y hy]
+  let D := fderiv ℝ A y
+  let q (v : ι → V) (t : ℝ) := t⁻¹ • (A (y+t • v)-A y)
+  have slope (v : ι → V) : Tendsto (q v) (𝓝[>] 0) (𝓝 (D v)) :=
+    (((diff y).hasFDerivAt.hasLineDerivAt v).tendsto_slope_zero).mono_left (nhdsGT_le_nhdsNE _)
+  have near (v : ι → V) : ∀ᶠ t : ℝ in 𝓝[>] 0,0<t ∧ t<1 ∧ y+t • v ∈ S := by
+    have h : Tendsto (fun t : ℝ => y+t • v) (𝓝[>] 0) (𝓝 y) := by
+      simpa using (show Continuous (fun t : ℝ => y+t • v) by fun_prop).continuousWithinAt
+        (x:=0) (s:=Set.Ioi 0) |>.tendsto
+    exact (eventually_mem_nhdsWithin.and (((eventually_lt_nhds zero_lt_one).filter_mono
+      nhdsWithin_le_nhds).and (h.eventually interior)))
+  have dq (t : ℝ) (ht : 0 < t) (v : ι → V) : A (y+t • v)-A y=t • q v t :=
+    (smul_inv_smul₀ ht.ne' _).symm
+  have bound (v : ι → V) : ‖v‖ ≤ 2*cost (D v) := by
+    refine ge_of_tendsto ((cost_cont.tendsto _ |>.comp (slope v)).const_mul 2) ?_
+    filter_upwards [near v] with t ht
+    have h := stable _ ht.2.2 y hy
+    rw [add_sub_cancel_left,norm_smul_of_nonneg ht.1.le,dq t ht.1,cost_scale ht.1.le,mul_left_comm] at h
+    exact (mul_le_mul_iff_right₀ ht.1).mp h
+  have onto : Function.Surjective D := by
+    apply (LinearMap.injective_iff_surjective (f:=D.toLinearMap)).mp
+    apply LinearMap.ker_eq_bot.mp
+    apply LinearMap.ker_eq_bot'.mpr
+    intro v hv
+    have h := bound v
+    change D v=0 at hv
+    simpa [hv,cost] using h
+  obtain ⟨v,hv⟩ := onto (-R y)
+  have descent : cost (R y) ≤ cost (D v+R y)+‖v‖/8 := by
+    refine ge_of_tendsto ((cost_cont.tendsto _ |>.comp ((slope v).add_const (R y))).add_const (‖v‖/8)) ?_
+    filter_upwards [near v] with t ht
+    let u := y+t • v
+    have eq : R u = (1-t) • R y+t • (q v t+R y)+ -(g u-g y) := by
+      rw [smul_add,← dq t ht.1,sub_smul,one_smul]
+      dsimp only [R,u]; abel
+    have h : cost (R y) ≤ cost (R u) := hmin ht.2.2
+    rw [eq] at h
+    have h' := (h.trans (cost_add _ _)).trans (add_le_add (cost_add _ _) le_rfl)
+    rw [cost_scale (sub_nonneg.mpr ht.2.1.le),cost_scale ht.1.le,cost_neg] at h'
+    have e := lip _ ht.2.2 y hy
+    rw [add_sub_cancel_left,norm_smul_of_nonneg ht.1.le] at e
+    change cost (R y) ≤ cost (q v t+R y)+‖v‖/8
+    apply (mul_le_mul_iff_right₀ ht.1).mp
+    unfold u at h'
+    linarith only [h',e]
+  have h := bound v
+  rw [hv,cost_neg] at h
+  rw [hv,neg_add_cancel,show cost (0 : ι → V)=0 by simp [cost]] at descent
+  refine ⟨y,hy,sub_eq_zero.mp ?_⟩
+  exact norm_le_zero_iff.mp ((cost_dom (R y)).trans (by linarith only [h,descent]))
+
+variable {T : ℕ}
+
+def pack (a : V) (b : ℕ → V) (t : Fin (T+1)) : V :=
+  Fin.cases (motive:=fun _ => V) a (fun i => b i) t
+
+lemma cost_pack (a : V) (b : ℕ → V) :
+    cost (pack (T:=T) a b)=‖a‖+∑ t ∈ Finset.range T,‖b t‖ := by
+  rw [cost,Fin.sum_univ_succ]
+  simp only [pack,Fin.cases_zero,Fin.cases_succ]
+  rw [Fin.sum_univ_eq_sum_range (fun t => ‖b t‖)]
+
+lemma pack_sub (a c : V) (b d : ℕ → V) :
+    pack (T:=T) a b-pack c d=pack (a-c) (fun t => b t-d t) := by
+  funext t
+  cases t using Fin.cases <;> simp [pack]
+
+omit [NormedAddCommGroup V] in
+lemma pack_eq (a c : V) (b d : ℕ → V) :
+    pack (T:=T) a b=pack c d ↔ a=c ∧ ∀ t < T,b t=d t := by
+  constructor
+  · intro h
+    refine ⟨by simpa [pack] using congrFun h 0,fun t ht => ?_⟩
+    simpa [pack] using congrFun h (Fin.succ ⟨t,ht⟩)
+  · rintro ⟨h,H⟩
+    funext i
+    cases i using Fin.cases with
+    | zero => exact h
+    | succ t => exact H t t.isLt
+
+end LongTails.Proofs.SeparableLogisticPathError
+
 namespace LongTails.Proofs.SeparableLogisticShootingStability
+
+open LongTails.Proofs.SeparableLogisticPathError
 
 open LongTails.Proofs.SeparableLogisticPriority
 open LongTails.Proofs.SeparableLogisticControlledTrace
@@ -206,6 +340,7 @@ open LongTails.Proofs.SeparableLogisticPhysicalCurvature
 open LongTails.Proofs.SeparableLogisticIncidence
 open LongTails.Proofs.SeparableLogisticColdSchedule
 open LongTails.Proofs.SeparableLogisticSecantEnergy
+open LongTails.Proofs.SeparableLogisticColdEnergy
 open scoped RealInnerProductSpace
 
 variable {k : ℕ}
@@ -214,82 +349,98 @@ lemma stable (F : Model k) (x : ℕ → Node F) (T : ℕ) (o y z e : ℕ → Spa
     (hm : ∀ t < T,Move F (x t) (x (t+1))) (ho : ∀ t ≤ T,∀ i,⟪o t,rowVec F i⟫=score F (x t) i)
     (hy : ∀ t ≤ T,‖y t-o t‖ ≤ 1/8) (hz : ∀ t ≤ T,‖z t-o t‖ ≤ 1/8)
     (he : ∀ t < T,y t-z t+e t=forward (rowVec F) F.m (y (t+1))-forward (rowVec F) F.m (z (t+1))) :
-    ∀ t ≤ T,‖y t-z t‖ ≤ 4*(‖y 0-z 0‖+∑ t ∈ Finset.range T,‖e t‖) := by
+    ∀ t ≤ T,‖y t-z t‖ ≤ 2*(‖y 0-z 0‖+∑ t ∈ Finset.range T,‖e t‖) := by
   let u := fun t => y t-z t
   let row := rowVec F
-  let j := fun t => (x (t+1)).p
-  let d := fun t => curvature row F.m (o (t+1))
-  have exists_a (t : ℕ) (ht : t < T) := coefficients row F.m F.positive (unit_length F) (o (t+1))
-    (y (t+1)) (z (t+1)) (hy (t+1) ht) (hz (t+1) ht)
-  let a (t : ℕ) := if ht : t < T then (exists_a t ht).choose else (fun _ : Site k => 0)
-  have spec (t : ℕ) (ht : t < T) : (∀ i,(7/8)*d t i ≤ a t i ∧ a t i ≤ (8/7)*d t i) ∧
-      u t+e t=u (t+1)-∑ i,(a t i*⟪u (t+1),row i⟫) • row i := by
-    dsimp only [a]; rw [dite_eq_left ht]
-    exact ⟨(exists_a t ht).choose_spec.1,(he t ht).trans (exists_a t ht).choose_spec.2⟩
-  let A := fun t => (a t (j t)*⟪u (t+1),row (j t)⟫)^2
-  let C := fun t => ∑ i,envelope F x i (t+1)*⟪u (t+1),row i⟫^2
-  let V := fun t => ‖u (t+1)-u t‖^2
-  have hguard (t : ℕ) (ht : t < T) := guards F x t (hm t ht) (o (t+1)) (ho (t+1) ht)
-  have hp (t : ℕ) (ht : t < T) : 8 ≤ a t (j t) := by
-    have hh : 16 ≤ d t (j t) := (hguard t ht).1
-    linarith only [hh,((spec t ht).1 (j t)).1]
-  have hstep (t : ℕ) (ht : t < T) :
-      A t/4 ≤ ‖u t‖^2-‖u (t+1)‖^2+3*C t+2*‖u t‖*‖e t‖+‖e t‖^2 ∧
-        V t ≤ 4*A t+4*C t+2*‖e t‖^2 := by
-    have ha' (i : Site k) : 0 ≤ a t i := (show 0 ≤ (7/8)*d t i by
-      apply mul_nonneg (by norm_num)
-      exact mul_nonneg (F.positive i).le (SeparableLogisticSecants.positive _).le).trans ((spec t ht).1 i).1
-    exact SeparableLogisticSecantEnergy.single row (unit_length F) (a t) (fun i => envelope F x i (t+1))
-      (j t) (u (t+1)) (u t) (e t) ha' (hp t ht) (fun i => envelope_pos F x i (t+1)) (fun i hi =>
-        ((spec t ht).1 i).2.trans ((hguard t ht).2.1 i hi)) ((hguard t ht).2.2.1.trans (by norm_num)) (spec t ht).2
-  exact SeparableLogisticInverseForcing.forced (fun t => ‖u t‖) A C V (fun t => ‖e t‖) T
-    (fun t => norm_nonneg _) (fun t => sq_nonneg _) (fun t => norm_nonneg _) (fun t ht => (hstep t ht).1)
-    (fun t ht => (hstep t ht).2) (fun n hn => SeparableLogisticColdEnergy.charge F x row (unit_length F)
-      u (fun t => a t (j t)) T n hn hm (fun t ht => hp t (ht.trans_le hn)))
+  let S (t : ℕ) := ‖u 0‖+∑ i ∈ Finset.range t,‖e i‖
+  have hS (t : ℕ) : 0 ≤ S t := by unfold S; positivity
+  have bound (t : ℕ) (ht : t ≤ T) : energy F (x t) row (u t) ≤ (2*S t)^2 := by
+    induction t with
+    | zero =>
+      have h := shift F (x 0) row (unit_length F) 0 (u 0) (R:=0) le_rfl (by simp [SeparableLogisticColdEnergy.energy])
+      simpa only [S,Finset.range_zero,Finset.sum_empty,zero_add,add_zero] using h
+    | succ t ih =>
+      obtain ⟨a,ha,hf⟩ := coefficients row F.m F.positive (unit_length F) (o (t+1))
+        (y (t+1)) (z (t+1)) (hy _ ht) (hz _ ht)
+      obtain ⟨hlarge,hcold,hsum⟩ := guards F x t (hm t ht) (o (t+1)) (ho _ ht)
+      have hpos (i : Site k) : 0 ≤ a i := (show 0 ≤ (7/8)*curvature row F.m (o (t+1)) i by
+        exact mul_nonneg (by norm_num) (mul_nonneg (F.positive i).le (SeparableLogisticSecants.positive _).le)).trans (ha i).1
+      have hj : 8 ≤ a (x (t+1)).p := by
+        change 16 ≤ curvature row F.m (o (t+1)) (x (t+1)).p at hlarge
+        linarith only [hlarge,(ha (x (t+1)).p).1]
+      have dec := nonexpanding F (hm t ht) row (unit_length F) (u (t+1)) (u t+e t)
+        hpos hj (fun i hi => (ha i).2.trans (hcold i hi)) (hsum.trans (by norm_num)) ((he t ht).trans hf)
+      rw [show 2*S (t+1)=2*S t+2*‖e t‖ by unfold S; rw [Finset.sum_range_succ]; ring]
+      exact dec.trans (shift F (x t) row (unit_length F) (u t) (e t)
+        (mul_nonneg (by norm_num) (hS t)) (ih (Nat.le_of_succ_le ht)))
+  intro t ht
+  have h : ‖u t‖ ≤ 2*S t := (sq_le_sq₀ (norm_nonneg _) (by have := hS t; positivity)).mp
+    ((norm_sq_le F (x t) row (u t)).trans (bound t ht))
+  have le : S t ≤ S T := add_le_add le_rfl
+    (Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono ht) (fun i _ _ => norm_nonneg _))
+  exact h.trans (mul_le_mul_of_nonneg_left le (by norm_num))
 
-lemma forced (F : Model k) (x : ℕ → Node F) (T : ℕ) (o e : ℕ → Space (Site k))
+lemma feedback (F : Model k) (x : ℕ → Node F) (T : ℕ) (o : ℕ → Space (Site k))
     (hm : ∀ t < T,Move F (x t) (x (t+1))) (ho : ∀ t ≤ T,∀ i,⟪o t,rowVec F i⟫=score F (x t) i)
     (hbase : ∀ t < T,forward (rowVec F) F.m (o (t+1))=o t)
-    (hsmall : (∑ t ∈ Finset.range T,‖e t‖) ≤ 1/128) :
+    (g : (ℕ → Space (Site k)) → ℕ → Space (Site k))
+    (small : ∀ y,(∀ t ≤ T,‖y t-o t‖ ≤ 1/8) → (∑ t ∈ Finset.range T,‖g y t‖) ≤ 1/128)
+    (lip : ∀ y z,(∀ t ≤ T,‖y t-o t‖ ≤ 1/8) → (∀ t ≤ T,‖z t-o t‖ ≤ 1/8) →
+      ∀ A : ℝ,0 ≤ A → (∀ t ≤ T,‖y t-z t‖ ≤ A) →
+        (∑ t ∈ Finset.range T,‖g y t-g z t‖) ≤ A/8) :
     ∃ y : ℕ → Space (Site k),y 0=o 0 ∧ (∀ t ≤ T,‖y t-o t‖ ≤ 1/8) ∧
-      (∀ t < T,forward (rowVec F) F.m (y (t+1))=y t+e t) := by
-  let D := ∑ t ∈ Finset.range T,‖e t‖
-  have h (n : ℕ) (hn : n ≤ T) : ∃ y : ℕ → Space (Site k),y 0=o 0 ∧
-      (∀ t ≤ n,‖y t-o t‖ ≤ 1/8) ∧ ∀ t < n,forward (rowVec F) F.m (y (t+1))=y t+e t := by
-    induction n with
-    | zero => exact ⟨o,rfl,by simp,by simp⟩
-    | succ n ih =>
-      have hnt : n < T := hn
-      obtain ⟨y,hy0,hy,he⟩ := ih hnt.le
-      have hdiff := stable F x n o y o e (fun t ht => hm t (ht.trans_le hnt.le)) (fun t ht => ho t (ht.trans hnt.le))
-        hy (fun t _ => by simp) (by intro t ht; rw [he t ht,hbase t (ht.trans_le hnt.le)]; abel) n le_rfl
-      rw [hy0,sub_self,norm_zero,zero_add] at hdiff
-      have hsum : (∑ t ∈ Finset.range n,‖e t‖) ≤ D :=
-        Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hnt.le) (fun t _ _ => norm_nonneg _)
-      have hen : ‖e n‖ ≤ D := Finset.single_le_sum (fun t _ => norm_nonneg (e t)) (Finset.mem_range.mpr hnt)
-      let z := y n+e n-o n
-      have hz : ‖z‖ ≤ 1/16 := by
-        have heq : z=(y n-o n)+e n := by dsimp only [z]; abel
-        rw [heq]; apply (norm_add_le ..).trans
-        change D ≤ 1/128 at hsmall
-        linarith only [hsum,hdiff,hen,hsmall]
-      have hg := guards F x n (hm n hnt) (o (n+1)) (ho (n+1) hn)
-      obtain ⟨u,hu,heq⟩ := solve (rowVec F) F.m F.positive (unit_length F) (o (n+1)) z
-        (x (n+1)).p hz hg.1 hg.2.2.2
-      rw [hbase n hnt] at heq
-      let y' := Function.update y (n+1) (o (n+1)+u)
-      have hearly (t : ℕ) (ht : t ≤ n) : y' t=y t := Function.update_of_ne (by omega) ..
-      have hlast : y' (n+1)=o (n+1)+u := Function.update_self ..
-      refine ⟨y',(hearly 0 (Nat.zero_le _)).trans hy0,?_,?_⟩
-      · intro t ht
-        by_cases hh : t=n+1
-        · subst t; rw [hlast,show o (n+1)+u-o (n+1)=u by abel]; exact hu
-        · rw [hearly t (by omega)]; exact hy t (by omega)
-      · intro t ht
-        rw [hearly t (by omega)]
-        by_cases hh : t=n
-        · subst t; rw [hlast,heq]; dsimp only [z]; abel
-        · rw [hearly (t+1) (by omega)]; exact he t (by omega)
-  exact h T le_rfl
+      (∀ t < T,forward (rowVec F) F.m (y (t+1))=y t+g y t) := by
+  let V := Space (Site k)
+  let P := Fin (T+1) → V
+  let c : P := fun t => o t
+  let S := Metric.closedBall c (1/8)
+  let extend (u : P) (t : ℕ) := u ⟨min t T,by omega⟩
+  let φ := forward (rowVec F) F.m
+  let a (u : P) (t : ℕ) := φ (extend u (t+1))-extend u t
+  let A : P → P := fun u => pack (extend u 0-o 0) (a u)
+  let G : P → P := fun u => pack 0 (g (extend u))
+  have center (t : ℕ) (ht : t ≤ T) : extend c t=o t := by simp only [extend,c,min_eq_left ht]
+  have near (u : P) (hu : u ∈ S) (t : ℕ) (ht : t ≤ T) : ‖extend u t-o t‖ ≤ 1/8 := by
+    rw [← center t ht,← dist_eq_norm]
+    exact (dist_le_pi_dist u c ⟨min t T,by omega⟩).trans (Metric.mem_closedBall.mp hu)
+  have eg : A c=0 := by
+    have h : A c=pack 0 (fun _ => 0) := by
+      apply (pack_eq _ _ _ _).mpr
+      refine ⟨sub_eq_zero.mpr (center _ (Nat.zero_le _)),fun t ht => ?_⟩
+      dsimp only [a,φ]; rw [center _ ht,center _ ht.le,hbase t ht,sub_self]
+    rw [h]; funext i; cases i using Fin.cases <;> rfl
+  have diff : Differentiable ℝ A := by
+    have sig : Differentiable ℝ Real.sigmoid := fun x => (Real.hasDerivAt_sigmoid x).differentiableAt
+    apply differentiable_pi.mpr
+    intro t
+    cases t using Fin.cases with
+    | zero => change Differentiable ℝ (fun u : P => extend u 0-o 0); unfold extend; fun_prop
+    | succ t =>
+      change Differentiable ℝ (fun u => a u t)
+      unfold a φ forward grad extend
+      have inner_diff (j : Fin (T+1)) (i : Site k) : Differentiable ℝ (fun u : P => ⟪u j,rowVec F i⟫) :=
+        Differentiable.inner ℝ (f:=fun u : P => u j) (g:=fun _ => rowVec F i) (by fun_prop) (by fun_prop)
+      fun_prop
+  have stab (u : P) (hu : u ∈ S) (v : P) (hv : v ∈ S) : ‖u-v‖ ≤ 2*cost (A u-A v) := by
+    have h := stable F x T o (extend u) (extend v) (fun t => a u t-a v t) hm ho (near u hu) (near v hv)
+      (by intro t ht; dsimp only [a,φ]; abel)
+    unfold A
+    rw [pack_sub,cost_pack,sub_sub_sub_cancel_right,← dist_eq_norm]
+    apply (dist_pi_le_iff (by positivity)).mpr
+    intro i
+    have hi : i.val ≤ T := Nat.le_of_lt_succ i.isLt
+    rw [dist_eq_norm]
+    simpa only [extend,min_eq_left hi] using h i hi
+  have sm (u : P) (hu : u ∈ S) : cost (G u) ≤ 1/128 := by
+    dsimp only [G]; rw [cost_pack,norm_zero,zero_add]; exact small _ (near u hu)
+  have gl (u : P) (hu : u ∈ S) (v : P) (hv : v ∈ S) : cost (G u-G v) ≤ ‖u-v‖/8 := by
+    dsimp only [G]; rw [pack_sub,cost_pack,sub_zero,norm_zero,zero_add,← dist_eq_norm]
+    apply lip _ _ (near u hu) (near v hv) _ dist_nonneg
+    intro t _
+    rw [← dist_eq_norm]; exact dist_le_pi_dist u v ⟨min t T,by omega⟩
+  obtain ⟨u,hu,eq⟩ := minimize A G c diff eg stab sm gl
+  obtain ⟨h0,h⟩ := (pack_eq _ _ _ _).mp eq
+  refine ⟨extend u,sub_eq_zero.mp h0,near u hu,fun t ht => ?_⟩
+  exact (sub_eq_iff_eq_add'.mp (h t ht))
 
 end LongTails.Proofs.SeparableLogisticShootingStability

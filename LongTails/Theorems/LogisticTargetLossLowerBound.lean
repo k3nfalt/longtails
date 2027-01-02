@@ -1,10 +1,11 @@
 import LongTails.Setups.SeparableLogisticLossGD
+import LongTails.Proofs.SeparableLogisticDimension
 import LongTails.Proofs.LogisticTargetCubic
 import LongTails.Proofs.LogisticTargetExponential
 import LongTails.Proofs.LogisticTargetLarge
 
 open LongTails.Proofs.LogisticTargetLoss
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 
 namespace OracleTemplate.LogisticTargetLossLowerBound
 
@@ -33,7 +34,7 @@ noncomputable def budget :
   else large) + 1
 
 theorem result : NonConvergence LongTails.Setups.SeparableLogisticLossGD.spec budget := by
-  apply lower (fun p => budget p (0 : Fin 1))
+  apply LongTails.Proofs.SeparableLogisticDimension.lower (fun p => budget p (0 : Fin 1)) (fun _ => rfl)
   intro p hp η hη t ht
   simp only [budget, Nat.lt_succ_iff] at ht
   by_cases coarse : 1/Real.sqrt p.ε ≤ (p.n : ℝ)

@@ -3,7 +3,7 @@ import LongTails.Proofs.LogisticTargetLower
 import Mathlib.Data.Nat.Choose.Bounds
 
 open Real
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 
 namespace LongTails.Proofs.LogisticTargetLoss
 

@@ -64,98 +64,57 @@ lemma drift_small {k H y : ℝ} (hk : 8192 ≤ k) (hH : |H| ≤ 1 / 32) (hy : 3 
   change 192 * tail k (y - 1 / 32) ≤ 1 at htail
   constructor <;> linarith
 
-
-lemma cycle {k H₁ H₂ H₃ y : ℝ} (hk : 8192 ≤ k)
-    (h₁ : |H₁| ≤ 1 / 32) (h₂ : |H₂| ≤ 1 / 32) (h₃ : |H₃| ≤ 1 / 32)
-    (hlo : 1 / 4 ≤ y) (hhi : y ≤ 3 / 4) :
-    let y₁ := next k H₁ y
-    let y₂ := next k H₂ y₁
-    let y₃ := next k H₃ y₂
-    y₁ ≤ -(3 / 16) ∧ 3 / 16 ≤ y₂ ∧ 1 / 4 ≤ y₃ ∧ y₃ ≤ 3 / 4 := by
-  let A := drift k H₁ y
-  let u := 1 - y - A
-  let B := drift k (-H₂) u
-  let v := y + 1 + A - B
-  let C := drift k H₃ v
+private lemma drift_compare {k H G x y : ℝ} (hk : 8192 ≤ k) (hH : |H| ≤ 1/32)
+    (hG : |G| ≤ 1/32) (hx : 3/16 ≤ x) (hx' : x ≤ 3/8) (hy : 1/2 ≤ y) :
+    2 * drift k G y ≤ drift k H x := by
   have hk' : 0 ≤ k := by linarith
-  have hy : 3 / 16 ≤ y := by linarith
-  obtain ⟨hA, hA'⟩ := drift_small hk h₁ hy
-  change 0 ≤ A at hA
-  change A ≤ 1 / 64 at hA'
-  have hu : 3 / 16 ≤ u := by dsimp only [u]; linarith
-  have hn₂ : |-H₂| ≤ 1 / 32 := by rwa [abs_neg]
-  obtain ⟨hB, hB'⟩ := drift_small hk hn₂ hu
-  change 0 ≤ B at hB
-  change B ≤ 1 / 64 at hB'
-  have hvy : y ≤ v := by dsimp only [v]; linarith
-  have hv := hy.trans hvy
-  obtain ⟨hC, hC'⟩ := drift_small hk h₃ hv
-  change 0 ≤ C at hC
-  change C ≤ 1 / 64 at hC'
-  have e₁ : next k H₁ y = -u := by rw [next_pos]; change y - 1 + A = -u; dsimp only [u]; ring
-  have e₂ : next k H₂ (-u) = v := by
-    rw [next_neg]; change -u + 2 - B = v; dsimp only [u, v]; ring
-  have e₃ : next k H₃ v = y + A - B + C := by
-    rw [next_pos]; change v - 1 + C = _; dsimp only [v]; ring
-  dsimp only
-  rw [e₁, e₂, e₃]
-  refine ⟨by linarith, hv, ?_, ?_⟩
-  · by_cases h : y ≤ 3 / 8
-    · have hg : 5 / 32 ≤ (u - 1 / 32) - (y + 1 / 32) := by dsimp only [u]; linarith
-      have hc := tails_compare (k := k) (l := y + 1 / 32) (r := u - 1 / 32) (C := 6)
-        (by nlinarith [mul_le_mul_of_nonneg_left hg hk'])
-      have hl := (drift_bounds hk' h₁ hy).1
-      have hr := (drift_bounds hk' hn₂ hu).2
-      change _ ≤ A at hl
-      change B ≤ _ at hr
-      linarith
-    · linarith
-  · by_cases h : 5 / 8 ≤ y
-    · have hg : 3 / 16 ≤ (y - 1 / 32) - (u + 1 / 32) := by dsimp only [u]; linarith
-      have hc := tails_compare (k := k) (l := u + 1 / 32) (r := y - 1 / 32) (C := 12)
-        (by nlinarith [mul_le_mul_of_nonneg_left hg hk'])
-      have hl := (drift_bounds hk' hn₂ hu).1
-      have hr := (drift_bounds hk' h₁ hy).2
-      have ht := (drift_bounds hk' h₃ hv).2
-      have hv' := tail_anti hk' (show y - 1 / 32 ≤ v - 1 / 32 by linarith)
-      change _ ≤ B at hl
-      change A ≤ _ at hr
-      change C ≤ _ at ht
-      linarith
-    · linarith
+  have ha := (drift_bounds hk' hH hx).1
+  have hb := (drift_bounds hk' hG (by linarith : 3/16 ≤ y)).2
+  have hc := tails_compare (k := k) (l := x + 1/32) (r := y - 1/32) (C := 12)
+    (by nlinarith [mul_le_mul_of_nonneg_left (show 1/16 ≤ (y-1/32)-(x+1/32) by linarith) hk'])
+  linarith
 
+private lemma three_steps {k : ℝ} (hk : 8192 ≤ k) (H y : ℕ → ℝ) (T : ℕ)
+    (hy : 1/4 ≤ y 0 ∧ y 0 ≤ 3/4)
+    (hH : ∀ j < T, |H j| ≤ 1/32) (hs : ∀ j < T, y (j+1) = next k (H j) (y j)) :
+    3/16 ≤ |y T| := by
+  induction T using Nat.strong_induction_on generalizing H y with
+  | h T ih =>
+    rcases T with _ | T
+    · linarith [le_abs_self (y 0)]
+    have h₀ := hH 0 (by omega)
+    have hu := drift_small hk h₀ (by linarith : 3/16 ≤ y 0)
+    have h₁ := hs 0 (by omega)
+    rw [next_pos] at h₁
+    rcases T with _ | T
+    · linarith [neg_le_abs (y 1)]
+    have hmid : |-(H 1)| ≤ 1/32 := by rw [abs_neg]; exact hH 1 (by omega)
+    have hm : 3/16 ≤ -y 1 := by linarith
+    have hv := drift_small hk hmid hm
+    have h₂ := hs 1 (by omega)
+    rw [← neg_neg (y 1), next_neg] at h₂
+    rcases T with _ | T
+    · linarith [le_abs_self (y 2)]
+    have hlast := hH 2 (by omega)
+    have hw := drift_small hk hlast (by linarith : 3/16 ≤ y 2)
+    have h₃ := hs 2 (by omega)
+    rw [next_pos] at h₃
+    have cycle : 1/4 ≤ y 3 ∧ y 3 ≤ 3/4 := by
+      constructor
+      · by_cases hx : y 0 ≤ 3/8
+        · linarith [drift_compare hk h₀ hmid (by linarith) hx (by linarith : 1/2 ≤ -y 1)]
+        · linarith
+      · by_cases hx : 5/8 ≤ y 0
+        · have hm' : -y 1 ≤ 3/8 := by linarith
+          linarith [drift_compare hk hmid h₀ hm hm' (by linarith : 1/2 ≤ y 0),
+            drift_compare hk hmid hlast hm hm' (by linarith : 1/2 ≤ y 2)]
+        · linarith
+    exact ih T (by omega) (fun j => H (j+3)) (fun j => y (j+3)) cycle
+      (fun j hj => hH _ (by omega)) (fun j hj => hs (j+3) (by omega))
 
-lemma trace {k : ℝ} (hk : 8192 ≤ k) (H y : ℕ → ℝ) (K : ℕ) (hy : y 0 = 1 / 2)
-    (hH : ∀ j < 3 * K, |H j| ≤ 1 / 32)
-    (hs : ∀ j < 3 * K, y (j + 1) = next k (H j) (y j)) :
-    ∀ j ≤ 3 * K, 3 / 16 ≤ |y j| := by
-  have hstart (i : ℕ) (hi : i ≤ K) : 1 / 4 ≤ y (3 * i) ∧ y (3 * i) ≤ 3 / 4 := by
-    induction i with
-    | zero => simp [hy]; norm_num
-    | succ i ih =>
-      obtain ⟨hl, hr⟩ := ih (by omega)
-      have hh := cycle hk (hH (3 * i) (by omega)) (hH (3*i+1) (by omega))
-        (hH (3*i+2) (by omega)) hl hr
-      dsimp only at hh
-      rw [← hs (3*i) (by omega), ← hs (3*i+1) (by omega), ← hs (3*i+2) (by omega)] at hh
-      exact hh.2.2
-  intro j hj
-  let i := j / 3
-  have hi : i ≤ K := by dsimp [i]; omega
-  obtain ⟨hl, hr⟩ := hstart i hi
-  by_cases h : j = 3*i
-  · rw [h, abs_of_nonneg (by linarith : 0 ≤ y (3*i))]
-    linarith
-  · have hi' : i < K := by dsimp [i] at *; omega
-    have hh := cycle hk (hH (3*i) (by omega)) (hH (3*i+1) (by omega))
-      (hH (3*i+2) (by omega)) hl hr
-    dsimp only at hh
-    rw [← hs (3*i) (by omega), ← hs (3*i+1) (by omega)] at hh
-    have hc : j = 3*i+1 ∨ j = 3*i+2 := by dsimp [i] at *; omega
-    rcases hc with hj₁ | hj₂
-    · rw [hj₁, abs_of_nonpos (by linarith [hh.1] : y (3*i+1) ≤ 0)]
-      linarith [hh.1]
-    · rw [hj₂, abs_of_nonneg (by linarith [hh.2.1] : 0 ≤ y (3*i+2))]
-      exact hh.2.1
+lemma trace_at {k : ℝ} (hk : 8192 ≤ k) (H y : ℕ → ℝ) (T : ℕ) (hy : y 0 = 1/2)
+    (hH : ∀ j < T, |H j| ≤ 1/32) (hs : ∀ j < T, y (j+1) = next k (H j) (y j)) :
+    3/16 ≤ |y T| :=
+  three_steps hk H y T (by rw [hy]; norm_num) hH hs
 
 end LongTails.Proofs.TunedSeparatorOscillation

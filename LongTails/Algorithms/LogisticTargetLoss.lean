@@ -1,7 +1,7 @@
 import LongTails.Algorithms.SeparableLogisticBinomialRate
 import LongTails.Algorithms.SeparableLogisticLossGD
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Algorithms.SeparableLogisticLossGD
 
 namespace LongTails.Algorithms.LogisticTargetLoss

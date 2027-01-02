@@ -2,7 +2,7 @@ import LongTails.Proofs.SeparableLogisticChainWindow
 import LongTails.Algorithms.SeparableLogisticBinomialRate
 import LongTails.Proofs.SeparableLogisticNormalization
 
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 open LongTails.Algorithms.SeparableLogisticBinomialRate
 open LongTails.Proofs.SeparableLogisticCriticalGeometry
 open LongTails.Proofs.SeparableLogisticTrajectory

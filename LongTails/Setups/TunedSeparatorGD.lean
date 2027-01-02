@@ -35,9 +35,10 @@ noncomputable def answer {p : Params} (z : Data p) (w : Point p) : Point p × Bo
   classical
   exact (gradient z w, decide (Separates z w))
 
-noncomputable def gd (p : Params) (η : ℝ) : Algorithm (Point p) (Point p × Bool) (Point p) where
+noncomputable def gd (p : Params) (η : ℝ) (w₀ : Point p) :
+    Algorithm (Point p) (Point p × Bool) (Point p) where
   State := Point p
-  initial := fun _ => 0
+  initial := fun _ => w₀
   query := fun w => (0, w)
   update := fun w r => if r.2 then w else w - η • r.1
   output := id
@@ -50,10 +51,10 @@ noncomputable def spec : Setup where
   Query := Point
   Reply p := Point p × Bool
   Output := Point
-  valid p := 3 ≤ (p.d : ℕ) ∧ 128 ≤ (p.n : ℕ) ∧ 0 < p.γ ∧ 8*p.γ ≤ p.R
+  valid p := 3 < (p.d : ℕ) ∧ 128 ≤ (p.n : ℕ) ∧ 0 < p.γ ∧ 8*p.γ ≤ p.R
   admissible _ z O :=
     ∀ history q seed, O.answer history q seed = answer z.val q.2
-  allowedAlgorithm p A := ∃ η : ℝ, 0 < η ∧ A = gd p η
+  allowedAlgorithm p A := ∃ η : ℝ, ∃ w₀ : Point p, 0 < η ∧ A = gd p η w₀
   successful _ z out P := ∀ᵐ ω ∂(P : Measure _), Separates z.val (out ω)
 
 end LongTails.Setups.TunedSeparatorGD

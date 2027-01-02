@@ -1,8 +1,9 @@
 import LongTails.Setups.SeparableLogisticLossGD
+import LongTails.Proofs.SeparableLogisticDimension
 import LongTails.Proofs.LogisticTargetCounting
 
 open LongTails.Proofs.LogisticTargetLoss
-open LongTails.Setups.SeparableLogisticLossGD
+open LongTails.Proofs.SeparableLogisticSquare
 
 namespace OracleTemplate.LogisticTargetLoss
 
@@ -42,7 +43,7 @@ theorem result : Convergence LongTails.Setups.SeparableLogisticLossGD.spec budge
     else if κ ≤ (p.n : ℝ) then LongTails.Algorithms.SeparableLogisticBinomialRate.rate p
     else if κ < H then LongTails.Algorithms.LogisticTargetLoss.sampleStep p
     else LongTails.Algorithms.SeparableLogisticLossGD.standardRate p
-  apply upper (fun p => budget p (0 : Fin 1)) η
+  apply LongTails.Proofs.SeparableLogisticDimension.upper (fun p => budget p (0 : Fin 1)) η (fun _ => rfl)
   intro p hp I
   have ⟨n5, hc, ep, eu, gp, _⟩ := hp
   have rp := (LongTails.Proofs.SeparableLogisticNormalization.rows_scaled I gp).1

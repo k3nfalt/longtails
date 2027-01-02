@@ -9,11 +9,12 @@ namespace LongTails.Setups.SeparableLogisticLossGD
 
 structure Params where
   n : ℕ+
+  d : ℕ+
   ε : ℝ
   γ : ℝ
   R : ℝ
 
-abbrev Point (p : Params) := EuclideanSpace ℝ (Fin p.n)
+abbrev Point (p : Params) := EuclideanSpace ℝ (Fin p.d)
 
 structure Data (p : Params) where
   x : Fin p.n → Point p
@@ -40,9 +41,10 @@ noncomputable def answer {p : Params} (D : Data p) (w : Point p) : Point p × Bo
   classical
   exact (gradient D w, decide (loss D w ≤ p.ε))
 
-noncomputable def gd (p : Params) (η : ℝ) : Algorithm (Point p) (Point p × Bool) (Point p) where
+noncomputable def gd (p : Params) (η : ℝ) (w₀ : Point p) :
+    Algorithm (Point p) (Point p × Bool) (Point p) where
   State := Point p
-  initial := fun _ => 0
+  initial := fun _ => w₀
   query := fun w => (0, w)
   update := fun w r => if r.2 then w else w - η • r.1
   output := id
@@ -55,11 +57,11 @@ noncomputable def spec : Setup where
   Query := Point
   Reply p := Point p × Bool
   Output := Point
-  valid p := 5 ≤ (p.n : ℕ) ∧ 64 ≤ (p.R / p.γ)^2 ∧
+  valid p := 5 ≤ (p.n : ℕ) ∧ (p.n : ℕ) ≤ p.d ∧ 64 ≤ (p.R / p.γ)^2 ∧
     0 < p.ε ∧ p.ε < Real.log 2 ∧ 0 < p.γ ∧ p.γ ≤ p.R
   admissible _ D O :=
     ∀ history q seed, O.answer history q seed = answer D.val q.2
-  allowedAlgorithm p A := ∃ η : ℝ, 0 < η ∧ A = gd p η
+  allowedAlgorithm p A := ∃ η : ℝ, ∃ w₀ : Point p, 0 < η ∧ A = gd p η w₀
   successful p D out P := ∀ᵐ ω ∂(P : Measure _), loss D.val (out ω) ≤ p.ε
 
 end LongTails.Setups.SeparableLogisticLossGD
