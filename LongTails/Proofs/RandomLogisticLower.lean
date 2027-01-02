@@ -3,7 +3,7 @@ import LongTails.Proofs.RandomLogisticSigns
 open LongTails.Setups.SeparableLogisticLossGDExpectation MeasureTheory OracleTemplate
 open scoped ENNReal
 open LongTails.Proofs.MeanLogistic
-open LongTails.Proofs.SeparableLogisticRareDynamics (softplus softplus_nonneg softplus_anti neg_le_softplus)
+open LongTails.Proofs.SeparableLogisticRareHorizon (softplus softplus_nonneg softplus_anti neg_le_softplus)
 open scoped RealInnerProductSpace
 open Real
 

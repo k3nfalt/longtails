@@ -2,7 +2,7 @@ import LongTails.Proofs.MeanLogisticDynamics
 import LongTails.Proofs.SeparableLogisticComparator
 
 open LongTails.Setups.SeparableLogisticLossGDExpectation
-open LongTails.Proofs.SeparableLogisticRareDynamics
+open LongTails.Proofs.SeparableLogisticRareHorizon
 open scoped RealInnerProductSpace
 open Real
 

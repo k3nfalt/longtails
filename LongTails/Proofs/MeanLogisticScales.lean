@@ -1,5 +1,5 @@
 import LongTails.Proofs.MeanLogisticFamily
-import LongTails.Proofs.SeparableLogisticPracticalScale
+import LongTails.Proofs.LogisticTargetLower
 
 open LongTails.Setups.SeparableLogisticLossGDExpectation
 open Real
@@ -23,7 +23,7 @@ lemma data_bounds (hp : spec.valid p) :
   have tl : target p < log 2 :=
     lt_of_le_of_lt (min_le_left _ _) (by linarith [Real.log_two_gt_d9])
   have rp := gp.trans_le gr
-  have ⟨hl,he⟩ := SeparableLogisticPracticalScale.logs te tl
+  have ⟨hl,he⟩ := LogisticTargetLoss.logs te tl
   have ratio : 8 ≤ p.R/p.γ := by nlinarith [div_pos rp gp]
   refine ⟨gp,(le_div_iff₀ gp).mp ratio,rp,te,tl,hl,he,lt_min ?_ ?_⟩
   · exact_mod_cast p.n.pos

@@ -77,7 +77,7 @@ def uniform (p : Params) (q : ℝ) : ProbabilityMeasure (Point p) := by
 
 def draw (p : Params) (q : ℝ) (w : Point p) : Seed p := (positive (p.n*q),w)
 
-def zeroStartParams (p : Params) : LongTails.Setups.SeparableLogisticLossGD.Params :=
+def zeroStartParams (p : Params) : LongTails.Proofs.SeparableLogisticSquare.Params :=
   ⟨p.n, p.ε, p.γ, p.R⟩
 
 def law (p : Params) (δ : ℝ) (T : ℕ) : ProbabilityMeasure (Seed p) :=

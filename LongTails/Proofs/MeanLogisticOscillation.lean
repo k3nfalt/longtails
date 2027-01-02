@@ -1,7 +1,7 @@
-import LongTails.Proofs.SeparableLogisticOscillation
+import LongTails.Proofs.TunedSeparatorOscillation
 
 open Real
-open LongTails.Proofs.SeparableLogisticOscillation
+open LongTails.Proofs.TunedSeparatorOscillation
 
 namespace LongTails.Proofs.MeanLogistic
 

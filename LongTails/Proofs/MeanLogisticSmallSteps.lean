@@ -2,7 +2,7 @@ import LongTails.Proofs.MeanLogisticScales
 import LongTails.Proofs.MeanLogisticBarrier
 
 open LongTails.Setups.SeparableLogisticLossGDExpectation
-open LongTails.Proofs.SeparableLogisticRareDynamics (softplus softplus_nonneg softplus_tail softplus_anti)
+open LongTails.Proofs.SeparableLogisticRareHorizon (softplus softplus_nonneg softplus_tail softplus_anti)
 open scoped RealInnerProductSpace
 open Real
 

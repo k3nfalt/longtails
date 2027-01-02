@@ -1,7 +1,7 @@
 import LongTails.Proofs.MeanLogisticBarrier
 
 open LongTails.Setups.SeparableLogisticLossGDExpectation
-open LongTails.Proofs.SeparableLogisticOscillation
+open LongTails.Proofs.TunedSeparatorOscillation
 open scoped RealInnerProductSpace
 open Real
 
